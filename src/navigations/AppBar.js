@@ -246,8 +246,11 @@ export const AppBar = (props) => {
     // against the bar's own 4px padding. Give it a small 4px gutter of its own
     // so it breathes on the left edge.
     // Align the left-aligned title with the drawer/sidebar icons (24px in):
-    // bar paddingLeft (4) + this gutter (20) = 24.
-    padding: balanceZones ? "0 8px" : "0 0 0 20",
+    // bar paddingLeft (4) + this gutter (20) = 24. Use a numeric paddingLeft so
+    // the factory converts it to rem; a unitless "0 0 0 20" string is invalid CSS
+    // and was being dropped, leaving the title flush left.
+    padding: balanceZones ? "0 8px" : undefined,
+    paddingLeft: balanceZones ? undefined : 20,
     bgColor: "transparent",
     overflow: "hidden",
     minWidth: 0,
