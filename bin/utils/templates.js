@@ -2473,9 +2473,11 @@ import { AboutScreen } from './screens/AboutScreen.js';
 import { ProfileScreen } from './screens/ProfileScreen.js';
 
 const routes = {
-    // The landing screen is a hero: no app bar, no chrome, just the brand.
-    // The app bar (and the drawer trigger) appear from the second screen on.
-    '/': { body: RootScreen, appBar: false },
+    // The landing screen is a hero: no chrome at all, just the brand.
+    // The app bar, the drawer trigger and the bottom bar appear from the
+    // second screen on; navigation out of the hero happens through its own
+    // buttons, and the desktop sidebar stays so a wide screen can still move.
+    '/': { body: RootScreen, appBar: false, bottomBar: false },
     '/home': HomeScreen,
     '/about': AboutScreen,
     '/profile': ProfileScreen
