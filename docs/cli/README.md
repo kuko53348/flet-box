@@ -666,6 +666,28 @@ created app's assistant reads as data; `--md` puts `api.md` beside it and
 `--json` prints the same tree to stdout instead of writing anything. `npm run
 api` in a created app is `unpack --all --md`.
 
+## Give the AI a reference (`rag`)
+
+`flet-box create` writes `.fletbox/rag.json` and builds a small index of the new
+project, so an assistant editing it can retrieve the app's own conventions and
+the framework's prose. The index is **material, not code**: it lives under
+`.fletbox/rag/`, which the generated `.gitignore` excludes, and nothing in
+`src/` imports it, so it never reaches the browser bundle.
+
+```bash
+flet-box rag build             # (re)index src/, skills/, AGENTS.md, README.md
+flet-box rag query "onPress"   # what the assistant would retrieve, with sources
+flet-box rag verify            # exit 1 when the lock is older than the sources
+flet-box rag status            # config, lock and index, without building
+flet-box rag init --app        # add the configuration to an existing project
+```
+
+The project commits `.fletbox/rag.json` and `.fletbox/rag.lock.json`; the index
+itself is generated. `npm run verify` runs `rag verify` after the gates, so
+editing a source without rebuilding the lock fails the run. `flet-box mcp`
+serves the same index as the read-only `search` tool. See
+[the AI toolkit](../guides/ai-toolkit.md) for the design.
+
 ## Verify everything at once
 
 `flet-box verify` is the single command: it parses every module, then runs the
@@ -835,6 +857,15 @@ project records what it proved, and the next release cannot rewrite its past.
 | `flet-box unpack <Widget> --diff` | Prints the reconciliation alone: declared vs real, and what disagrees. |
 | `flet-box unpack --all` | Writes the whole verified surface to `.fletbox/api/api.json`. |
 | `flet-box unpack --all --md` | Adds the readable `api.md` beside it. |
+| `flet-box tools` | Prints the read-only toolkit: one question, one command. |
+| `flet-box tools --emit` | Writes `.fletbox/api/tools.json` for an assistant without a shell. |
+| `flet-box report` | Read-only diagnosis: a verdict per file and what to do next. |
+| `flet-box mcp` | Serves the toolkit and the RAG search over MCP stdio (read-only). |
+| `flet-box rag init` | Adds `.fletbox/rag.json` to an existing project (idempotent). |
+| `flet-box rag build` | Extracts and indexes the sources into `.fletbox/rag/` (git-ignored). |
+| `flet-box rag query "…"` | Shows the chunks an assistant would retrieve, with path and line. |
+| `flet-box rag verify` | Exits 1 when the index lock is older than the sources. |
+| `flet-box rag status` | Prints the config, lock and index, without building. |
 | `flet-box verify` | Runs every gate at once: one report, one exit code. |
 | `flet-box verify --no-tests` | The static gates only, for a pipeline that runs the suites in their own jobs. |
 | `flet-box verify --fix` | Runs the mechanical repair first, then the gates. |

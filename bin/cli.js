@@ -21,6 +21,7 @@ import { verify, watchVerify, formatReport } from "./commands/verify.js";
 import { metrics } from "./commands/metrics.js";
 import { report } from "./commands/report.js";
 import { tools } from "./commands/tools.js";
+import { rag } from "./commands/rag.js";
 import { auditFix } from "./commands/auditFix.js";
 import { toPng } from "./commands/toPng.js";
 import { images } from "./commands/images.js";
@@ -115,6 +116,11 @@ ${cmd("   └─ --html [--out <file>]", "one self-contained page (.fletbox/repo
 ${cmd("   └─ --tests", "also run the project's own suites")}
 ${cmd("tools [--emit]", "The read-only toolkit: one question, one command")}
 ${cmd("mcp", "Serve that toolkit over MCP stdio (read-only)")}
+${cmd("rag <cmd>", "Local retrieval index for the AI — build | query | verify | init")}
+${cmd("   └─ build", "index the sources into .fletbox/rag/ (git-ignored)")}
+${cmd("   └─ query \"…\"", "show what the AI would retrieve, with sources")}
+${cmd("   └─ verify", "exit 1 when the index is older than the sources")}
+${cmd("   └─ init", "add the config to an existing app (idempotent)")}
 ${cmd("metrics", "The north metric: code that passed with no correction")}
 ${cmd("   └─ --log <file>", "read another project's log")}
 ${cmd("audit-fix", "Rewrite broken imports, missing imports and misspelled props")}
@@ -413,6 +419,12 @@ async function main() {
       case "tools":
       case "toolkit": {
         const { exitCode } = await tools(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      case "rag": {
+        const { exitCode } = await rag(args.slice(1));
         if (exitCode) process.exit(exitCode);
         break;
       }

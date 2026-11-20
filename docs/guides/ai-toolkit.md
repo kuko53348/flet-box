@@ -7,13 +7,14 @@ assistant lacks is not another checker — it is a **map from the question in fr
 of it to the command that answers it**, and one report that puts every answer on
 the same page.
 
-This chapter is that map. Three commands share one catalogue:
+This chapter is that map. Four commands share one catalogue:
 
 | Command | What it is for |
 | --- | --- |
 | `flet-box tools` | the map: every tool, the question it answers, the exact command |
 | `flet-box report` | the diagnosis: every file of *this* project, its verdict, and what to do next |
-| `flet-box mcp` | the same catalogue over MCP stdio, for an assistant with no shell |
+| `flet-box rag` | the reference: a local index of the framework and the app, and what it retrieves |
+| `flet-box mcp` | the same catalogue and the same index over MCP stdio, for an assistant with no shell |
 
 All three are **read-only**. None of them edits a source, renames a prop, runs a
 repair, builds or publishes. The single file they can produce is the report's
@@ -29,7 +30,7 @@ flet-box tools --emit     # write .fletbox/api/tools.json into the project
 
 Each entry carries the question in the words a person uses when they are stuck,
 the command, its arguments, its output formats, whether it writes anything, and
-the moments it applies. The nine tools are:
+the moments it applies. The ten tools are:
 
 | id | Question it answers |
 | --- | --- |
@@ -37,6 +38,7 @@ the moments it applies. The nine tools are:
 | `widget_props` | Which props does this widget really accept, with types and deprecations? |
 | `widget_contract` | Do declaration, engine and docs agree — and which props are dead? |
 | `list_widgets` | What exists in this version of the framework? |
+| `search` | Where is this behaviour documented, declared or implemented? |
 | `check` | Is any widget, prop or import invented? |
 | `design` | Are the tokens, the scale, tap targets, labels and contrast legal? |
 | `syntax` | Does every module parse? |
@@ -115,7 +117,7 @@ in for `flet-box verify` in a script that only needs the verdict.
 
 An assistant with no shell cannot run `flet-box report`. `flet-box mcp` serves
 the same catalogue over MCP stdio — newline-delimited JSON-RPC 2.0 on stdin and
-stdout — so the same nine tools are callable without a terminal:
+stdout — so the same ten tools are callable without a terminal:
 
 ```bash
 flet-box mcp
@@ -139,14 +141,61 @@ the server finishes it before exiting — a one-shot client gets its answer.
 The server **never** calls the logging path: it runs the gates, not `verify`, so
 asking a question through MCP cannot add a row to the metrics log either.
 
+## The reference: `flet-box rag`
+
+The tools above answer questions about a symbol. A question about *behaviour* —
+"how is the active route re-rendered?", "what does the manual say about a
+scaffold slot?" — lives in the prose, and the prose is too large to put in a
+prompt. `flet-box rag` builds a local index of the material and shows exactly
+what it would retrieve.
+
+```bash
+flet-box rag build            # extract, rank and write .fletbox/rag/
+flet-box rag query "onPress"  # what an assistant would receive, with sources
+flet-box rag verify           # exit 1 when the lock is older than the sources
+flet-box rag init --app       # add the config to an existing app (idempotent)
+flet-box rag status           # what exists, without building
+```
+
+The extractor knows the **shape** of a source, not this framework: declarations
+from `.d.ts`/`.js` by brace matching, sections from Markdown by heading. A new
+version of the sources changes the output, never the extractor. The ranker is
+BM25 in plain JavaScript — no SQLite, no native module, no new dependency.
+
+Three properties make it safe to ship:
+
+1. **It is material, not a dependency.** The index lives under `.fletbox/rag/`,
+   which every generated project ignores, and nothing in `src/` imports it. It
+   cannot reach the browser bundle, a GitHub push, or the published runtime.
+2. **It fails loudly.** A build that extracts zero declarations from files that
+   have them exits `1`; an empty corpus is never written and reported as success.
+3. **It is one index, two scopes.** An app indexes its own `src/`, `skills/` and
+   `AGENTS.md`; a query merges the installed package's framework material
+   without copying a byte of it into the project. Your component and the
+   framework's prose answer the same question.
+
+The app commits `.fletbox/rag.json` and the small `.fletbox/rag.lock.json`; the
+index itself is generated. `flet-box create` writes both and builds the app
+index through one shared step, so every template starts with the same material.
+`npm run verify` runs `flet-box rag verify` after the gates: a source edited
+without rebuilding the lock fails the run, because an index older than the code
+is worse than no index.
+
+`rag query` is the window into the same `search` tool that `flet-box mcp`
+serves. If the chunk is wrong, the answer will be wrong for a reason you can
+see — which is the whole point of keeping the retrieval observable.
+
 ## Where to plug it in
 
 - In an app's `package.json`, keep the catalogue current next to the API files:
-  `flet-box tools --emit` beside `flet-box unpack --all --md`.
-- Commit `.fletbox/api/tools.json`: it is the map an assistant reads when it
-  cannot run a command.
-- Treat `.fletbox/reports/` as generated output — a page you open, not a file
-  you review. Recreate it with `flet-box report --html`.
+  `flet-box tools --emit` beside `flet-box unpack --all --md`, and the app's
+  retrieval index with `flet-box rag build` (`npm run rag:build`).
+- Commit `.fletbox/api/tools.json`, `.fletbox/rag.json` and
+  `.fletbox/rag.lock.json`: they are the map an assistant reads when it cannot
+  run a command, and the lock is how CI notices material older than the code.
+- Treat `.fletbox/reports/` and `.fletbox/rag/` as generated output — pages and
+  indexes you use, not files you review. Recreate them with `flet-box report
+  --html` and `flet-box rag build`.
 - Register `flet-box mcp` as an MCP server if your editor supports one; the
   project path is the only argument it needs.
 

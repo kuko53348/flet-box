@@ -21,6 +21,7 @@ import { checkApi } from "../commands/checkApi.js";
 import { unpack } from "../commands/unpack.js";
 import { skillNames, readSkill } from "../utils/skills.js";
 import { CONTRACT_FILE, readContract } from "../utils/contract.js";
+import { initRag, buildIndex, frameworkFingerprint } from "../utils/rag.js";
 import { c, banner, gradient } from "../utils/colors.js";
 
 /**
@@ -62,7 +63,7 @@ const capacitorAppId = (projectName) => {
  */
 const parseCreateArgs = (args) => {
   const TEMPLATES = ["basic", "adaptive", "blank", "full", "sidebar"];
-  let template = "basic"; // default template
+  let template = "adaptive"; // default template
   let projectName = null;
   let repo = null;
   for (let i = 0; i < args.length; i++) {
@@ -533,6 +534,30 @@ export const createProject = async(projectName, rawArgs = []) => {
   else
     console.log(`   ${c("gray", ".fletbox/api/api.json + api.md — the verified surface, for the agent")}`);
 
+  // ---------------------------------------------------------------------------
+  // Local retrieval index (RAG) — always, through the one path every template
+  // shares. The project commits `rag.json` and the small lock; the index itself
+  // is ignored by git and nothing in `src/` imports it, so it cannot reach the
+  // browser bundle or a repository push. A failure here must not break the
+  // scaffold: warn, keep exit 0, and name the retry command.
+  // ---------------------------------------------------------------------------
+  try {
+    initRag(projectPath, {
+      include: ["src", "skills", "AGENTS.md", "README.md"],
+      template,
+      framework: frameworkFingerprint(sourcePackageDir),
+    });
+    const ragIndex = buildIndex(projectPath);
+    console.log(
+      `   ${c("gray", `.fletbox/rag/ — ${ragIndex.chunkCount} app chunk(s), ${ragIndex.files} file(s), local only`)}`,
+    );
+  } catch (error) {
+    console.warn(c("yellow", `⚠️  Could not build the RAG index (${error.message}).`));
+    console.warn(
+      c("gray", `   The app works the same. Retry with: cd ${finalName} && flet-box rag build`),
+    );
+  }
+
   makeExecutable(path.join(projectPath, "run.sh"));
 
   console.log(
@@ -592,7 +617,9 @@ export const createProject = async(projectName, rawArgs = []) => {
     c(
       "gray",
       "AI:      AGENTS.md is the contract for any assistant editing this app.\n" +
-        "         npm run check verifies every widget/prop against the installed package.\n",
+        "         npm run check verifies every widget/prop against the installed package.\n" +
+        "         flet-box mcp serves the framework + this app's RAG to an assistant.\n" +
+        "         flet-box rag query \"…\" shows exactly what that assistant retrieves.\n",
     ),
   );
 };

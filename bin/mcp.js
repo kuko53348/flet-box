@@ -8,9 +8,9 @@
  * An assistant that can run a shell already has every tool in this package. An
  * assistant that cannot — a chat panel with no terminal, a hosted agent, an
  * editor extension — has none of them, so it guesses about the framework. This
- * server is the same catalogue with a different mouth: the nine read-only
- * entries from `bin/utils/toolkit.js`, each answered by the same function the
- * CLI calls, so the two can never disagree about what the code says.
+ * server is the same catalogue with a different mouth: the read-only entries
+ * from `bin/utils/toolkit.js`, each answered by the same function the CLI
+ * calls, so the two can never disagree about what the code says.
  *
  * Read-only is not a promise in a comment; it is the shape of the code:
  *
@@ -38,6 +38,7 @@ import { checkApi } from "./commands/checkApi.js";
 import { checkUi } from "./commands/checkUi.js";
 import { metrics } from "./commands/metrics.js";
 import { unpack } from "./commands/unpack.js";
+import { search } from "./utils/rag.js";
 
 const require = createRequire(import.meta.url);
 const { version } = require("../package.json");
@@ -77,6 +78,33 @@ const asData = (text) => {
   }
 };
 
+/** How much of a chunk the protocol carries; enough to answer, not to flood. */
+const MAX_HIT_TEXT = 1200;
+
+/**
+ * Render search hits as the text a person reads. The source and the line are
+ * part of every hit: an answer that cannot be checked is a guess with better
+ * formatting.
+ *
+ * @param {string} query
+ * @param {object[]} hits
+ * @returns {string}
+ */
+const renderHits = (query, hits) => {
+  if (!hits.length) return `No matches for "${query}".`;
+  const lines = [`${hits.length} match(es) for "${query}":`];
+  hits.forEach((hit, index) => {
+    const where = `${hit.path}:${hit.startLine || 0}${
+      hit.endLine && hit.endLine !== hit.startLine ? `-${hit.endLine}` : ""
+    }`;
+    const label = hit.symbol || hit.heading || hit.kind;
+    const scope = hit.scope === "framework" ? " · framework" : "";
+    lines.push("", `${index + 1}. ${label} — ${where}${scope} (score ${hit.score.toFixed(2)})`);
+    lines.push(String(hit.text || "").slice(0, MAX_HIT_TEXT));
+  });
+  return lines.join("\n");
+};
+
 /**
  * The executor for every catalogue entry. Each one returns the text a person
  * would read and, where the command has a JSON form, the same facts as data.
@@ -99,6 +127,28 @@ const RUN = {
   },
 
   list_widgets: async({ root }) => capture(checkApi, ["--list", ...rootArg(root)]),
+
+  search: async({ root, query, k }) => {
+    const hits = search(root, String(query), { k: Number(k) || 8 });
+    return {
+      text: renderHits(query, hits),
+      data: {
+        query,
+        results: hits.map((hit) => ({
+          path: hit.path,
+          kind: hit.kind,
+          symbol: hit.symbol,
+          heading: hit.heading,
+          startLine: hit.startLine,
+          endLine: hit.endLine,
+          scope: hit.scope,
+          score: Number(hit.score.toFixed(4)),
+          hash: hit.hash,
+          text: String(hit.text || "").slice(0, MAX_HIT_TEXT),
+        })),
+      },
+    };
+  },
 
   check: async({ root, full }) => {
     const out = await capture(checkApi, ["--json", ...(full ? ["--full"] : []), ...rootArg(root)]);
@@ -179,7 +229,7 @@ export const handleRequest = async(request, { cwd = process.cwd() } = {}) => {
       capabilities: { tools: {} },
       serverInfo: { name: "flet-box", version },
       instructions:
-        "Read-only diagnosis for a FletBox project. Start with `report` when you do not know which file is wrong; `widget_props` before writing a widget call; `metrics` when the same finding keeps returning.",
+        "Read-only diagnosis for a FletBox project. Start with `report` when you do not know which file is wrong; `widget_props` before writing a widget call; `search` when you need the prose behind a prop; `metrics` when the same finding keeps returning.",
     });
   }
   if (method === "notifications/initialized" || method === "notifications/cancelled") return null;

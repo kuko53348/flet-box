@@ -931,7 +931,7 @@ export const packageJson = (name) => `{
   "scripts": {
     "predev": "flet-box check-api --emit-api && flet-box unpack --all --md",
     "dev": "bash run.sh",
-    "verify": "flet-box verify",
+    "verify": "flet-box verify && flet-box rag verify",
     "check": "node scripts/check-app.mjs",
     "ui": "node scripts/check-ui.mjs",
     "lint": "flet-box lint",
@@ -939,6 +939,9 @@ export const packageJson = (name) => `{
     "fix": "flet-box audit-fix",
     "metrics": "flet-box metrics",
     "api": "flet-box unpack --all --md",
+    "rag:build": "flet-box rag build",
+    "rag:verify": "flet-box rag verify",
+    "rag:query": "flet-box rag query",
     "build": "flet-box createBundle www",
     "start": "npm run dev",
     "android:init": "npm run build && cap add android",
@@ -1722,6 +1725,7 @@ package-lock.json
 .DS_Store
 *.log
 .fletbox/reports/
+.fletbox/rag/
 `;
 
 export const readme = (name, _template, appId) => `# ${name}
@@ -2469,7 +2473,9 @@ import { AboutScreen } from './screens/AboutScreen.js';
 import { ProfileScreen } from './screens/ProfileScreen.js';
 
 const routes = {
-    '/': RootScreen,
+    // The landing screen is a hero: no app bar, no chrome, just the brand.
+    // The app bar (and the drawer trigger) appear from the second screen on.
+    '/': { body: RootScreen, appBar: false },
     '/home': HomeScreen,
     '/about': AboutScreen,
     '/profile': ProfileScreen

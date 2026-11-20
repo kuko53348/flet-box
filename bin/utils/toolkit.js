@@ -25,7 +25,7 @@
  */
 
 /** Bumped only when an entry's shape changes, so a cached copy can be noticed. */
-export const CATALOG_VERSION = 2;
+export const CATALOG_VERSION = 3;
 
 /**
  * Every read-only tool, ordered from "where do I start" to "one narrow check".
@@ -90,6 +90,30 @@ export const TOOLS = [
     writes: [],
     params: [{ name: "root", type: "string", description: "Project folder; defaults to the current directory." }],
     when: ["before inventing a name", "when unsure whether a helper is real"],
+  },
+  {
+    id: "search",
+    title: "Framework search",
+    question: "Where is this behaviour documented, declared or implemented?",
+    cli: 'flet-box rag query "<text>"',
+    usage: 'flet-box rag query "Chip onPress" [--k 8] [--app-only]',
+    output: ["text", "json"],
+    writes: [],
+    params: [
+      {
+        name: "query",
+        type: "string",
+        required: true,
+        description: "What to look for: a widget, a prop, an error message or a behaviour.",
+      },
+      { name: "k", type: "number", description: "How many chunks to return; defaults to 8." },
+      { name: "root", type: "string", description: "Project folder; defaults to the current directory." },
+    ],
+    when: [
+      "when you need the prose that explains a prop, not only its type",
+      "when a name is right but the behaviour is unclear",
+      "before guessing at an edge case the declaration does not describe",
+    ],
   },
   {
     id: "check",

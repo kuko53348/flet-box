@@ -78,6 +78,29 @@ where the longer argument lives.
 
 ---
 
+## Folder layout (read this before creating files)
+
+A generated app has this shape. Put each kind of file where it belongs; the
+gate (`check-api`) resolves imports between these folders, and a file outside
+them is reported by the structural gate.
+
+```
+app.js                      -> runApp(App, 'root')
+screens/                    -> one exported widget per route
+components/                 -> reusable widgets, stateless unless they own state
+components/layouts/         -> appBar, drawer, sidebar, bottomBar
+database/themes.js         -> registers this app's design tokens
+src/assets/                -> icons, fonts, images
+.fletbox/api/              -> generated cheatsheet + api.json (never hand-edit)
+.fletbox/memory/           -> journal handed between agents
+skills/                    -> fletbox-rules, fletbox-design, fletbox-motion, fletbox-memory
+```
+
+The app root is `Scaffold`, which owns navigation and chrome. Use it; do not
+re-implement routing by hand.
+
+---
+
 ## 3. Examples
 
 ### Good
