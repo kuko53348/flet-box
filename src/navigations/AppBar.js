@@ -241,7 +241,11 @@ export const AppBar = (props) => {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: centerTitle ? "center" : "flex-start",
-    padding: balanceZones ? "0 8px" : "0",
+    // A left-aligned title with no leading widget (the web/desktop case, where
+    // the menu icon is gone and the sidebar takes over) used to sit flush
+    // against the bar's own 4px padding. Give it a small 4px gutter of its own
+    // so it breathes on the left edge.
+    padding: balanceZones ? "0 8px" : "0 0 0 4",
     bgColor: "transparent",
     overflow: "hidden",
     minWidth: 0,
