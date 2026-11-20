@@ -248,7 +248,7 @@ export const AppBar = (props) => {
     // Left-aligned title (web/desktop, no leading icon) gets a small left gutter
     // so it is not flush against the bar edge. 16 (as requested).
     padding: balanceZones ? "0 8px" : undefined,
-    paddingLeft: balanceZones ? undefined : 16,
+    paddingLeft: balanceZones ? undefined : 12,
     bgColor: "transparent",
     overflow: "hidden",
     minWidth: 0,
