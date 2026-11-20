@@ -241,13 +241,12 @@ export const AppBar = (props) => {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: centerTitle ? "center" : "flex-start",
-    // A left-aligned title with no leading widget (the web/desktop case, where
-    // the menu icon is gone and the sidebar takes over) used to sit flush
-    // against the bar's own 4px padding. Give it a small 4px gutter of its own
-    // so it breathes on the left edge.
-    // Left-aligned title (web/desktop, no leading icon) gets a small left gutter
-    // so it is not flush against the bar edge. 16 (as requested).
-    padding: balanceZones ? "0 8px" : undefined,
+    // Phone mode (hasLeading): title flush left (0px) when not centered,
+    // keep the 8px gutter only for centered titles.
+    // Web/desktop (no leading icon): small left gutter.
+    padding: balanceZones
+      ? (centerTitle ? "0 8px" : "0")
+      : undefined,
     paddingLeft: balanceZones ? undefined : 12,
     bgColor: "transparent",
     overflow: "hidden",
