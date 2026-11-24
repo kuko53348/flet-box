@@ -102,8 +102,34 @@ export const Input = (props) => {
     onFocus,
     onBlur,
     onEnter,
+    bare = false,
     ...rest
   } = props;
+
+  if (bare) {
+    const input = WidgetFactory({
+      tag: "input",
+      widgetName: "Input",
+      type,
+      value,
+      placeholder,
+      disabled: Boolean(disabled),
+      readOnly: Boolean(readonly),
+      ...rest,
+    });
+    if (typeof onInput === "function") input.addEventListener("input", (e) => onInput(e.target.value, e));
+    if (typeof onChange === "function") input.addEventListener("change", (e) => onChange(e.target.value, e));
+    if (typeof onFocus === "function") input.addEventListener("focus", onFocus);
+    if (typeof onBlur === "function") input.addEventListener("blur", onBlur);
+    if (typeof onEnter === "function") input.addEventListener("keydown", (e) => { if (e.key === "Enter") onEnter(e.target.value, e); });
+    const nativeFocus = input.focus.bind(input);
+    const nativeBlur = input.blur.bind(input);
+    input.getValue = () => input.value;
+    input.setValue = (v) => { input.value = v; };
+    input.focus = nativeFocus;
+    input.blur = nativeBlur;
+    return input;
+  }
 
   // ========== INTERNAL STATE ==========
   let currentValue = value;

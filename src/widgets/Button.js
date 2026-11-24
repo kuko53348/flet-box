@@ -189,6 +189,7 @@ export const Button = (props) => {
     padding,
     margin,
     onPress,
+    onClick,
     iconPosition = "left",
     variant = "filled",
     size = "medium",
@@ -198,8 +199,28 @@ export const Button = (props) => {
     fullWidth = false,
     bgColor = colors.surface,
     color = colors.text,
+    unstyled = false,
+    children,
+    child,
     ...rest
   } = props;
+
+  const press = onPress || onClick;
+
+  if (unstyled) {
+    const btn = WidgetFactory({
+      tag: "button",
+      widgetName: "Button",
+      type: "button",
+      text: text,
+      onclick: disabled ? null : press,
+      disabled: Boolean(disabled),
+      ...(children !== undefined ? { children } : {}),
+      ...(child !== undefined ? { child } : {}),
+      ...rest,
+    });
+    return btn;
+  }
 
   const sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
   // Depth follows the variant: a text or outlined button is not a surface lifted
@@ -277,7 +298,7 @@ export const Button = (props) => {
     transition: "all 0.2s ease",
     boxSizing: fullWidth ? "border-box" : undefined,
     flexShrink: fullWidth ? undefined : 0,
-    onclick: disabled ? null : onPress,
+    onclick: disabled ? null : press,
     child: children.length === 1 ? children[0] : children,
     ...rest,
   };

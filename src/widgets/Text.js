@@ -21,19 +21,23 @@ export const Text = (props) => {
     text,
     value,
     children,
-    size = 16, // ✅ default value
+    child,
+    size = 16,
     color = colors.textSecondary,
     backgroundColor = "transparent",
     weight = "normal",
     align,
     type,
+    tag,
     styles: textStyles = [],
+    unstyled = false,
     ...rest
   } = props;
 
-  const textContent = text || value || children || "";
+  const hasNodes = child !== undefined || (Array.isArray(children) && children.some((c) => c && typeof c === 'object'));
+  const textContent = hasNodes ? undefined : (text || value || children || "");
 
-  let baseTag = "span";
+  let baseTag = tag || "span";
   const headingTags = {
     h1: "h1",
     h2: "h2",
@@ -43,41 +47,44 @@ export const Text = (props) => {
     h6: "h6",
     p: "p",
   };
-  if (type && headingTags[type]) baseTag = headingTags[type];
+  if (!tag && type && headingTags[type]) baseTag = headingTags[type];
 
-  // FIX [TEXT-1]: guard against `styles: null` — Array.isArray(null) is false
-  // but `[...null]` throws; an explicit null means "no styles", same as [].
   const safeStyles = Array.isArray(textStyles) ? textStyles : [];
 
-  const cssStyles = {
-    fontSize: size,
-    fontWeight: weight,
-    color: color,
-    backgroundColor: backgroundColor,
-    textAlign: align,
-    margin: 0,
-    padding: 0,
-  };
+  const cssStyles = unstyled
+    ? {}
+    : {
+        fontSize: size,
+        fontWeight: weight,
+        color: color,
+        backgroundColor: backgroundColor,
+        textAlign: align,
+        margin: 0,
+        padding: 0,
+      };
 
-  if (type === "h1" || type === "h2") cssStyles.marginBottom = "0.5em";
-  if (type === "p") cssStyles.marginBottom = "1em";
+  if (!unstyled) {
+    if (type === "h1" || type === "h2") cssStyles.marginBottom = "0.5em";
+    if (type === "p") cssStyles.marginBottom = "1em";
 
-  if (
-    safeStyles.includes("underline") &&
-    safeStyles.includes("strikethrough")
-  ) {
-    cssStyles.textDecoration = "underline line-through";
-  } else if (safeStyles.includes("underline")) {
-    cssStyles.textDecoration = "underline";
-  } else if (safeStyles.includes("strikethrough")) {
-    cssStyles.textDecoration = "line-through";
+    if (
+      safeStyles.includes("underline") &&
+      safeStyles.includes("strikethrough")
+    ) {
+      cssStyles.textDecoration = "underline line-through";
+    } else if (safeStyles.includes("underline")) {
+      cssStyles.textDecoration = "underline";
+    } else if (safeStyles.includes("strikethrough")) {
+      cssStyles.textDecoration = "line-through";
+    }
   }
 
-  // ✅ Instead of 'textContent', use 'text' (which is in translateProps)
   let element = WidgetFactory({
     tag: baseTag,
     widgetName: "Text",
-    text: textContent, // ✅ CHANGED: text instead of textContent
+    ...(textContent !== undefined ? { text: textContent } : {}),
+    ...(child !== undefined ? { child } : {}),
+    ...(Array.isArray(children) && hasNodes ? { children } : {}),
     ...cssStyles,
     ...rest,
   });

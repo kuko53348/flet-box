@@ -50,6 +50,8 @@ export { Slider } from "./Slider.js";
 export { InstallButton } from "./InstallButton.js";
 export { Video } from "./Video.js";
 export { Audio } from "./Audio.js";
+export { Canvas } from "./Canvas.js";
 export { CircularBar } from "./CircularBar.js";
 export { CircularChart } from "./CircularChart.js";
 export { Markdown } from './Markdown.js';
+export { RangeInput } from "./RangeInput.js";

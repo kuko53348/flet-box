@@ -252,9 +252,11 @@ export {
   InstallButton,
   Video,
   Audio,
+  Canvas,
   CircularBar,
   CircularChart,
   Markdown,
+  RangeInput,
 } from "./widgets/index.js";
 
 // ========== NAVIGATIONS ==========
