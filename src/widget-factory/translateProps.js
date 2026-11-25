@@ -127,7 +127,11 @@ export const ALL_PROPS = [
   { prop: "whiteSpace", domProp: "whiteSpace", type: "style", unit: "none", reactive: true },
   { prop: "wordBreak", domProp: "wordBreak", type: "style", unit: "none", reactive: true },
   { prop: "fontFamily", domProp: "fontFamily", type: "style", unit: "none", reactive: true },
+  { prop: "fontStyle", domProp: "fontStyle", type: "style", unit: "none", reactive: true },
+  { prop: "fontVariantNumeric", domProp: "fontVariantNumeric", type: "style", unit: "none", reactive: true },
   { prop: "textOverflow", domProp: "textOverflow", type: "style", unit: "none", reactive: true },
+  { prop: "textShadow", domProp: "textShadow", type: "style", unit: "none", reactive: true },
+  { prop: "cssDirection", domProp: "direction", type: "style", unit: "none", reactive: true },
   // Contorno de glifo: `textStroke: "4px #fff"` pinta un aro alrededor de las letras
   // (-webkit-text-stroke) and `paintOrder: "stroke fill"` put it behind the fill,
   // so the center keeps its own color instead of having the stroke absorb it.
@@ -232,8 +236,18 @@ export const ALL_PROPS = [
   { prop: "cursor", domProp: "cursor", type: "style", unit: "none", reactive: true },
   { prop: "visibility", domProp: "visibility", type: "style", unit: "none", reactive: true },
   { prop: "pointerEvents", domProp: "pointerEvents", type: "style", unit: "none", reactive: true },
-  { prop: "userSelect", domProp: "userSelect", type: "style", unit: "none", reactive: true },
+  { prop: "userSelect", domProp: "userSelect", type: "style", unit: "none", reactive: true, targets: ["userSelect", "WebkitUserSelect"] },
   { prop: "touchAction", domProp: "touchAction", type: "style", unit: "none", reactive: true },
+  { prop: "overscrollBehavior", domProp: "overscrollBehavior", type: "style", unit: "none", reactive: true },
+  { prop: "WebkitOverflowScrolling", domProp: "WebkitOverflowScrolling", type: "style", unit: "none", reactive: true },
+  { prop: "WebkitTapHighlightColor", domProp: "WebkitTapHighlightColor", type: "style", unit: "none", reactive: true },
+  { prop: "outline", domProp: "outline", type: "style", unit: "none", reactive: true },
+  { prop: "outlineColor", domProp: "outlineColor", type: "style", unit: "none", reactive: true },
+  { prop: "outlineOffset", domProp: "outlineOffset", type: "style", unit: "none", reactive: true },
+  { prop: "appearance", domProp: "appearance", type: "style", unit: "none", reactive: true, targets: ["appearance", "WebkitAppearance"] },
+  { prop: "writingMode", domProp: "writingMode", type: "style", unit: "none", reactive: true },
+  { prop: "scrollbarWidth", domProp: "scrollbarWidth", type: "style", unit: "none", reactive: true },
+  { prop: "scrollbarColor", domProp: "scrollbarColor", type: "style", unit: "none", reactive: true },
   // Hints the compositor about the property an animation will change. It is a
   // render optimisation, never assigned by hand after mount, so it is not
   // reactive and costs no accessor on every widget.
@@ -243,6 +257,7 @@ export const ALL_PROPS = [
   // BACKGROUND
   // ============================================================
   { prop: "gradient", domProp: "background", type: "style", unit: "none", reactive: true },
+  { prop: "background", domProp: "background", type: "style", unit: "none", reactive: true },
   { prop: "bgImage", domProp: "backgroundImage", type: "style", unit: "none", reactive: true },
   { prop: "bgSize", domProp: "backgroundSize", type: "style", unit: "none", reactive: true },
   { prop: "bgPosition", domProp: "backgroundPosition", type: "style", unit: "none", reactive: true },
