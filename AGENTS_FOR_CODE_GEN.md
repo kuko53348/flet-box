@@ -101,7 +101,15 @@ re-implement routing by hand.
 
 ---
 
-## 3. Examples
+## 3. Flat props and unstyled behavior
+
+- Prefer **flat props** over escape-hatch `style` objects. Use `className` only for state/pseudo/keyframe hooks.
+- **Button**: `textColor` is an alias for label `color`; `type` defaults to `"button"` (`"button" | "submit" | "reset"`). `unstyled: true` renders a plain `<button>` with no default styling and forwards flat style/layout props; semantic Button props (`variant`, `size`, `icon*`, `elevation`, `fullWidth`, etc.) are not forwarded as DOM/style props. In styled mode, `child`/`children` replace generated text/icon content.
+- **Text**: `textColor` aliases `color` (takes precedence when provided). `tag` renders a specific HTML tag. `unstyled: true` removes default typography/background/margin styles and applies only explicitly provided typography props (`size`, `color`/`textColor`, `backgroundColor`, `weight`, `align`, `decoration`, `italic`).
+- **Container**: `direction` aliases `flexDirection`; `tag` sets the HTML element (default `div`). `unstyled: true` renders a plain element with no default theme background/overflow/flex defaults and applies only explicitly provided layout/background/flex props.
+- Use `disableTransform: true` on interactive surfaces where the default press/scale effect is undesirable (for example modal overlays/sheets).
+
+## 4. Examples
 
 ### Good
 
@@ -160,7 +168,7 @@ Button({ text: "Save", onPress: save, bgColor: "#4f46e5" }); // 2. hardcoded col
 
 ---
 
-## 4. The verification protocol
+## 5. The verification protocol
 
 ```bash
 npm run verify     # every gate, one report, one exit code
@@ -205,7 +213,7 @@ code is legal, not that it is right.
 
 ---
 
-## 5. The surgical protocol
+## 6. The surgical protocol
 
 The report names a line. The edit touches that line, and nothing else.
 
@@ -230,7 +238,7 @@ The report names a line. The edit touches that line, and nothing else.
 
 ---
 
-## 6. What gets rejected, and why
+## 7. What gets rejected, and why
 
 A change comes back when it breaks one of these. Each row names who says so,
 so "it was rejected" is never a matter of taste.
@@ -262,7 +270,7 @@ named. Both are in the two sections above.
 
 ---
 
-## 7. The log of what keeps coming back
+## 8. The log of what keeps coming back
 
 Every `npm run verify` run appends a row to `.fletbox/metrics/generations.md` —
 when it happened, whether the gates were green, which gates failed, which codes
@@ -295,7 +303,7 @@ that fails without the fix.
 
 ---
 
-## 8. If you are working on the framework itself
+## 9. If you are working on the framework itself
 
 `AGENTS.md` in the framework root is the contract for engine work: one
 rendering engine, the rem contract, the widget structure, the gates that guard

@@ -505,6 +505,7 @@ declare module 'flet-box' {
     child?: Widget;
     size?: number;
     color?: Color;
+    textColor?: Color;
     // CSS `font-weight`: the two keywords, the numeric scale as a number or as
     // the same scale written as a string (`'600'` is what a design token table
     // prints), and the relative keywords the engine forwards untouched.
