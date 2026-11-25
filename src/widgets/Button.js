@@ -35,6 +35,12 @@ const CONSUMED = new Set([
   "variant", "size", "borderRadius", "elevation", "disabled", "fullWidth",
   "bgColor", "color", "textColor", "unstyled", "children", "child", "type",
 ]);
+// Semantic props that should NOT be forwarded as DOM/style props in unstyled mode.
+const UNSTYLED_SEMANTIC = new Set([
+  "text", "iconLeft", "iconRight", "iconTop", "iconBottom", "icon",
+  "iconPosition", "variant", "size", "elevation", "fullWidth",
+  "unstyled", "onPress", "onClick", "onclick", "disabled", "type", "children", "child",
+]);
 
 // ============================================================
 // HELPERS
@@ -212,7 +218,12 @@ export const Button = (props) => {
   const press = onPress || onClick;
 
   if (unstyled) {
-    const passthrough = collectPassthrough(props);
+    const passthrough = {};
+    for (const [k, v] of Object.entries(props)) {
+      if (v === undefined) continue;
+      if (UNSTYLED_SEMANTIC.has(k)) continue;
+      passthrough[k] = v;
+    }
     const btn = WidgetFactory({
       tag: "button",
       widgetName: "Button",
