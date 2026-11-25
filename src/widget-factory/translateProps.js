@@ -216,6 +216,7 @@ export const ALL_PROPS = [
   },
   // Composes with the object builder in `src/tools/filter.js`.
   { prop: "filter", domProp: "filter", type: "style", unit: "none", reactive: true },
+  { prop: "mixBlendMode", domProp: "mixBlendMode", type: "style", unit: "none", reactive: true },
   {
     prop: "maskImage",
     domProp: "maskImage",

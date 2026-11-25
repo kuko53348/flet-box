@@ -165,6 +165,7 @@ declare module 'flet-box' {
     // `maskImage` is what fades a list out at its end.
     filter?: string;
     backdropFilter?: string;
+    mixBlendMode?: string;
     maskImage?: string;
     transition?: string;
     animation?: string;
@@ -550,6 +551,8 @@ declare module 'flet-box' {
     margin?: Margin;
     /** Render as a plain `<button>` with no default styling. */
     unstyled?: boolean;
+    /** HTML button type. Defaults to `button` to avoid accidental form submits. */
+    type?: 'button' | 'submit' | 'reset';
     child?: Widget;
     children?: Widget | Widget[];
   }
@@ -2077,8 +2080,10 @@ declare module 'flet-box' {
   };
 
   export interface CanvasProps extends Omit<CommonProps, 'width' | 'height' | 'ref'> {
-    width?: number;
-    height?: number;
+    width?: number | string;
+    height?: number | string;
+    bufferWidth?: number;
+    bufferHeight?: number;
     ref?: (canvas: HTMLCanvasElement) => void;
   }
   export function Canvas(props: CanvasProps): FletWidget & HTMLCanvasElement;
