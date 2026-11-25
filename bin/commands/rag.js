@@ -14,7 +14,9 @@
  * Node core only: this file ships inside every app `flet-box create` builds.
  */
 
+import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { c, banner, section } from "../utils/colors.js";
 import {
   CONFIG_PATH,
@@ -289,6 +291,84 @@ const status = (root, argv, print) => {
 };
 
 /**
+ * `flet-box rag sync` — clone/pull FletBox framework from GitHub into the
+ * project's git-ignored RAG area so AI agents can read real docs/source.
+ *
+ * @param {string} root
+ * @param {string[]} argv
+ * @param {(line: string) => void} print
+ * @returns {{exitCode: number}}
+ */
+const sync = (root, argv, print) => {
+  const gitUrl = flagValue(argv, "--git") || "https://github.com/kuko53348/flet-box.git";
+  const localSrc = flagValue(argv, "--local");
+  const ragDir = path.join(root, INDEX_DIR);
+  const repoDir = path.join(ragDir, "flet-box");
+  fs.mkdirSync(ragDir, { recursive: true });
+
+  let source = repoDir;
+  let commit = "";
+  try {
+    if (localSrc) {
+      source = path.resolve(localSrc);
+      if (!fs.existsSync(source)) {
+        print(`${c("red", "❌ Local source not found:")} ${source}`);
+        return { exitCode: 1 };
+      }
+    } else if (fs.existsSync(path.join(repoDir, ".git"))) {
+      print(c("gray", "📥 Updating FletBox RAG source from GitHub..."));
+      execFileSync("git", ["-C", repoDir, "remote", "set-url", "origin", gitUrl], { stdio: "ignore" });
+      execFileSync("git", ["-C", repoDir, "fetch", "--depth", "1", "origin"], { stdio: "inherit" });
+      execFileSync("git", ["-C", repoDir, "reset", "--hard", "FETCH_HEAD"], { stdio: "inherit" });
+    } else {
+      print(c("gray", "📥 Cloning FletBox RAG source from GitHub..."));
+      fs.rmSync(repoDir, { recursive: true, force: true });
+      execFileSync("git", ["clone", "--depth", "1", gitUrl, repoDir], { stdio: "inherit" });
+    }
+    if (fs.existsSync(path.join(source, ".git"))) {
+      commit = execFileSync("git", ["-C", source, "rev-parse", "--short", "HEAD"], { encoding: "utf8" }).trim();
+    }
+  } catch (error) {
+    print(`${c("red", "❌ RAG sync failed:")} ${error.message}`);
+    return { exitCode: 1 };
+  }
+
+  // Ensure project has rag config and gitignore.
+  const initResult = initRag(root, {});
+  const gitignoreFile = path.join(root, ".gitignore");
+  let gitignoreText = "";
+  try { gitignoreText = fs.readFileSync(gitignoreFile, "utf8"); } catch {}
+  const giLines = gitignoreText.split(/\r?\n/).map((l) => l.trim());
+  if (!giLines.includes(".fletbox/rag/") && !giLines.includes(".fletbox/") && !giLines.includes(".fletbox/**")) {
+    const next = gitignoreText && !gitignoreText.endsWith("\n") ? `${gitignoreText}\n` : gitignoreText;
+    fs.writeFileSync(gitignoreFile, `${next}.fletbox/rag/\n`, "utf8");
+  }
+
+  const manifest = {
+    generatedAt: new Date().toISOString(),
+    source: localSrc ? "local" : "github",
+    gitUrl,
+    commit,
+    path: path.relative(root, source),
+  };
+  fs.mkdirSync(ragDir, { recursive: true });
+  fs.writeFileSync(path.join(ragDir, "sync-manifest.json"), JSON.stringify(manifest, null, 2));
+
+  if (argv.includes("--json")) {
+    print(JSON.stringify(manifest, null, 2));
+    return { exitCode: 0 };
+  }
+
+  print(banner("🧠 RAG sync", "framework source ready for AI agents"));
+  print(`  ${c("green", "✅")} Source: ${c("gray", path.relative(root, source) || source)}`);
+  if (commit) print(`  ${c("gray", "   commit:")} ${commit}`);
+  print(`  ${c("gray", "   gitignore:")} .fletbox/rag/`);
+  if (initResult.created) print(`  ${c("gray", "   config:")} ${CONFIG_PATH} created`);
+  print(`  ${c("gray", "   next:")} ${c("brightCyan", "flet-box rag build")} ${c("gray", "(optional, for indexed queries)")}`);
+  return { exitCode: 0 };
+};
+
+/**
  * The `flet-box rag` command.
  *
  * @param {string[]} argv Flags after the command name.
@@ -304,6 +384,9 @@ export const rag = async(argv = [], io = {}) => {
   switch (action) {
     case "init":
       return init(root, rest, print);
+    case "sync":
+    case "update":
+      return sync(root, rest, print);
     case "build":
     case "rebuild":
       return build(root, rest, print);
@@ -318,6 +401,7 @@ export const rag = async(argv = [], io = {}) => {
     default:
       print(banner("🧠 FletBox RAG", "local retrieval material for an assistant"));
       print(`  ${c("brightCyan", "init")}    ${c("gray", "add .fletbox/rag.json to a project (idempotent)")}`);
+      print(`  ${c("brightCyan", "sync")}    ${c("gray", "clone/pull FletBox from GitHub into .fletbox/rag/flet-box")}`);
       print(`  ${c("brightCyan", "build")}   ${c("gray", "extract, rank and write .fletbox/rag/ (git-ignored)")}`);
       print(`  ${c("brightCyan", "verify")}  ${c("gray", "exit 1 when the lock is older than the sources")}`);
       print(`  ${c("brightCyan", "query")}   ${c("gray", 'what the assistant would retrieve: rag query "…"')}`);

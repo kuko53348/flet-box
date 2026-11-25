@@ -15,8 +15,6 @@ import path from "path";
 import { createProject } from "./commands/create.js";
 import { checkApi } from "./commands/checkApi.js";
 import { checkUi } from "./commands/checkUi.js";
-import { checkLint } from "./commands/checkLint.js";
-import { formatFiles } from "./commands/format.js";
 import { verify, watchVerify, formatReport } from "./commands/verify.js";
 import { metrics } from "./commands/metrics.js";
 import { report } from "./commands/report.js";
@@ -98,14 +96,8 @@ ${cmd("check-ui", "Clean-UI gate: tokens, 8-based scale, tap targets, WCAG contr
 ${cmd("   └─ --tokens", "print the measured contrast of every color token")}
 ${cmd("   └─ --strict", "fail on contrast warnings too")}
 ${cmd("   └─ alias", "ui | checkUi")}
-${cmd("lint", "Lint rules a formatter does not decide (tabs, final newline)")}
-${cmd("   └─ --json", "the findings as data")}
-${cmd("format", "Normalise inter-token spacing; never re-indents")}
-${cmd("   └─ --write", "rewrite the files that need it")}
-${cmd("   └─ --json", "the findings as data")}
-${cmd("   └─ alias", "fmt")}
 ${cmd("verify", "Every gate at once: one report, one exit code")}
-${cmd("   └─ --only <gate>", "syntax | api | types | lint | format | ui | structure | surface | tests")}
+${cmd("   └─ --only <gate>", "syntax | api | types | ui | structure | surface | tests")}
 ${cmd("   └─ --no-tests", "the static gates only; the project's suites run alone")}
 ${cmd("   └─ --fix", "the mechanical repair first, then the gates")}
 ${cmd("   └─ --json", "the report as data")}
@@ -116,11 +108,8 @@ ${cmd("   └─ --html [--out <file>]", "one self-contained page (.fletbox/repo
 ${cmd("   └─ --tests", "also run the project's own suites")}
 ${cmd("tools [--emit]", "The read-only toolkit: one question, one command")}
 ${cmd("mcp", "Serve that toolkit over MCP stdio (read-only)")}
-${cmd("rag <cmd>", "Local retrieval index for the AI — build | query | verify | init")}
-${cmd("   └─ build", "index the sources into .fletbox/rag/ (git-ignored)")}
-${cmd("   └─ query \"…\"", "show what the AI would retrieve, with sources")}
-${cmd("   └─ verify", "exit 1 when the index is older than the sources")}
-${cmd("   └─ init", "add the config to an existing app (idempotent)")}
+${cmd("rag <action>", "Local RAG for AI: init|sync|build|verify|query|status")}
+${cmd("   └─ sync", "clone/pull FletBox from GitHub into .fletbox/rag/flet-box")}
 ${cmd("metrics", "The north metric: code that passed with no correction")}
 ${cmd("   └─ --log <file>", "read another project's log")}
 ${cmd("audit-fix", "Rewrite broken imports, missing imports and misspelled props")}
@@ -382,21 +371,6 @@ async function main() {
         break;
       }
 
-      case "lint":
-      case "check-lint":
-      case "checkLint": {
-        const { exitCode } = await checkLint(args.slice(1));
-        if (exitCode) process.exit(exitCode);
-        break;
-      }
-
-      case "format":
-      case "fmt": {
-        const { exitCode } = await formatFiles(args.slice(1));
-        if (exitCode) process.exit(exitCode);
-        break;
-      }
-
       case "verify":
       case "check-all": {
         const { exitCode } = await verify(args.slice(1));
@@ -423,17 +397,17 @@ async function main() {
         break;
       }
 
-      case "rag": {
-        const { exitCode } = await rag(args.slice(1));
-        if (exitCode) process.exit(exitCode);
-        break;
-      }
-
       case "mcp": {
         // Lazy: the stdio server takes over the process, and nothing else in
         // the CLI should pay for loading it.
         const { serveStdio } = await import("./mcp.js");
         serveStdio();
+        break;
+      }
+
+      case "rag": {
+        const { exitCode } = await rag(args.slice(1));
+        if (exitCode) process.exit(exitCode);
         break;
       }
 
