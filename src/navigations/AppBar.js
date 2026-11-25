@@ -243,7 +243,10 @@ export const AppBar = (props) => {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: centerTitle ? "center" : "flex-start",
-    padding: balanceZones ? "0 8px" : "0",
+    // Keep title tight after a leading icon (mobile hamburger/back); add gutter
+    // only when centered. Desktop no-leading alignment is handled by AppBar
+    // paddingLeft default.
+    padding: centerTitle ? "0 8px" : "0",
     bgColor: "transparent",
     overflow: "hidden",
     minWidth: 0,
