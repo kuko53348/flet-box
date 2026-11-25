@@ -9,60 +9,38 @@ import { colors } from "../utils/themes.js";
 export const Container = (props = {}) => {
   const {
     display = "flex",
-    flexDirection,
-    direction,
+    flexDirection = "column",
     overflow = "auto",
     boxSizing = "border-box",
-    bgColor = colors.surface,
-    backgroundColor,
+    bgColor = "transparent",
     expand,
     flex,
     flexGrow,
     flexShrink,
-    unstyled = false,
-    tag = "div",
     ...rest
   } = props;
 
-  const resolvedDirection = flexDirection ?? direction ?? "column";
-
-  if (unstyled) {
-    const passthrough = { ...rest };
-    if (props.display !== undefined) passthrough.display = display;
-    if (props.flexDirection !== undefined || props.direction !== undefined) passthrough.flexDirection = resolvedDirection;
-    if (props.overflow !== undefined) passthrough.overflow = overflow;
-    if (props.boxSizing !== undefined) passthrough.boxSizing = boxSizing;
-    if (props.bgColor !== undefined || props.backgroundColor !== undefined) {
-      passthrough.backgroundColor = backgroundColor ?? bgColor;
-    }
-    if (expand) { passthrough.flex = 1; passthrough.flexShrink = 1; }
-    else {
-      if (props.flex !== undefined) passthrough.flex = flex;
-      if (props.flexGrow !== undefined) passthrough.flexGrow = flexGrow;
-      if (props.flexShrink !== undefined) passthrough.flexShrink = flexShrink;
-    }
-    return WidgetFactory({
-      tag,
-      widgetName: "Container",
-      ...passthrough,
-    });
-  }
-
+  // Container paints `overflow: auto`, and a flex item whose overflow is not
+  // `visible` has an automatic minimum size of zero — so by default it shrank
+  // to nothing inside a column that overflows. Opting into the flex shorthand
+  // still wins, which is how a stretchable body keeps working.
   const flexDefaults =
     flex === undefined && flexGrow === undefined && flexShrink === undefined
       ? { flexShrink: 0 }
       : { flex, flexGrow, flexShrink };
 
+  // FIX [CONTAINER-1]: `expand` was documented but never applied.
+  // It maps to `flex: 1` so the container fills available space in its parent.
   const expandProps = expand ? { flex: 1, flexShrink: 1 } : {};
 
   return WidgetFactory({
-    tag,
+    tag: "div",
     widgetName: "Container",
-    display,
-    flexDirection: resolvedDirection,
-    overflow,
-    boxSizing,
-    backgroundColor: backgroundColor ?? bgColor,
+    display: display,
+    flexDirection: flexDirection,
+    overflow: overflow,
+    boxSizing: boxSizing,
+    backgroundColor: bgColor,
     ...flexDefaults,
     ...expandProps,
     ...rest,
