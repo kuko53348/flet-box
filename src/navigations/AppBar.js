@@ -91,7 +91,9 @@ export const AppBar = (props) => {
     padding = 0,
     paddingTop = 0,
     paddingBottom = 0,
-    paddingLeft = 4,
+    // Default to 16 so the title aligns with common sidebar/nav content inset
+    // on desktop layouts where the AppBar spans above a left nav.
+    paddingLeft = 16,
     paddingRight = 24,
     borderRadius = 0,
     shadow = true,
@@ -241,13 +243,7 @@ export const AppBar = (props) => {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: centerTitle ? "center" : "flex-start",
-    // Phone mode (hasLeading): title flush left (0px) when not centered,
-    // keep the 8px gutter only for centered titles.
-    // Web/desktop (no leading icon): small left gutter.
-    padding: balanceZones
-      ? (centerTitle ? "0 8px" : "0")
-      : undefined,
-    paddingLeft: balanceZones ? undefined : 12,
+    padding: balanceZones ? "0 8px" : "0",
     bgColor: "transparent",
     overflow: "hidden",
     minWidth: 0,
