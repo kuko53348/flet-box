@@ -178,6 +178,9 @@ declare module 'flet-box' {
     // The lowercase alias the engine also routes (`{ prop: "onclick" }` in
     // translateProps); the generated AppBar reaches for it.
     onclick?: (event?: Event) => void;
+    onScroll?: (event?: Event) => void;
+    onDoublePress?: (event?: Event) => void;
+    onDblClick?: (event?: Event) => void;
     // A child's own cross-axis answer to its parent's `alignItems`. It belongs on
     // `CommonProps` rather than on the layouts because the widget that needs it is
     // the *child* — a chip centred inside a row whose other children stretch.
@@ -366,6 +369,10 @@ declare module 'flet-box' {
     minWidth?: Size;
     maxWidth?: Size;
     overflow?: 'auto' | 'hidden' | 'visible' | 'scroll';
+    /** Render as a plain element with no default theme/background/overflow/flex styles. */
+    unstyled?: boolean;
+    /** HTML tag to render. Defaults to `div`. */
+    tag?: string;
   }
   export function Container(props: ContainerProps): FletWidget;
 
@@ -453,7 +460,8 @@ declare module 'flet-box' {
   export interface TextProps extends CommonProps {
     text?: string;
     value?: string;
-    children?: string;
+    children?: string | Widget | (string | Widget | Node)[];
+    child?: Widget;
     size?: number;
     color?: Color;
     // CSS `font-weight`: the two keywords, the numeric scale as a number or as
@@ -470,14 +478,19 @@ declare module 'flet-box' {
     /** `"stroke fill"` puts the textStroke rim behind the fill so the centre keeps its colour. */
     paintOrder?: string;
     type?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p';
+    /** Render the given HTML tag directly (overrides `type` heading tag). */
+    tag?: keyof HTMLElementTagNameMap | (string & {});
     styles?: Array<'bold' | 'italic' | 'underline' | 'strikethrough' | 'mark' | 'small' | 'code'>;
+    /** Render as a plain element with no default typography/background/margin styles. */
+    unstyled?: boolean;
     onPress?: (event?: Event) => void;
   }
   export function Text(props: TextProps): FletWidget;
 
   export interface ButtonProps extends CommonProps {
     text?: string;
-    onPress?: () => void;
+    onPress?: (event?: Event) => void;
+    onClick?: (event?: Event) => void;
     variant?: 'filled' | 'outlined' | 'text';
     bgColor?: Color;
     gradient?: string;
@@ -495,6 +508,10 @@ declare module 'flet-box' {
     iconPosition?: 'left' | 'right' | 'top' | 'bottom';
     padding?: Padding;
     margin?: Margin;
+    /** Render as a plain `<button>` with no default styling. */
+    unstyled?: boolean;
+    child?: Widget;
+    children?: Widget | Widget[];
   }
   export function Button(props: ButtonProps): FletWidget;
 
@@ -836,6 +853,8 @@ declare module 'flet-box' {
     onFocus?: (event: Event) => void;
     onBlur?: (event: Event) => void;
     onEnter?: (value: string, event: Event) => void;
+    /** Render as a plain `<input>` with no wrapper/label/validation chrome. */
+    bare?: boolean;
   }
   export function Input(props: InputProps): FletWidget & {
     /** The native `<input>` the widget painted: the only place `placeholder` and `value` are visible. */
@@ -848,6 +867,20 @@ declare module 'flet-box' {
     focus(): void;
     blur(): void;
   };
+
+  export interface RangeInputProps extends Omit<CommonProps, 'onChange' | 'onInput' | 'ref'> {
+    value?: number | string;
+    min?: number | string;
+    max?: number | string;
+    step?: number | string;
+    disabled?: boolean;
+    onInput?: (event: Event) => void;
+    onChange?: (event: Event) => void;
+    onDoublePress?: (event: Event) => void;
+    onDblClick?: (event: Event) => void;
+    ref?: (input: HTMLInputElement) => void;
+  }
+  export function RangeInput(props: RangeInputProps): FletWidget & HTMLInputElement;
 
   export interface RadioProps extends Omit<CommonProps, 'onPress'> {
     selected?: boolean;
@@ -2002,6 +2035,13 @@ declare module 'flet-box' {
     unmuteAudio(): void;
     isPlaying(): boolean;
   };
+
+  export interface CanvasProps extends Omit<CommonProps, 'width' | 'height' | 'ref'> {
+    width?: number;
+    height?: number;
+    ref?: (canvas: HTMLCanvasElement) => void;
+  }
+  export function Canvas(props: CanvasProps): FletWidget & HTMLCanvasElement;
 
   export interface CircularBarProps extends Omit<CommonProps, 'onClick' | 'ref'> {
     value?: number;

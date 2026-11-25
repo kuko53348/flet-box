@@ -304,6 +304,7 @@ export const ALL_PROPS = [
   { prop: "onClick", domProp: "click", type: "event" },
   { prop: "onclick", domProp: "click", type: "event" },
   { prop: "onDoublePress", domProp: "dblclick", type: "event" },
+  { prop: "onDblClick", domProp: "dblclick", type: "event" },
   { prop: "onRightClick", domProp: "contextmenu", type: "event" },
   { prop: "onHover", domProp: "mouseenter", type: "event" },
   { prop: "onHoverEnd", domProp: "mouseleave", type: "event" },

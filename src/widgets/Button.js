@@ -267,7 +267,7 @@ export const Button = (props) => {
     textColor,
   );
 
-  const children = buildButtonChildren(
+  const content = buildButtonChildren(
     text,
     textColor,
     sizePreset.fontSize,
@@ -299,7 +299,7 @@ export const Button = (props) => {
     boxSizing: fullWidth ? "border-box" : undefined,
     flexShrink: fullWidth ? undefined : 0,
     onclick: disabled ? null : press,
-    child: children.length === 1 ? children[0] : children,
+    child: content.length === 1 ? content[0] : content,
     ...rest,
   };
 
