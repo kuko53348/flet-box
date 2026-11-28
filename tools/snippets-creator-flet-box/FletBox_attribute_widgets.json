@@ -2367,6 +2367,83 @@
       "maskImage: \"linear-gradient(to bottom, #000 60%, transparent)\","
     ]
   },
+  "FletBox widgets clipPath": {
+    "prefix": "clipPath",
+    "description": "Make a FletBox widgets clipPath widget",
+    "body": [
+      "clipPath: \"polygon(0 0, 100% 0, 100% 80%, 0 100%)\","
+    ]
+  },
+  "FletBox widgets aspectRatio": {
+    "prefix": "aspectRatio",
+    "description": "Make a FletBox widgets aspectRatio widget",
+    "body": [
+      "aspectRatio: \"16 / 9\","
+    ]
+  },
+  "FletBox widgets lineClamp": {
+    "prefix": "lineClamp",
+    "description": "Make a FletBox widgets lineClamp widget",
+    "body": [
+      "lineClamp: 2,"
+    ]
+  },
+  "FletBox widgets webkitBoxOrient": {
+    "prefix": "webkitBoxOrient",
+    "description": "Make a FletBox widgets webkitBoxOrient widget",
+    "body": [
+      "webkitBoxOrient: \"vertical\","
+    ]
+  },
+  "FletBox widgets backgroundClip": {
+    "prefix": "backgroundClip",
+    "description": "Make a FletBox widgets backgroundClip widget",
+    "body": [
+      "backgroundClip: \"text\","
+    ]
+  },
+  "FletBox widgets textFillColor": {
+    "prefix": "textFillColor",
+    "description": "Make a FletBox widgets textFillColor widget",
+    "body": [
+      "textFillColor: \"transparent\","
+    ]
+  },
+  "FletBox widgets gridTemplateColumns": {
+    "prefix": "gridTemplateColumns",
+    "description": "Make a FletBox widgets gridTemplateColumns widget",
+    "body": [
+      "gridTemplateColumns: \"repeat(3, 1fr)\","
+    ]
+  },
+  "FletBox widgets gridTemplateRows": {
+    "prefix": "gridTemplateRows",
+    "description": "Make a FletBox widgets gridTemplateRows widget",
+    "body": [
+      "gridTemplateRows: \"auto 1fr\","
+    ]
+  },
+  "FletBox widgets gridAutoFlow": {
+    "prefix": "gridAutoFlow",
+    "description": "Make a FletBox widgets gridAutoFlow widget",
+    "body": [
+      "gridAutoFlow: \"row dense\","
+    ]
+  },
+  "FletBox widgets gapX": {
+    "prefix": "gapX",
+    "description": "Make a FletBox widgets gapX widget",
+    "body": [
+      "gapX: 12,"
+    ]
+  },
+  "FletBox widgets gapY": {
+    "prefix": "gapY",
+    "description": "Make a FletBox widgets gapY widget",
+    "body": [
+      "gapY: 8,"
+    ]
+  },
   "FletBox widgets onPress": {
     "prefix": "onPress",
     "description": "Make a FletBox widgets onPress widget",

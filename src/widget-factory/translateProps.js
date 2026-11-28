@@ -210,6 +210,29 @@ export const ALL_PROPS = [
     reactive: true,
     targets: ["backdropFilter", "WebkitBackdropFilter"],
   },
+  // Exact design porting. These are CSS values an existing design system
+  // reaches for (clip paths, aspect ratio, line clamping, grid tracks and
+  // gradient text). Without entries here `processProps` warns and drops them,
+  // which forces an app to escape to raw CSS instead of flat props.
+  { prop: "clipPath", domProp: "clipPath", type: "style", unit: "none", reactive: true },
+  { prop: "aspectRatio", domProp: "aspectRatio", type: "style", unit: "none", reactive: true },
+  // `display: '-webkit-box'` + `webkitBoxOrient: 'vertical'` complete the clamp.
+  { prop: "lineClamp", domProp: "WebkitLineClamp", type: "style", unit: "none", reactive: true },
+  { prop: "webkitBoxOrient", domProp: "WebkitBoxOrient", type: "style", unit: "none", reactive: true },
+  { prop: "gridTemplateColumns", domProp: "gridTemplateColumns", type: "style", unit: "none", reactive: true },
+  { prop: "gridTemplateRows", domProp: "gridTemplateRows", type: "style", unit: "none", reactive: true },
+  { prop: "gridAutoFlow", domProp: "gridAutoFlow", type: "style", unit: "none", reactive: true },
+  { prop: "gapX", domProp: "columnGap", type: "style", unit: "rem", reactive: true },
+  { prop: "gapY", domProp: "rowGap", type: "style", unit: "rem", reactive: true },
+  {
+    prop: "backgroundClip",
+    domProp: "backgroundClip",
+    type: "style",
+    unit: "none",
+    reactive: true,
+    targets: ["backgroundClip", "WebkitBackgroundClip"],
+  },
+  { prop: "textFillColor", domProp: "WebkitTextFillColor", type: "style", unit: "none", reactive: true },
   // Composes with the object builder in `src/tools/filter.js`.
   { prop: "filter", domProp: "filter", type: "style", unit: "none", reactive: true },
   {

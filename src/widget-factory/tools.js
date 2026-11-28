@@ -3,6 +3,7 @@
 // `@media (prefers-reduced-motion: reduce)` rule can reach it, even when the
 // reader flips the OS setting long after the element was built.
 import { markMotionLoop } from "../animations/motion.js";
+import { UNIT_MAP } from "./translateProps.js";
 
 // ============================================================
 // ➕ CREATE / UPDATE: Assign styles
@@ -50,7 +51,10 @@ const toCSSValue = (key, value) => {
       "rotateZ",
     ]);
 
-    if (noUnitProps.has(key)) {
+    // The prop database is the source of truth for unitless CSS properties.
+    // The old whitelist below missed newer flat props such as WebkitLineClamp,
+    // which silently became "2px" and was dropped by the browser.
+    if (noUnitProps.has(key) || UNIT_MAP[key] === "none") {
       return value; // No unit
     }
     return `${value}px`; // Add px

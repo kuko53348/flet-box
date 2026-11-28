@@ -455,6 +455,17 @@ attrs_all_placeholders_complete = {
     'backdropFilter': 'backdropFilter: "blur(12px)",',
     'filter': 'filter: "blur(4px) brightness(0.9)",',
     'maskImage': 'maskImage: "linear-gradient(to bottom, #000 60%, transparent)",',
+    'clipPath': 'clipPath: "polygon(0 0, 100% 0, 100% 80%, 0 100%)",',
+    'aspectRatio': 'aspectRatio: "16 / 9",',
+    'lineClamp': 'lineClamp: 2,',
+    'webkitBoxOrient': 'webkitBoxOrient: "vertical",',
+    'backgroundClip': 'backgroundClip: "text",',
+    'textFillColor': 'textFillColor: "transparent",',
+    'gridTemplateColumns': 'gridTemplateColumns: "repeat(3, 1fr)",',
+    'gridTemplateRows': 'gridTemplateRows: "auto 1fr",',
+    'gridAutoFlow': 'gridAutoFlow: "row dense",',
+    'gapX': 'gapX: 12,',
+    'gapY': 'gapY: 8,',
 
     # ---------- GENERIC EVENTS ----------
     'onPress': 'onPress: () => console.log("clicked"),',

@@ -145,6 +145,23 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `bgPosition` | `string` | Where the background image is anchored (`center`, `top`, `50% 20%`). |
 | `bgRepeat` | `string` | Whether the background image tiles; `no-repeat` for a single cover. |
 | `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
+| `transition` | `string` | The `transition` value for the widget. |
+| `animation` | `string` | The `animation` value for the widget. |
+| `transform` | `string` | The `transform` value for the widget. |
+| `boxShadow` | `string` | The `boxShadow` value for the widget. |
+| `willChange` | `string` | The `willChange` value for the widget. |
+| `gradient` | `string` | CSS gradient used as the fill. |
+| `clipPath` | `string` | The `clipPath` value for the widget. |
+| `aspectRatio` | `string` | The `aspectRatio` value for the widget. |
+| `lineClamp` | `number` | The `lineClamp` value for the widget. |
+| `webkitBoxOrient` | `string` | The `webkitBoxOrient` value for the widget. |
+| `gridTemplateColumns` | `string` | The `gridTemplateColumns` value for the widget. |
+| `gridTemplateRows` | `string` | The `gridTemplateRows` value for the widget. |
+| `gridAutoFlow` | `string` | The `gridAutoFlow` value for the widget. |
+| `gapX` | `Size` | The `gapX` value for the widget. |
+| `gapY` | `Size` | The `gapY` value for the widget. |
+| `backgroundClip` | `string` | The `backgroundClip` value for the widget. |
+| `textFillColor` | `Color` | Color used for the text fill. |
 | `visible` | `boolean` | Whether the widget is rendered and visible. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |

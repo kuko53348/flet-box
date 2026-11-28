@@ -165,6 +165,27 @@ declare module 'flet-box' {
     bgPosition?: string;
     bgRepeat?: string;
     opacity?: number;
+    // CSS animation/transition/transform are routed by the engine like any
+    // other flat style prop (`translateProps.js`), so the editor has to know
+    // about them too. `Skeleton` narrows `animation` to its own presets while
+    // still accepting a raw CSS animation string via the `string & {}` escape.
+    transition?: string;
+    animation?: string;
+    transform?: string;
+    boxShadow?: string;
+    willChange?: string;
+    gradient?: string;
+    clipPath?: string;
+    aspectRatio?: string;
+    lineClamp?: number;
+    webkitBoxOrient?: string;
+    gridTemplateColumns?: string;
+    gridTemplateRows?: string;
+    gridAutoFlow?: string;
+    gapX?: Size;
+    gapY?: Size;
+    backgroundClip?: string;
+    textFillColor?: Color;
     visible?: boolean;
     disabled?: boolean;
     // The handler receives a DOM Event on every widget that forwards the click
@@ -808,7 +829,7 @@ declare module 'flet-box' {
   export interface InputProps extends CommonProps {
     value?: string;
     placeholder?: string;
-    type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'url';
+    type?: 'text' | 'date' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'url';
     label?: string;
     error?: boolean | string;
     disabled?: boolean;
@@ -1926,7 +1947,7 @@ declare module 'flet-box' {
     width?: number | string;
     height?: number | string;
     borderRadius?: number | string;
-    animation?: 'pulse' | 'wave' | 'none';
+    animation?: 'pulse' | 'wave' | 'none' | (string & {});
     count?: number;
     gap?: number;
     bgColor?: Color;
@@ -2003,7 +2024,7 @@ declare module 'flet-box' {
     isPlaying(): boolean;
   };
 
-  export interface CircularBarProps extends Omit<CommonProps, 'onClick' | 'ref'> {
+  export interface CircularBarProps extends Omit<CommonProps, 'onClick' | 'ref' | 'gradient'> {
     value?: number;
     max?: number;
     size?: number;
