@@ -3,6 +3,12 @@
     "height: height",
     "height: height"
   ],
+  "src/widgets/Canvas.js": [
+    "width: width",
+    "width: `${width}px`",
+    "height: height",
+    "height: `${height}px`"
+  ],
   "src/widgets/DraggBox.js": [
     "top: \"-1000px\"",
     "left: \"-1000px\""

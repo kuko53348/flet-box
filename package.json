@@ -49,11 +49,13 @@
   "bugs": {
     "url": "https://github.com/kuko53348/flet-box/issues"
   },
-  "devDependencies": {
+  "dependencies": {
     "chokidar": "^4.0.3",
-    "esbuild": "^0.28.0",
-    "typescript": "^7.0.2",
     "ws": "^8.21.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0",
+    "typescript": "^7.0.2"
   },
   "files": [
     "bin/",

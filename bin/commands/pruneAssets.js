@@ -45,6 +45,20 @@ const size = (bytes) =>
       ? `${Math.round(bytes / 1024)} KB`
       : `${bytes} B`;
 
+// Canonical path even when the target itself does not exist yet: resolve the
+// nearest existing ancestor, then re-attach the missing segments. This keeps a
+// symlinked tmpdir from turning a legitimate child into a false escape.
+const real = (target) => {
+  const abs = path.resolve(target);
+  try {
+    return fs.realpathSync(abs);
+  } catch {
+    return path.dirname(abs) === abs
+      ? abs
+      : path.join(real(path.dirname(abs)), path.basename(abs));
+  }
+};
+
 /**
  * @param {string} dir
  * @returns {string[]} Image files under it, absolute, sorted.
@@ -93,7 +107,14 @@ export const pruneAssets = async (args = []) => {
   // is how a cleanup run ends up pointing at someone else's folder.
   const positional = args.filter((a, i) => !a.startsWith("--") && !["--root", "--keep"].includes(args[i - 1]));
   const dir = path.resolve(root, positional[0] || "assets");
-  if (!dir.startsWith(root)) {
+  // `startsWith` accepts a sibling named `<root>-backup`, and a symlink inside
+  // the root can point anywhere. Compare canonical paths by segment instead.
+  const relToRoot = path.relative(real(root), real(dir));
+  if (
+    relToRoot === ".." ||
+    relToRoot.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relToRoot)
+  ) {
     console.log(c("red", `Refusing: ${dir} is outside the project root ${root}.`));
     return { exitCode: 1 };
   }

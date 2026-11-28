@@ -11,6 +11,7 @@
 import fs from "fs";
 import path from "path";
 import { c, gradient, rainbow, section } from "../utils/colors.js";
+import { assertCliName, parseBatchCount } from "../utils/cliNames.js";
 
 /**
  * Returns the source code for a new FletBox screen module.
@@ -111,13 +112,16 @@ export const createScreen = async (input) => {
   const screenNames = [];
 
   // Numeric input: create a batch of sequentially numbered screens (max 10).
-  if (!isNaN(input) && Number.isInteger(parseFloat(input))) {
-    const count = Math.min(parseInt(input), 10);
+  // Names are validated before any write, so a path-like input cannot escape
+  // `src/screens/` and a count of 0 cannot silently create nothing.
+  const count = parseBatchCount(input, "screen");
+  if (count === null) {
+    assertCliName(input, "screen");
+    screenNames.push(input);
+  } else {
     for (let i = 1; i <= count; i++) {
       screenNames.push(`Screen${i}`);
     }
-  } else {
-    screenNames.push(input);
   }
 
   let created = 0;

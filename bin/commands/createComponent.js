@@ -9,6 +9,7 @@
 import fs from "fs";
 import path from "path";
 import { c, gradient, rainbow, section } from "../utils/colors.js";
+import { assertCliName, parseBatchCount } from "../utils/cliNames.js";
 
 /**
  * Returns the source code for a new FletBox component module.
@@ -79,13 +80,16 @@ export const createComponent = async (input) => {
   const componentNames = [];
 
   // Numeric input: create a batch of sequentially numbered components.
-  if (!isNaN(input) && Number.isInteger(parseFloat(input))) {
-    const count = Math.min(parseInt(input), 10);
+  // Validate before writing so a name with path separators stays inside
+  // `src/components/` and a batch count of 0 is rejected.
+  const count = parseBatchCount(input, "component");
+  if (count === null) {
+    assertCliName(input, "component");
+    componentNames.push(input);
+  } else {
     for (let i = 1; i <= count; i++) {
       componentNames.push(`Component${i}`);
     }
-  } else {
-    componentNames.push(input);
   }
 
   let created = 0;

@@ -185,10 +185,12 @@ export const runApp = (
     // state value surgical.
     beginRenderPass();
     let appContent;
-    let failure = null;
+    let failure;
+    let failed = false;
     try {
       appContent = typeof App === "function" ? App() : App;
     } catch (error) {
+      failed = true;
       failure = error;
     } finally {
       endRenderPass();
@@ -196,8 +198,9 @@ export const runApp = (
 
     // A throw in the component body — before any widget exists — has no widget
     // to catch it. Without this the root stayed empty and the screen was
-    // blank; now it says what went wrong and where.
-    if (failure) {
+    // blank; now it says what went wrong and where. A thrown null (or 0, or "")
+    // still counts as a failure: the flag, not the value, decides.
+    if (failed) {
       renderFailure(root, failure, { widgetName: "App", phase: "app" });
       return;
     }

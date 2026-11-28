@@ -12,6 +12,10 @@
  *   syntax   — the parse gate: every module is handed to the Node parser, so a
  *              file that cannot load is named by line and column before any
  *              other gate reads it as text.
+ *   lint     — whitespace hygiene: trailing spaces, tabs, CRLF and a missing
+ *              final newline are named by file and line.
+ *   format   — style drift the formatter can prove: a file whose formatting
+ *              does not match the project's own rules.
  *   api      — the anti-hallucination gate: invented widgets and props,
  *              positional arguments, foreign imports, broken imports.
  *   types    — the editor's own question, asked outside the editor: the
@@ -46,6 +50,8 @@ import { checkApi, loadApi, SEVERITY } from "./checkApi.js";
 import { checkUi, ERROR_CODES, WARN_CODES, INFO_CODES } from "./checkUi.js";
 import { scanStructure } from "./checkStructure.js";
 import { scanSyntax } from "./checkSyntax.js";
+import { scanLint } from "./checkLint.js";
+import { scanFormatNeeded } from "./format.js";
 import { auditFix } from "./auditFix.js";
 import { metricsLog } from "./metrics.js";
 import { definitionIndex, propsSource, unpackWidget } from "./unpack.js";
@@ -106,6 +112,26 @@ const syntaxGate = async (root) => {
   return {
     name: "syntax",
     title: "Parse gate",
+    findings: findings.map((finding) => shape(finding)),
+    exitCode: findings.length ? 1 : 0,
+  };
+};
+
+const lintGate = async (root) => {
+  const findings = await scanLint(root);
+  return {
+    name: "lint",
+    title: "Lint gate",
+    findings: findings.map((finding) => shape(finding)),
+    exitCode: findings.length ? 1 : 0,
+  };
+};
+
+const formatGate = async (root) => {
+  const findings = scanFormatNeeded(root);
+  return {
+    name: "format",
+    title: "Format gate",
     findings: findings.map((finding) => shape(finding)),
     exitCode: findings.length ? 1 : 0,
   };
@@ -465,6 +491,8 @@ const typesGate = async (root) => {
  */
 export const GATES = {
   syntax: syntaxGate,
+  lint: lintGate,
+  format: formatGate,
   api: apiGate,
   types: typesGate,
   ui: uiGate,
@@ -474,7 +502,17 @@ export const GATES = {
 };
 
 /** Every gate, in the order the report prints them. */
-export const GATE_ORDER = ["syntax", "api", "types", "ui", "structure", "surface", "tests"];
+export const GATE_ORDER = [
+  "syntax",
+  "lint",
+  "format",
+  "api",
+  "types",
+  "ui",
+  "structure",
+  "surface",
+  "tests",
+];
 
 /* ----------------------------------------------------------------- report */
 

@@ -95,7 +95,10 @@ const extractQueryParams = (url) => {
   const params = {};
 
   queryString.split("&").forEach((param) => {
-    const [key, value] = param.split("=");
+    // Only the first `=` separates the key: a value may itself contain `=`
+    // (e.g. a padded base64 token) and must reach the app unchanged.
+    const [key, ...valueParts] = param.split("=");
+    const value = valueParts.join("=");
     if (key) {
       params[decodeURIComponent(key)] = value ? decodeURIComponent(value) : "";
     }
@@ -265,7 +268,9 @@ export const initRouter = (routesConfig, initialPath = null, options = {}) => {
     urlPath = Object.keys(routes)[0] || "/";
   }
 
-  currentPath = urlPath;
+  // Keep the query available to extractQueryParams below without leaking it
+  // into the path the router stores and prints.
+  currentPath = cleanPath(urlPath);
 
   // Resolve dynamic params for the initial path.
   const match = findMatchingRoute(currentPath);
