@@ -40,9 +40,6 @@ flet-box --version
 flet-box --help
 ```
 
-The CLI's development server dependencies are installed with the package; they
-are tooling only and are not added to your app's browser bundle.
-
 Inside a project the framework itself is an ordinary dependency:
 
 ```bash
@@ -172,9 +169,6 @@ This creates:
 src/screens/HomeScreen.js
 ```
 
-Screen names must be JavaScript identifiers (for example `Home`);
-path separators and invalid identifier characters are rejected.
-
 The command also prints the import and route lines you need to add to `src/app.js`.
 
 You can create several screens at once:
@@ -198,9 +192,6 @@ This creates:
 ```text
 src/components/ProfileCard.js
 ```
-
-Component names must also be JavaScript identifiers (for example
-`ProfileCard`); path separators and invalid identifier characters are rejected.
 
 The generated component is a starting point. Edit its props and replace its content with your own widgets.
 
@@ -666,28 +657,6 @@ created app's assistant reads as data; `--md` puts `api.md` beside it and
 `--json` prints the same tree to stdout instead of writing anything. `npm run
 api` in a created app is `unpack --all --md`.
 
-## Give the AI a reference (`rag`)
-
-`flet-box create` writes `.fletbox/rag.json` and builds a small index of the new
-project, so an assistant editing it can retrieve the app's own conventions and
-the framework's prose. The index is **material, not code**: it lives under
-`.fletbox/rag/`, which the generated `.gitignore` excludes, and nothing in
-`src/` imports it, so it never reaches the browser bundle.
-
-```bash
-flet-box rag build             # (re)index src/, skills/, AGENTS.md, README.md
-flet-box rag query "onPress"   # what the assistant would retrieve, with sources
-flet-box rag verify            # exit 1 when the lock is older than the sources
-flet-box rag status            # config, lock and index, without building
-flet-box rag init --app        # add the configuration to an existing project
-```
-
-The project commits `.fletbox/rag.json` and `.fletbox/rag.lock.json`; the index
-itself is generated. `npm run verify` runs `rag verify` after the gates, so
-editing a source without rebuilding the lock fails the run. `flet-box mcp`
-serves the same index as the read-only `search` tool. See
-[the AI toolkit](../guides/ai-toolkit.md) for the design.
-
 ## Verify everything at once
 
 `flet-box verify` is the single command: it parses every module, then runs the
@@ -703,7 +672,7 @@ which one failed.
 
 ```bash
 flet-box verify                  # every gate and every suite, one report
-flet-box verify --only lint      # one gate: syntax | api | types | lint | format | ui | structure | surface | tests
+flet-box verify --only syntax    # one gate: syntax | api | types | ui | structure | surface | tests
 flet-box verify --only tests     # the project's own suites, nothing else
 flet-box verify --fix            # the mechanical repair first, then the gates
 flet-box verify --json           # the report as data
@@ -721,9 +690,6 @@ The gates, and what each one owns:
 | --- | --- |
 | `syntax` | Every module loads. Each `.js`/`.mjs`/`.cjs` outside `node_modules`, `www` and `dist` is handed to `node --check` — the parser the runtime uses — and a parse error is reported at `file:line:column` with the offending source line, a caret under the character and a hint: an unclosed brace, a backtick that never closes, a smart quote that only looks like a quote. |
 | `api` | The code only names widgets and props that exist, and its own modules resolve each other. |
-| `types` | The JSDoc/`index.d.ts` contract holds under the real TypeScript compiler. The project's own `jsconfig.json` is what the editor reads, so the gate reports the same diagnostics the editor underlines — a prop the declaration forgot, a `widget.update()` the shape rejects — at `file:line:column`. Skipped when neither a jsconfig exists nor TypeScript is installed; never a silent pass. |
-| `lint` | The rules a formatter does not decide: no trailing whitespace, no tab indentation, LF (not CRLF) line endings, and a final newline. Every rule is mechanical, and `--write`-able ones say so. |
-| `format` | Every module is in canonical form. The formatter normalises the whitespace *between* tokens — an operator takes its space, a call keeps its parens glued, a string keeps its quotes — and never re-indents, never wraps, never moves a line it did not start. A file the formatter would change fails the gate; `flet-box format --write` repairs it. |
 | `ui` | The code is on the tokens, on the scale, and every control has a name. |
 | `structure` | Two of your modules do not import each other in a circle, every module lives where the project expects it, and no screen writes the DOM by hand. |
 | `surface` | Every prop a widget reads is declared, and every declared prop is read. |
@@ -742,47 +708,6 @@ only form in which an agent can act on them.
 mistyped prop, a wrong relative path, a missing import — and then the gates
 read the result. A typo is mechanical, and it should never reach you as work
 to do.
-
-## Lint
-
-`flet-box lint` runs the rules the formatter does not decide, and exits `1`
-when any of them fires. The four:
-
-| Code | Rule | Auto-fix |
-| --- | --- | --- |
-| `TRAILING_WS` | A line ends with a space or tab. | `flet-box format --write` |
-| `TAB_INDENT` | A line is indented with a tab; the spaces of two are the project style. | Never — the formatter does not move an indent. |
-| `CRLF` | The file uses CRLF line endings. | `flet-box format --write` |
-| `NO_FINAL_NL` | The file does not end with a newline. | `flet-box format --write` |
-
-```bash
-flet-box lint
-flet-box lint --json
-```
-
-Aliases: `check-lint`, `checkLint`. The whitespace that lives *inside* a
-multi-line string or template literal is content, not style, and is never
-flagged: a template that ships a generated screen keeps the spaces its
-screen needs.
-
-## Format
-
-`flet-box format` normalises the whitespace *between* tokens — an operator
-takes its space, a call keeps its parens glued, a ternary colon keeps its
-space and a property colon does not, a unary `-1` stays glued — and never
-rewrites a token's text: a string keeps its quotes, a comment keeps its
-words, a number keeps its digits. Line structure is the author's: it never
-wraps, splits, joins or re-indents, so a formatter run rewrites spacing only,
-the output is idempotent (formatting formatted code is a no-op), and the diff
-against the input is small.
-
-```bash
-flet-box format            # list the files that need it (exit 1 if any)
-flet-box format --write    # rewrite them in place
-flet-box format --json
-```
-
-Alias: `fmt`.
 
 ## The north metric
 
@@ -857,15 +782,6 @@ project records what it proved, and the next release cannot rewrite its past.
 | `flet-box unpack <Widget> --diff` | Prints the reconciliation alone: declared vs real, and what disagrees. |
 | `flet-box unpack --all` | Writes the whole verified surface to `.fletbox/api/api.json`. |
 | `flet-box unpack --all --md` | Adds the readable `api.md` beside it. |
-| `flet-box tools` | Prints the read-only toolkit: one question, one command. |
-| `flet-box tools --emit` | Writes `.fletbox/api/tools.json` for an assistant without a shell. |
-| `flet-box report` | Read-only diagnosis: a verdict per file and what to do next. |
-| `flet-box mcp` | Serves the toolkit and the RAG search over MCP stdio (read-only). |
-| `flet-box rag init` | Adds `.fletbox/rag.json` to an existing project (idempotent). |
-| `flet-box rag build` | Extracts and indexes the sources into `.fletbox/rag/` (git-ignored). |
-| `flet-box rag query "…"` | Shows the chunks an assistant would retrieve, with path and line. |
-| `flet-box rag verify` | Exits 1 when the index lock is older than the sources. |
-| `flet-box rag status` | Prints the config, lock and index, without building. |
 | `flet-box verify` | Runs every gate at once: one report, one exit code. |
 | `flet-box verify --no-tests` | The static gates only, for a pipeline that runs the suites in their own jobs. |
 | `flet-box verify --fix` | Runs the mechanical repair first, then the gates. |

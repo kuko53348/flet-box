@@ -2,7 +2,7 @@
  * @file Button.js
  * @description Button with size presets, variants, icons and gradient support.
  */
-import { WidgetFactory } from "../widget-factory/index.js"; import { colors } from "../utils/themes.js";
+import { WidgetFactory } from "../widget-factory/index.js";import { colors } from "../utils/themes.js";
 import { SHADOW_LEVELS, TAP_MINIMUM } from "../tools/index.js";
 import { readableInk } from "../utils/readableInk.js";
 import { Text } from "./Text.js";
@@ -28,20 +28,6 @@ const SIZE_PRESETS = {
   large: { padding: [12, 24], fontSize: 16, gap: 12, iconSize: 24, minHeight: 48 },
 };
 
-// Props consumed by Button's own logic; everything else passes through to the DOM/factory.
-const CONSUMED = new Set([
-  "text", "iconLeft", "iconRight", "iconTop", "iconBottom", "icon",
-  "gradient", "padding", "margin", "onPress", "onClick", "onclick", "iconPosition",
-  "variant", "size", "borderRadius", "elevation", "disabled", "fullWidth",
-  "bgColor", "color", "textColor", "unstyled", "children", "child", "type",
-]);
-// Semantic props that should NOT be forwarded as DOM/style props in unstyled mode.
-const UNSTYLED_SEMANTIC = new Set([
-  "text", "iconLeft", "iconRight", "iconTop", "iconBottom", "icon",
-  "iconPosition", "variant", "size", "elevation", "fullWidth",
-  "unstyled", "onPress", "onClick", "onclick", "disabled", "type", "children", "child",
-]);
-
 // ============================================================
 // HELPERS
 // ============================================================
@@ -62,6 +48,10 @@ function computeBackground(variant, disabled, bgColor, gradient) {
 function computeTextColor(variant, disabled, color, background, inkFromFill) {
   if (disabled) return colors.textDisabled;
   if (variant === "filled") {
+    // The default `color` is the theme's ink, which is the right answer for a
+    // filled button sitting on the default surface. Once the caller names the
+    // fill, that ink can be the fill itself (dark on the light theme's primary,
+    // near-white on the dark theme's), so the label has to follow the plate.
     if (!inkFromFill) return color;
     if (background === colors.primary) return colors.onPrimary;
     if (background === colors.secondary) return colors.onSecondary;
@@ -77,6 +67,11 @@ function computeBorder(variant, disabled, color, bgColor, borderColor, namesItsO
     return `2px solid ${tint}`;
   }
   if (variant === "text") return "none";
+  // A filled button whose caller named the fill is a colour decision; a neutral
+  // grey ring around it is an edge that belongs to no token and reads as a
+  // rendering bug on the deep variants. A button that names no fill lands on
+  // `colors.surface`, and there the hairline is what keeps the control findable
+  // on a card of the same colour. An explicit `borderColor` always wins.
   if (borderColor) return `1px solid ${borderColor}`;
   return namesItsOwnFill ? "none" : `1px solid ${colors.border}`;
 }
@@ -87,7 +82,8 @@ function createIcon(name, size, color) {
 }
 
 function resolveIconNames(props) {
-  const { icon, iconPosition, iconTop, iconLeft, iconRight, iconBottom } = props;
+  const { icon, iconPosition, iconTop, iconLeft, iconRight, iconBottom } =
+    props;
   return {
     top: iconTop || (icon && iconPosition === "top" ? icon : null),
     left: iconLeft || (icon && iconPosition === "left" ? icon : null),
@@ -114,6 +110,11 @@ function buildButtonChildren(text, textColor, fontSize, gap, iconElements) {
   if (iconElements.left) middleRow.push(iconElements.left);
   if (text) {
     const label = Text({ text, color: textColor, size: fontSize, weight: "bold" });
+    // A button label is a label, not a paragraph. Left loose, a long one wraps
+    // to three lines inside a fixed-height pill: the text outgrows the padding
+    // box and the capsule's rounded ends cut into the words. One line with an
+    // ellipsis keeps the shape; the full string stays the accessible name. A
+    // block of copy that needs to wrap is a card or a list tile, not a button.
     label.style.whiteSpace = "nowrap";
     label.style.overflow = "hidden";
     label.style.textOverflow = "ellipsis";
@@ -131,6 +132,8 @@ function buildButtonChildren(text, textColor, fontSize, gap, iconElements) {
         alignItems: "center",
         justifyContent: "center",
         gap,
+        // Without this the row refuses to shrink below the label's intrinsic
+        // width and the ellipsis never engages inside a constrained button.
         minWidth: 0,
         maxWidth: "100%",
         child: middleRow,
@@ -170,16 +173,6 @@ function applySpacingToProps(buttonProps, padding, margin, fallbackPadding) {
   }
 }
 
-function collectPassthrough(props) {
-  const out = {};
-  for (const [k, v] of Object.entries(props)) {
-    if (v === undefined) continue;
-    if (CONSUMED.has(k)) continue;
-    out[k] = v;
-  }
-  return out;
-}
-
 // ============================================================
 // MAIN COMPONENT
 // ============================================================
@@ -196,7 +189,6 @@ export const Button = (props) => {
     padding,
     margin,
     onPress,
-    onClick,
     iconPosition = "left",
     variant = "filled",
     size = "medium",
@@ -205,82 +197,69 @@ export const Button = (props) => {
     disabled = false,
     fullWidth = false,
     bgColor = colors.surface,
-    color,
-    textColor,
-    unstyled = false,
-    children,
-    child,
-    type = "button",
+    color = colors.text,
     ...rest
   } = props;
 
-  const resolvedColor = textColor ?? color ?? colors.text;
-  const press = onPress || onClick;
-
-  if (unstyled) {
-    const passthrough = {};
-    for (const [k, v] of Object.entries(props)) {
-      if (v === undefined) continue;
-      if (UNSTYLED_SEMANTIC.has(k)) continue;
-      passthrough[k] = v;
-    }
-    const btn = WidgetFactory({
-      tag: "button",
-      widgetName: "Button",
-      fontFamily: props.fontFamily ?? "inherit",
-      cursor: props.cursor ?? (disabled ? "not-allowed" : "pointer"),
-      userSelect: props.userSelect ?? "none",
-      WebkitTapHighlightColor: props.WebkitTapHighlightColor ?? "transparent",
-      ...passthrough,
-      ...(text !== undefined ? { text } : {}),
-      ...(children !== undefined ? { children } : {}),
-      ...(child !== undefined ? { child } : {}),
-      type,
-      onclick: disabled ? null : press,
-      disabled: Boolean(disabled),
-    });
-    return btn;
-  }
-
   const sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
+  // Depth follows the variant: a text or outlined button is not a surface lifted
+  // off the page, and a shadow drawn around a transparent box paints a grey blob
+  // where the label should sit alone. An explicit `elevation` still wins.
   const lifted = elevation === null ? (variant === "filled" ? 2 : 0) : elevation;
   const shadow = SHADOW_LEVELS[lifted] || SHADOW_LEVELS[0];
 
   const background = computeBackground(variant, disabled, bgColor, gradient);
+  // `bgColor` above always has a value (the default is the surface), so whether
+  // the caller chose the fill has to be read off the props, not the local.
   const namesItsOwnFill =
     props.bgColor !== undefined ||
     props.backgroundColor !== undefined ||
     !!gradient;
-  const resolvedTextColor = computeTextColor(
+  const textColor = computeTextColor(
     variant,
     disabled,
-    resolvedColor,
+    color,
     background,
-    props.color === undefined && props.textColor === undefined && namesItsOwnFill,
+    props.color === undefined && namesItsOwnFill,
   );
   const border = computeBorder(
     variant,
     disabled,
-    resolvedColor,
+    color,
     bgColor,
     rest.borderColor,
     namesItsOwnFill,
   );
 
-  const iconNames = resolveIconNames({ icon, iconPosition, iconTop, iconLeft, iconRight, iconBottom });
-  const iconElements = buildIconElements(iconNames, sizePreset.iconSize, resolvedTextColor);
-  const hasUserContent = child !== undefined || children !== undefined;
-  const content = hasUserContent
-    ? (child !== undefined ? child : children)
-    : buildButtonChildren(text, resolvedTextColor, sizePreset.fontSize, sizePreset.gap, iconElements);
+  const iconNames = resolveIconNames({
+    icon,
+    iconPosition,
+    iconTop,
+    iconLeft,
+    iconRight,
+    iconBottom,
+  });
 
-  const hasTopOrBottomIcon = !hasUserContent && !!(iconElements.top || iconElements.bottom);
+  const iconElements = buildIconElements(
+    iconNames,
+    sizePreset.iconSize,
+    textColor,
+  );
+
+  const children = buildButtonChildren(
+    text,
+    textColor,
+    sizePreset.fontSize,
+    sizePreset.gap,
+    iconElements,
+  );
+
+  const hasTopOrBottomIcon = !!(iconElements.top || iconElements.bottom);
   const flexDirection = hasTopOrBottomIcon ? "column" : "row";
 
   const buttonProps = {
     tag: "button",
     widgetName: "Button",
-    type,
     display: "inline-flex",
     flexDirection,
     alignItems: "center",
@@ -291,18 +270,15 @@ export const Button = (props) => {
     width: fullWidth ? "100%" : "auto",
     backgroundColor: background,
     border,
-    color: resolvedTextColor,
+    color: textColor,
     boxShadow: shadow,
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.6 : 1,
     transition: "all 0.2s ease",
     boxSizing: fullWidth ? "border-box" : undefined,
     flexShrink: fullWidth ? undefined : 0,
-    fontFamily: "inherit",
-    userSelect: "none",
-    WebkitTapHighlightColor: "transparent",
-    onclick: disabled ? null : press,
-    ...(Array.isArray(content) ? { children: content } : { child: content }),
+    onclick: disabled ? null : onPress,
+    child: children.length === 1 ? children[0] : children,
     ...rest,
   };
 
@@ -314,7 +290,7 @@ export const Button = (props) => {
   }
 
   const button = WidgetFactory(buttonProps);
-  if (button.getAttribute("type") !== type) button.setAttribute("type", type);
+  button.setAttribute("type", "button");
 
   return button;
 };

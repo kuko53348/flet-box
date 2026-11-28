@@ -21,93 +21,73 @@ export const Text = (props) => {
     text,
     value,
     children,
-    child,
-    size = 16,
-    color,
-    textColor,
+    size = 16, // ✅ default value
+    color = colors.textSecondary,
     backgroundColor = "transparent",
     weight = "normal",
     align,
     type,
-    tag,
     styles: textStyles = [],
-    italic = false,
-    decoration,
-    unstyled = false,
     ...rest
   } = props;
 
-  const resolvedColor = textColor ?? color ?? colors.textSecondary;
+  const textContent = text || value || children || "";
 
-  const hasNodes = child !== undefined || (Array.isArray(children) && children.some((c) => c && typeof c === 'object'));
-  const textContent = hasNodes ? undefined : (text || value || children || "");
+  let baseTag = "span";
+  const headingTags = {
+    h1: "h1",
+    h2: "h2",
+    h3: "h3",
+    h4: "h4",
+    h5: "h5",
+    h6: "h6",
+    p: "p",
+  };
+  if (type && headingTags[type]) baseTag = headingTags[type];
 
-  let baseTag = tag || "span";
-  const headingTags = { h1: "h1", h2: "h2", h3: "h3", h4: "h4", h5: "h5", h6: "h6", p: "p" };
-  if (!tag && type && headingTags[type]) baseTag = headingTags[type];
+  // FIX [TEXT-1]: guard against `styles: null` — Array.isArray(null) is false
+  // but `[...null]` throws; an explicit null means "no styles", same as [].
+  const safeStyles = Array.isArray(textStyles) ? textStyles : [];
 
-  const safeStyles = Array.isArray(textStyles) ? [...textStyles] : [];
-  if (italic && !safeStyles.includes("italic")) safeStyles.push("italic");
-  if (decoration === "underline" && !safeStyles.includes("underline")) safeStyles.push("underline");
-  if (decoration === "line-through" && !safeStyles.includes("strikethrough")) safeStyles.push("strikethrough");
+  const cssStyles = {
+    fontSize: size,
+    fontWeight: weight,
+    color: color,
+    backgroundColor: backgroundColor,
+    textAlign: align,
+    margin: 0,
+    padding: 0,
+  };
 
-  const cssStyles = unstyled
-    ? {
-        ...(props.size !== undefined ? { fontSize: props.size } : {}),
-        ...(props.color !== undefined || props.textColor !== undefined ? { color: resolvedColor } : {}),
-        ...(props.backgroundColor !== undefined ? { backgroundColor: props.backgroundColor } : {}),
-        ...(props.weight !== undefined ? { fontWeight: props.weight } : {}),
-        ...(props.align !== undefined ? { textAlign: props.align } : {}),
-        ...(props.decoration !== undefined ? { textDecoration: props.decoration } : {}),
-        ...(props.italic ? { fontStyle: "italic" } : {}),
-      }
-    : {
-        fontSize: size,
-        fontWeight: weight,
-        color: resolvedColor,
-        backgroundColor: backgroundColor,
-        textAlign: align,
-        margin: 0,
-        padding: 0,
-      };
+  if (type === "h1" || type === "h2") cssStyles.marginBottom = "0.5em";
+  if (type === "p") cssStyles.marginBottom = "1em";
 
-  if (!unstyled) {
-    if (type === "h1" || type === "h2") cssStyles.marginBottom = "0.5em";
-    if (type === "p") cssStyles.marginBottom = "1em";
-
-    if (
-      safeStyles.includes("underline") &&
-      safeStyles.includes("strikethrough")
-    ) {
-      cssStyles.textDecoration = "underline line-through";
-    } else if (safeStyles.includes("underline")) {
-      cssStyles.textDecoration = "underline";
-    } else if (safeStyles.includes("strikethrough")) {
-      cssStyles.textDecoration = "line-through";
-    } else if (decoration) {
-      cssStyles.textDecoration = decoration;
-    }
-    if (italic) cssStyles.fontStyle = "italic";
+  if (
+    safeStyles.includes("underline") &&
+    safeStyles.includes("strikethrough")
+  ) {
+    cssStyles.textDecoration = "underline line-through";
+  } else if (safeStyles.includes("underline")) {
+    cssStyles.textDecoration = "underline";
+  } else if (safeStyles.includes("strikethrough")) {
+    cssStyles.textDecoration = "line-through";
   }
 
+  // ✅ Instead of 'textContent', use 'text' (which is in translateProps)
   let element = WidgetFactory({
     tag: baseTag,
     widgetName: "Text",
-    ...(textContent !== undefined ? { text: textContent } : {}),
-    ...(child !== undefined ? { child } : {}),
-    ...(Array.isArray(children) && hasNodes ? { children } : {}),
+    text: textContent, // ✅ CHANGED: text instead of textContent
     ...cssStyles,
     ...rest,
   });
 
   const orderedStyles = [...safeStyles].reverse();
   for (const style of orderedStyles) {
-    const tagName = styleMap[style];
-    if (tagName && style !== "underline" && style !== "strikethrough") {
-      // skip italic wrapper if we already applied fontStyle to root in styled mode
-      if (style === "italic" && !unstyled) continue;
+    const tag = styleMap[style];
+    if (tag && style !== "underline" && style !== "strikethrough") {
       const wrapper = WidgetFactory({
-        tag: tagName,
+        tag: tag,
         margin: 0,
         padding: 0,
         child: element,

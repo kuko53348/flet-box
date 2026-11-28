@@ -11,7 +11,7 @@ declare module 'flet-box' {
   export type Slot = Widget | (() => Widget) | boolean | null;
   export type Color = string;
   export type Size = number | string;
-  export type Padding = number | string | number[];
+  export type Padding = number | string;
   export type Margin = number | string;
   /** How a single flex child answers its parent's cross-axis `alignItems`. */
   export type AlignSelf = 'auto' | 'flex-start' | 'center' | 'flex-end' | 'baseline' | 'stretch';
@@ -93,7 +93,7 @@ declare module 'flet-box' {
     // The engine routes these as plain style on every widget, so declaring them
     // only on `Container` made `Column({ maxWidth: 720, flex: 1 })` — the layout
     // recipe the design skill teaches — a false error in a JS editor.
-    flex?: number | string;
+    flex?: number;
     minWidth?: Size;
     maxWidth?: Size;
     minHeight?: Size;
@@ -150,33 +150,12 @@ declare module 'flet-box' {
     borderRadius?: number | string;
     elevation?: number;
     shadow?: string;
-    boxShadow?: string;
-    fontFamily?: string;
-    fontWeight?: string | number;
-    fontStyle?: string;
-    fontVariantNumeric?: string;
-    textAlign?: 'left' | 'center' | 'right' | 'justify';
-    textDecoration?: string;
-    textTransform?: string;
-    letterSpacing?: number | string;
-    lineHeight?: number | string;
     // Glass and filters. A CSS value string, not an object: `backdropFilter` is
     // what makes a translucent card frosted rather than merely see-through, and
     // `maskImage` is what fades a list out at its end.
     filter?: string;
     backdropFilter?: string;
-    mixBlendMode?: string;
     maskImage?: string;
-    transition?: string;
-    animation?: string;
-    transform?: string;
-    position?: string;
-    inset?: string | number;
-    top?: string | number;
-    right?: string | number;
-    bottom?: string | number;
-    left?: string | number;
-    zIndex?: string | number;
     // The engine routes these four on every widget (`bgImage` → `backgroundImage`
     // in translateProps.js). They are the only way to bias a crop: an `Image`
     // with `fit: 'cover'` centres on its own, while a full-bleed background can
@@ -185,23 +164,6 @@ declare module 'flet-box' {
     bgSize?: string;
     bgPosition?: string;
     bgRepeat?: string;
-    background?: string;
-    textShadow?: string;
-    outline?: string;
-    outlineColor?: string;
-    outlineOffset?: string | number;
-    appearance?: string;
-    userSelect?: string;
-    pointerEvents?: string;
-    writingMode?: string;
-    fontStyle?: string;
-    fontVariantNumeric?: string;
-    scrollbarWidth?: string;
-    scrollbarColor?: string;
-    overscrollBehavior?: string;
-    WebkitOverflowScrolling?: string;
-    WebkitTapHighlightColor?: string;
-    cssDirection?: string;
     opacity?: number;
     visible?: boolean;
     disabled?: boolean;
@@ -216,12 +178,6 @@ declare module 'flet-box' {
     // The lowercase alias the engine also routes (`{ prop: "onclick" }` in
     // translateProps); the generated AppBar reaches for it.
     onclick?: (event?: Event) => void;
-    onScroll?: (event?: Event) => void;
-    onDoublePress?: (event?: Event) => void;
-    onDblClick?: (event?: Event) => void;
-    alignItems?: 'flex-start' | 'center' | 'flex-end' | 'start' | 'end' | 'baseline' | 'stretch';
-    justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
-    flexWrap?: 'nowrap' | 'wrap' | 'wrap-reverse';
     // A child's own cross-axis answer to its parent's `alignItems`. It belongs on
     // `CommonProps` rather than on the layouts because the widget that needs it is
     // the *child* — a chip centred inside a row whose other children stretch.
@@ -404,16 +360,12 @@ declare module 'flet-box' {
     child?: Widget;
     children?: Widget[];
     expand?: boolean | number;
-    flex?: number | string;
+    flex?: number;
     minHeight?: Size;
     maxHeight?: Size;
     minWidth?: Size;
     maxWidth?: Size;
     overflow?: 'auto' | 'hidden' | 'visible' | 'scroll';
-    /** Render as a plain element with no default theme/background/overflow/flex styles. */
-    unstyled?: boolean;
-    /** HTML tag to render. Defaults to `div`. */
-    tag?: string;
   }
   export function Container(props: ContainerProps): FletWidget;
 
@@ -501,11 +453,9 @@ declare module 'flet-box' {
   export interface TextProps extends CommonProps {
     text?: string;
     value?: string;
-    children?: string | Widget | (string | Widget | Node)[];
-    child?: Widget;
+    children?: string;
     size?: number;
     color?: Color;
-    textColor?: Color;
     // CSS `font-weight`: the two keywords, the numeric scale as a number or as
     // the same scale written as a string (`'600'` is what a design token table
     // prints), and the relative keywords the engine forwards untouched.
@@ -520,19 +470,14 @@ declare module 'flet-box' {
     /** `"stroke fill"` puts the textStroke rim behind the fill so the centre keeps its colour. */
     paintOrder?: string;
     type?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p';
-    /** Render the given HTML tag directly (overrides `type` heading tag). */
-    tag?: keyof HTMLElementTagNameMap | (string & {});
     styles?: Array<'bold' | 'italic' | 'underline' | 'strikethrough' | 'mark' | 'small' | 'code'>;
-    /** Render as a plain element with no default typography/background/margin styles. */
-    unstyled?: boolean;
     onPress?: (event?: Event) => void;
   }
   export function Text(props: TextProps): FletWidget;
 
   export interface ButtonProps extends CommonProps {
     text?: string;
-    onPress?: (event?: Event) => void;
-    onClick?: (event?: Event) => void;
+    onPress?: () => void;
     variant?: 'filled' | 'outlined' | 'text';
     bgColor?: Color;
     gradient?: string;
@@ -550,12 +495,6 @@ declare module 'flet-box' {
     iconPosition?: 'left' | 'right' | 'top' | 'bottom';
     padding?: Padding;
     margin?: Margin;
-    /** Render as a plain `<button>` with no default styling. */
-    unstyled?: boolean;
-    /** HTML button type. Defaults to `button` to avoid accidental form submits. */
-    type?: 'button' | 'submit' | 'reset';
-    child?: Widget;
-    children?: Widget | Widget[];
   }
   export function Button(props: ButtonProps): FletWidget;
 
@@ -897,8 +836,6 @@ declare module 'flet-box' {
     onFocus?: (event: Event) => void;
     onBlur?: (event: Event) => void;
     onEnter?: (value: string, event: Event) => void;
-    /** Render as a plain `<input>` with no wrapper/label/validation chrome. */
-    bare?: boolean;
   }
   export function Input(props: InputProps): FletWidget & {
     /** The native `<input>` the widget painted: the only place `placeholder` and `value` are visible. */
@@ -911,20 +848,6 @@ declare module 'flet-box' {
     focus(): void;
     blur(): void;
   };
-
-  export interface RangeInputProps extends Omit<CommonProps, 'onChange' | 'onInput' | 'ref'> {
-    value?: number | string;
-    min?: number | string;
-    max?: number | string;
-    step?: number | string;
-    disabled?: boolean;
-    onInput?: (event: Event) => void;
-    onChange?: (event: Event) => void;
-    onDoublePress?: (event: Event) => void;
-    onDblClick?: (event: Event) => void;
-    ref?: (input: HTMLInputElement) => void;
-  }
-  export function RangeInput(props: RangeInputProps): FletWidget & HTMLInputElement;
 
   export interface RadioProps extends Omit<CommonProps, 'onPress'> {
     selected?: boolean;
@@ -2079,15 +2002,6 @@ declare module 'flet-box' {
     unmuteAudio(): void;
     isPlaying(): boolean;
   };
-
-  export interface CanvasProps extends Omit<CommonProps, 'width' | 'height' | 'ref'> {
-    width?: number | string;
-    height?: number | string;
-    bufferWidth?: number;
-    bufferHeight?: number;
-    ref?: (canvas: HTMLCanvasElement) => void;
-  }
-  export function Canvas(props: CanvasProps): FletWidget & HTMLCanvasElement;
 
   export interface CircularBarProps extends Omit<CommonProps, 'onClick' | 'ref'> {
     value?: number;

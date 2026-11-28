@@ -56,11 +56,7 @@ export const AnimatedText = ({
     alignItems: orientation === "row" ? "center" : "flex-start",
   });
 
-  const letters =
-    typeof Intl.Segmenter === "function"
-      ? [...new Intl.Segmenter(undefined, { granularity : "grapheme" }).segment(originalText)]
-          .map(({ segment }) => segment)
-      : Array.from(originalText);
+  const letters = originalText.split("");
 
   letters.forEach((letter, index) => {
     // Render spaces as fixed-width spacers rather than animated characters

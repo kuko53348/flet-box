@@ -67,7 +67,7 @@ export const ParallaxBox = (props = {}) => {
   let animationFrame = null;
   let animatedContent = null;
   let initialTimer = null;
-  let transitionTimer = null;
+  const transitionTimers = new Set();
 
   /**
    * Schedules removal of the CSS transition after it has finished playing,
@@ -76,14 +76,11 @@ export const ParallaxBox = (props = {}) => {
    * @returns {void}
    */
   const clearTransitionLater = () => {
-    if (transitionTimer !== null) clearTimeout(transitionTimer);
     const timer = setTimeout(() => {
-      if (transitionTimer === timer) {
-        transitionTimer = null;
-        if (animatedContent) animatedContent.style.transition = "";
-      }
+      transitionTimers.delete(timer);
+      if (animatedContent) animatedContent.style.transition = "";
     }, duration);
-    transitionTimer = timer;
+    transitionTimers.add(timer);
   };
 
   /**
@@ -118,12 +115,12 @@ export const ParallaxBox = (props = {}) => {
     if (direction === "horizontal") moveY = 0;
 
     if (reverse) {
-      moveX = - moveX;
-      moveY = - moveY;
+      moveX = -moveX;
+      moveY = -moveY;
     }
 
-    moveX = Math.max(- maxOffset, Math.min(maxOffset, moveX));
-    moveY = Math.max(- maxOffset, Math.min(maxOffset, moveY));
+    moveX = Math.max(-maxOffset, Math.min(maxOffset, moveX));
+    moveY = Math.max(-maxOffset, Math.min(maxOffset, moveY));
 
     if (onParallaxMove) onParallaxMove({ x: moveX, y: moveY });
 
@@ -368,7 +365,8 @@ export const ParallaxBox = (props = {}) => {
     }
     if (animationFrame) cancelAnimationFrame(animationFrame);
     if (initialTimer) clearTimeout(initialTimer);
-    if (transitionTimer !== null) clearTimeout(transitionTimer);
+    transitionTimers.forEach((timer) => clearTimeout(timer));
+    transitionTimers.clear();
   };
 
   // The lifecycle observer fires `onUnmount` on a plain DOM disconnect but never

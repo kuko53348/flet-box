@@ -640,13 +640,13 @@ export const lightColors = {
     // same, so a button, an active tab and a link all pass in both directions
     // before anyone has chosen a color. The reader changes it on the Preferences
     // screen (\`ThemePicker\`), which paints a hue and remembers it.
-    primary: '#0f172a',
-    secondary: '#8b5cf6',
-    success: '#10b981',
-    warning: '#f59e0b',
+    primary: '#14161c',
+    secondary: '#0f8a75',
+    success: '#22c55e',
+    warning: '#d97706',
     // The error signal: a badge, a border, an icon. 3.76:1 as words on this page,
     // so it is never the label of a button.
-    danger: '#ef4444',
+    danger: '#d63644',
     // The readable red, both ways: 6.47:1 as words on white, 6.47:1 with white
     // written on it, 5.42:1 inside \`errorBg\`. Use it for the words and the plate.
     dangerStrong: '#b91c1c',
@@ -665,32 +665,32 @@ export const lightColors = {
     infoStrong: '#1d4ed8',
     infoPlate: '#1d4ed8',
     info: '#3b82f6',
-    background: '#ffffff',
-    surface: '#f8fafc',
-    text: '#0f172a',
-    textSecondary: '#64748b',
-    textDisabled: '#94a3b8',
-    border: '#e2e8f0',
+    background: '#eeeff2',
+    surface: '#ffffff',
+    text: '#14161c',
+    textSecondary: '#4e5563',
+    textDisabled: '#7c8494',
+    border: 'rgba(15, 17, 22, 0.09)',
     overlay: 'rgba(0, 0, 0, 0.5)',
-    shadow: 'rgba(0, 0, 0, 0.1)',
+    shadow: 'rgba(0, 0, 0, 0.08)',
     // What to write on a brand fill, and the soft plate that replaces
     // \`colors.primary + '15'\`. The plate is a lifted gray rather than a tint of
     // a hue, because the brand has no hue: the page ink sits on it at 14.56:1, and
     // since the neutral brand *is* that ink a chip written in \`colors.primary\`
     // measures the same. One limit: \`textSecondary\` below (#64748b) on this plate
     // is 3.88:1, so a caption inside a \`primaryBg\` area uses \`colors.text\`.
-    onPrimary: '#ffffff',
-    primaryBg: '#e7e8ea',
+    onPrimary: '#f7c8d6',
+    primaryBg: 'rgba(20, 22, 28, 0.05)',
     // The translucent surface for a card with \`backdropFilter\`. A token, so the
     // app never hand-writes an \`rgba()\` the clean-UI gate would reject.
-    glass: 'rgba(255, 255, 255, 0.66)',
-    glassBorder: 'rgba(255, 255, 255, 0.75)',
-    error: '#ff3b30',
-    errorBg: '#ffe5e5',
-    successBg: '#e5f5e5',
-    warningBg: '#fff5e5',
-    infoBg: '#e5f5ff',
-    divider: '#eeeeee',
+    glass: 'rgba(255, 255, 255, 0.76)',
+    glassBorder: 'rgba(15, 17, 22, 0.09)',
+    error: '#d63644',
+    errorBg: 'rgba(214, 54, 68, 0.12)',
+    successBg: 'rgba(34, 197, 94, 0.12)',
+    warningBg: 'rgba(217, 119, 6, 0.12)',
+    infoBg: 'rgba(59, 130, 246, 0.12)',
+    divider: 'rgba(15, 17, 22, 0.08)',
     card: '#ffffff'
 };
 
@@ -698,13 +698,13 @@ export const darkColors = {
     // The other half of the same neutral: here the brand is the page's near-white
     // ink. It reads 12.02:1 on this background and 9.85:1 on a card, so it is
     // legal as words and as a glyph, and it carries its own label below.
-    primary: '#cbd5e1',
-    secondary: '#a78bfa',
+    primary: '#f7c8d6',
+    secondary: '#4ce6c8',
     success: '#34d399',
     warning: '#fbbf24',
     // On a dark page the light red is the readable one: 6.45:1 against the
     // background. The plate a person presses goes the other way.
-    danger: '#f87171',
+    danger: '#ff6470',
     // \`*Strong\` is the answer to "what may I write words in?" and on this page
     // that is the light end of the ladder: 9.41:1, 11.71:1, 12.38:1 on the
     // background — all AA, and a step clearer than the signal tone above.
@@ -720,31 +720,31 @@ export const darkColors = {
     infoStrong: '#93c5fd',
     infoPlate: '#1e40af',
     info: '#60a5fa',
-    background: '#0f172a',
-    surface: '#1e293b',
-    text: '#f1f5f9',
-    textSecondary: '#94a3b8',
-    textDisabled: '#64748b',
-    border: '#334155',
+    background: '#0b0c10',
+    surface: '#14161c',
+    text: '#f3f4f6',
+    textSecondary: '#a1a7b3',
+    textDisabled: '#6c7382',
+    border: 'rgba(255, 255, 255, 0.09)',
     overlay: 'rgba(0, 0, 0, 0.6)',
-    shadow: 'rgba(0, 0, 0, 0.3)',
+    shadow: 'rgba(0, 0, 0, 0.45)',
     // #cbd5e1 is a light fill: white on it is 1.48:1, so its words are the page's
     // own near-black and measure 13.40:1. The plate sits one step off the page
     // (1.18:1) and one very quiet step off a card (1.03:1), which is what a brand
     // with no hue costs: a tinted banner works on the background, and on a card
     // the mark is \`colors.border\` or the ink itself. Ink on the plate: 13.81:1,
     // secondary ink 5.90:1, the brand 10.19:1.
-    onPrimary: '#09090b',
-    primaryBg: '#252629',
-    glass: 'rgba(30, 41, 59, 0.66)',
-    glassBorder: 'rgba(226, 232, 240, 0.22)',
-    error: '#f87171',
-    errorBg: '#3b1113',
-    successBg: '#0c2f22',
-    warningBg: '#33230a',
-    infoBg: '#12263c',
-    divider: '#1e293b',
-    card: '#1e293b'
+    onPrimary: '#111216',
+    primaryBg: 'rgba(247, 200, 214, 0.14)',
+    glass: 'rgba(20, 22, 28, 0.72)',
+    glassBorder: 'rgba(255, 255, 255, 0.09)',
+    error: '#ff6470',
+    errorBg: 'rgba(255, 100, 112, 0.12)',
+    successBg: 'rgba(52, 211, 153, 0.12)',
+    warningBg: 'rgba(251, 191, 36, 0.12)',
+    infoBg: 'rgba(96, 165, 250, 0.12)',
+    divider: 'rgba(255, 255, 255, 0.06)',
+    card: '#14161c'
 };
 
 // Declaring a palette paints nothing by itself: every widget reads the
@@ -931,17 +931,12 @@ export const packageJson = (name) => `{
   "scripts": {
     "predev": "flet-box check-api --emit-api && flet-box unpack --all --md",
     "dev": "bash run.sh",
-    "verify": "flet-box verify && flet-box rag verify",
+    "verify": "flet-box verify",
     "check": "node scripts/check-app.mjs",
     "ui": "node scripts/check-ui.mjs",
-    "lint": "flet-box lint",
-    "format": "flet-box format",
     "fix": "flet-box audit-fix",
     "metrics": "flet-box metrics",
     "api": "flet-box unpack --all --md",
-    "rag:build": "flet-box rag build",
-    "rag:verify": "flet-box rag verify",
-    "rag:query": "flet-box rag query",
     "build": "flet-box createBundle www",
     "start": "npm run dev",
     "android:init": "npm run build && cap add android",
@@ -1725,7 +1720,6 @@ package-lock.json
 .DS_Store
 *.log
 .fletbox/reports/
-.fletbox/rag/
 `;
 
 export const readme = (name, _template, appId) => `# ${name}
@@ -2473,11 +2467,7 @@ import { AboutScreen } from './screens/AboutScreen.js';
 import { ProfileScreen } from './screens/ProfileScreen.js';
 
 const routes = {
-    // The landing screen is a hero: no chrome at all, just the brand.
-    // The app bar, the drawer trigger and the bottom bar appear from the
-    // second screen on; navigation out of the hero happens through its own
-    // buttons, and the desktop sidebar stays so a wide screen can still move.
-    '/': { body: RootScreen, appBar: false, bottomBar: false },
+    '/': RootScreen,
     '/home': HomeScreen,
     '/about': AboutScreen,
     '/profile': ProfileScreen
@@ -2798,12 +2788,8 @@ export const agentsMd = (appName, template, version) =>
     '                       # — one report, one exit code; this is the command to',
     '                       # run after every edit',
     'npm run verify -- --fix   # the same, after the mechanical repair: it rewrites',
-    '                       # a mistyped prop, a wrong relative path and your',
-    '                       # spacing first, so a typo never reaches you as work',
-    '                       # to do',
-    'npm run lint           # the rules a formatter does not decide (tabs,',
-    '                       # final newline, CRLF); `npm run format -- --write`',
-    '                       # repairs the whitespace between tokens',
+    '                       # a mistyped prop or a wrong relative path first, so a',
+    '                       # typo never reaches you as work to do',
     'npm run check          # static gate: invented widgets/props, positional args,',
     '                       # foreign imports, and broken imports between your own',
     '                       # modules (a name a file never exports)',
@@ -2823,15 +2809,12 @@ export const agentsMd = (appName, template, version) =>
     'under the character and a hint), then runs those two gates, the type gate',
     '(your own `jsconfig.json` through TypeScript, the same service the editor',
     'uses: a widget declared as a bare `HTMLElement` makes `widget.update()` an',
-    'error here and there), the lint gate (the rules a formatter does not',
-    'decide: no trailing whitespace, no tab indentation, LF line endings, a',
-    'final newline) and the format gate (every module in canonical form: the',
-    'formatter normalises the whitespace between tokens and never re-indents),',
-    'the structural gate (a cycle between two of your own modules, a module',
-    'outside the project folders, markup written by hand) and the prop',
-    'contract in parallel, and prints one report: the gate that failed, the',
-    'file at `line:column`, and what to do about it. A project that declares',
-    'its own test scripts gets those run too; a created app declares none.',
+    'error here and there), the structural gate (a cycle between two of your own',
+    'modules, a module outside the project folders, markup written by hand) and',
+    'the prop contract in parallel, and',
+    'prints one report: the gate that failed, the file at `line:column`, and what',
+    'to do about it. A project that declares its own test scripts gets those run',
+    'too; a created app declares none.',
     'All of them read the installed package, so they are always in sync with what',
     'runs. They exit non-zero on a real error: fix the code, not the checker. A',
     'warning is allowed to stay only when you can justify it in one sentence.',

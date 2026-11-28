@@ -45,16 +45,6 @@ const size = (bytes) =>
       ? `${Math.round(bytes / 1024)} KB`
       : `${bytes} B`;
 
-const isWithin = (root, candidate) => {
-  const relative = path.relative(root, candidate);
-  return (
-    relative === "" ||
-    (relative !== ".." &&
-      !relative.startsWith(`..${path.sep}`) &&
-      !path.isAbsolute(relative))
-  );
-};
-
 /**
  * @param {string} dir
  * @returns {string[]} Image files under it, absolute, sorted.
@@ -81,7 +71,7 @@ const collectImages = (dir) => {
  * @param {string[]} args - CLI arguments after the command name.
  * @returns {Promise<{exitCode: number}>}
  */
-export const pruneAssets = async(args = []) => {
+export const pruneAssets = async (args = []) => {
   const has = (flag) => args.includes(flag);
   const valueOf = (flag) => {
     const i = args.indexOf(flag);
@@ -103,18 +93,12 @@ export const pruneAssets = async(args = []) => {
   // is how a cleanup run ends up pointing at someone else's folder.
   const positional = args.filter((a, i) => !a.startsWith("--") && !["--root", "--keep"].includes(args[i - 1]));
   const dir = path.resolve(root, positional[0] || "assets");
-  if (!fs.existsSync(root) || !fs.statSync(root).isDirectory()) {
-    console.log(c("red", `No such project folder: ${root}`));
+  if (!dir.startsWith(root)) {
+    console.log(c("red", `Refusing: ${dir} is outside the project root ${root}.`));
     return { exitCode: 1 };
   }
-  if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+  if (!fs.existsSync(dir)) {
     console.log(c("red", `No such folder: ${path.relative(root, dir) || dir}`));
-    return { exitCode: 1 };
-  }
-  const realRoot = fs.realpathSync(root);
-  const realDir = fs.realpathSync(dir);
-  if (!isWithin(realRoot, realDir)) {
-    console.log(c("red", `Refusing: ${dir} resolves outside the project root ${root}.`));
     return { exitCode: 1 };
   }
 

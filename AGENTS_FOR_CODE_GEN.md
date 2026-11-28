@@ -78,38 +78,7 @@ where the longer argument lives.
 
 ---
 
-## Folder layout (read this before creating files)
-
-A generated app has this shape. Put each kind of file where it belongs; the
-gate (`check-api`) resolves imports between these folders, and a file outside
-them is reported by the structural gate.
-
-```
-app.js                      -> runApp(App, 'root')
-screens/                    -> one exported widget per route
-components/                 -> reusable widgets, stateless unless they own state
-components/layouts/         -> appBar, drawer, sidebar, bottomBar
-database/themes.js         -> registers this app's design tokens
-src/assets/                -> icons, fonts, images
-.fletbox/api/              -> generated cheatsheet + api.json (never hand-edit)
-.fletbox/memory/           -> journal handed between agents
-skills/                    -> fletbox-rules, fletbox-design, fletbox-motion, fletbox-memory
-```
-
-The app root is `Scaffold`, which owns navigation and chrome. Use it; do not
-re-implement routing by hand.
-
----
-
-## 3. Flat props and unstyled behavior
-
-- Prefer **flat props** over escape-hatch `style` objects. Use `className` only for state/pseudo/keyframe hooks.
-- **Button**: `textColor` is an alias for label `color`; `type` defaults to `"button"` (`"button" | "submit" | "reset"`). `unstyled: true` renders a plain `<button>` with no default styling and forwards flat style/layout props; semantic Button props (`variant`, `size`, `icon*`, `elevation`, `fullWidth`, etc.) are not forwarded as DOM/style props. In styled mode, `child`/`children` replace generated text/icon content.
-- **Text**: `textColor` aliases `color` (takes precedence when provided). `tag` renders a specific HTML tag. `unstyled: true` removes default typography/background/margin styles and applies only explicitly provided typography props (`size`, `color`/`textColor`, `backgroundColor`, `weight`, `align`, `decoration`, `italic`).
-- **Container**: `direction` aliases `flexDirection`; `tag` sets the HTML element (default `div`). `unstyled: true` renders a plain element with no default theme background/overflow/flex defaults and applies only explicitly provided layout/background/flex props.
-- Use `disableTransform: true` on interactive surfaces where the default press/scale effect is undesirable (for example modal overlays/sheets).
-
-## 4. Examples
+## 3. Examples
 
 ### Good
 
@@ -168,7 +137,7 @@ Button({ text: "Save", onPress: save, bgColor: "#4f46e5" }); // 2. hardcoded col
 
 ---
 
-## 5. The verification protocol
+## 4. The verification protocol
 
 ```bash
 npm run verify     # every gate, one report, one exit code
@@ -213,7 +182,7 @@ code is legal, not that it is right.
 
 ---
 
-## 6. The surgical protocol
+## 5. The surgical protocol
 
 The report names a line. The edit touches that line, and nothing else.
 
@@ -238,7 +207,7 @@ The report names a line. The edit touches that line, and nothing else.
 
 ---
 
-## 7. What gets rejected, and why
+## 6. What gets rejected, and why
 
 A change comes back when it breaks one of these. Each row names who says so,
 so "it was rejected" is never a matter of taste.
@@ -270,7 +239,7 @@ named. Both are in the two sections above.
 
 ---
 
-## 8. The log of what keeps coming back
+## 7. The log of what keeps coming back
 
 Every `npm run verify` run appends a row to `.fletbox/metrics/generations.md` —
 when it happened, whether the gates were green, which gates failed, which codes
@@ -303,7 +272,7 @@ that fails without the fix.
 
 ---
 
-## 9. If you are working on the framework itself
+## 8. If you are working on the framework itself
 
 `AGENTS.md` in the framework root is the contract for engine work: one
 rendering engine, the rem contract, the widget structure, the gates that guard

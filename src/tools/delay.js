@@ -13,21 +13,19 @@
 export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Ensures a promise takes at least `minMs` milliseconds to settle.
+ * Ensures a promise takes at least `minMs` milliseconds to resolve.
  * Useful for preventing UI flicker when async operations complete too quickly.
  *
  * @param {Promise<*>} promise - The promise to execute.
  * @param {number} [minMs=500] - Minimum display time in milliseconds.
- * @returns {Promise<*>} Resolves or rejects with the promise outcome after at
- *   least `minMs` ms.
+ * @returns {Promise<*>} Resolves with the promise result after at least `minMs` ms.
  *
  * @example
  * const data = await withMinDelay(fetchData(), 800);
  */
-export const withMinDelay = async(promise, minMs = 500) => {
-  const [result] = await Promise.allSettled([promise, delay(minMs)]);
-  if (result.status === "rejected") throw result.reason;
-  return result.value;
+export const withMinDelay = async (promise, minMs = 500) => {
+  const [result] = await Promise.all([promise, delay(minMs)]);
+  return result;
 };
 
 /**
@@ -43,7 +41,7 @@ export const withMinDelay = async(promise, minMs = 500) => {
  * @example
  * const data = await retry(() => fetchData(), 3, 1000);
  */
-export const retry = async(fn, retries = 3, delayMs = 1000) => {
+export const retry = async (fn, retries = 3, delayMs = 1000) => {
   try {
     return await fn();
   } catch (error) {
