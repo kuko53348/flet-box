@@ -315,7 +315,8 @@ WIDGET_DOCS = {
             "Use closeOnOverlayClick: false for destructive or data-entry dialogs that should not be dismissed by a stray click.",
         ],
         "accessibility": [
-            "Modal does not move focus automatically; focus the first control or a close button when it opens.",
+            "Modal traps focus while open and returns it to the opener when it closes.",
+            "Use title or ariaLabel to give the dialog an accessible name; ariaLabel does not render visible text.",
         ],
         "behavior": [
             "Returns a controller with open, close, toggle, destroy and an isOpen getter, plus updateContent, updateTitle and setLoading helpers.",

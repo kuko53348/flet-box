@@ -58,6 +58,7 @@ WIDGET_DOCS = {
         "behavior": [
             "The code is inserted as text content, so HTML in code is displayed rather than executed.",
             "Line numbers are derived from code and update when the reactive code prop changes.",
+            "Set showCopyButton to false when the surrounding UI owns the copy action.",
         ],
         "basic": '''const snippet = CodeViewer({
   code: "const total = price * qty;",

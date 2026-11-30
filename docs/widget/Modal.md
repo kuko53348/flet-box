@@ -24,6 +24,7 @@ const dialog = Modal({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `title` | `string` | Title text shown in the header. |
+| `ariaLabel` | `string` | Accessible name announced by screen readers. Takes precedence over title and does not render visible text. |
 | `content` | `Widget \| string` | Main content of the overlay. |
 | `actions` | `Widget[]` | Widgets rendered in the overlay footer. |
 | `closeOnOverlayClick` | `boolean` | Closes the overlay when the backdrop is clicked. |
@@ -105,7 +106,8 @@ const settings = Modal({
 
 ## Accessibility
 
-- Modal does not move focus automatically; focus the first control or a close button when it opens.
+- Modal traps focus while open and returns it to the opener when it closes.
+- Use title or ariaLabel to give the dialog an accessible name; ariaLabel does not render visible text.
 
 ## Behavior
 

@@ -1001,6 +1001,7 @@ declare module 'flet-box' {
 
   export interface ModalProps {
     title?: string;
+    ariaLabel?: string;
     content?: Widget | string;
     actions?: Widget[];
     closeOnOverlayClick?: boolean;
@@ -1649,6 +1650,7 @@ declare module 'flet-box' {
     padding?: Padding;
     borderRadius?: number;
     showHeader?: boolean;
+    showCopyButton?: boolean;
     showLineNumbers?: boolean;
     startingLineNumber?: number;
     lineNumberWidth?: number;

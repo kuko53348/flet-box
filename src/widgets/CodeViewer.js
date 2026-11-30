@@ -21,6 +21,7 @@ code = "",
     padding = 12,
     borderRadius = 8,
     showHeader = true,
+    showCopyButton = true,
     showLineNumbers = false,
     startingLineNumber = 1,
     lineNumberWidth = 40,
@@ -126,6 +127,7 @@ code = "",
 
   // Inside the header when there is one; floating over the block otherwise.
   const attachCopyButton = () => {
+    if (!showCopyButton) return;
     if (headerRef) {
       copyButtonRef.style.position = "";
       copyButtonRef.style.top = "";

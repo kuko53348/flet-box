@@ -434,6 +434,12 @@ DESCRIPTION_FALLBACKS = []
 # shared name needs the page that disagrees to say so here — otherwise writing
 # one widget's row silently rewrites every other page that uses the name.
 WIDGET_DESC = {
+    "Modal": {
+        "ariaLabel": "Accessible name announced by screen readers. Takes precedence over title and does not render visible text.",
+    },
+    "CodeViewer": {
+        "showCopyButton": "Shows the built-in Copy button. Defaults to true.",
+    },
     # The controls that report a value answer with `onPress` — the framework-wide
     # name — and keep their old spelling as a deprecated alias. `DESC`'s `onPress`
     # promises the widget itself, which is what every other widget receives, so

@@ -282,6 +282,7 @@ export const Modal = (props = {}) => {
   const {
     // Content
     title,
+    ariaLabel,
     content,
     actions = [],
 
@@ -443,12 +444,14 @@ export const Modal = (props = {}) => {
     overlayColor,
   });
   // What the panel is to an assistive technology: a dialog, modal while it is
-  // open, and named by its title. `aria-modal` is not decoration — without it a
-  // screen reader keeps reading the page behind the scrim as if it were live.
+  // open, and named by `ariaLabel` or its title. `aria-modal` is not decoration —
+  // without it a screen reader keeps reading the page behind the scrim as if it
+  // were live.
   modalBody.setAttribute("role", "dialog");
   modalBody.setAttribute("aria-modal", "true");
-  if (typeof title === "string" && title) {
-    modalBody.setAttribute("aria-label", title);
+  const accessibleName = ariaLabel || title;
+  if (typeof accessibleName === "string" && accessibleName) {
+    modalBody.setAttribute("aria-label", accessibleName);
   }
 
   overlay.appendChild(modalBody);
@@ -509,6 +512,13 @@ export const Modal = (props = {}) => {
         modalBody?.querySelector(".modal-title") ||
         headerElement?.querySelector("span:first-child");
       if (titleText) titleText.textContent = newTitle;
+      if (!ariaLabel) {
+        if (typeof newTitle === "string" && newTitle) {
+          modalBody.setAttribute("aria-label", newTitle);
+        } else {
+          modalBody.removeAttribute("aria-label");
+        }
+      }
     },
 
     updatePadding: (newPadding) => {

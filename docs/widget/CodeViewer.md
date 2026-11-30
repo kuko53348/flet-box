@@ -30,6 +30,7 @@ const snippet = CodeViewer({
 | `padding` | `Padding` | Space inside the widget, between its content and its border. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
 | `showHeader` | `boolean` | Shows the code viewer header. |
+| `showCopyButton` | `boolean` | Shows the built-in Copy button. Defaults to true. |
 | `showLineNumbers` | `boolean` | Shows line numbers in the gutter. |
 | `startingLineNumber` | `number` | The `startingLineNumber` value for the widget. |
 | `lineNumberWidth` | `number` | Width of the line number. |
@@ -198,6 +199,7 @@ const viewer = CodeViewer({
 
 - The code is inserted as text content, so HTML in code is displayed rather than executed.
 - Line numbers are derived from code and update when the reactive code prop changes.
+- Set showCopyButton to false when the surrounding UI owns the copy action.
 
 ## Related widgets
 

@@ -96,6 +96,27 @@ export default function run(ctx) {
     eq(overlay.parentNode, null);
   });
 
+  t("Modal: ariaLabel names a dialog without a visible header", () => {
+    const m = W.Modal({
+      ariaLabel: "Code preview",
+      showCloseButton: false,
+      content: W.Button({ text: "Copy" }),
+    });
+    const panel = document.body.lastElementChild.firstElementChild;
+    eq(panel.getAttribute("aria-label"), "Code preview");
+    eq(panel.textContent.includes("Code preview"), false);
+    eq(panel.querySelector("button").textContent, "Copy");
+    m.destroy();
+  });
+  t("Modal: updateTitle keeps the title as the accessible name", () => {
+    const m = W.Modal({ title: "Before" });
+    const panel = document.body.lastElementChild.firstElementChild;
+    eq(panel.getAttribute("aria-label"), "Before");
+    m.updateTitle("After");
+    eq(panel.getAttribute("aria-label"), "After");
+    m.destroy();
+  });
+
   // ---------------- BottomSheet ----------------
   t("BottomSheet: controller API surface", () => {
     const s = W.BottomSheet({ title: "x" });

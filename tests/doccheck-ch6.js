@@ -409,6 +409,18 @@ export default function run(ctx) {
     eq(hidden.children[0].tagName, "DIV");
   });
 
+  t("CodeViewer: showCopyButton false omits the copy control", () => {
+    const plain = mount(W.CodeViewer({ code: "a", showCopyButton: false }));
+    eq(plain.children.length, 1);
+    eq(plain.querySelectorAll("button").length, 0);
+
+    const titled = mount(
+      W.CodeViewer({ code: "a", title: "app.js", showCopyButton: false }),
+    );
+    eq(titled.firstElementChild.textContent, "app.js");
+    eq(titled.querySelectorAll("button").length, 0);
+  });
+
   t("CodeViewer: showLineNumbers builds a gutter div per line", () => {
     const e = mount(
       W.CodeViewer({ code: "a\nb\nc", showLineNumbers: true, startingLineNumber: 5 }),
