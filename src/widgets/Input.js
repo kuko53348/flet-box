@@ -99,6 +99,9 @@ export const Input = (props) => {
 
     onInput,
     onChange,
+    // Explicit alias for `onChange`: apps that also use `<select>`/forms can
+    // name the same handler consistently without guessing the field's event.
+    onValueChange,
     onFocus,
     onBlur,
     onEnter,
@@ -336,6 +339,7 @@ export const Input = (props) => {
     if (onInput) onInput(filtered, event);
     if (onValidated) onValidated(isValid, validationMessage);
     if (onChange) onChange(filtered, event);
+    if (onValueChange) onValueChange(filtered, event);
   };
 
   // ========== BUILD UI ==========

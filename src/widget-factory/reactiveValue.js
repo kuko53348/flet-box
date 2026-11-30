@@ -151,6 +151,13 @@ export const createReactiveValue = (read, key) => {
     get: () => live(),
     configurable: true,
   });
+  // Public spelling of `_value`. Apps should be able to read a hook without
+  // knowing the framework's private naming convention or calling `valueOf()`
+  // (which on the useState *tuple* would return the tuple itself).
+  Object.defineProperty(live, "value", {
+    get: () => live(),
+    configurable: true,
+  });
   return live;
 };
 

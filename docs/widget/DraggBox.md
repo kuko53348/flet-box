@@ -31,6 +31,14 @@ const item = DraggBox({
 | `dragImage` | `HTMLElement` | Custom image shown while dragging. |
 | `cloneOnDrag` | `boolean` | Keeps the original element while dragging a clone. |
 | `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
+| `dragTransform` | `string` | The `dragTransform` value for the widget. |
+| `dragBackground` | `string` | The `dragBackground` value for the widget. |
+| `dragOpacity` | `number` | Opacity of the drag. |
+| `dragBorderWidth` | `number` | Border width for the drag. |
+| `dragBorderStyle` | `string` | Border style for the drag. |
+| `dragBorderRadius` | `number` | Corner radius for the drag. |
+| `dragOffsetX` | `number` | The `dragOffsetX` value for the widget. |
+| `dragOffsetY` | `number` | The `dragOffsetY` value for the widget. |
 | `dragOverlayColor` | `Color` | Color used for the drag overlay. |
 | `dragBorderColor` | `Color` | Border color for the drag. |
 

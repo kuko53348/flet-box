@@ -231,7 +231,19 @@ export const useState = (key, initialState, widget = null, propName = null) => {
   const reactiveValue = createReactiveValue(() => getRam(key), key);
 
   // Return an array matching React's useState pattern: [value, setter, subscriber]
-  return [reactiveValue, setState, subscribe];
+  const tuple = [reactiveValue, setState, subscribe];
+  // `array.valueOf()` returns the array, which made `useState(k).valueOf()`
+  // silently hand back the tuple instead of the value. Expose an explicit,
+  // non-enumerable `value` getter so destructuring and spreading stay intact.
+  Object.defineProperty(tuple, "value", {
+    get: () => getRam(key),
+    configurable: true,
+  });
+  Object.defineProperty(tuple, "key", {
+    value: key,
+    configurable: true,
+  });
+  return tuple;
 };
 
 /**
@@ -252,7 +264,9 @@ export const useWatchState = (key, callback) => {
   };
 };
 
-// Re-export RamStore functions under convenience aliases
+// Re-export RamStore functions under convenience aliases. `getState` is the
+// explicit replacement for the `useState(key).valueOf()` footgun: arrays coerce
+// to themselves, so `valueOf()` used to hand back the tuple instead of a value.
 export {
   saveRam as saveState,
   getRam as getState,

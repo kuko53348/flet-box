@@ -10,9 +10,11 @@ import { getCurrentPath, subscribe, goTo } from "./Router.js";
  * @typedef {Object} BottomNavigationItem
  * @property {string} icon - Material Icon name.
  * @property {string} [label] - Display label shown below the icon.
- * @property {string} [route] - Router path this tab navigates to.
- *   Defaults to `/<label.toLowerCase()>` when omitted.
- * @property {Function} [onPress] - Additional callback fired when the tab is tapped.
+ * @property {string|null} [route] - Router path this tab navigates to.
+ *   Defaults to `/<label.toLowerCase()>` when omitted. Set it explicitly to
+ *   `null` for an action-only tab: `onPress` fires without navigating and
+ *   without stealing the highlighted tab from the real route.
+ * @property {Function} [onPress] - Callback fired when the tab is tapped.
  */
 
 /**
@@ -165,6 +167,9 @@ export const BottomNavigation = (props) => {
     const previousIndex = activeIndex;
 
     buttons.forEach((btnData, idx) => {
+      // Action-only tabs have no page to highlight: they must not resolve as
+      // selected just because their derived route happens to be the current one.
+      if (btnData.actionOnly) return;
       const isSelected = btnData.route === currentPath;
       const color = isSelected ? selectedColor : unselectedColor;
 
@@ -187,13 +192,16 @@ export const BottomNavigation = (props) => {
 
   // ========== BUILD TAB BUTTONS ==========
   items.forEach((item, idx) => {
-    const itemRoute = item.route || `/${item.label?.toLowerCase()}`;
+    const actionOnly = item.route === null;
+    const itemRoute = actionOnly
+      ? null
+      : item.route || `/${item.label?.toLowerCase()}`;
 
     // Determine initial active state — derive from the router path on first
     // render so the correct tab is highlighted when the page loads on a
-    // non-root route.
+    // non-root route. Action-only tabs are never pages, so they are skipped.
     let isActive = activeIndex === idx;
-    if (useRouter && !isRouterSynced) {
+    if (useRouter && !isRouterSynced && !actionOnly) {
       const currentPath = getCurrentPath();
       isActive = itemRoute === currentPath;
       if (isActive) activeIndex = idx;
@@ -214,15 +222,15 @@ export const BottomNavigation = (props) => {
       "aria-current": isActive ? "page" : undefined,
       onclick: () => {
         if (useRouter) {
-          goTo(itemRoute);
+          if (!actionOnly) goTo(itemRoute);
           if (item.onPress) item.onPress();
         } else {
-          // In standalone mode, only update state when a different tab is tapped.
-          if (activeIndex !== idx) {
+          // An action-only tab runs its callback but leaves the selected tab alone.
+          if (!actionOnly && activeIndex !== idx) {
             activeIndex = idx;
             updateActive(idx);
-            if (item.onPress) item.onPress();
           }
+          if (item.onPress) item.onPress();
         }
       },
     });
@@ -252,6 +260,7 @@ export const BottomNavigation = (props) => {
     buttons.push({
       btn,
       route: itemRoute,
+      actionOnly,
       icon,
       // Store the label widget reference so updateColorsFromRouter can update
       // it without querying the DOM.
@@ -287,8 +296,14 @@ export const BottomNavigation = (props) => {
         if (items[index].onPress) items[index].onPress();
       }
     } else {
-      const route =
-        items[index]?.route || `/${items[index]?.label?.toLowerCase()}`;
+      const item = items[index];
+      if (!item) return;
+      // Programmatic activation of an action tab must behave like a tap.
+      if (item.route === null) {
+        if (item.onPress) item.onPress();
+        return;
+      }
+      const route = item.route || `/${item.label?.toLowerCase()}`;
       if (route) goTo(route);
     }
   };

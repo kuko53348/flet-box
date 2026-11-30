@@ -2,7 +2,7 @@
 
 FletBox includes small helpers for common UI and application tasks. Import only the helpers you need from `flet-box`.
 
-These 123 helpers are the **short form** of code you would otherwise write by hand —
+These 124 helpers are the **short form** of code you would otherwise write by hand —
 a shadow, a gradient, a mock list, a retry, a relative date. The rule that goes with
 them is a comparison, not a prohibition: reach for a helper when the code it replaces
 is longer or less clear, which for the examples below it is.

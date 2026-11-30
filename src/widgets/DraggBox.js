@@ -18,6 +18,18 @@ export const DraggBox = (props) => {
     cloneOnDrag = true,
     opacity = 0.5,
 
+    // Drag preview. Previously these were hard-coded (a scaled, coloured copy
+    // of the widget), which forced builders to patch the framework just to get
+    // a transparent, non-rotating ghost. Defaults keep the ghost neutral.
+    dragTransform = "none",
+    dragBackground = "transparent",
+    dragOpacity = 0.8,
+    dragBorderWidth = 2,
+    dragBorderStyle = "dashed",
+    dragBorderRadius = 8,
+    dragOffsetX = 20,
+    dragOffsetY = 20,
+
     // Color props for consistency
     dragOverlayColor = `${colors.primary}20`,
     dragBorderColor = colors.primary,
@@ -47,14 +59,14 @@ export const DraggBox = (props) => {
     clone.style.top = "-1000px";
     clone.style.left = "-1000px";
     clone.style.width = `${wrapper.offsetWidth}px`;
-    clone.style.opacity = "0.8";
-    clone.style.transform = "rotate(5deg) scale(1.05)";
+    clone.style.opacity = String(dragOpacity);
+    clone.style.transform = dragTransform;
     clone.style.transition = "none";
     clone.style.pointerEvents = "none";
     clone.style.zIndex = "99999";
-    clone.style.backgroundColor = dragOverlayColor;
-    clone.style.border = `2px dashed ${dragBorderColor}`;
-    clone.style.borderRadius = toREM(8);
+    clone.style.backgroundColor = dragBackground;
+    clone.style.border = `${dragBorderWidth}px ${dragBorderStyle} ${dragBorderColor}`;
+    clone.style.borderRadius = toREM(dragBorderRadius);
     document.body.appendChild(clone);
     return clone;
   };
@@ -76,9 +88,9 @@ export const DraggBox = (props) => {
 
     if (cloneOnDrag && !dragImage) {
       dragClone = createDragClone();
-      e.dataTransfer.setDragImage(dragClone, 20, 20);
+      e.dataTransfer.setDragImage(dragClone, dragOffsetX, dragOffsetY);
     } else if (dragImage) {
-      e.dataTransfer.setDragImage(dragImage, 20, 20);
+      e.dataTransfer.setDragImage(dragImage, dragOffsetX, dragOffsetY);
     } else {
       const emptyImg = new Image();
       emptyImg.src =

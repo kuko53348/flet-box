@@ -1316,6 +1316,27 @@
       "clearRouter()"
     ]
   },
+  "FletBox widgets Router.registerRoute": {
+    "prefix": "Router.registerRoute",
+    "description": "Make a FletBox widgets Router.registerRoute widget",
+    "body": [
+      "registerRoute(\"/projects/:id\", ProjectScreen)"
+    ]
+  },
+  "FletBox widgets Router.unregisterRoute": {
+    "prefix": "Router.unregisterRoute",
+    "description": "Make a FletBox widgets Router.unregisterRoute widget",
+    "body": [
+      "unregisterRoute(\"/projects/:id\")"
+    ]
+  },
+  "FletBox widgets Router.getRoutes": {
+    "prefix": "Router.getRoutes",
+    "description": "Make a FletBox widgets Router.getRoutes widget",
+    "body": [
+      "getRoutes()"
+    ]
+  },
   "FletBox widgets Router.useParams": {
     "prefix": "Router.useParams",
     "description": "Make a FletBox widgets Router.useParams widget",
@@ -1996,6 +2017,13 @@
       "        ]",
       "    })",
       "}"
+    ]
+  },
+  "FletBox widgets state.get": {
+    "prefix": "state.get",
+    "description": "Make a FletBox widgets state.get widget",
+    "body": [
+      "getState(\"counter\")"
     ]
   },
   "FletBox widgets httpRequest": {

@@ -239,7 +239,14 @@ declare module 'flet-box' {
     T,
     (value: T | ((prev: T) => T)) => void,
     (callback: (newValue: T, oldValue: T) => void) => () => void
-  ];
+  ] & {
+    /** Live read of the current value; avoids the `tuple.valueOf()` footgun. */
+    readonly value: T;
+    readonly key: string;
+  };
+
+  /** Reads a state key without creating a hook or a subscription. */
+  export function getState<T>(key: string): T | null;
 
   export function useWatchState<T>(
     key: string,
@@ -377,6 +384,7 @@ declare module 'flet-box' {
     // `start`/`end`/`baseline` are CSS Box Alignment values the engine passes
     // through untouched, so the type has to admit them.
     alignItems?: 'flex-start' | 'center' | 'flex-end' | 'start' | 'end' | 'baseline' | 'stretch';
+    alignContent?: 'flex-start' | 'center' | 'flex-end' | 'start' | 'end' | 'stretch' | 'space-between' | 'space-around' | 'space-evenly';
     wrap?: boolean | 'wrap' | 'nowrap' | 'wrap-reverse';
     child?: Widget;
     children?: Widget[];
@@ -394,6 +402,7 @@ declare module 'flet-box' {
     gap?: number | string;
     justifyContent?: ContainerProps['justifyContent'];
     alignItems?: ContainerProps['alignItems'];
+    alignContent?: ContainerProps['alignContent'];
     wrap?: boolean | 'wrap' | 'nowrap' | 'wrap-reverse';
     children?: Widget[];
     onPress?: (event?: Event) => void;
@@ -404,6 +413,7 @@ declare module 'flet-box' {
     gap?: number | string;
     justifyContent?: ContainerProps['justifyContent'];
     alignItems?: ContainerProps['alignItems'];
+    alignContent?: ContainerProps['alignContent'];
     children?: Widget[];
     onPress?: (event?: Event) => void;
   }
@@ -853,6 +863,8 @@ declare module 'flet-box' {
     customPattern?: string;
     onValidated?: (isValid: boolean, message: string) => void;
     onChange?: (value: string, event?: Event) => void;
+    /** Alias of `onChange`, for a consistent name across form widgets. */
+    onValueChange?: (value: string, event?: Event) => void;
     onInput?: (value: string, event?: Event) => void;
     onFocus?: (event: Event) => void;
     onBlur?: (event: Event) => void;
@@ -1251,7 +1263,8 @@ declare module 'flet-box' {
   export function destroyDrawer(): void;
 
   export interface BottomNavigationProps extends Omit<CommonProps, 'shadow'> {
-    items: Array<{ icon: string; label?: string; route?: string; onPress?: () => void }>;
+    /** `route: null` makes an action-only tab: `onPress` fires, no navigation. */
+    items: Array<{ icon: string; label?: string; route?: string | null; onPress?: () => void }>;
     currentIndex?: number;
     onTabChange?: (index: number) => void;
     backgroundColor?: Color;
@@ -1332,6 +1345,12 @@ declare module 'flet-box' {
   // Router
   // =========================================================================
   export function initRouter(routes: Record<string, any>, initialPath?: string, options?: { base?: string }): void;
+  /** Register or replace a route at runtime; returns an unregister function. */
+  export function registerRoute(path: string, component: any): () => void;
+  /** Remove a route at runtime; true when one was actually removed. */
+  export function unregisterRoute(path: string): boolean;
+  /** Snapshot of all registered routes, including runtime additions. */
+  export function getRoutes(): Record<string, any>;
   export function goTo(path: string, params?: Record<string, any>): void;
   export function goBack(): void;
   export function goForward(): void;
@@ -1687,6 +1706,17 @@ declare module 'flet-box' {
     dragImage?: HTMLElement;
     cloneOnDrag?: boolean;
     opacity?: number;
+    /** CSS transform for the drag ghost. Default `"none"` (no rotation/scale). */
+    dragTransform?: string;
+    /** Background of the drag ghost. Default `"transparent"`. */
+    dragBackground?: string;
+    dragOpacity?: number;
+    dragBorderWidth?: number;
+    dragBorderStyle?: string;
+    dragBorderRadius?: number;
+    /** Pointer offset used as the ghost's drag anchor. */
+    dragOffsetX?: number;
+    dragOffsetY?: number;
     dragOverlayColor?: Color;
     dragBorderColor?: Color;
   }
@@ -1719,6 +1749,8 @@ declare module 'flet-box' {
     transitionDuration?: string;
     transitionTiming?: string;
     showFeedback?: boolean;
+    /** Consume drag events in the innermost zone. Default true. */
+    stopPropagation?: boolean;
   }
   export function DroppBox(props: DroppBoxProps): FletWidget;
 

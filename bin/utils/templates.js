@@ -2670,7 +2670,7 @@ export const agentsMd = (appName, template, version) =>
     '  idempotent `onUnmount` disposer. Never monkey-patch `_cleanup`.',
     '- State is key-based: `useState("key", 0)` plus subscribers. There is no',
     '  component re-render tree to reason about.',
-    '- The package exports 123 helpers next to the widgets and they are the short',
+    '- The package exports 124 helpers next to the widgets and they are the short',
     '  form of the code you would otherwise write: `mapList` (an array, a number or',
     "  an object), `createList`, `range`, `repeat`, `sort`, `unique`, `chunk`,",
     '  `shadow`, `gradient`, `rgba`, `transform`, `transition`, `filter` (a CSS',

@@ -48,6 +48,7 @@ const zone = DroppBox({
 | `transitionDuration` | `string` | Duration for the transition, in milliseconds. |
 | `transitionTiming` | `string` | The `transitionTiming` value for the widget. |
 | `showFeedback` | `boolean` | Shows valid/invalid feedback during a drag. |
+| `stopPropagation` | `boolean` | The `stopPropagation` value for the widget. |
 
 ### Common props
 

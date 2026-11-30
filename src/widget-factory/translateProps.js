@@ -142,6 +142,10 @@ export const ALL_PROPS = [
   { prop: "justify", domProp: "justifyContent", type: "style", unit: "none", reactive: true },
   { prop: "justifyContent", domProp: "justifyContent", type: "style", unit: "none", reactive: true },
   { prop: "alignItems", domProp: "alignItems", type: "style", unit: "none", reactive: true },
+  // Cross-axis alignment of the LINES of a wrapping flex container. Without this
+  // entry `alignContent` only worked through the unknown-CSS fallback, which
+  // runtime accepted but `flet-box verify` rejected as UNKNOWN_PROP.
+  { prop: "alignContent", domProp: "alignContent", type: "style", unit: "none", reactive: true },
   // The child's own answer to the parent's `alignItems`: a control that stays where
   // it wants inside a row that stretches everything else. Routed by the engine, so
   // it belongs to every widget that can be a flex child, not only to the layouts.

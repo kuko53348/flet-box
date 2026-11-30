@@ -328,6 +328,49 @@ export const initRouter = (routesConfig, initialPath = null, options = {}) => {
   notify();
 };
 
+// ========== DYNAMIC ROUTES ==========
+
+/**
+ * Register or replace a route after `initRouter` has run. This is what makes
+ * runtime-generated screens (an app builder, a CMS, a plugin host) navigable:
+ * `goTo` only accepts paths present in the route map.
+ *
+ * Listeners are notified so shells such as `Scaffold` re-render with the new
+ * route; `getCurrentRoute()` starts resolving immediately.
+ *
+ * @param {string} path - App-relative path or pattern, e.g. "/projects/42".
+ * @param {*} component - Component/config to render for that path.
+ * @returns {Function} Unregister function for this exact path.
+ */
+export const registerRoute = (path, component) => {
+  const normalized = cleanPath(String(path || ""));
+  if (!normalized) return () => {};
+  routes[normalized] = component;
+  notify();
+  return () => unregisterRoute(normalized);
+};
+
+/**
+ * Remove a route registered at runtime (or one from the initial map).
+ *
+ * @param {string} path - Path to remove.
+ * @returns {boolean} True when a route was actually removed.
+ */
+export const unregisterRoute = (path) => {
+  const normalized = cleanPath(String(path || ""));
+  if (!Object.prototype.hasOwnProperty.call(routes, normalized)) return false;
+  delete routes[normalized];
+  notify();
+  return true;
+};
+
+/**
+ * Snapshot of the whole route map, including dynamic registrations.
+ *
+ * @returns {Object.<string, *>} Shallow copy; mutating it does not change the router.
+ */
+export const getRoutes = () => ({ ...routes });
+
 // ========== NAVIGATION ==========
 
 /**
@@ -580,6 +623,9 @@ export const clearRouter = () => {
 
 export default {
   initRouter,
+  registerRoute,
+  unregisterRoute,
+  getRoutes,
   goTo,
   replace,
   goBack,

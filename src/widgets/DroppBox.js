@@ -46,6 +46,11 @@ export const DroppBox = (props) => {
     // Feedback
     showFeedback = true,
 
+    // Nested drop zones: by default a drop is consumed by the innermost zone
+    // instead of also reaching its parents. Set false for the old bubbling
+    // behaviour when a parent intentionally handles the same payload.
+    stopPropagation = true,
+
     ...rest
   } = props;
 
@@ -99,6 +104,12 @@ export const DroppBox = (props) => {
     return acceptGroups.includes(dragData.group);
   };
 
+  const consumeEvent = (e) => {
+    if (stopPropagation && e && typeof e.stopPropagation === "function") {
+      e.stopPropagation();
+    }
+  };
+
   const applyActiveStyles = () => {
     if (!showFeedback) return;
 
@@ -129,6 +140,7 @@ export const DroppBox = (props) => {
 
   wrapper.addEventListener("dragover", (e) => {
     if (disabled) return;
+    consumeEvent(e);
     e.preventDefault();
     e.dataTransfer.dropEffect = "copy";
     if (onDragOver) onDragOver(e);
@@ -136,6 +148,7 @@ export const DroppBox = (props) => {
 
   wrapper.addEventListener("dragenter", (e) => {
     if (disabled) return;
+    consumeEvent(e);
     e.preventDefault();
 
     if (isValidDrag() && !isActive) {
@@ -155,6 +168,7 @@ export const DroppBox = (props) => {
     if (wrapper.contains(e.relatedTarget)) return;
 
     if (isActive) {
+      consumeEvent(e);
       isActive = false;
       removeActiveStyles();
       if (onDragLeave) onDragLeave(e);
@@ -163,6 +177,7 @@ export const DroppBox = (props) => {
 
   wrapper.addEventListener("drop", (e) => {
     if (disabled) return;
+    consumeEvent(e);
     e.preventDefault();
 
     const dragData = getDragData();

@@ -26,6 +26,12 @@ export { DrawerItem } from "./DrawerItem.js";
 export {
   /** Initialize the router with a route map and an optional starting path. */
   initRouter,
+  /** Register or replace a route at runtime; returns an unregister function. */
+  registerRoute,
+  /** Remove a route at runtime; returns true when something was removed. */
+  unregisterRoute,
+  /** Snapshot of all registered routes, including runtime additions. */
+  getRoutes,
   /** Navigate to a path, pushing a new history entry. */
   goTo,
   /** Navigate back in the router's internal history stack. */

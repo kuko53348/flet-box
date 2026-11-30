@@ -48,6 +48,7 @@ const name = Input({
 | `customPattern` | `string` | Regular expression used by `validation: "custom"`. |
 | `onValidated` | `(isValid: boolean, message: string) => void` | Fired with `(isValid, message)` after validation. |
 | `onChange` | `(value: string, event?: Event) => void` | Fired when the value changes. |
+| `onValueChange` | `(value: string, event?: Event) => void` | Event handler for the `onValueChange` event. |
 | `onInput` | `(value: string, event?: Event) => void` | Fired on every keystroke while typing. |
 | `onFocus` | `(event: Event) => void` | Fired when the control gains focus. |
 | `onBlur` | `(event: Event) => void` | Fired when the control loses focus. |

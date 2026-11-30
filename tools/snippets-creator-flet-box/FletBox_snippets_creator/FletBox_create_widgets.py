@@ -701,6 +701,9 @@ Column({
 'Router.subscribe': 'subscribe((route, params, query) => console.log(route, params))',
 'Router.buildUrl': 'buildUrl("/user/:id", { id: 123 }, { page: 2 })',
 'Router.clearRouter': 'clearRouter()',
+'Router.registerRoute': 'registerRoute("/projects/:id", ProjectScreen)',
+'Router.unregisterRoute': 'unregisterRoute("/projects/:id")',
+'Router.getRoutes': 'getRoutes()',
 'Router.useParams': 'const { id } = useParams()',
 'Router.useQueryParams': 'const { page } = useQueryParams()',
 'Router.openDrawer': 'openDrawer()',
@@ -1044,6 +1047,7 @@ map.setFollowUser(true);''',
         ]
     })
 }''',
+    'state.get': 'getState("counter")',
     'httpRequest': 'const res = await httpRequest("POST", "/api/users", { body: { name: "John" } })',
     'useTheme': 'const { colors, toggleTheme } = useTheme()',
     'ThemeProvider.basic': 'ThemeProvider({ theme: "dark", children: App() })',
