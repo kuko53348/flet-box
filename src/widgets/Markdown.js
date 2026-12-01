@@ -918,7 +918,7 @@ export const Markdown = (props) => {
   } = props;
 
   // Resolve the markdown source from any of the supported prop aliases
-  const markdownText = text || source || content || children || "";
+  let markdownText = text || source || content || children || "";
 
   // Per-instance CSS scope: `.markdown-content` was shared by every instance,
   // so the last mounted widget's style props leaked into all the others.
@@ -954,6 +954,7 @@ export const Markdown = (props) => {
     tag: "div",
     className: `${scope} markdown-content`,
   });
+  let copyResetTimer = null;
 
   // Sanitize by default; `allowDangerousHtml` bypasses it for trusted sources.
   contentDiv.innerHTML = allowDangerousHtml
@@ -968,11 +969,14 @@ export const Markdown = (props) => {
     if (!btn) return;
     const src = btn.closest(".md-code-block")?.querySelector(".md-raw-src");
     const raw = src ? src.value : "";
-    const previous = btn.textContent;
+    const originalText = btn.dataset.copyLabel || btn.textContent;
+    btn.dataset.copyLabel = originalText;
     copyTextToClipboard(raw, () => {
       btn.textContent = "✓ Copied";
-      setTimeout(() => {
-        btn.textContent = previous;
+      if (copyResetTimer !== null) clearTimeout(copyResetTimer);
+      copyResetTimer = setTimeout(() => {
+        copyResetTimer = null;
+        btn.textContent = originalText;
       }, 1500);
     });
   });
@@ -1288,6 +1292,12 @@ export const Markdown = (props) => {
     container.appendChild(styleFallback);
   }
   container.appendChild(contentDiv);
+  container.onUnmount(() => {
+    if (copyResetTimer !== null) {
+      clearTimeout(copyResetTimer);
+      copyResetTimer = null;
+    }
+  });
 
   // ========== PUBLIC METHODS ==========
 
@@ -1303,7 +1313,12 @@ export const Markdown = (props) => {
    * @param {string} newText - The updated Markdown string.
    */
   container.updateContent = (newText) => {
-    const newHtml = parseMarkdown(newText, syntax);
+    markdownText = String(newText ?? "");
+    if (copyResetTimer !== null) {
+      clearTimeout(copyResetTimer);
+      copyResetTimer = null;
+    }
+    const newHtml = parseMarkdown(markdownText, syntax);
     contentDiv.innerHTML = allowDangerousHtml
       ? newHtml
       : sanitizeMarkdown(newHtml);

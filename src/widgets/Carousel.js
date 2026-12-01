@@ -38,10 +38,21 @@ export const Carousel = (props) => {
     ...rest
   } = props;
 
-  if (!items.length) return null;
+  if (!items.length) {
+    return WidgetFactory({
+      widgetName: "Carousel",
+      position: "relative",
+      width: toREM(width),
+      height: toREM(height),
+      overflow: "hidden",
+      borderRadius: toREM(borderRadius),
+      ...rest,
+    });
+  }
 
   let currentIndex = 0;
   let autoPlayInterval = null;
+  let transitionTimer = null;
   let isTransitioning = false;
   let trackRef = null;
   let dotsContainerRef = null;
@@ -88,7 +99,8 @@ export const Carousel = (props) => {
     updatePosition(true);
     updateDots();
 
-    setTimeout(() => {
+    transitionTimer = setTimeout(() => {
+      transitionTimer = null;
       isTransitioning = false;
     }, 350);
     const cb = onIndexChange || onPress;
@@ -112,7 +124,8 @@ export const Carousel = (props) => {
     updatePosition(true);
     updateDots();
 
-    setTimeout(() => {
+    transitionTimer = setTimeout(() => {
+      transitionTimer = null;
       isTransitioning = false;
     }, 350);
     const cb = onIndexChange || onPress;
@@ -126,7 +139,8 @@ export const Carousel = (props) => {
     currentIndex = index;
     updatePosition(true);
     updateDots();
-    setTimeout(() => {
+    transitionTimer = setTimeout(() => {
+      transitionTimer = null;
       isTransitioning = false;
     }, 350);
     const cb = onIndexChange || onPress;
@@ -300,6 +314,11 @@ export const Carousel = (props) => {
   // Cleanup
   container.onUnmount(() => {
     stopAutoPlay();
+    if (transitionTimer !== null) {
+      clearTimeout(transitionTimer);
+      transitionTimer = null;
+    }
+    isTransitioning = false;
     // Remove hover listeners regardless of whether onMount ran
     container.removeEventListener("mouseenter", stopAutoPlay);
     container.removeEventListener("mouseleave", startAutoPlay);

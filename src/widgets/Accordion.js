@@ -159,6 +159,15 @@ export const Accordion = (props) => {
   // fire on a widget that has already left the DOM.
   let animTimer1 = null;
   let animTimer2 = null;
+  let settleHeightTimer = null;
+
+  const scheduleAutoHeight = () => {
+    if (settleHeightTimer !== null) clearTimeout(settleHeightTimer);
+    settleHeightTimer = setTimeout(() => {
+      settleHeightTimer = null;
+      setHeight("auto", true);
+    }, currentAnimationDuration);
+  };
 
   // ========== UI UPDATE FUNCTIONS ==========
 
@@ -404,7 +413,7 @@ export const Accordion = (props) => {
             contentWrapper.style.height !== newHeight
           ) {
             setHeight(newHeight);
-            setTimeout(() => setHeight("auto", true), currentAnimationDuration);
+            scheduleAutoHeight();
           }
         }
       });
@@ -551,7 +560,7 @@ export const Accordion = (props) => {
         const newHeight = getContentHeight() + "px";
         if (contentWrapper.style.height !== "auto") {
           setHeight(newHeight);
-          setTimeout(() => setHeight("auto", true), currentAnimationDuration);
+          scheduleAutoHeight();
         }
       }
     }
@@ -621,6 +630,10 @@ export const Accordion = (props) => {
     // widget that has already left the DOM.
     if (animTimer1 !== null) { clearTimeout(animTimer1); animTimer1 = null; }
     if (animTimer2 !== null) { clearTimeout(animTimer2); animTimer2 = null; }
+    if (settleHeightTimer !== null) {
+      clearTimeout(settleHeightTimer);
+      settleHeightTimer = null;
+    }
     isAnimating = false;
     if (resizeObserver) resizeObserver.disconnect();
     if (contentWrapper && contentWrapper._cleanup) contentWrapper._cleanup();

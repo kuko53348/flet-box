@@ -443,9 +443,6 @@ export const QRCode = (props) => {
   canvas.style.display = "block";
   canvasRef = canvas;
 
-  // Draw on next tick so the canvas is in the DOM
-  setTimeout(() => drawQR(), 0);
-
   const container = WidgetFactory({
     widgetName: "QRCode",
     display: "inline-block",
@@ -453,6 +450,19 @@ export const QRCode = (props) => {
   });
 
   container.appendChild(canvas);
+
+  // Draw on next tick so the canvas is in the DOM, and cancel the queued draw
+  // if the widget is removed before that frame.
+  let drawTimer = setTimeout(() => {
+    drawTimer = null;
+    drawQR();
+  }, 0);
+  container.onUnmount(() => {
+    if (drawTimer !== null) {
+      clearTimeout(drawTimer);
+      drawTimer = null;
+    }
+  });
 
   /** Update the encoded value and redraw */
   container.updateValue = (newValue) => {
