@@ -43,7 +43,7 @@ BOOK = [
     (
         "Chapter 6 · Data, rich content & effects",
         [
-            "DataTable", "Chart", "CircularChart", "Markdown", "CodeViewer", "QRCode",
+            "DataTable", "Chart", "CircularChart", "Markdown", "CodeViewer", "CodeEditor", "QRCode",
             "Inspector", "AdSense", "AdMob",
             "AnimatedBox", "AnimatedText", "MatrixRain", "ParallaxBox",
         ],
@@ -434,6 +434,23 @@ DESCRIPTION_FALLBACKS = []
 # shared name needs the page that disagrees to say so here — otherwise writing
 # one widget's row silently rewrites every other page that uses the name.
 WIDGET_DESC = {
+    "CodeEditor": {
+        "value": "Editable source text. Prefer value for controlled updates; code is an alias.",
+        "code": "Alias for value, provided for code-viewer migration.",
+        "onChange": "Called with the source after each edit.",
+        "onSave": "Called with the source when the user presses Ctrl+S or Command+S.",
+        "onRestore": "Called when the user chooses the editor's Restore action.",
+        "showSnippets": "Shows the built-in FletBox snippet picker. Defaults to true.",
+        "autoCompletePairs": "Enables automatic matching delimiters and quotes. Defaults to false and can also be changed with the editor toggle.",
+        "syntaxHighlight": "Shows syntax coloring. Defaults to true; set false for a plain-text editing surface.",
+        "indentSize": "Number of spaces used by Enter, Tab and the Format action. Defaults to 2.",
+        "formatOnSave": "Normalizes indentation before calling onSave. Defaults to true.",
+    },
+    "FloatingActionButton": {
+        "actions": "Secondary actions shown around the FAB or in its labeled popup menu; selecting one runs onPress and closes the menu.",
+        "actionRadius": "Minimum distance from the main FAB's center to each action button, in pixels; it grows as needed to keep buttons from overlapping.",
+        "actionLayout": "Choose radial icon buttons or a labeled popup menu for secondary actions. Defaults to radial.",
+    },
     "Modal": {
         "ariaLabel": "Accessible name announced by screen readers. Takes precedence over title and does not render visible text.",
     },

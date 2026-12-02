@@ -235,4 +235,4 @@ const trend = Chart({
 - **Next:** [CircularChart](CircularChart.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (2 of 13).
+You are reading **Chapter 6 · Data, rich content & effects** (2 of 14).

@@ -440,12 +440,14 @@ WIDGET_DOCS = {
 });''',
     },
     "FloatingActionButton": {
-        "summary": "A circular, elevated button that floats over content and can expand into a labeled pill.",
-        "when": "Use FloatingActionButton for the single most important action on a screen, such as compose or create.",
+        "summary": "A circular, elevated button that floats over content and can expand into a labeled pill or circular action menu.",
+        "when": "Use FloatingActionButton for a primary screen action, or provide actions to expose related actions in a circular speed dial.",
         "related": ["Button", "Icon", "Card"],
         "tips": [
             "Keep one FloatingActionButton per screen; extended: true with a label makes the action explicit.",
             "mini: true shrinks the button for secondary floating actions.",
+            "Pass actions to arrange secondary buttons around the main FAB; actionRadius controls the circle size and expands automatically when needed to avoid overlap.",
+            "Set actionLayout: 'menu' when actions need visible labels in a compact popup list.",
         ],
         "accessibility": [
             "A bare icon button needs a label; prefer extended: true with a visible label, or wrap it in a Tooltip so the action is discoverable.",
@@ -453,13 +455,19 @@ WIDGET_DOCS = {
         "behavior": [
             "When onPress is set the button gains a click listener and a hover scale; both the scale and pointer style are disabled when disabled is true.",
             "The icon prop accepts either an icon name or an already-built Icon widget.",
+            "When actions is non-empty, pressing the main button opens or closes the action menu; selecting an action or pressing outside closes it.",
         ],
         "basic": '''const add = FloatingActionButton({
   icon: "add",
 });''',
-        "normal": '''const compose = FloatingActionButton({
-  icon: "edit",
-  onPress: () => console.log("compose"),
+        "normal": '''const actions = FloatingActionButton({
+  icon: "grid_view",
+  actionLayout: "menu",
+  actions: [
+    { icon: "edit", label: "Edit", onPress: () => console.log("edit") },
+    { icon: "visibility", label: "Preview", onPress: () => console.log("preview") },
+    { icon: "settings", label: "Settings", onPress: () => console.log("settings") },
+  ],
 });''',
         "full": '''const create = FloatingActionButton({
   icon: "add",

@@ -30,6 +30,7 @@ export { Modal } from "./Modal.js";
 export { BottomSheet } from "./BottomSheet.js";
 export { AlertDialog } from "./AlertDialog.js";
 export { FloatingActionButton } from "./FloatingActionButton.js";
+export { CodeEditor } from "./CodeEditor.js";
 export { CodeViewer } from "./CodeViewer.js";
 export { Inspector, printWidgetCode, inspectWidget } from "./Inspector.js";
 export { DraggBox } from "./DraggBox.js";

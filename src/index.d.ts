@@ -1286,10 +1286,24 @@ declare module 'flet-box' {
     getCurrentRoute(): string | null;
   };
 
+  export interface FloatingActionButtonAction {
+    icon: string | Widget;
+    label: string;
+    onPress: () => void;
+    backgroundColor?: Color;
+    foregroundColor?: Color;
+    disabled?: boolean;
+  }
   export interface FloatingActionButtonProps extends CommonProps {
     icon?: string | Widget;
     label?: string;
     onPress?: () => void;
+    /** Actions arranged around the main button in a circular speed dial. */
+    actions?: FloatingActionButtonAction[];
+    /** Minimum distance from the main button's center to each action button, in pixels; grows as needed to prevent overlap. */
+    actionRadius?: number;
+    /** Layout for secondary actions: radial buttons or a labeled popup menu. Defaults to radial. */
+    actionLayout?: 'radial' | 'menu';
     backgroundColor?: Color;
     foregroundColor?: Color;
     elevation?: number;
@@ -1681,6 +1695,42 @@ declare module 'flet-box' {
     scrollTo(x: number, y: number): void;
     scrollToStart(): void;
     scrollToEnd(): void;
+  };
+
+  export interface CodeEditorProps extends CommonProps {
+    /** Current editable source. Use code as an alias when migrating from CodeViewer. */
+    value?: string;
+    code?: string;
+    onChange?: (value: string) => void;
+    onSave?: (value: string) => void;
+    onRestore?: () => void;
+    readOnly?: boolean;
+    disabled?: boolean;
+    lineNumbers?: boolean;
+    startingLineNumber?: number;
+    lineNumberWidth?: number;
+    fontSize?: number;
+    backgroundColor?: Color;
+    color?: Color;
+    padding?: Padding;
+    borderRadius?: number;
+    label?: string;
+    /** Shows the built-in FletBox snippet picker. Defaults to true. */
+    showSnippets?: boolean;
+    /** Inserts matching closing delimiters and quotes while typing. Defaults to false; the editor also has a toggle button. */
+    autoCompletePairs?: boolean;
+    /** Shows syntax colors. Defaults to true; set false for a plain-text editing surface. */
+    syntaxHighlight?: boolean;
+    /** Spaces used by auto-indent and the Format command. Defaults to 2. */
+    indentSize?: number;
+    /** Normalizes indentation before onSave. Defaults to true. */
+    formatOnSave?: boolean;
+  }
+  export function CodeEditor(props: CodeEditorProps): FletWidget & {
+    updateCode(value: string): void;
+    getValue(): string;
+    focus(): void;
+    setReadOnly(value: boolean): void;
   };
 
   export interface InspectorProps {

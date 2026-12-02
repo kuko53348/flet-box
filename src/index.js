@@ -235,6 +235,7 @@ export {
   Stepper,
   ThemePicker,
   Skeleton,
+  CodeEditor,
   CodeViewer,
   Inspector,
   printWidgetCode,

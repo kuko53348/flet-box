@@ -216,4 +216,4 @@ const ad = AdSense({
 - **Next:** [AdMob](AdMob.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (8 of 13).
+You are reading **Chapter 6 · Data, rich content & effects** (9 of 14).

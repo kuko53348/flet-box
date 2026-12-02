@@ -1,6 +1,7 @@
 // navigations/Scaffold.js
 import { WidgetFactory } from "../widget-factory/index.js";
 import { applyEffects } from "../widget-factory/effects.js";
+import { Icon } from "../widgets/Icon.js";
 import { colors } from "../utils/themes.js";
 import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
 
@@ -68,6 +69,7 @@ export const Scaffold = (props) => {
   let isRouterMode = false;
   let unsubscribe = null;
   let drawerInstance = null;
+  let drawerActive = false;
 
   // Determine whether to operate in router mode.
   // Router mode is active when an explicit routes map or a plain-object body
@@ -183,6 +185,42 @@ export const Scaffold = (props) => {
     return widget;
   };
 
+  // A route may own a drawer visibility override just like the other shell
+  // slots. Destroy the previous instance before constructing the next one so
+  // hidden routes leave no overlay or document listeners behind.
+  const updateDrawer = (cfg) => {
+    const source = cfg === false ? null : cfg === true || cfg === undefined ? drawer : cfg;
+    if (!source) {
+      drawerActive = false;
+      if (drawerInstance && drawerInstance === drawer) {
+        drawerInstance.close?.();
+        return;
+      }
+      if (drawerInstance && typeof drawerInstance.destroy === "function") {
+        drawerInstance.destroy();
+      }
+      drawerInstance = null;
+      delete container._drawer;
+      return;
+    }
+    if (source === drawerInstance) {
+      drawerActive = true;
+      return;
+    }
+    if (drawerInstance && typeof drawerInstance.destroy === "function") {
+      drawerInstance.destroy();
+    }
+    drawerInstance = null;
+    delete container._drawer;
+    const instance = source ? toElement(source) : null;
+    if (!instance) return;
+    drawerInstance = instance;
+    drawerActive = true;
+    container._drawer = instance;
+    container.openDrawer = () => drawerInstance?.open?.() ?? drawerInstance?.toggle?.();
+    container.closeDrawer = () => drawerInstance?.close?.() ?? drawerInstance?.toggle?.();
+  };
+
   /**
    * Replaces the content of the AppBar slot.
    * Pass `false` to hide the AppBar entirely; pass `true`/`undefined` to
@@ -207,8 +245,22 @@ export const Scaffold = (props) => {
       appBarContainer.appendChild(widget);
       // Auto-wire the first Material Icons "menu" icon to open the drawer,
       // so callers don't need to pass an explicit onPress handler.
-      if (drawer && drawerInstance) {
-        const menuIcon = widget.querySelector(".material-icons");
+      if (drawerActive && drawerInstance) {
+        let menuIcon = [...widget.querySelectorAll(".material-icons")].find(
+          (icon) => icon.textContent?.trim() === "menu",
+        );
+        if (!menuIcon) {
+          const leading = widget.firstElementChild;
+          if (leading && !leading.querySelector(".material-icons") && !leading.firstElementChild) {
+            const menu = Icon({
+              name: "menu",
+              size: 24,
+              "aria-label": "Open menu",
+            });
+            leading.appendChild(menu);
+            menuIcon = menu.querySelector(".material-icons");
+          }
+        }
         if (menuIcon && menuIcon.textContent === "menu") {
           const oldClick = menuIcon.onclick;
           menuIcon.onclick = (e) => {
@@ -346,6 +398,7 @@ export const Scaffold = (props) => {
       let appBarCfg = true;
       let bottomBarCfg = true;
       let fabCfg = true;
+      let drawerCfg = true;
       let leftBarCfg = true;
       let rightBarCfg = true;
 
@@ -362,6 +415,7 @@ export const Scaffold = (props) => {
         bottomBarCfg =
           routeConfig.bottomBar !== undefined ? routeConfig.bottomBar : true;
         fabCfg = routeConfig.fab !== undefined ? routeConfig.fab : true;
+        drawerCfg = routeConfig.drawer !== undefined ? routeConfig.drawer : true;
         leftBarCfg =
           routeConfig.leftNavBar !== undefined ? routeConfig.leftNavBar : true;
         rightBarCfg =
@@ -372,6 +426,7 @@ export const Scaffold = (props) => {
 
       const bodyWidget = makeFullSize(toElement(route));
       if (bodyWidget) mainContentContainer.appendChild(bodyWidget);
+      updateDrawer(drawerCfg);
       updateAppBar(appBarCfg);
       updateBottomBar(bottomBarCfg);
       updateFab(fabCfg);
@@ -462,17 +517,9 @@ export const Scaffold = (props) => {
     fabContainer.style.zIndex = "10";
     container.appendChild(fabContainer);
 
-    // Attach the drawer instance and expose open/close helpers on the container.
-    if (drawer) {
-      drawerInstance = toElement(drawer);
-      if (drawerInstance) {
-        container._drawer = drawerInstance;
-        container.openDrawer = () =>
-          drawerInstance.open?.() ?? drawerInstance.toggle?.();
-        container.closeDrawer = () =>
-          drawerInstance.close?.() ?? drawerInstance.toggle?.();
-      }
-    }
+    // Install the top-level drawer before the first route resolves. Router
+    // routes may replace or disable it in updateBody().
+    updateDrawer(true);
 
     if (finalLeftNavBar) updateLeftBar(true);
     if (finalRightNavBar) updateRightBar(true);

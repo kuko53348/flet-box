@@ -358,6 +358,13 @@ export const ALL_PROPS = [
   { prop: "child", domProp: "child", type: "special" },
   { prop: "children", domProp: "children", type: "special" },
   { prop: "disableTransform", domProp: "disableTransform", type: "special" },
+  { prop: "onSave", domProp: "onSave", type: "special" },
+  { prop: "onRestore", domProp: "onRestore", type: "special" },
+  { prop: "showSnippets", domProp: "showSnippets", type: "special" },
+  { prop: "autoCompletePairs", domProp: "autoCompletePairs", type: "special" },
+  { prop: "syntaxHighlight", domProp: "syntaxHighlight", type: "special" },
+  { prop: "indentSize", domProp: "indentSize", type: "special" },
+  { prop: "formatOnSave", domProp: "formatOnSave", type: "special" },
   { prop: "data", domProp: "data", type: "special" },
 
   // Stack positioning helpers (consumed by stackPosition.js)

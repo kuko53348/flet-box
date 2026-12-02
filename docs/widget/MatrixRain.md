@@ -201,4 +201,4 @@ const rain = MatrixRain({
 - **Next:** [ParallaxBox](ParallaxBox.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (12 of 13).
+You are reading **Chapter 6 · Data, rich content & effects** (13 of 14).

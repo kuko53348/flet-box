@@ -1,10 +1,10 @@
 # FloatingActionButton
 
-A circular, elevated button that floats over content and can expand into a labeled pill.
+A circular, elevated button that floats over content and can expand into a labeled pill or circular action menu.
 
 ## When to use it
 
-Use FloatingActionButton for the single most important action on a screen, such as compose or create.
+Use FloatingActionButton for a primary screen action, or provide actions to expose related actions in a circular speed dial.
 
 ## Quick start
 
@@ -25,6 +25,9 @@ const add = FloatingActionButton({
 | `icon` | `string \| Widget` | Name of the icon to render. |
 | `label` | `string` | Label or caption shown near the control. |
 | `onPress` | `() => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
+| `actions` | `FloatingActionButtonAction[]` | Secondary actions shown around the FAB or in its labeled popup menu; selecting one runs onPress and closes the menu. |
+| `actionRadius` | `number` | Minimum distance from the main FAB's center to each action button, in pixels; it grows as needed to keep buttons from overlapping. |
+| `actionLayout` | `'radial' \| 'menu'` | Choose radial icon buttons or a labeled popup menu for secondary actions. Defaults to radial. |
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
 | `foregroundColor` | `Color` | Color of the icon and label. |
 | `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
@@ -152,9 +155,14 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 ```javascript
 import { FloatingActionButton } from "flet-box";
 
-const compose = FloatingActionButton({
-  icon: "edit",
-  onPress: () => console.log("compose"),
+const actions = FloatingActionButton({
+  icon: "grid_view",
+  actionLayout: "menu",
+  actions: [
+    { icon: "edit", label: "Edit", onPress: () => console.log("edit") },
+    { icon: "visibility", label: "Preview", onPress: () => console.log("preview") },
+    { icon: "settings", label: "Settings", onPress: () => console.log("settings") },
+  ],
 });
 ```
 
@@ -179,6 +187,8 @@ const create = FloatingActionButton({
 
 - Keep one FloatingActionButton per screen; extended: true with a label makes the action explicit.
 - mini: true shrinks the button for secondary floating actions.
+- Pass actions to arrange secondary buttons around the main FAB; actionRadius controls the circle size and expands automatically when needed to avoid overlap.
+- Set actionLayout: 'menu' when actions need visible labels in a compact popup list.
 
 ## Accessibility
 
@@ -188,6 +198,7 @@ const create = FloatingActionButton({
 
 - When onPress is set the button gains a click listener and a hover scale; both the scale and pointer style are disabled when disabled is true.
 - The icon prop accepts either an icon name or an already-built Icon widget.
+- When actions is non-empty, pressing the main button opens or closes the action menu; selecting an action or pressing outside closes it.
 
 ## Related widgets
 

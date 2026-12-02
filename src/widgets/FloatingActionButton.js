@@ -3,18 +3,25 @@
  * @description Circular floating action button anchored to a corner.
  */
 import { Container } from "./Container.js";
+import { Button } from "./Button.js";
+import { Column } from "./Column.js";
 import { Row } from "./Row.js";
+import { Stack } from "./Stack.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { SHADOW_LEVELS, PILL } from "../tools/index.js";
+import { stackPosition } from "../utils/stackPosition.js";
 
 export const FloatingActionButton = (props) => {
   const {
     icon = "add",
     label,
     onPress,
+    actions: rawActions = [],
+    actionRadius = 88,
+    actionLayout = "radial",
     backgroundColor = colors.primary,
     foregroundColor = colors.onPrimary,
     // Depth is the 0-5 scale, like every other widget; 6 was a number the scale
@@ -27,6 +34,7 @@ export const FloatingActionButton = (props) => {
     disabled = false,
     ...rest
   } = props;
+  const actions = Array.isArray(rawActions) ? rawActions : [];
 
   // 48 and 40 are both scale steps, and both clear the Fitts floor: the mini FAB
   // sits exactly on it, which is as small as a floating target may get.
@@ -75,11 +83,175 @@ export const FloatingActionButton = (props) => {
     child: extended
       ? Row({ alignItems: "center", gap: 8, children })
       : children[0],
+    "aria-label": rest["aria-label"] ?? (actions.length ? label ?? "Actions" : label ?? "Action"),
     ...rest,
   });
+  if (actions.length) button.setAttribute("aria-expanded", "false");
+
+  if (actions.length) {
+    let expanded = false;
+    let menuRoot = null;
+    const isMenu = actionLayout === "menu";
+    const requestedRadius = Number(actionRadius);
+    const minSpacingRadius = actions.length > 1
+      ? 48 / (2 * Math.sin(Math.PI / actions.length))
+      : 0;
+    const radius = Math.max(
+      48,
+      Number.isFinite(requestedRadius) ? Math.max(0, requestedRadius) : 88,
+      minSpacingRadius,
+    );
+    let menuPanel = null;
+    const invokeAction = (action) => {
+      try {
+        action.onPress?.();
+      } finally {
+        setExpanded(false);
+      }
+    };
+    const closeOnOutsidePointer = (event) => {
+      if (menuRoot && !menuRoot.contains(event.target)) setExpanded(false);
+    };
+    const actionButtons = actions.map((action, index) => {
+      const actionButton = isMenu
+        ? Button({
+            text: action.label,
+            iconLeft: typeof action.icon === "string" ? action.icon : undefined,
+            size: "medium",
+            fullWidth: true,
+            justifyContent: "flex-start",
+            variant: "filled",
+            bgColor: action.backgroundColor ?? colors.surface,
+            color: action.foregroundColor ?? colors.text,
+            borderColor: colors.border,
+            borderRadius: 12,
+            padding: "8px 12px",
+            disabled: action.disabled,
+            onPress: () => invokeAction(action),
+          })
+        : FloatingActionButton({
+            icon: action.icon,
+            mini: true,
+            disabled: action.disabled,
+            backgroundColor: action.backgroundColor ?? backgroundColor,
+            foregroundColor: action.foregroundColor ?? foregroundColor,
+            "aria-label": action.label,
+            onPress: () => invokeAction(action),
+          });
+      // `title` is a framework text prop (it maps to textContent), so passing it
+      // into Container replaces the icon. Use the native tooltip attribute.
+      if (action.label) actionButton.setAttribute("title", action.label);
+      actionButton.setAttribute("role", "button");
+      actionButton.setAttribute("tabindex", action.disabled ? "-1" : "0");
+      if (!action.disabled) {
+        actionButton.addEventListener("keydown", (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          actionButton.click();
+        });
+      }
+      if (isMenu) {
+        actionButton.setAttribute("role", "menuitem");
+      } else {
+        const angle = -Math.PI / 2 + (Math.PI * 2 * index) / actions.length;
+        const actionSize = actionButton.offsetWidth || 40;
+        const left = size / 2 + Math.cos(angle) * radius - actionSize / 2;
+        const top = size / 2 + Math.sin(angle) * radius - actionSize / 2;
+        stackPosition(actionButton, { position: "stack", left, top });
+      }
+      actionButton.setAttribute("data-fb-speed-dial-action", "");
+      actionButton.style.opacity = "0";
+      actionButton.style.visibility = "hidden";
+      actionButton.style.pointerEvents = "none";
+      actionButton.style.transform = "scale(0.65)";
+      actionButton.style.transition = "opacity 0.18s ease, transform 0.18s ease, visibility 0.18s";
+      actionButton.style.zIndex = "1";
+      return actionButton;
+    });
+
+    const setExpanded = (next) => {
+      expanded = next;
+      button.setAttribute("aria-expanded", String(expanded));
+      if (typeof document !== "undefined") {
+        if (expanded) document.addEventListener("pointerdown", closeOnOutsidePointer, true);
+        else document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
+      }
+      const iconElement = button.querySelector(".material-icons");
+      if (iconElement && typeof icon === "string") {
+        iconElement.textContent = expanded ? "close" : icon;
+      }
+      for (const actionButton of actionButtons) {
+        actionButton.style.opacity = expanded ? "1" : "0";
+        actionButton.style.visibility = expanded ? "visible" : "hidden";
+        actionButton.style.pointerEvents = expanded ? "auto" : "none";
+        actionButton.style.transform = expanded ? "scale(1)" : "scale(0.65)";
+      }
+      if (menuPanel) {
+        menuPanel.style.opacity = expanded ? "1" : "0";
+        menuPanel.style.visibility = expanded ? "visible" : "hidden";
+        menuPanel.style.pointerEvents = expanded ? "auto" : "none";
+        menuPanel.style.transform = expanded ? "translateY(0) scale(1)" : "translateY(8px) scale(0.98)";
+      }
+    };
+
+    if (isMenu) {
+      menuPanel = Container({
+        width: 232,
+        padding: 8,
+        borderRadius: 16,
+        backgroundColor: colors.surface,
+        border: `1px solid ${colors.border}`,
+        boxShadow: SHADOW_LEVELS[elevation] ?? SHADOW_LEVELS[4],
+        transform: "translateY(8px) scale(0.98)",
+        transition: "opacity 0.18s ease, transform 0.18s ease, visibility 0.18s",
+        child: Column({ gap: 4, children: actionButtons }),
+      });
+      menuPanel.setAttribute("role", "menu");
+      menuPanel.setAttribute("aria-label", label || "Acciones");
+      menuPanel.style.opacity = "0";
+      menuPanel.style.visibility = "hidden";
+      menuPanel.style.pointerEvents = "none";
+      menuPanel.style.zIndex = "2";
+      stackPosition(menuPanel, { position: "stack", right: 0, bottom: size + 12 });
+    }
+
+    if (!disabled) {
+      button.setAttribute("data-fb-speed-dial-trigger", "");
+      button.setAttribute("role", "button");
+      button.setAttribute("tabindex", "0");
+      button.addEventListener("click", () => {
+        setExpanded(!expanded);
+        onPress?.();
+      });
+      button.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        button.click();
+      });
+      button.addEventListener("mouseenter", () => {
+        button.style.transform = "scale(1.05)";
+      });
+      button.addEventListener("mouseleave", () => {
+        button.style.transform = "scale(1)";
+      });
+    }
+
+    const menu = Stack({
+      width: size,
+      height: size,
+      overflow: "visible",
+      children: isMenu ? [menuPanel, button] : [button, ...actionButtons],
+    });
+    menuRoot = menu;
+    menu.setAttribute("data-fb-speed-dial", "");
+    return menu;
+  }
 
   if (onPress && !disabled) {
     button.addEventListener("click", onPress);
+  }
+
+  if (!disabled) {
     button.addEventListener("mouseenter", () => {
       button.style.transform = "scale(1.05)";
     });

@@ -196,8 +196,8 @@ const qr = QRCode({
 
 ## Continue reading
 
-- **Previous:** [CodeViewer](CodeViewer.md)
+- **Previous:** [CodeEditor](CodeEditor.md)
 - **Next:** [Inspector](Inspector.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (6 of 13).
+You are reading **Chapter 6 · Data, rich content & effects** (7 of 14).

@@ -29,6 +29,7 @@ const row = Row({
 | `gap` | `number \| string` | Space between children along the layout axis. |
 | `justifyContent` | `ContainerProps['justifyContent']` | Aligns children along the main axis (CSS `justify-content`). |
 | `alignItems` | `ContainerProps['alignItems']` | Aligns children across the cross axis (CSS `align-items`). |
+| `alignContent` | `ContainerProps['alignContent']` | The `alignContent` value for the widget. |
 | `wrap` | `boolean \| 'wrap' \| 'nowrap' \| 'wrap-reverse'` | Lets children wrap onto multiple lines. |
 | `children` | `Widget[]` | An array of child widgets. Alias: `child` for a single child. |
 | `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |

@@ -206,4 +206,4 @@ const scene = ParallaxBox({
 - **Next:** [Audio](Audio.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (13 of 13).
+You are reading **Chapter 6 · Data, rich content & effects** (14 of 14).

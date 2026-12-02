@@ -28,6 +28,7 @@ const panel = Container({
 | `gap` | `number \| string` | Space between children along the layout axis. |
 | `justifyContent` | `'flex-start' \| 'center' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly'` | Aligns children along the main axis (CSS `justify-content`). |
 | `alignItems` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'` | Aligns children across the cross axis (CSS `align-items`). |
+| `alignContent` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'stretch' \| 'space-between' \| 'space-around' \| 'space-evenly'` | The `alignContent` value for the widget. |
 | `wrap` | `boolean \| 'wrap' \| 'nowrap' \| 'wrap-reverse'` | Lets children wrap onto multiple lines. |
 | `child` | `Widget` | A single child widget. Alias: `children` for a list. |
 | `children` | `Widget[]` | An array of child widgets. Alias: `child` for a single child. |

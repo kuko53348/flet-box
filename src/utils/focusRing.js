@@ -50,6 +50,9 @@ const FOCUS_RULE = `:where(a[href], button, input, select, textarea, summary, [t
 }
 :where([data-fb-field]) > input:focus-visible {
   outline: none;
+}
+:where(textarea[data-fb-code-editor-input]):focus-visible {
+  outline-color: transparent;
 }`;
 
 /**

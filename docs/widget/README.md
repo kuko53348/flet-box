@@ -69,7 +69,7 @@ _dialogs, sheets, notifications and progress_
 31. [ProgressBar](ProgressBar.md) — A horizontal bar that visualizes completion from zero to max
 32. [CircularBar](CircularBar.md) — A circular or radial progress indicator drawn on canvas
 33. [Skeleton](Skeleton.md) — Renders animated placeholder blocks that stand in for content while it loads
-34. [FloatingActionButton](FloatingActionButton.md) — A circular, elevated button that floats over content and can expand into a labeled pill.
+34. [FloatingActionButton](FloatingActionButton.md) — A circular, elevated button that floats over content and can expand into a labeled pill or circular action menu.
 35. [Pagination](Pagination.md) — Renders page controls derived from totalItems and pageSize, with optional first/last and prev/next buttons
 
 ### Chapter 5 · Navigation and flows
@@ -91,37 +91,38 @@ _tables, charts, rich text, ads and motion_
 43. [CircularChart](CircularChart.md) — A pie or donut chart drawn on canvas with per-slice value, label, and color
 44. [Markdown](Markdown.md) — Renders markdown source as styled HTML with scoped CSS, syntax-highlighted code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.
 45. [CodeViewer](CodeViewer.md) — Shows a read-only code block with an optional header, line numbers and scrolling for long files
-46. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
-47. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
-48. [AdSense](AdSense.md) — Google AdSense display unit for the web
-49. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
-50. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
-51. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
-52. [MatrixRain](MatrixRain.md) — A canvas-based Matrix-style effect where random characters cascade down the screen
-53. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
+46. [CodeEditor](CodeEditor.md) — An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
+47. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
+48. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
+49. [AdSense](AdSense.md) — Google AdSense display unit for the web
+50. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
+51. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
+52. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
+53. [MatrixRain](MatrixRain.md) — A canvas-based Matrix-style effect where random characters cascade down the screen
+54. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
 
 ### Chapter 7 · Media and drag & drop
 
 _audio, video and drag-and-drop_
 
-54. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
-55. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
-56. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
-57. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
-58. [DroppBox](DroppBox.md) — A drop target for DraggBox items
+55. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
+56. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
+57. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
+58. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
+59. [DroppBox](DroppBox.md) — A drop target for DraggBox items
 
 ### Chapter 8 · App navigation
 
 _Build the shell of a real application and wire it to the router._
 
-59. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
-60. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
-61. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
-62. [Drawer](Drawer.md) — a panel that slides in from the side
-63. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
-64. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
-65. [Tabs](Tabs.md) — switch panes inside a screen
-66. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
+60. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
+61. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
+62. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
+63. [Drawer](Drawer.md) — a panel that slides in from the side
+64. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
+65. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
+66. [Tabs](Tabs.md) — switch panes inside a screen
+67. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
 
 Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 
@@ -148,6 +149,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Chip](Chip.md)
 - [CircularBar](CircularBar.md)
 - [CircularChart](CircularChart.md)
+- [CodeEditor](CodeEditor.md)
 - [CodeViewer](CodeViewer.md)
 - [CollapsibleSideBar](CollapsibleSideBar.md)
 - [Column](Column.md)

@@ -1,0 +1,232 @@
+# CodeEditor
+
+An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
+
+## When to use it
+
+Use it for source that users need to edit in the browser without shipping a separate editor dependency.
+
+## Quick start
+
+```javascript
+import { CodeEditor } from "flet-box";
+
+const editor = CodeEditor({
+  value: "const total = 2 + 2;",
+});
+```
+
+> The prop table is generated from `src/index.d.ts`; the examples use only documented props.
+
+## Props
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `value` | `string` | Editable source text. Prefer value for controlled updates; code is an alias. |
+| `code` | `string` | Alias for value, provided for code-viewer migration. |
+| `onChange` | `(value: string) => void` | Called with the source after each edit. |
+| `onSave` | `(value: string) => void` | Called with the source when the user presses Ctrl+S or Command+S. |
+| `onRestore` | `() => void` | Called when the user chooses the editor's Restore action. |
+| `readOnly` | `boolean` | Makes the control read-only. |
+| `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
+| `lineNumbers` | `boolean` | The `lineNumbers` value for the widget. |
+| `startingLineNumber` | `number` | The `startingLineNumber` value for the widget. |
+| `lineNumberWidth` | `number` | Width of the line number. |
+| `fontSize` | `number` | Size of the font. |
+| `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
+| `color` | `Color` | Foreground color, usually the text or icon color. |
+| `padding` | `Padding` | Space inside the widget, between its content and its border. |
+| `borderRadius` | `number` | Rounds the corners of the widget. |
+| `label` | `string` | Label or caption shown near the control. |
+| `showSnippets` | `boolean` | Shows the built-in FletBox snippet picker. Defaults to true. |
+| `autoCompletePairs` | `boolean` | Enables automatic matching delimiters and quotes. Defaults to false and can also be changed with the editor toggle. |
+| `syntaxHighlight` | `boolean` | Shows syntax coloring. Defaults to true; set false for a plain-text editing surface. |
+| `indentSize` | `number` | Number of spaces used by Enter, Tab and the Format action. Defaults to 2. |
+| `formatOnSave` | `boolean` | Normalizes indentation before calling onSave. Defaults to true. |
+
+### Common props
+
+Every widget also accepts these shared props — see [common props](COMMON_PROPS.md) for the full rules and aliases.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `full` | `boolean` | Stretches the widget to fill its parent on both axes in stack mode. |
+| `fullHeight` | `boolean` | Stretches the widget to the full height of its parent in stack mode. |
+| `fullWidth` | `boolean` | Stretches the widget to the full width of its parent. |
+| `center` | `boolean` | Centres the widget on both axes in stack mode. |
+| `centerY` | `boolean` | Centres the widget vertically in stack mode. |
+| `centerX` | `boolean` | Centres the widget horizontally in stack mode. |
+| `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
+| `z` | `number` | Alias of `zIndex`. |
+| `end` | `Size` | Logical alias of `right`, used by the stack placement shorthands. |
+| `start` | `Size` | Logical alias of `left`, used by the stack placement shorthands. |
+| `inset` | `Size` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
+| `left` | `Size` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
+| `bottom` | `Size` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |
+| `right` | `Size` | Offset from the right edge. A number is pixels; a string uses any CSS unit. |
+| `top` | `Size` | Offset from the top edge. A number is pixels; a string uses any CSS unit. |
+| `pos` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | Alias of `position`. |
+| `position` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | CSS `position` value, or `stack` for centered stacking. |
+| `width` | `Size` | Width of the widget. A number is pixels; a string uses any CSS unit. |
+| `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
+| `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
+| `minWidth` | `Size` | Minimum width the widget may shrink to. |
+| `maxWidth` | `Size` | Maximum width the widget may grow to. |
+| `minHeight` | `Size` | Minimum height the widget may shrink to. |
+| `maxHeight` | `Size` | Maximum height the widget may grow to. |
+| `border` | `string` | CSS `border` shorthand for all four edges: width, style and color in one string. |
+| `borderTop` | `string` | The top edge of the border alone, for a widget whose rim differs per side. |
+| `borderBottom` | `string` | The bottom edge of the border alone, for a widget whose rim differs per side. |
+| `borderLeft` | `string` | The left edge of the border alone, for a widget whose rim differs per side. |
+| `borderRight` | `string` | The right edge of the border alone, for a widget whose rim differs per side. |
+| `cursor` | `string` | CSS `cursor` value: what the pointer becomes over the widget (`pointer`, `grab`, `not-allowed`). |
+| `display` | `string` | CSS `display` value for the container. |
+| `boxSizing` | `'border-box' \| 'content-box'` | Which box `width` and `height` measure: `border-box` keeps the size you asked for and pushes padding inward. |
+| `flexDirection` | `'row' \| 'column' \| 'row-reverse' \| 'column-reverse'` | Main axis of a flex container: `row` places children side by side, `column` stacks them. |
+| `flexGrow` | `number` | Share of the leftover space this child takes, relative to its siblings. |
+| `flexShrink` | `number` | How readily the child gives space back when the row overflows; `0` keeps its size. |
+| `gap` | `number \| string` | Space between children along the layout axis. |
+| `fontSize` | `number` | Size of the font. |
+| `borderColor` | `Color` | Color used for the border. |
+| `borderWidth` | `number` | Width of the border. |
+| `padding` | `Padding` | Space inside the widget, between its content and its border. |
+| `paddingTop` | `Size` | Space inside the widget, on the top edge only. |
+| `paddingRight` | `Size` | Space inside the widget, on the right edge only. |
+| `paddingBottom` | `Size` | Space inside the widget, on the bottom edge only. |
+| `paddingLeft` | `Size` | Space inside the widget, on the left edge only. |
+| `pt` | `Size` | Alias of `paddingTop`. |
+| `pr` | `Size` | Alias of `paddingRight`. |
+| `pb` | `Size` | Alias of `paddingBottom`. |
+| `pl` | `Size` | Alias of `paddingLeft`. |
+| `margin` | `Margin` | Space outside the widget, between it and its neighbors. |
+| `marginTop` | `Size` | Space outside the widget, on the top edge only. |
+| `marginRight` | `Size` | Space outside the widget, on the right edge only. |
+| `marginBottom` | `Size` | Space outside the widget, on the bottom edge only. |
+| `marginLeft` | `Size` | Space outside the widget, on the left edge only. |
+| `mt` | `Size` | Alias of `marginTop`. |
+| `mr` | `Size` | Alias of `marginRight`. |
+| `mb` | `Size` | Alias of `marginBottom`. |
+| `ml` | `Size` | Alias of `marginLeft`. |
+| `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
+| `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
+| `color` | `Color` | Foreground color, usually the text or icon color. |
+| `borderRadius` | `number \| string` | Rounds the corners of the widget. |
+| `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
+| `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
+| `filter` | `string` | Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`. |
+| `backdropFilter` | `string` | Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass. |
+| `maskImage` | `string` | Raw CSS `mask-image` value, used to fade a widget out at its edges instead of cutting it. |
+| `bgImage` | `string` | Image painted behind the widget's content (CSS `background-image`), placed with `bgSize` and `bgPosition`. |
+| `bgSize` | `string` | How the background image fills its box (`cover`, `contain`, or a length). |
+| `bgPosition` | `string` | Where the background image is anchored (`center`, `top`, `50% 20%`). |
+| `bgRepeat` | `string` | Whether the background image tiles; `no-repeat` for a single cover. |
+| `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
+| `transition` | `string` | The `transition` value for the widget. |
+| `animation` | `string` | The `animation` value for the widget. |
+| `transform` | `string` | The `transform` value for the widget. |
+| `boxShadow` | `string` | The `boxShadow` value for the widget. |
+| `willChange` | `string` | The `willChange` value for the widget. |
+| `gradient` | `string` | CSS gradient used as the fill. |
+| `clipPath` | `string` | The `clipPath` value for the widget. |
+| `aspectRatio` | `string` | The `aspectRatio` value for the widget. |
+| `lineClamp` | `number` | The `lineClamp` value for the widget. |
+| `webkitBoxOrient` | `string` | The `webkitBoxOrient` value for the widget. |
+| `gridTemplateColumns` | `string` | The `gridTemplateColumns` value for the widget. |
+| `gridTemplateRows` | `string` | The `gridTemplateRows` value for the widget. |
+| `gridAutoFlow` | `string` | The `gridAutoFlow` value for the widget. |
+| `gapX` | `Size` | The `gapX` value for the widget. |
+| `gapY` | `Size` | The `gapY` value for the widget. |
+| `backgroundClip` | `string` | The `backgroundClip` value for the widget. |
+| `textFillColor` | `Color` | Color used for the text fill. |
+| `visible` | `boolean` | Whether the widget is rendered and visible. |
+| `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
+| `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
+| `onClick` | `(event?: Event) => void` | Callback fired when the widget is clicked. Alias: `onPress`. |
+| `onclick` | `(event?: Event) => void` | Lowercase alias of `onClick`, kept because the shipped templates and the HTML habit write it. |
+| `alignSelf` | `AlignSelf` | Overrides the parent's `alignItems` for this child alone (CSS `align-self`). Alias: `selfAlign`. |
+| `selfAlign` | `AlignSelf` | Alias of `alignSelf`. |
+| `overflow` | `'auto' \| 'hidden' \| 'visible' \| 'scroll' \| 'clip'` | How overflowing content is handled (`hidden`, `auto`, `scroll`). |
+| `overflowX` | `'auto' \| 'hidden' \| 'visible' \| 'scroll' \| 'clip'` | The `overflowX` value for the widget. |
+| `overflowY` | `'auto' \| 'hidden' \| 'visible' \| 'scroll' \| 'clip'` | The `overflowY` value for the widget. |
+| `textOverflow` | `'clip' \| 'ellipsis' \| string` | The `textOverflow` value for the widget. |
+| `whiteSpace` | `'normal' \| 'nowrap' \| 'pre' \| 'pre-wrap' \| 'pre-line' \| string` | The `whiteSpace` value for the widget. |
+| `id` | `string` | DOM `id` for the rendered element. |
+| `className` | `string` | CSS class names applied to the rendered element. |
+| `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
+| `disableTransform` | `boolean` | Disables the default press/scale transform animation. |
+
+## Examples
+
+### Everyday
+
+```javascript
+import { CodeEditor } from "flet-box";
+
+const editor = CodeEditor({
+  value: source,
+  height: "60vh",
+  lineNumbers: true,
+  label: "Screen source",
+  onChange: setSource,
+});
+```
+
+### Full
+
+```javascript
+import { CodeEditor } from "flet-box";
+
+const editor = CodeEditor({
+  value: source,
+  height: "70vh",
+  minHeight: 320,
+  fontSize: 13,
+  lineNumbers: true,
+  startingLineNumber: 1,
+  readOnly: false,
+  onChange: setSource,
+  onSave: saveSource,
+});
+```
+
+## Tips
+
+- Pass value and handle onChange to keep the project's source synchronized.
+- Use onSave for Ctrl+S or Command+S; the editor also exposes getValue() and updateCode().
+- Use the snippets button to search the built-in FletBox library and insert a snippet at the cursor; set showSnippets to false to hide it.
+- Open the editor menu to reveal snippets, completion, restore and save actions in one horizontal row; clicking outside or pressing Escape closes it.
+- Enter keeps the current indentation and adds one level after `{` or `[`; closing braces and brackets align to their parent level. Tab and Shift+Tab indent or outdent lines.
+- Use the Format action or Ctrl+Shift+F to normalize indentation and remove trailing spaces.
+- onSave normalizes indentation before saving by default; set formatOnSave to false to keep the current whitespace.
+- Syntax colors are on by default; set syntaxHighlight to false for plain text.
+- Set readOnly when the source should be selectable and colored but not changed.
+
+## Accessibility
+
+- Give the editor a descriptive label; it is a native textarea and supports keyboard selection and editing.
+- Syntax colors supplement the source text; they do not replace its line numbers or characters.
+
+## Behavior
+
+- Line numbers and syntax coloring update on each edit, and the line gutter follows the editor scroll.
+- Tab indents by indentSize spaces; Shift+Tab outdents the selected lines.
+- The `{}` toolbar toggle enables or disables pair completion; when enabled, delimiters and quotes insert their match, selected text is wrapped, and Backspace removes an adjacent pair.
+- The snippet picker searches the framework library and inserts the selected body at the current selection.
+- Typing two or more characters of a snippet prefix shows matching snippet chips beside the caret; use the arrow keys and Enter or Tab to insert one.
+
+## Related widgets
+
+- [CodeViewer](CodeViewer.md)
+- [Input](Input.md)
+- [Markdown](Markdown.md)
+
+---
+
+## Continue reading
+
+- **Previous:** [CodeViewer](CodeViewer.md)
+- **Next:** [QRCode](QRCode.md)
+- **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
+
+You are reading **Chapter 6 · Data, rich content & effects** (6 of 14).

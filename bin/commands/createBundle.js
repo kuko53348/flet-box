@@ -17,7 +17,7 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { c, banner, gradient, section } from "../utils/colors.js";
-import { buildBundleConfig, collectAssets, getGitRemoteUrl, resolveAssetPatterns, absoluteShareTags, declaredUpdateUrl, isPlaceholderUpdateUrl } from "../utils/bundleConfig.js";
+import { buildBundleConfig, collectAssets, getGitRemoteUrl, resolveAssetPatterns, absoluteShareTags, declaredUpdateUrl, isPlaceholderUpdateUrl, sha256 } from "../utils/bundleConfig.js";
 import { normaliseManifest, writeSpaFallback } from "../utils/pwaShell.js";
 import { INITIAL_VERSION, incrementVersion, isValidVersion } from "../utils/version.js";
 
@@ -287,8 +287,23 @@ export const createBundle = async (targetArg) => {
   // its bundle by OTA can still fetch the current copy of a file that its
   // packaged build predates.
   const assets = collectAssets(projectRoot, resolveAssetPatterns(projectRoot));
+  // CodeEditor loads the built-in snippet catalog only when its picker opens.
+  // Keep that library beside the bundle so it does not inflate app.js, and
+  // include it in the OTA manifest so an updated editor can always load it.
+  const snippetLibraryPath = path.join(fletBoxDir, "src", "data", "fletboxSnippets.js");
+  if (fs.existsSync(snippetLibraryPath)) {
+    const snippetContent = fs.readFileSync(snippetLibraryPath);
+    const snippetAssetPath = "data/fletboxSnippets.js";
+    assets.push({
+      path: snippetAssetPath,
+      hash: sha256(snippetContent),
+      size: snippetContent.length,
+    });
+  }
   for (const asset of assets) {
-    const from = path.join(projectRoot, asset.path);
+    const from = asset.path === "data/fletboxSnippets.js"
+      ? snippetLibraryPath
+      : path.join(projectRoot, asset.path);
     const to = path.join(targetDir, asset.path);
     fs.mkdirSync(path.dirname(to), { recursive: true });
     fs.copyFileSync(from, to);

@@ -212,7 +212,7 @@ const viewer = CodeViewer({
 ## Continue reading
 
 - **Previous:** [Markdown](Markdown.md)
-- **Next:** [QRCode](QRCode.md)
+- **Next:** [CodeEditor](CodeEditor.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (5 of 13).
+You are reading **Chapter 6 · Data, rich content & effects** (5 of 14).
