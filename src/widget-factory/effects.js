@@ -121,10 +121,12 @@ const makeKeyboardPressable = (widget, listeners) => {
  *
  * **Press / hover effects (only when a click handler is present and
  * `disableTransform !== true`):**
+ * - Press feedback is opt-in with `pressEffect: true`; by default, pressing
+ *   never shrinks or sinks a widget.
  * - On press start (`mousedown` / `touchstart`): scales the widget to `0.98`
- *   and removes the box shadow.
+ *   when `pressEffect` is enabled.
  * - On press end (`mouseup` / `touchend` / `mouseleave` / `touchcancel`):
- *   restores the original scale and shadow.
+ *   restores the original scale.
  * - On hover enter (`mouseenter`): translates the widget up by `0.5px` and
  *   raises the box shadow by one `SHADOW_LEVELS` step when the widget already
  *   carries a shadow from that scale.
@@ -148,6 +150,14 @@ export const applyEffects = (widget) => {
     widget._effectListeners = [];
   }
 
+  // If props update while the pointer is down, release the temporary scale
+  // before the old listeners disappear so the widget cannot remain shrunken.
+  if (widget._pressEffectActive) {
+    widget.style.scale = widget._pressOriginalScale || "";
+    widget._pressOriginalScale = "";
+    widget._pressEffectActive = false;
+  }
+
   widget.style.webkitTapHighlightColor = "transparent";
 
   const hasClick = widget.onclick && typeof widget.onclick === "function";
@@ -167,20 +177,23 @@ export const applyEffects = (widget) => {
   const hoverShadow = nextElevation(widget._originalShadow);
 
   const disableTransform = widget._originalProps?.disableTransform === true;
+  const pressEffect = widget._originalProps?.pressEffect === true;
 
   if (!disableTransform) {
     let isPressed = false;
 
     /**
      * Handles press-start events (mousedown / touchstart).
-     * Scales the widget down and removes its shadow.
+     * Scales the widget down when press feedback is enabled.
      */
     const onStart = () => {
+      if (!pressEffect) return;
       if (isPressed) return;
       isPressed = true;
+      widget._pressEffectActive = true;
+      widget._pressOriginalScale = widget.style.scale || "";
       // Use the independent `scale` property to avoid conflicting with stackPosition.
       widget.style.scale = "0.98";
-      widget.style.boxShadow = "none";
     };
 
     /**
@@ -191,21 +204,24 @@ export const applyEffects = (widget) => {
       if (!isPressed) return;
       isPressed = false;
       // Restore scale without touching transform.
-      widget.style.scale = "";
-      widget.style.boxShadow = widget._originalShadow || "";  
+      widget.style.scale = widget._pressOriginalScale || "";
+      widget._pressOriginalScale = "";
+      widget._pressEffectActive = false;
     };
 
     const pressStart = ["mousedown", "touchstart"];
     const pressEnd = ["mouseup", "touchend", "mouseleave", "touchcancel"];
 
-    pressStart.forEach((ev) => {
-      widget.addEventListener(ev, onStart, { passive: true });
-      listeners.push({ event: ev, handler: onStart });
-    });
-    pressEnd.forEach((ev) => {
-      widget.addEventListener(ev, onEnd, { passive: true });
-      listeners.push({ event: ev, handler: onEnd });
-    });
+    if (pressEffect) {
+      pressStart.forEach((ev) => {
+        widget.addEventListener(ev, onStart, { passive: true });
+        listeners.push({ event: ev, handler: onStart });
+      });
+      pressEnd.forEach((ev) => {
+        widget.addEventListener(ev, onEnd, { passive: true });
+        listeners.push({ event: ev, handler: onEnd });
+      });
+    }
 
     /**
      * Handles hover-enter (`mouseenter`).

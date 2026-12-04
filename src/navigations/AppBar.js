@@ -6,6 +6,7 @@ import { Text } from "../widgets/Text.js";
 import { Icon } from "../widgets/Icon.js";
 import { colors } from "../utils/themes.js";
 import { goBack, goTo } from "./Router.js";
+import { applyEffects } from "../widget-factory/effects.js";
 
 /**
  * @typedef {Object} AppBarProps
@@ -111,6 +112,15 @@ export const AppBar = (props) => {
     ? actions.filter((action) => action instanceof HTMLElement)
     : [];
 
+  // Controls embedded in a navigation bar should stay visually steady when
+  // tapped. They keep their click and keyboard behavior; only the press/hover
+  // transform is disabled while the AppBar owns them.
+  const disableNavigationPressTransform = (control) => {
+    if (!control?._originalProps || typeof control.onclick !== "function") return;
+    control._originalProps.disableTransform = true;
+    applyEffects(control);
+  };
+
   // Resolve shorthand margin/padding props — individual sides win over the
   // uniform shorthand when both are provided.
   const finalMarginTop = marginTop || margin;
@@ -155,6 +165,8 @@ export const AppBar = (props) => {
       },
     });
   }
+  disableNavigationPressTransform(finalLeading);
+  validActions.forEach(disableNavigationPressTransform);
 
   // ========== BACKGROUND ==========
   // Gradient takes priority over a solid background color.

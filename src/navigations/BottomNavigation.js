@@ -217,6 +217,7 @@ export const BottomNavigation = (props) => {
       cursor: "pointer",
       padding: "8px 0",
       backgroundColor: "transparent",
+      disableTransform: true,
       // Which page you are on has to be said, not only coloured. In router mode
       // `markActive` re-states this on every navigation.
       "aria-current": isActive ? "page" : undefined,

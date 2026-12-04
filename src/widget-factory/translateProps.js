@@ -358,6 +358,7 @@ export const ALL_PROPS = [
   { prop: "child", domProp: "child", type: "special" },
   { prop: "children", domProp: "children", type: "special" },
   { prop: "disableTransform", domProp: "disableTransform", type: "special" },
+  { prop: "pressEffect", domProp: "pressEffect", type: "special" },
   { prop: "onSave", domProp: "onSave", type: "special" },
   { prop: "onRestore", domProp: "onRestore", type: "special" },
   { prop: "showSnippets", domProp: "showSnippets", type: "special" },

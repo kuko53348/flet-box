@@ -218,6 +218,8 @@ declare module 'flet-box' {
     className?: string;
     ref?: (widget: Widget) => void;
     disableTransform?: boolean;
+    /** Enables the press shrink feedback. Disabled by default. */
+    pressEffect?: boolean;
     // Every `data-*` and `aria-*` prop is forwarded to the DOM untouched —
     // `PASSTHROUGH_PREFIXES` in translateProps.js is the engine's own list — so
     // the type has to allow what the engine honours. An icon-only control has no

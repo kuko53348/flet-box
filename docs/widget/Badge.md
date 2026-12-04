@@ -145,7 +145,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `id` | `string` | DOM `id` for the rendered element. |
 | `className` | `string` | CSS class names applied to the rendered element. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
-| `disableTransform` | `boolean` | Disables the default press/scale transform animation. |
+| `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
+| `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
 
 ## Examples
 

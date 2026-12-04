@@ -86,7 +86,8 @@ DESC = {
     "id": "DOM `id` for the rendered element.",
     "className": "CSS class names applied to the rendered element.",
     "ref": "Callback that receives the underlying DOM node.",
-    "disableTransform": "Disables the default press/scale transform animation.",
+    "disableTransform": "Disables hover and transform feedback on an interactive widget.",
+    "pressEffect": "Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed.",
     "child": "A single child widget. Alias: `children` for a list.",
     "children": "An array of child widgets. Alias: `child` for a single child.",
     # Layout
