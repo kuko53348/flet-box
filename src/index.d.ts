@@ -1044,6 +1044,7 @@ declare module 'flet-box' {
     footerPadding?: Padding;
     footerElevation?: number;
     overlayColor?: Color;
+    backdropFilter?: string;
     showCloseButton?: boolean;
     zIndex?: number;
     onOpen?: () => void;

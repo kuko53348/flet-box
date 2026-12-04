@@ -22,6 +22,7 @@ const ModalOverlay = ({
   onClose,
   zIndex = 9998,
   overlayColor,
+  backdropFilter = "blur(8px)",
 }) => {
   // main modal transparent
   return WidgetFactory({
@@ -43,8 +44,8 @@ const ModalOverlay = ({
     width: "100%",
     height: "100%",
     backgroundColor: overlayColor || colors.overlay,
+    backdropFilter,
     zIndex: zIndex,
-    // blur: 12,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -326,6 +327,7 @@ export const Modal = (props = {}) => {
 
     // Overlay
     overlayColor = colors.overlay,
+    backdropFilter = "blur(8px)",
     zIndex = 9998,
 
     // Callbacks
@@ -442,6 +444,7 @@ export const Modal = (props = {}) => {
     onClose: handleClose,
     zIndex,
     overlayColor,
+    backdropFilter,
   });
   // What the panel is to an assistive technology: a dialog, modal while it is
   // open, and named by `ariaLabel` or its title. `aria-modal` is not decoration —

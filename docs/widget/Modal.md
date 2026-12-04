@@ -53,6 +53,7 @@ const dialog = Modal({
 | `footerPadding` | `Padding` | Padding for the footer. |
 | `footerElevation` | `number` | Elevation (shadow depth) of the footer. |
 | `overlayColor` | `Color` | Color of the dimmed backdrop behind the overlay. |
+| `backdropFilter` | `string` | Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass. |
 | `showCloseButton` | `boolean` | Shows a close button in the header. |
 | `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
 | `onOpen` | `() => void` | Fired when the overlay opens. |
