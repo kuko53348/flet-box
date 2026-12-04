@@ -27,6 +27,7 @@ export const Text = (props) => {
     weight = "normal",
     align,
     type,
+    italic = false,
     styles: textStyles = [],
     ...rest
   } = props;
@@ -72,6 +73,10 @@ export const Text = (props) => {
   } else if (safeStyles.includes("strikethrough")) {
     cssStyles.textDecoration = "line-through";
   }
+
+  // `italic` is a documented prop, not only a `styles` entry: render it.
+  const italicOn = italic === true || safeStyles.includes("italic");
+  if (italicOn) cssStyles.fontStyle = "italic";
 
   // ✅ Instead of 'textContent', use 'text' (which is in translateProps)
   let element = WidgetFactory({
