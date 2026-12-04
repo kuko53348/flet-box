@@ -78,6 +78,11 @@ export const Text = (props) => {
   const italicOn = italic === true || safeStyles.includes("italic");
   if (italicOn) cssStyles.fontStyle = "italic";
 
+  // `align` sets text-align, which only has an effect on a block-level box.
+  // Text renders a `<span>` (inline) by default, so make it a block when
+  // aligned; `<p>`/`<h1>`… are already block-level.
+  if (align) cssStyles.display = "block";
+
   // ✅ Instead of 'textContent', use 'text' (which is in translateProps)
   let element = WidgetFactory({
     tag: baseTag,
