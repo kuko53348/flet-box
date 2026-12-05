@@ -53,6 +53,7 @@ const HARNESSES = [
   { page: "tests/propscan.html", global: "__PROPSCAN", label: "prop contract (no unknown props)" },
   { page: "tests/doccheck-all.html", global: "__DOCCHECK", label: "documented behavior (ch. 3-7)" },
   { page: "tests/doccheck.html", global: "__DOCCHECK", label: "documented behavior (ch. 1-2)" },
+  { page: "tests/perf.html", global: "__PERF", label: "performance and lifecycle budget" },
 ];
 
 /** Finds the puppeteer package, or null when it is not available. */
@@ -72,6 +73,8 @@ const resolveChrome = () => {
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/Applications/Opera GX.app/Contents/MacOS/Opera",
+    "/Applications/Opera.app/Contents/MacOS/Opera",
     "/usr/bin/google-chrome",
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
@@ -110,7 +113,7 @@ let totalPass = 0;
 let totalFail = 0;
 const failedHarnesses = [];
 
-console.log(`\nFletBox browser suite — ${targets.length} harness(es) · Chrome: ${chromePath}\n`);
+console.log(`\nFletBox browser suite — ${targets.length} harness(es) · browser: ${chromePath}\n`);
 
 for (const harness of targets) {
   const page = await browser.newPage();
