@@ -370,7 +370,17 @@ await check("the paste-ready example never teaches a renamed prop", async() => {
 // ---------------------------------------------------------------------------
 
 await check("a major with no section is refused", () => {
-  const missing = missingMigration("2.0.0", repoRoot);
+  // A fixture guide, not this repository's: the repo may be preparing its next
+  // major, and a self-test that depends on the checkout's current version stops
+  // being a test of the guard the day the guard is needed.
+  const root = path.join(scratch, "release-missing");
+  fs.mkdirSync(path.join(root, "docs", "guides"), { recursive: true });
+  fs.writeFileSync(
+    path.join(root, "docs", "guides", "migration.md"),
+    "# Guide\n\n## 1.2.0\n\n| Widget | From | To | What changed |\n| --- | --- | --- | --- |\n| `Radio` | `onSelect` | `onPress` | renamed |\n",
+    "utf8",
+  );
+  const missing = missingMigration("2.0.0", root);
   assert.ok(missing, "the guard allowed a major the guide does not cover");
   assert.match(missing.reason, /2\.0\.0/, "the guard does not say which version is missing");
 });
@@ -404,7 +414,13 @@ await check("the release command stops on a major the guide does not cover", () 
     JSON.stringify({ name: "flet-box", version: "1.1.2", bin: { "flet-box": "bin/cli.js" } }, null, 2),
     "utf8",
   );
-  fs.copyFileSync(path.join(repoRoot, GUIDE_RELATIVE), path.join(root, GUIDE_RELATIVE));
+  // The fixture writes its own guide: copying this repository's would make the
+  // self-test fail the moment the repo prepares its next major.
+  fs.writeFileSync(
+    path.join(root, GUIDE_RELATIVE),
+    "# Guide\n\n## 1.2.0\n\n| Widget | From | To | What changed |\n| --- | --- | --- | --- |\n| `Radio` | `onSelect` | `onPress` | renamed |\n",
+    "utf8",
+  );
   const git = (args) =>
     spawnSync("git", args, { cwd: root, encoding: "utf8" });
   assert.equal(git(["init", "-q"]).status, 0, "git init failed in the fixture");

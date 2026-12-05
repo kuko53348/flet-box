@@ -179,6 +179,44 @@ WIDGET_DOCS = {
   }),
 });''',
     },
+    "ThemeProvider": {
+        "summary": "A one-line theme setter: when `theme` is given it applies that palette "
+                   "app-wide and returns `children` unchanged. It does not scope the theme to "
+                   "its subtree — the whole page repaints.",
+        "when": "Use it at the top of an app that decides the theme from its own state, or in a "
+                "preview that is allowed to repaint the screen. Omit `theme` and it is a no-op.",
+        "related": ["ThemePicker", "Container", "Text"],
+        "tips": [
+            "`theme: \"light\"` or `\"dark\"` calls `setTheme`, which stores the choice; omit the "
+            "prop to leave the reader's theme alone.",
+            "It is not a scoped provider: if you need one subtree in another palette, a "
+            "`Container` with explicit colors is the honest tool.",
+        ],
+        "accessibility": [
+            "Both shipped palettes are measured for contrast; a custom color inside the subtree "
+            "must be checked against the palette you force.",
+        ],
+        "behavior": [
+            "Returns `children` as-is, so it adds no DOM node of its own.",
+            "The theme change is global and immediate; widgets already on screen repaint through "
+            "the normal theme subscription.",
+        ],
+        "basic": '''const themed = ThemeProvider({ theme: "dark", children: Text({ text: "Dark page" }) });''',
+        "normal": '''const fromState = ThemeProvider({
+  theme: isDark ? "dark" : "light",
+  children: Container({ padding: 16, child: Text({ text: "Decided by the app" }) }),
+});''',
+        "full": '''const page = ThemeProvider({
+  theme: readerPrefersDark ? "dark" : "light",
+  children: Column({
+    gap: 12,
+    children: [
+      Text({ text: "Settings", size: 20, fontWeight: 600 }),
+      Switch({ label: "Dark mode", value: readerPrefersDark, onPress: toggle }),
+    ],
+  }),
+});''',
+    },
     "Dropdown": {
         "summary": "A select control that shows the current choice and opens a menu of options when clicked.",
         "when": "Use Dropdown when the option list is long enough that radios would crowd the page.",

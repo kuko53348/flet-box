@@ -2487,7 +2487,17 @@ declare module 'flet-box' {
   export function subscribeTheme(callback: (colors: Record<string, string>) => void): () => void;
   export function applySystemTheme(): string;
   export function watchSystemTheme(): () => void;
-  export const ThemeProvider: (props: { children: Widget; theme?: 'light' | 'dark' }) => Widget;
+  export interface ThemeProviderProps {
+    children: Widget;
+    /** `"light"` or `"dark"` sets the app theme; omit it to leave the active one untouched. */
+    theme?: 'light' | 'dark';
+  }
+  /**
+   * Applies `theme` app-wide when it is given, then returns `children` unchanged.
+   * It is a setter with a provider's name, not a scoped theme: everything on the
+   * page repaints, not only the subtree.
+   */
+  export const ThemeProvider: (props: ThemeProviderProps) => Widget;
   export function useTheme(): {
     colors: Record<string, string>;
     setTheme: typeof setTheme;

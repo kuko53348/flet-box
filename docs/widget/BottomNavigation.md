@@ -43,7 +43,7 @@ BottomNavigation({
 | `showLabels` | boolean | `true` | Show the label under each icon. |
 | `iconSize` | number | `24` | Icon size in pixels. |
 | `height` | number | `65` | Bar height in pixels. |
-| `margin`/`marginTop`/… | number or string | `0` | Outer spacing (the bar shrinks to `calc(100% - margins)`). |
+| `margin`, `marginTop`, `marginRight`, `marginBottom`, `marginLeft` | number or string | `0` | Outer spacing (the bar shrinks to `calc(100% - margins)`). |
 | `padding` | number or string | `0` | Inner padding. |
 | `borderRadius` | number or string | `0` | Corner radius. |
 | `shadow` | boolean or string | `true` | `true` uses the shadow map for `elevation`; a CSS string is applied directly; `false` removes it. |

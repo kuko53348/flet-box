@@ -177,7 +177,7 @@ const COMMON_PROPS = interfaceProps("CommonProps");
 // ---------------------------------------------------------------------------
 // 3. Implementations: what each widget (and anything it delegates to) reads
 // ---------------------------------------------------------------------------
-const IMPL_DIRS = ["widgets", "navigations", "animations"];
+const IMPL_DIRS = ["widgets", "navigations", "animations", "utils"];
 
 /** Resolve a doc page name to its implementation file. */
 function implPath(name) {

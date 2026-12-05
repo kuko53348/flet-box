@@ -42,86 +42,87 @@ _the widgets users click and type into_
 14. [Dropdown](Dropdown.md) — A select control that shows the current choice and opens a menu of options when clicked.
 15. [Rating](Rating.md) — A row of star icons that captures or displays a score up to max
 16. [ThemePicker](ThemePicker.md) — A row of two-tone squares, one per accent family, that picks the color the screen paints its buttons, icons and plates with.
+17. [ThemeProvider](ThemeProvider.md) — A one-line theme setter: when `theme` is given it applies that palette app-wide and returns `children` unchanged
 
 ### Chapter 3 · Layout, cards and lists
 
 _cards, lists, grids and content rows_
 
-17. [Card](Card.md) — A rounded, optionally elevated surface that groups related content into a single tappable unit.
-18. [Divider](Divider.md) — A thin horizontal or vertical line that separates sections of content
-19. [ListTile](ListTile.md) — A single row with leading, title, subtitle, and trailing slots
-20. [ListView](ListView.md) — Virtualized scrollable list that keeps only the visible rows plus a buffer in the DOM, so large datasets stay responsive.
-21. [GridView](GridView.md) — Grid layout built on ListView's virtualization
-22. [Avatar](Avatar.md) — A compact identity chip that shows a profile image, the person's initials, or a fallback icon
-23. [Badge](Badge.md) — Wraps a child widget and overlays a small count or status marker at one of its corners
-24. [Chip](Chip.md) — A compact, pill-shaped label for tags, filters, and selections
+18. [Card](Card.md) — A rounded, optionally elevated surface that groups related content into a single tappable unit.
+19. [Divider](Divider.md) — A thin horizontal or vertical line that separates sections of content
+20. [ListTile](ListTile.md) — A single row with leading, title, subtitle, and trailing slots
+21. [ListView](ListView.md) — Virtualized scrollable list that keeps only the visible rows plus a buffer in the DOM, so large datasets stay responsive.
+22. [GridView](GridView.md) — Grid layout built on ListView's virtualization
+23. [Avatar](Avatar.md) — A compact identity chip that shows a profile image, the person's initials, or a fallback icon
+24. [Badge](Badge.md) — Wraps a child widget and overlays a small count or status marker at one of its corners
+25. [Chip](Chip.md) — A compact, pill-shaped label for tags, filters, and selections
 
 ### Chapter 4 · Feedback and overlays
 
 _dialogs, sheets, notifications and progress_
 
-25. [AlertDialog](AlertDialog.md) — A pre-styled confirmation dialog built on Modal, with a variant icon, message and confirm/cancel buttons.
-26. [Modal](Modal.md) — A centered dialog over a dimmed overlay that holds a title, content and a row of actions.
-27. [BottomSheet](BottomSheet.md) — A panel that slides up from the bottom of the screen over a dimmed overlay.
-28. [SnackBar](SnackBar.md) — A transient toast that appears at the edge of the screen, reports a short message, and dismisses itself.
-29. [Tooltip](Tooltip.md) — Wraps a child widget and shows a labeled overlay bubble on hover or focus
-30. [Menu](Menu.md) — A trigger button that opens an anchored menu of actions
-31. [ProgressBar](ProgressBar.md) — A horizontal bar that visualizes completion from zero to max
-32. [CircularBar](CircularBar.md) — A circular or radial progress indicator drawn on canvas
-33. [Skeleton](Skeleton.md) — Renders animated placeholder blocks that stand in for content while it loads
-34. [FloatingActionButton](FloatingActionButton.md) — A circular, elevated button that floats over content and can expand into a labeled pill or circular action menu.
-35. [Pagination](Pagination.md) — Renders page controls derived from totalItems and pageSize, with optional first/last and prev/next buttons
+26. [AlertDialog](AlertDialog.md) — A pre-styled confirmation dialog built on Modal, with a variant icon, message and confirm/cancel buttons.
+27. [Modal](Modal.md) — A centered dialog over a dimmed overlay that holds a title, content and a row of actions.
+28. [BottomSheet](BottomSheet.md) — A panel that slides up from the bottom of the screen over a dimmed overlay.
+29. [SnackBar](SnackBar.md) — A transient toast that appears at the edge of the screen, reports a short message, and dismisses itself.
+30. [Tooltip](Tooltip.md) — Wraps a child widget and shows a labeled overlay bubble on hover or focus
+31. [Menu](Menu.md) — A trigger button that opens an anchored menu of actions
+32. [ProgressBar](ProgressBar.md) — A horizontal bar that visualizes completion from zero to max
+33. [CircularBar](CircularBar.md) — A circular or radial progress indicator drawn on canvas
+34. [Skeleton](Skeleton.md) — Renders animated placeholder blocks that stand in for content while it loads
+35. [FloatingActionButton](FloatingActionButton.md) — A circular, elevated button that floats over content and can expand into a labeled pill or circular action menu.
+36. [Pagination](Pagination.md) — Renders page controls derived from totalItems and pageSize, with optional first/last and prev/next buttons
 
 ### Chapter 5 · Navigation and flows
 
 _multi-step flows, trees and rotating content_
 
-36. [Stepper](Stepper.md) — A multi-step progress indicator that shows each step as a circle, number or icon and reveals the active step's content.
-37. [Accordion](Accordion.md) — A collapsible panel that hides a title bar with expandable content beneath it
-38. [TreeView](TreeView.md) — Renders a collapsible hierarchy from nodes, each with an id, label, optional icon, badge and children
-39. [Carousel](Carousel.md) — Cycles through items one at a time with optional arrows, dots and autoplay
-40. [InstallButton](InstallButton.md) — A floating button that appears only when the browser is ready to install the app as a PWA
+37. [Stepper](Stepper.md) — A multi-step progress indicator that shows each step as a circle, number or icon and reveals the active step's content.
+38. [Accordion](Accordion.md) — A collapsible panel that hides a title bar with expandable content beneath it
+39. [TreeView](TreeView.md) — Renders a collapsible hierarchy from nodes, each with an id, label, optional icon, badge and children
+40. [Carousel](Carousel.md) — Cycles through items one at a time with optional arrows, dots and autoplay
+41. [InstallButton](InstallButton.md) — A floating button that appears only when the browser is ready to install the app as a PWA
 
 ### Chapter 6 · Data, rich content & effects
 
 _tables, charts, rich text, ads and motion_
 
-41. [DataTable](DataTable.md) — Renders tabular rows using a columns definition, with optional striping, hover and borders
-42. [Chart](Chart.md) — Draws bar, line, area or candlestick data onto a canvas, with optional labels, grid and value annotations
-43. [CircularChart](CircularChart.md) — A pie or donut chart drawn on canvas with per-slice value, label, and color
-44. [Markdown](Markdown.md) — Renders markdown source as styled HTML with scoped CSS, syntax-highlighted code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.
-45. [CodeViewer](CodeViewer.md) — Shows a read-only code block with an optional header, line numbers and scrolling for long files
-46. [CodeEditor](CodeEditor.md) — An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
-47. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
-48. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
-49. [AdSense](AdSense.md) — Google AdSense display unit for the web
-50. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
-51. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
-52. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
-53. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
+42. [DataTable](DataTable.md) — Renders tabular rows using a columns definition, with optional striping, hover and borders
+43. [Chart](Chart.md) — Draws bar, line, area or candlestick data onto a canvas, with optional labels, grid and value annotations
+44. [CircularChart](CircularChart.md) — A pie or donut chart drawn on canvas with per-slice value, label, and color
+45. [Markdown](Markdown.md) — Renders markdown source as styled HTML with scoped CSS, syntax-highlighted code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.
+46. [CodeViewer](CodeViewer.md) — Shows a read-only code block with an optional header, line numbers and scrolling for long files
+47. [CodeEditor](CodeEditor.md) — An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
+48. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
+49. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
+50. [AdSense](AdSense.md) — Google AdSense display unit for the web
+51. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
+52. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
+53. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
+54. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
 
 ### Chapter 7 · Media and drag & drop
 
 _audio, video and drag-and-drop_
 
-54. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
-55. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
-56. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
-57. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
-58. [DroppBox](DroppBox.md) — A drop target for DraggBox items
+55. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
+56. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
+57. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
+58. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
+59. [DroppBox](DroppBox.md) — A drop target for DraggBox items
 
 ### Chapter 8 · App navigation
 
 _Build the shell of a real application and wire it to the router._
 
-59. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
-60. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
-61. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
-62. [Drawer](Drawer.md) — a panel that slides in from the side
-63. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
-64. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
-65. [Tabs](Tabs.md) — switch panes inside a screen
-66. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
+60. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
+61. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
+62. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
+63. [Drawer](Drawer.md) — a panel that slides in from the side
+64. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
+65. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
+66. [Tabs](Tabs.md) — switch panes inside a screen
+67. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
 
 Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 
@@ -190,6 +191,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Tabs](Tabs.md)
 - [Text](Text.md)
 - [ThemePicker](ThemePicker.md)
+- [ThemeProvider](ThemeProvider.md)
 - [Tooltip](Tooltip.md)
 - [TreeView](TreeView.md)
 - [Video](Video.md)

@@ -205,7 +205,7 @@ const card = Card({
 
 ## Continue reading
 
-- **Previous:** [ThemePicker](ThemePicker.md)
+- **Previous:** [ThemeProvider](ThemeProvider.md)
 - **Next:** [Divider](Divider.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 

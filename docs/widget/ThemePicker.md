@@ -209,7 +209,7 @@ const preferences = BottomSheet({
 ## Continue reading
 
 - **Previous:** [Rating](Rating.md)
-- **Next:** [Card](Card.md)
+- **Next:** [ThemeProvider](ThemeProvider.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (9 of 9).
+You are reading **Chapter 2 · Interaction basics** (9 of 10).

@@ -222,4 +222,4 @@ const checkout = Button({
 - **Next:** [Input](Input.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (1 of 9).
+You are reading **Chapter 2 · Interaction basics** (1 of 10).

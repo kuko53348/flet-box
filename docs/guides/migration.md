@@ -40,6 +40,18 @@ Every old name below still works in 1.2.0. Write the new one.
 
 Two names that look like the ones above are **not** deprecated: `TreeView` still calls its own selection callback `onSelect` and its own expansion callback `onToggle`, because that is what a tree calls them. The rename was about the framework-wide `onPress`, and a tree's own vocabulary is not a candidate for it. `flet-box audit-fix` knows the difference: the table names a widget, not a spelling.
 
+## 1.1.4
+
+This release removes `MatrixRain`. It was a canvas widget that painted falling
+characters, and it is gone rather than renamed: no other widget is its
+replacement. Delete the call; for an ambient moving background use
+`ParallaxBox`, and for a character-rain effect a plain `<canvas>` you own is the
+honest path, since the loop and its teardown are yours.
+
+A widget removal has no prop rows to list, so this section is prose: the release
+guard accepts a section that documents its change in words, and the table above
+is for the prop renames of the 1.x line.
+
 ## Applying the table
 
 The framework ships a codemod for the rows where the answer is mechanical:

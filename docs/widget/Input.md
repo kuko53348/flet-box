@@ -238,4 +238,4 @@ const password = Input({
 - **Next:** [Checkbox](Checkbox.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (2 of 9).
+You are reading **Chapter 2 · Interaction basics** (2 of 10).

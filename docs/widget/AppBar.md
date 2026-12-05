@@ -47,8 +47,8 @@ AppBar({ title: "Profile" });
 | `sticky` | boolean | `true` | `position: sticky; top: 0` so the bar stays on top. |
 | `hideOnScroll` | boolean | `false` | Slide the bar up and fade it when scrolling down past `scrollThreshold`. |
 | `scrollThreshold` | number | `100` | Scroll distance (px) at which `hideOnScroll` kicks in. |
-| `margin`/`marginTop`/… | number or string | `0` | Outer spacing. |
-| `padding`/`paddingTop`/… | number or string | left `4`, right `24`, others `0` | Inner padding of the bar. |
+| `margin`, `marginTop`, `marginRight`, `marginBottom`, `marginLeft` | number or string | `0` | Outer spacing. |
+| `padding`, `paddingTop`, `paddingRight`, `paddingBottom`, `paddingLeft` | number or string | left `4`, right `24`, others `0` | Inner padding of the bar. |
 | `borderRadius` | number or string | `0` | Corner radius. |
 
 These are the props specific to `AppBar`. It also accepts every [common prop](COMMON_PROPS.md); extra props are applied to the `header` element.

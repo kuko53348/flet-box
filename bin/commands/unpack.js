@@ -267,8 +267,11 @@ const docPropNames = (mdFile) => {
     if (inside && /^#{1,2}\s/.test(line)) break;
     if (!inside || !line.trim().startsWith("|")) continue;
     const first = line.split("|")[1];
-    const name = /^\s*`([A-Za-z_$][\w$]*)`/.exec(first || "");
-    if (name) names.push(name[1]);
+    // A row may document a family at once: `margin`/`marginTop`/… names every
+    // prop it covers, and reading only the first one invented a gap for the rest.
+    for (const match of (first || "").matchAll(/`([A-Za-z_$][\w$]*)`/g)) {
+      names.push(match[1]);
+    }
   }
   return names;
 };

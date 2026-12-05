@@ -40,8 +40,10 @@ DrawerItem({ icon: "home", label: "Home" });
 | `hintColor` | Color | `colors.gray100` | Hover background while unselected. |
 | `closeOnPress` | boolean | `true` | Close the drawer (`closeDrawer()`) after navigating. |
 | `disableTransform` | boolean | `true` | Keep the row from scaling/transforming on hover. |
+| `gap` | number | `12` | Space between the icon, the label and the trailing icon. |
+| `borderRadius` | number | `24` | Corner radius of the row container. |
 
-These are the props specific to `DrawerItem`. It also accepts every [common prop](COMMON_PROPS.md) (including `gap` and `borderRadius`), applied to the row `Container`.
+These are the props specific to `DrawerItem`. It also accepts every [common prop](COMMON_PROPS.md), applied to the row `Container`.
 
 ## Examples
 

@@ -136,11 +136,15 @@ export const missingMigration = (version, root = packageDir) => {
   if (!text) {
     return { version, reason: `the migration guide is missing (${GUIDE_RELATIVE})` };
   }
-  if (!sections(text).has(version)) {
+  const body = sections(text).get(version);
+  if (body === undefined) {
     return { version, reason: `the guide has no "## ${version}" section` };
   }
-  if (!rowsFor(text, version).length) {
-    return { version, reason: `the "## ${version}" section of the guide has no rows` };
+  // A major that removes a widget has no prop rows to list: what it removed is
+  // said in words. An empty section is still refused, because a heading alone
+  // tells an app nothing about what to change.
+  if (!rowsFor(text, version).length && !body.trim()) {
+    return { version, reason: `the "## ${version}" section of the guide is empty` };
   }
   return null;
 };
