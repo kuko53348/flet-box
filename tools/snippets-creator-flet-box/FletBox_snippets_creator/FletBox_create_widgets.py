@@ -854,6 +854,11 @@ DataTable({
     showLabels: true,
     showValues: false,
     borderRadius: 12
+,
+    series: [
+        { data: [12, 19, 7, 15], color: colors.primary, type: "area", label: "Placed" },
+        { data: [8, 12, 5, 9], color: colors.secondary, type: "line", label: "Delivered" }
+    ]
 })''',
 
 'QRCode.basic': 'QRCode({ value: "https://flet-box.dev" })',
@@ -1162,6 +1167,17 @@ map.setFollowUser(true);''',
         ]
     }),
     onMove: (item, from, to) => console.log("moved", item.title, from, "->", to)
+})''',
+
+'ThemeToggle.basic': 'ThemeToggle()',
+'ThemeToggle.normal': 'ThemeToggle({ size: 44 })',
+'ThemeToggle.full': '''Row({
+    alignItems: "center",
+    gap: 12,
+    children: [
+        Text({ text: "Dark mode", weight: 600 }),
+        ThemeToggle({ size: 40, label: "Dark mode" })
+    ]
 })''',
 
 'Accordion.basic': 'Accordion({ title: "Section", children: Text({ text: "Content" }) })',

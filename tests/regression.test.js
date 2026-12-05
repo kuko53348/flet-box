@@ -90,7 +90,7 @@ import { animate, pulse, stopAnimation } from "../src/animations/animate.js";
 import { runApp, createApp } from "../src/core/runApp.js";
 import { useState, saveState, getState } from "../src/tools/useState.js";
 import { saveRam } from "../src/services/RamStore.js";
-import { colors, palettes, setTheme, applySystemTheme } from "../src/utils/themes.js";
+import { colors, palettes, setTheme, getTheme, applySystemTheme } from "../src/utils/themes.js";
 import {
   registerAccent,
   setAccent,
@@ -3747,6 +3747,50 @@ async function run() {
     ok(rings.querySelectorAll("circle").length === 2, "the extra rings survived the update");
     ok(arcs()[0].getAttribute("stroke-dasharray") === "25 100", "the arc did not follow the new value");
     rings.remove();
+  });
+
+  await t("Chart draws several series on one scale with a legend", async() => {
+    const chart = mount(
+      W.Chart({
+        type: "line",
+        labels: ["a", "b", "c"],
+        height: 200,
+        series: [
+          { data: [10, 20, 30], color: "#3366ff", label: "Placed" },
+          { data: [5, 8, 12], color: "#ff6b6b", type: "bar", label: "Delivered" },
+        ],
+      }),
+    );
+    // The chart defers its first paint until the container is laid out.
+    await wait(180);
+    ok(
+      chart.textContent.includes("Placed") && chart.textContent.includes("Delivered"),
+      "the legend is missing",
+    );
+    const canvas = chart.querySelector("canvas");
+    ok(canvas && canvas.width > 0, "no canvas");
+    const pixels = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    ok(pixels.some((value) => value !== 0), "nothing was painted");
+    chart.remove();
+  });
+
+  await t("ThemeToggle flips the theme and reports it as a switch", () => {
+    const original = getTheme();
+    const toggle = mount(W.ThemeToggle({ size: 40 }));
+    ok(toggle.getAttribute("role") === "switch", `role: ${toggle.getAttribute("role")}`);
+    ok(
+      toggle.getAttribute("aria-checked") === String(original === "dark"),
+      "aria-checked disagrees with the live theme",
+    );
+    toggle.click();
+    ok(getTheme() !== original, "the click did not change the theme");
+    ok(
+      toggle.getAttribute("aria-checked") === String(getTheme() === "dark"),
+      "aria-checked did not follow the click",
+    );
+    toggle.click();
+    ok(getTheme() === original, "the second click did not restore the theme");
+    toggle.remove();
   });
 
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {

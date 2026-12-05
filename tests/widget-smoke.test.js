@@ -69,6 +69,7 @@ const fixtures = {
   NavigationRail: () => ({ items: [{ icon: "home", label: "Home" }, { icon: "settings", label: "Settings" }] }),
   KanbanBoard: () => ({ columns: [{ id: "a", title: "A", items: [{ title: "x" }] }, { id: "b", title: "B" }] }),
   ThemePicker: () => ({ showLabels: true }),
+  ThemeToggle: () => ({}),
   Skeleton: () => ({}),
   Chart: () => ({ data: [1, 2, 3] }),
   QRCode: () => ({ value: "qr" }),

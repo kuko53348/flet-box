@@ -236,6 +236,7 @@ export {
   NavigationRail,
   KanbanBoard,
   ThemePicker,
+  ThemeToggle,
   Skeleton,
   CodeEditor,
   CodeViewer,

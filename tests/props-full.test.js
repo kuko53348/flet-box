@@ -652,6 +652,10 @@ const widgetConfigs = {
     margin: 0,
     width: 320,
   }),
+  ThemeToggle: () => ({
+    size: 36,
+    label: "Dark mode",
+  }),
   ThemePicker: () => ({
     accents: [
       { id: "teal", label: "Teal", light: "#0f766e", dark: "#2dd4bf" },

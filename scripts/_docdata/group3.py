@@ -179,6 +179,35 @@ WIDGET_DOCS = {
   }),
 });''',
     },
+    "ThemeToggle": {
+        "summary": "A round switch that flips the app between light and dark: the sun and the "
+                   "moon trade places with a short rotate-and-fade.",
+        "when": "Use it in a header or a settings row when the reader is allowed to pick the "
+                "theme. For picking an accent color use ThemePicker.",
+        "related": ["ThemePicker", "ThemeProvider", "Icon"],
+        "tips": [
+            "It is a switch, not a button: the accessible name says what it controls (\"Dark mode\") and aria-checked says the state.",
+            "The icon swap is a keyframe animation, so the framework's reduced-motion rule turns it off for a reader who asks.",
+            "size is the button edge; the glyph is half of it.",
+        ],
+        "accessibility": [
+            "role=\"switch\" with aria-checked, reachable and operable with Enter and Space like any other button.",
+        ],
+        "behavior": [
+            "Pressing it calls setTheme with the opposite theme, which repaints every widget that reads the palette.",
+            "In a bare mount (no runApp) the button updates its own aria-checked and glyph; the app repaint is the theme subscription's job.",
+        ],
+        "basic": '''const toggle = ThemeToggle();''',
+        "normal": '''const toggle = ThemeToggle({ size: 44 });''',
+        "full": '''Row({
+  alignItems: "center",
+  gap: 12,
+  children: [
+    Text({ text: "Dark mode", weight: 600 }),
+    ThemeToggle({ size: 40, label: "Dark mode" }),
+  ],
+});''',
+    },
     "ThemeProvider": {
         "summary": "A one-line theme setter: when `theme` is given it applies that palette "
                    "app-wide and returns `children` unchanged. It does not scope the theme to "

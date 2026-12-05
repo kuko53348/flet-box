@@ -32,8 +32,8 @@ import {
   Modal,
   NavigationRail,
   useState,
-  setTheme,
   getTheme,
+  ThemeToggle,
 } from "../../../src/index.js";
 
 // The template's palette: warm paper in light, near-black green in dark, and
@@ -475,13 +475,7 @@ const Topbar = (t, title, subtitle) =>
         alignItems: "center",
         children: [
           Input({ placeholder: "Search homes, tenants…", size: "small", width: 220 }),
-          Button({
-            text: getTheme() === "dark" ? "Light" : "Dark",
-            variant: "outlined",
-            size: "small",
-            icon: getTheme() === "dark" ? "light_mode" : "dark_mode",
-            onPress: () => setTheme(getTheme() === "dark" ? "light" : "dark"),
-          }),
+          ThemeToggle({ size: 36 }),
           Avatar({ name: "M J", size: 34, bgColor: t.accent, textColor: t.accentInk }),
         ],
       }),

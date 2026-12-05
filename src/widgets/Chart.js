@@ -48,6 +48,9 @@ const stepDecimals = (step) =>
  * @param {Array} [props.data=[]] - Dataset.
  *   - For 'bar', 'line', 'area': an array of numbers.
  *   - For 'candle': an array of `{open, high, low, close}` objects, or 4-element arrays `[open, high, low, close]`.
+ * @param {Array<{data: number[], color?: string, type?: 'bar'|'line'|'area', label?: string, smooth?: boolean}>} [props.series=[]]
+ *   Several series drawn on one shared scale; each one has its own color,
+ *   type and legend label. When set, it takes over from `data`/`type`.
  * @param {string[]} [props.labels=[]] - X-axis labels, one per data point.
  * @param {number|string} [props.width='100%'] - Container width (CSS value or pixel number).
  * @param {number} [props.height=400] - Container height in pixels.
@@ -78,6 +81,7 @@ export const Chart = (props) => {
   const {
     type = "candle",
     data = [],
+    series = [],
     labels = [],
     width = "100%",
     height = 400,
@@ -108,6 +112,9 @@ export const Chart = (props) => {
   // ever working — the container doesn't exist. Render an empty canvas instead.
   // if (!data.length) return null;
 
+  // A multi-series chart is the same drawing engine repeated on one scale: the
+  // `series` prop is the list, and `data` stays the single-series shorthand.
+  let currentSeries = (Array.isArray(series) ? series : []).filter(Boolean);
   let canvasRef = null;
   let context = null;
   let scrollContainerRef = null;
@@ -154,21 +161,26 @@ export const Chart = (props) => {
    */
   const getMinMaxValues = () => {
     let minVal, maxVal;
-    if (type === "candle") {
+    if (type === "candle" && !currentSeries.length) {
       const candleData = normalizeCandleData();
       const highs = candleData.map((d) => d.high);
       const lows = candleData.map((d) => d.low);
       maxVal = Math.max(...highs);
       minVal = Math.min(...lows);
     } else {
-      maxVal = Math.max(...data);
-      minVal = Math.min(...data);
+      // One scale for every series: two lines drawn on their own scales cross
+      // where the data does not.
+      const values = currentSeries.length
+        ? currentSeries.flatMap((entry) => (Array.isArray(entry.data) ? entry.data : [])).map(Number)
+        : data;
+      maxVal = Math.max(...values);
+      minVal = Math.min(...values);
     }
     // Bars are measured from zero: if the scale started at the smallest
     // value instead, `getYPosition(0)` fell below the axis and every bar
     // ran past the baseline to the canvas edge, so the bottom label (6)
     // did not describe where the bars started.
-    if (type === "bar") {
+    if (type === "bar" || currentSeries.some((entry) => (entry.type || type) === "bar")) {
       maxVal = Math.max(0, maxVal);
       minVal = Math.min(0, minVal);
       const barRange = maxVal - minVal || 1;
@@ -215,21 +227,21 @@ export const Chart = (props) => {
    * @param {number} maxValue
    * @param {number} minValue
    */
-  const drawBar = (ctx, canvasWidth, chartHeight, maxValue, minValue) => {
+  const drawBar = (ctx, canvasWidth, chartHeight, maxValue, minValue, values = data, color = barColor) => {
     const availableWidth = canvasWidth - pad.left - pad.right;
-    const bandWidth = availableWidth / data.length;
+    const bandWidth = availableWidth / values.length;
     // 70/30 left a gap 43% as wide as the bar; on a wide chart the columns
     // read as unrelated blocks instead of one series.
     const barWidth = bandWidth * 0.8;
     const barSpacing = bandWidth - barWidth;
 
-    data.forEach((value, index) => {
+    values.forEach((value, index) => {
       const x = pad.left + index * (barWidth + barSpacing) + barSpacing / 2;
       const y = getYPosition(value, minValue, maxValue, chartHeight);
       const baselineY = getYPosition(0, minValue, maxValue, chartHeight);
       const barHeight = Math.abs(y - baselineY);
 
-      ctx.fillStyle = barColor;
+      ctx.fillStyle = color;
       ctx.fillRect(x, Math.min(y, baselineY), barWidth, barHeight);
 
       // FIX [CHART-2]: `showValues` was gated on `labels[index]` — so values
@@ -273,12 +285,21 @@ export const Chart = (props) => {
     maxValue,
     minValue,
     isArea = false,
+    values = data,
+    options = {},
   ) => {
+    // Read as properties, not destructured: these are options of the drawing
+    // call, not props, and a destructuring pattern reads as a widget prop.
+    const color = options.color ?? lineColor;
+    const curve = options.smooth ?? smooth;
+    const areaFill = options.areaColor ?? areaColor;
+    const gradient = options.gradient ?? areaGradient;
+    const gradientColors = options.areaGradientColors ?? areaGradientColors;
     const availableWidth = canvasWidth - pad.left - pad.right;
-    const step = availableWidth / (data.length - 1);
+    const step = availableWidth / (values.length - 1);
     const points = [];
 
-    data.forEach((value, index) => {
+    values.forEach((value, index) => {
       const x = pad.left + index * step;
       const y = getYPosition(value, minValue, maxValue, chartHeight);
       points.push({ x, y, value, label: labels[index] });
@@ -289,10 +310,10 @@ export const Chart = (props) => {
     // Fill the area under the line when rendering an area chart
     if (isArea) {
       // Build a gradient or flat fill depending on configuration
-      let fillStyle = areaColor;
-      if (areaGradient) {
+      let fillStyle = areaFill;
+      if (gradient) {
         let grad;
-        if (areaGradientColors && areaGradientColors.length >= 2) {
+        if (gradientColors && gradientColors.length >= 2) {
           // Caller-supplied two-color gradient (bottom → top)
           grad = ctx.createLinearGradient(
             0,
@@ -300,8 +321,8 @@ export const Chart = (props) => {
             0,
             pad.top,
           );
-          grad.addColorStop(0, areaGradientColors[0]);
-          grad.addColorStop(1, areaGradientColors[1]);
+          grad.addColorStop(0, gradientColors[0]);
+          grad.addColorStop(1, gradientColors[1]);
         } else {
           // Default gradient: solid lineColor at bottom, transparent at top
           grad = ctx.createLinearGradient(
@@ -310,13 +331,13 @@ export const Chart = (props) => {
             0,
             pad.top,
           );
-          grad.addColorStop(0, lineColor);
+          grad.addColorStop(0, color);
           grad.addColorStop(1, "transparent");
         }
         fillStyle = grad;
       }
       ctx.beginPath();
-      if (smooth) {
+      if (curve) {
         // Smooth area: trace through midpoints, then close back to the baseline
         ctx.moveTo(points[0].x, points[0].y);
         for (let i = 0; i < points.length - 1; i++) {
@@ -350,7 +371,7 @@ export const Chart = (props) => {
     // Draw the line stroke on top of (or without) the fill
     ctx.beginPath();
     ctx.moveTo(points[0].x, points[0].y);
-    if (smooth) {
+    if (curve) {
       for (let i = 0; i < points.length - 1; i++) {
         const xc = (points[i].x + points[i + 1].x) / 2;
         const yc = (points[i].y + points[i + 1].y) / 2;
@@ -367,13 +388,13 @@ export const Chart = (props) => {
         ctx.lineTo(points[i].x, points[i].y);
       }
     }
-    ctx.strokeStyle = lineColor;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     // Draw small circles at each data point and optional labels
     points.forEach((point) => {
-      ctx.fillStyle = lineColor;
+      ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(point.x, point.y, 2, 0, 2 * Math.PI);
       ctx.fill();
@@ -563,7 +584,30 @@ export const Chart = (props) => {
     drawGrid(context, canvasWidth, chartHeight, maxValue, minValue);
     drawAxis(context, canvasWidth, chartHeight);
 
-    if (type === "bar") {
+    if (currentSeries.length) {
+      // Areas first, then bars, then lines: the thin strokes stay on top.
+      const rank = (entry) => {
+        const kind = entry.type || (type === "candle" ? "line" : type);
+        return kind === "area" ? 0 : kind === "bar" ? 1 : 2;
+      };
+      [...currentSeries]
+        .sort((a, b) => rank(a) - rank(b))
+        .forEach((entry) => {
+          const kind = entry.type || (type === "candle" ? "line" : type);
+          const ink = entry.color || (kind === "bar" ? barColor : lineColor);
+          if (kind === "bar") {
+            drawBar(context, canvasWidth, chartHeight, maxValue, minValue, entry.data, ink);
+          } else {
+            drawLine(context, canvasWidth, chartHeight, maxValue, minValue, kind === "area", entry.data, {
+              color: ink,
+              smooth: entry.smooth ?? smooth,
+              areaColor: entry.areaColor || `${ink}40`,
+              gradient: entry.areaGradient ?? areaGradient,
+              areaGradientColors: entry.areaGradientColors ?? areaGradientColors,
+            });
+          }
+        });
+    } else if (type === "bar") {
       drawBar(context, canvasWidth, chartHeight, maxValue, minValue);
     } else if (type === "line") {
       drawLine(context, canvasWidth, chartHeight, maxValue, minValue, false);
@@ -613,6 +657,44 @@ export const Chart = (props) => {
 
   scrollContainer.appendChild(canvas);
   container.appendChild(scrollContainer);
+
+  // A named series without a legend is a color the reader has to guess.
+  const named = currentSeries.filter((entry) => entry && entry.label);
+  if (named.length) {
+    const legend = WidgetFactory({
+      tag: "div",
+      display: "flex",
+      gap: toREM(12),
+      flexWrap: "wrap",
+      padding: `${toREM(8)} ${toREM(8)} 0`,
+    });
+    named.forEach((entry) => {
+      legend.appendChild(
+        WidgetFactory({
+          tag: "div",
+          display: "flex",
+          alignItems: "center",
+          gap: toREM(6),
+          children: [
+            WidgetFactory({
+              tag: "span",
+              width: toREM(8),
+              height: toREM(8),
+              borderRadius: toREM(4),
+              backgroundColor: entry.color || lineColor,
+            }),
+            WidgetFactory({
+              tag: "span",
+              text: String(entry.label),
+              fontSize: toREM(11),
+              color: textColor,
+            }),
+          ],
+        }),
+      );
+    });
+    container.insertBefore(legend, scrollContainer);
+  }
 
   // Throttle scroll redraws to ~60 fps
   let drawTimeout;

@@ -1667,9 +1667,26 @@ declare module 'flet-box' {
     updateColumns(columns: DataTableColumn[]): void;
   };
 
+  export interface ChartSeries {
+    data: number[];
+    color?: Color;
+    /** Overrides the chart's own type for this series. */
+    type?: 'bar' | 'line' | 'area';
+    /** Legend label; the legend is drawn only for named series. */
+    label?: string;
+    smooth?: boolean;
+    areaColor?: Color;
+    areaGradient?: boolean;
+    areaGradientColors?: [string, string] | null;
+  }
   export interface ChartProps extends Omit<CommonProps, 'padding'> {
     type?: 'bar' | 'line' | 'area' | 'candle';
     data: number[] | Array<{ open: number; high: number; low: number; close: number }>;
+    /**
+     * Several series drawn on one shared scale, each with its own color, type
+     * and legend label. When set, it takes over from `data`/`type`.
+     */
+    series?: ChartSeries[];
     labels?: string[];
     width?: number | string;
     height?: number;
@@ -2032,6 +2049,15 @@ declare module 'flet-box' {
     back(): void;
     getActiveStep(): number;
   };
+
+  export interface ThemeToggleProps extends CommonProps {
+    /** Button edge in framework units. Defaults to 40. */
+    size?: number;
+    /** Accessible name; the state is carried by aria-checked. Defaults to "Dark mode". */
+    label?: string;
+  }
+  /** A round switch that flips the app between light and dark, animating sun and moon. */
+  export function ThemeToggle(props?: ThemeToggleProps): FletWidget;
 
   export interface NavigationRailItem {
     icon: string;

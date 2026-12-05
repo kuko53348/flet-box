@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "Dropdown", "Rating", "ThemePicker", "ThemeProvider"],
+        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",

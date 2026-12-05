@@ -25,6 +25,7 @@ const totals = Chart({
 | --- | --- | --- |
 | `type` | `'bar' \| 'line' \| 'area' \| 'candle'` | Kind or mode of the widget. |
 | `data` | `number[] \| Array<{ open: number; high: number; low: number; close: number }>` | Array of values or `{ label, value }` slices. |
+| `series` | `ChartSeries[]` | The `series` value for the widget. |
 | `labels` | `string[]` | Axis or slice labels for the chart. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `height` | `number` | Height of the widget. A number is pixels; a string uses any CSS unit. |

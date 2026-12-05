@@ -8622,6 +8622,11 @@
       "    showLabels: true,",
       "    showValues: false,",
       "    borderRadius: 12",
+      ",",
+      "    series: [",
+      "        { data: [12, 19, 7, 15], color: colors.primary, type: \"area\", label: \"Placed\" },",
+      "        { data: [8, 12, 5, 9], color: colors.secondary, type: \"line\", label: \"Delivered\" }",
+      "    ]",
       "})"
     ]
   },
@@ -9226,6 +9231,34 @@
       "        ]",
       "    }),",
       "    onMove: (item, from, to) => console.log(\"moved\", item.title, from, \"->\", to)",
+      "})"
+    ]
+  },
+  "FletBox widgets ThemeToggle.basic": {
+    "prefix": "ThemeToggle.basic",
+    "description": "Make a FletBox widgets ThemeToggle.basic widget",
+    "body": [
+      "ThemeToggle()"
+    ]
+  },
+  "FletBox widgets ThemeToggle.normal": {
+    "prefix": "ThemeToggle.normal",
+    "description": "Make a FletBox widgets ThemeToggle.normal widget",
+    "body": [
+      "ThemeToggle({ size: 44 })"
+    ]
+  },
+  "FletBox widgets ThemeToggle.full": {
+    "prefix": "ThemeToggle.full",
+    "description": "Make a FletBox widgets ThemeToggle.full widget",
+    "body": [
+      "Row({",
+      "    alignItems: \"center\",",
+      "    gap: 12,",
+      "    children: [",
+      "        Text({ text: \"Dark mode\", weight: 600 }),",
+      "        ThemeToggle({ size: 40, label: \"Dark mode\" })",
+      "    ]",
       "})"
     ]
   },
