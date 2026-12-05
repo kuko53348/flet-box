@@ -330,6 +330,127 @@ WIDGET_DOCS = {
   onComplete: () => console.log("drawn"),
 });''',
     },
+    "Sparkline": {
+        "summary": "A tiny inline trend line drawn as SVG: data in, one path out. No axes, no "
+                   "legend, no tooltip — just the shape of a series in the space of a word.",
+        "when": "Use it inside a table cell, a KPI card or a metric row where the trend matters "
+                "and a full Chart would be noise.",
+        "related": ["Chart", "MiniBars", "Gauge"],
+        "tips": [
+            "Pin min and max when several sparklines sit side by side: an auto scale makes each one look equally dramatic.",
+            "fillColor turns the line into an area chart; it takes any theme color.",
+            "smooth joins the points with a curve that never overshoots the data.",
+        ],
+        "accessibility": [
+            "The chart is decorative by default (aria-hidden). Pass label to give it an accessible name, and put the numbers in text beside it.",
+        ],
+        "behavior": [
+            "Non-finite values are dropped, so a gap in the data does not break the path.",
+            "update({ data, color, smooth, ... }) redraws in place through composeUpdate.",
+            "A single value draws a dot-sized path instead of nothing.",
+        ],
+        "basic": '''const trend = Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] });''',
+        "normal": '''const revenue = Sparkline({
+  data: [12, 18, 15, 22, 19, 27, 24, 31],
+  width: 160,
+  height: 40,
+  color: colors.primary,
+  fillColor: colors.primaryBg,
+  smooth: true,
+});''',
+        "full": '''const visits = Sparkline({
+  data: [120, 132, 128, 150, 143, 171, 165, 180, 172, 190],
+  width: 200,
+  height: 48,
+  color: colors.primary,
+  fillColor: colors.primaryBg,
+  lineWidth: 3,
+  smooth: true,
+  min: 100,
+  max: 200,
+  label: "Visits per day",
+});''',
+    },
+    "MiniBars": {
+        "summary": "A compact strip of proportional bars for a KPI card or a table cell. The "
+                   "tallest value can carry its own color, which is the whole annotation a "
+                   "sparkline-sized chart needs.",
+        "when": "Use it for a short series where the comparison between bars is the message: "
+                "sales per week, requests per hour, spend per category.",
+        "related": ["Sparkline", "Chart", "ProgressBar"],
+        "tips": [
+            "highlightColor marks the peak bar; leave it null for one flat color.",
+            "Pin max when several strips share a scale, or the tallest bar always fills the height.",
+            "radius rounds each bar; 0 gives the crisp column look.",
+        ],
+        "accessibility": [
+            "The strip is decorative by default (aria-hidden). Pass label to name it, and read the values in text beside it.",
+        ],
+        "behavior": [
+            "Non-finite values are dropped and the bars are rebuilt on every update.",
+            "A zero value paints a zero-height bar, so a gap in the series stays visible.",
+        ],
+        "basic": '''const week = MiniBars({ data: [4, 8, 3, 9, 6] });''',
+        "normal": '''const sales = MiniBars({
+  data: [12, 18, 9, 24, 15, 21],
+  width: 140,
+  height: 36,
+  gap: 4,
+  radius: 3,
+  highlightColor: colors.secondary,
+});''',
+        "full": '''const load = MiniBars({
+  data: [3, 5, 8, 6, 11, 9, 14, 12],
+  width: 180,
+  height: 44,
+  gap: 3,
+  color: colors.primary,
+  highlightColor: colors.secondary,
+  radius: 2,
+  max: 16,
+  label: "Requests per hour",
+});''',
+    },
+    "Gauge": {
+        "summary": "A 270° progress gauge drawn as one SVG arc, with its value in the middle. "
+                   "It is the dial a dashboard puts beside a number.",
+        "when": "Use it for a single bounded metric: disk usage, a score, completion of a goal. "
+                "For several values at once use CircularChart.",
+        "related": ["CircularBar", "CircularChart", "ProgressBar"],
+        "tips": [
+            "value is clamped to min..max, so an out-of-range number never draws past the arc.",
+            "suffix appends to the printed value: use \"%\" for a percentage and \"\" for a raw count.",
+            "The arc animates through a CSS transition, so update({ value }) moves it smoothly.",
+        ],
+        "accessibility": [
+            "The SVG is aria-hidden; the value is real text in the middle, so a reader hears it. Pass label to caption what it measures.",
+        ],
+        "behavior": [
+            "The track and the arc are the same circle geometry: changing thickness keeps both aligned.",
+            "showValue: false hides the readout and leaves only the arc; a label with no value still shows the caption.",
+        ],
+        "basic": '''const usage = Gauge({ value: 62 });''',
+        "normal": '''const score = Gauge({
+  value: 78,
+  size: 140,
+  thickness: 12,
+  color: colors.primary,
+  suffix: "%",
+  label: "Health",
+});''',
+        "full": '''const storage = Gauge({
+  value: 46,
+  min: 0,
+  max: 200,
+  size: 160,
+  thickness: 14,
+  color: colors.secondary,
+  trackColor: colors.gray200,
+  showValue: true,
+  suffix: " GB",
+  label: "Storage used",
+});''',
+    },
     "Markdown": {
         "summary": "Renders markdown source as styled HTML with scoped CSS, syntax-highlighted "
                    "code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.",

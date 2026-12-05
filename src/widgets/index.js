@@ -53,4 +53,7 @@ export { Video } from "./Video.js";
 export { Audio } from "./Audio.js";
 export { CircularBar } from "./CircularBar.js";
 export { CircularChart } from "./CircularChart.js";
+export { Sparkline } from "./Sparkline.js";
+export { MiniBars } from "./MiniBars.js";
+export { Gauge } from "./Gauge.js";
 export { Markdown } from './Markdown.js';

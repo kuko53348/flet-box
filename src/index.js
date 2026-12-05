@@ -256,6 +256,9 @@ export {
   Audio,
   CircularBar,
   CircularChart,
+  Sparkline,
+  MiniBars,
+  Gauge,
   Markdown,
 } from "./widgets/index.js";
 

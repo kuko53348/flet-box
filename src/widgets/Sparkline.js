@@ -1,0 +1,157 @@
+/**
+ * @file Sparkline.js
+ * @description A tiny inline trend line drawn as SVG: data in, one path out.
+ * It is the chart a table cell or a KPI card needs — no axes, no legend, no
+ * tooltip, just the shape of the series in the space of a word.
+ */
+import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
+import { colors } from "../utils/themes.js";
+import { toREM } from "../utils/units.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * The values a series can be drawn from: finite numbers only, in order.
+ * @param {number[]} data
+ * @returns {number[]}
+ */
+const cleanSeries = (data) =>
+  (Array.isArray(data) ? data : []).map(Number).filter(Number.isFinite);
+
+/**
+ * The `d` of a polyline through `points`, optionally smoothed with quadratic
+ * midpoints (each pair is joined at the midpoint of the segment, so the curve
+ * never overshoots the data).
+ *
+ * @param {{x: number, y: number}[]} points
+ * @param {boolean} smooth
+ * @returns {string}
+ */
+const linePath = (points, smooth) => {
+  if (!points.length) return "";
+  if (points.length === 1) return `M ${points[0].x} ${points[0].y}`;
+  if (!smooth) {
+    return points.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+  }
+  let d = `M ${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length; i++) {
+    const previous = points[i - 1];
+    const point = points[i];
+    const midX = (previous.x + point.x) / 2;
+    const midY = (previous.y + point.y) / 2;
+    d += ` Q ${previous.x} ${previous.y} ${midX} ${midY}`;
+    if (i === points.length - 1) d += ` L ${point.x} ${point.y}`;
+  }
+  return d;
+};
+
+/**
+ * An inline sparkline.
+ *
+ * @param {Object} [props]
+ * @param {number[]} [props.data] - The series, oldest first.
+ * @param {number} [props.width=120] - Drawing width in framework units.
+ * @param {number} [props.height=32] - Drawing height in framework units.
+ * @param {import('../index.d.ts').Color} [props.color] - Line color.
+ * @param {import('../index.d.ts').Color|null} [props.fillColor=null] - Paints the area under the line.
+ * @param {number} [props.lineWidth=2] - Stroke width.
+ * @param {boolean} [props.smooth=false] - Join the points with a curve.
+ * @param {number} [props.min] - Scale floor; defaults to the series minimum.
+ * @param {number} [props.max] - Scale ceiling; defaults to the series maximum.
+ * @param {string|null} [props.label=null] - Accessible name; without one the chart is decorative.
+ * @returns {HTMLElement}
+ */
+export const Sparkline = (props = {}) => {
+  const {
+    data = [],
+    width = 120,
+    height = 32,
+    color = colors.primary,
+    fillColor = null,
+    lineWidth = 2,
+    smooth = false,
+    min,
+    max,
+    label = null,
+    ...rest
+  } = props;
+
+  let current = { data: cleanSeries(data), color, fillColor, lineWidth, smooth, min, max };
+
+  const root = WidgetFactory({
+    tag: "div",
+    widgetName: "Sparkline",
+    display: "inline-flex",
+    alignItems: "center",
+    lineHeight: 0,
+    ...rest,
+  });
+
+  if (label) {
+    root.setAttribute("role", "img");
+    root.setAttribute("aria-label", String(label));
+  } else {
+    root.setAttribute("aria-hidden", "true");
+  }
+
+  // The factory builds HTML elements; SVG needs its own namespace, which is the
+  // documented exception for what the engine cannot express.
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("preserveAspectRatio", "none");
+  svg.style.width = toREM(width);
+  svg.style.height = toREM(height);
+  svg.style.overflow = "visible";
+  const area = document.createElementNS(SVG_NS, "path");
+  const line = document.createElementNS(SVG_NS, "path");
+  line.setAttribute("fill", "none");
+  line.style.strokeWidth = toREM(current.lineWidth);
+  line.setAttribute("stroke-linecap", "round");
+  line.setAttribute("stroke-linejoin", "round");
+  svg.append(area, line);
+  root.appendChild(svg);
+
+  const render = () => {
+    const values = current.data;
+    if (!values.length) {
+      area.setAttribute("d", "");
+      line.setAttribute("d", "");
+      return;
+    }
+    const lo = Number.isFinite(Number(current.min)) ? Number(current.min) : Math.min(...values);
+    const hi = Number.isFinite(Number(current.max)) ? Number(current.max) : Math.max(...values);
+    const span = hi - lo || 1;
+    const inset = Math.max(1, current.lineWidth / 2);
+    const usableW = Math.max(1, width - inset * 2);
+    const usableH = Math.max(1, height - inset * 2);
+    const step = values.length > 1 ? usableW / (values.length - 1) : 0;
+    const points = values.map((value, index) => ({
+      x: inset + index * step,
+      y: inset + (1 - (value - lo) / span) * usableH,
+    }));
+    const d = linePath(points, current.smooth);
+    line.setAttribute("d", d);
+    line.setAttribute("stroke", current.color);
+    if (current.fillColor) {
+      area.setAttribute("d", `${d} L ${points[points.length - 1].x} ${height} L ${points[0].x} ${height} Z`);
+      area.setAttribute("fill", current.fillColor);
+    } else {
+      area.setAttribute("d", "");
+    }
+  };
+  render();
+
+  composeUpdate(root, ["data", "color", "fillColor", "lineWidth", "smooth", "min", "max"], (next) => {
+    if (next.data !== undefined) current.data = cleanSeries(next.data);
+    for (const key of ["color", "fillColor", "lineWidth", "smooth", "min", "max"]) {
+      if (next[key] !== undefined) current[key] = next[key];
+    }
+    if (next.lineWidth !== undefined) line.style.strokeWidth = toREM(current.lineWidth);
+    render();
+  });
+
+  return root;
+};
+
+export default Sparkline;

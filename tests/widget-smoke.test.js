@@ -76,6 +76,9 @@ const fixtures = {
   Audio: () => ({ src: "" }),
   CircularBar: () => ({ value: 40 }),
   CircularChart: () => ({ data: [{ value: 1 }] }),
+  Sparkline: () => ({ data: [1, 3, 2, 5] }),
+  MiniBars: () => ({ data: [4, 8, 2, 6] }),
+  Gauge: () => ({ value: 62 }),
   Markdown: () => ({ text: "# hi" }),
 };
 

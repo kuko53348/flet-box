@@ -284,7 +284,7 @@ const chart = CircularChart({
 ## Continue reading
 
 - **Previous:** [Chart](Chart.md)
-- **Next:** [Markdown](Markdown.md)
+- **Next:** [Sparkline](Sparkline.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (3 of 13).
+You are reading **Chapter 6 · Data, rich content & effects** (3 of 16).

@@ -1507,6 +1507,50 @@ console.log("code block");
     onComplete: () => console.log("done")
 })''',
 
+'Sparkline.basic': 'Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] })',
+'Sparkline.normal': 'Sparkline({ data: [12, 18, 15, 22, 19, 27], width: 160, height: 40, color: colors.primary, fillColor: colors.primaryBg, smooth: true })',
+'Sparkline.full': '''Sparkline({
+    data: [120, 132, 128, 150, 143, 171, 165, 180],
+    width: 200,
+    height: 48,
+    color: colors.primary,
+    fillColor: colors.primaryBg,
+    lineWidth: 3,
+    smooth: true,
+    min: 100,
+    max: 200,
+    label: "Visits per day"
+})''',
+
+'MiniBars.basic': 'MiniBars({ data: [4, 8, 3, 9, 6] })',
+'MiniBars.normal': 'MiniBars({ data: [12, 18, 9, 24, 15], width: 140, height: 36, gap: 4, radius: 3, highlightColor: colors.secondary })',
+'MiniBars.full': '''MiniBars({
+    data: [3, 5, 8, 6, 11, 9, 14, 12],
+    width: 180,
+    height: 44,
+    gap: 3,
+    color: colors.primary,
+    highlightColor: colors.secondary,
+    radius: 2,
+    max: 16,
+    label: "Requests per hour"
+})''',
+
+'Gauge.basic': 'Gauge({ value: 62 })',
+'Gauge.normal': 'Gauge({ value: 78, size: 140, thickness: 12, color: colors.primary, suffix: "%", label: "Health" })',
+'Gauge.full': '''Gauge({
+    value: 46,
+    min: 0,
+    max: 200,
+    size: 160,
+    thickness: 14,
+    color: colors.secondary,
+    trackColor: colors.gray200,
+    showValue: true,
+    suffix: " GB",
+    label: "Storage used"
+})''',
+
 # =========================================================================
 # EXPORTS WITHOUT EXAMPLE: factory, mounting, monetization and stores
 # =========================================================================

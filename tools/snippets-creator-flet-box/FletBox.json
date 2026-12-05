@@ -9866,6 +9866,101 @@
       "})"
     ]
   },
+  "FletBox widgets Sparkline.basic": {
+    "prefix": "Sparkline.basic",
+    "description": "Make a FletBox widgets Sparkline.basic widget",
+    "body": [
+      "Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] })"
+    ]
+  },
+  "FletBox widgets Sparkline.normal": {
+    "prefix": "Sparkline.normal",
+    "description": "Make a FletBox widgets Sparkline.normal widget",
+    "body": [
+      "Sparkline({ data: [12, 18, 15, 22, 19, 27], width: 160, height: 40, color: colors.primary, fillColor: colors.primaryBg, smooth: true })"
+    ]
+  },
+  "FletBox widgets Sparkline.full": {
+    "prefix": "Sparkline.full",
+    "description": "Make a FletBox widgets Sparkline.full widget",
+    "body": [
+      "Sparkline({",
+      "    data: [120, 132, 128, 150, 143, 171, 165, 180],",
+      "    width: 200,",
+      "    height: 48,",
+      "    color: colors.primary,",
+      "    fillColor: colors.primaryBg,",
+      "    lineWidth: 3,",
+      "    smooth: true,",
+      "    min: 100,",
+      "    max: 200,",
+      "    label: \"Visits per day\"",
+      "})"
+    ]
+  },
+  "FletBox widgets MiniBars.basic": {
+    "prefix": "MiniBars.basic",
+    "description": "Make a FletBox widgets MiniBars.basic widget",
+    "body": [
+      "MiniBars({ data: [4, 8, 3, 9, 6] })"
+    ]
+  },
+  "FletBox widgets MiniBars.normal": {
+    "prefix": "MiniBars.normal",
+    "description": "Make a FletBox widgets MiniBars.normal widget",
+    "body": [
+      "MiniBars({ data: [12, 18, 9, 24, 15], width: 140, height: 36, gap: 4, radius: 3, highlightColor: colors.secondary })"
+    ]
+  },
+  "FletBox widgets MiniBars.full": {
+    "prefix": "MiniBars.full",
+    "description": "Make a FletBox widgets MiniBars.full widget",
+    "body": [
+      "MiniBars({",
+      "    data: [3, 5, 8, 6, 11, 9, 14, 12],",
+      "    width: 180,",
+      "    height: 44,",
+      "    gap: 3,",
+      "    color: colors.primary,",
+      "    highlightColor: colors.secondary,",
+      "    radius: 2,",
+      "    max: 16,",
+      "    label: \"Requests per hour\"",
+      "})"
+    ]
+  },
+  "FletBox widgets Gauge.basic": {
+    "prefix": "Gauge.basic",
+    "description": "Make a FletBox widgets Gauge.basic widget",
+    "body": [
+      "Gauge({ value: 62 })"
+    ]
+  },
+  "FletBox widgets Gauge.normal": {
+    "prefix": "Gauge.normal",
+    "description": "Make a FletBox widgets Gauge.normal widget",
+    "body": [
+      "Gauge({ value: 78, size: 140, thickness: 12, color: colors.primary, suffix: \"%\", label: \"Health\" })"
+    ]
+  },
+  "FletBox widgets Gauge.full": {
+    "prefix": "Gauge.full",
+    "description": "Make a FletBox widgets Gauge.full widget",
+    "body": [
+      "Gauge({",
+      "    value: 46,",
+      "    min: 0,",
+      "    max: 200,",
+      "    size: 160,",
+      "    thickness: 14,",
+      "    color: colors.secondary,",
+      "    trackColor: colors.gray200,",
+      "    showValue: true,",
+      "    suffix: \" GB\",",
+      "    label: \"Storage used\"",
+      "})"
+    ]
+  },
   "FletBox widgets App.basic": {
     "prefix": "App.basic",
     "description": "Make a FletBox widgets App.basic widget",

@@ -2235,6 +2235,62 @@ declare module 'flet-box' {
     setCornerRadius(radius: number): void;
   };
 
+  export interface SparklineProps extends CommonProps {
+    /** The series, oldest first. Non-finite entries are dropped. */
+    data?: number[];
+    width?: number;
+    height?: number;
+    color?: Color;
+    /** Paints the area under the line. */
+    fillColor?: Color | null;
+    lineWidth?: number;
+    /** Joins the points with a curve instead of straight segments. */
+    smooth?: boolean;
+    /** Scale floor; defaults to the series minimum. */
+    min?: number;
+    /** Scale ceiling; defaults to the series maximum. */
+    max?: number;
+    /** Accessible name. Without one the chart is decorative (`aria-hidden`). */
+    label?: string | null;
+  }
+  /** A tiny inline trend line drawn as SVG. */
+  export function Sparkline(props?: SparklineProps): FletWidget;
+
+  export interface MiniBarsProps extends CommonProps {
+    /** The series, oldest first. Non-finite entries are dropped. */
+    data?: number[];
+    width?: number;
+    height?: number;
+    gap?: number;
+    color?: Color;
+    /** Color of the tallest bar; the rest keep `color`. */
+    highlightColor?: Color | null;
+    radius?: number;
+    /** Scale ceiling; defaults to the series maximum. */
+    max?: number;
+    /** Accessible name. Without one the strip is decorative (`aria-hidden`). */
+    label?: string | null;
+  }
+  /** A compact strip of proportional bars for a KPI card or a table cell. */
+  export function MiniBars(props?: MiniBarsProps): FletWidget;
+
+  export interface GaugeProps extends CommonProps {
+    value?: number;
+    min?: number;
+    max?: number;
+    size?: number;
+    thickness?: number;
+    color?: Color;
+    trackColor?: Color;
+    showValue?: boolean;
+    /** Appended to the printed value, for example `"%"`. */
+    suffix?: string;
+    /** Small caption under the value. */
+    label?: string | null;
+  }
+  /** A 270° progress gauge with its value in the middle. */
+  export function Gauge(props?: GaugeProps): FletWidget;
+
   export interface MarkdownProps extends CommonProps {
     text?: string;
     source?: string;

@@ -3622,6 +3622,31 @@ async function run() {
     card.remove();
   });
 
+  await t("Sparkline, MiniBars and Gauge draw their data and update in place", () => {
+    const spark = mount(W.Sparkline({ data: [1, 2, 3] }));
+    const line = [...spark.querySelectorAll("path")].find((path) => path.getAttribute("fill") === "none");
+    const before = line.getAttribute("d");
+    ok(before.includes("L"), `the sparkline is not a line: ${before}`);
+    spark.update({ data: [3, 1, 2], smooth: true });
+    ok(line.getAttribute("d") !== before, "the sparkline did not redraw on update");
+    spark.remove();
+
+    const bars = mount(W.MiniBars({ data: [1, 2, 4] }));
+    ok(bars.children.length === 3, `bars drawn: ${bars.children.length}`);
+    bars.update({ data: [5] });
+    ok(bars.children.length === 1, `bars after update: ${bars.children.length}`);
+    bars.remove();
+
+    const gauge = mount(W.Gauge({ value: 50 }));
+    const arcs = gauge.querySelectorAll("circle");
+    ok(arcs.length === 2, `gauge arcs: ${arcs.length}`);
+    const half = arcs[1].getAttribute("stroke-dasharray");
+    gauge.update({ value: 100 });
+    ok(arcs[1].getAttribute("stroke-dasharray") !== half, "the gauge arc did not move on update");
+    ok(gauge.textContent.includes("100"), `the readout did not follow: ${gauge.textContent}`);
+    gauge.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped
