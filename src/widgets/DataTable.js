@@ -146,10 +146,13 @@ export const DataTable = (props) => {
     }
 
     // Cells
-    for (const col of columns) {
+    columnList.forEach((col, colIndex) => {
       const td = document.createElement("td");
-      const key = typeof col === "string" ? col : col.key;
-      const value = row[key];
+      const key = col.key;
+      // A row object whose keys do not match the columns still has its values
+      // in order: the positional fallback shows the data instead of an empty
+      // cell nobody can explain.
+      const value = row[key] !== undefined ? row[key] : Object.values(row)[colIndex];
 
       td.textContent = value !== undefined ? String(value) : "";
       td.style.padding = toREM(cellPadding);
@@ -173,7 +176,7 @@ export const DataTable = (props) => {
       }
 
       tr.appendChild(td);
-    }
+    });
     tbody.appendChild(tr);
   });
   table.appendChild(tbody);
@@ -214,10 +217,10 @@ export const DataTable = (props) => {
         tr.addEventListener("click", () => onRowClick(row, index));
       }
 
-      for (const col of columnList) {
+      columnList.forEach((col, colIndex) => {
         const td = document.createElement("td");
-        const key = typeof col === "string" ? col : col.key;
-        const value = row[key];
+        const key = col.key;
+        const value = row[key] !== undefined ? row[key] : Object.values(row)[colIndex];
 
         td.textContent = value !== undefined ? String(value) : "";
         td.style.padding = toREM(cellPadding);
@@ -239,7 +242,7 @@ export const DataTable = (props) => {
         }
 
         tr.appendChild(td);
-      }
+      });
       newTbody.appendChild(tr);
     });
 

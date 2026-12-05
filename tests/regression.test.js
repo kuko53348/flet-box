@@ -3945,6 +3945,38 @@ async function run() {
     clearErrors();
   });
 
+  await t("a re-render keeps focus on the same field by id, not by position", async() => {
+    const root = document.createElement("div");
+    root.id = "focus-id-root";
+    document.body.appendChild(root);
+    // A fresh key per run: useState persists in RamStore across harness runs.
+    const key = `focus-extra-${Math.random().toString(36).slice(2)}`;
+    let setExtra;
+    const app = runApp(() => {
+      const [extra, set] = useState(key, false);
+      setExtra = set;
+      return W.Column({
+        children: [
+          extra() ? W.Text({ text: "a row appeared above" }) : null,
+          W.Input({ id: "target-field", value: "", onChange: () => {} }),
+        ].filter(Boolean),
+      });
+    }, root.id);
+    await wait(30);
+    const field = root.querySelector("#target-field-input");
+    ok(field, `the input did not render: ${root.textContent.replace(/\s+/g, " ").slice(0, 240)}`);
+    field.focus();
+    setExtra(true);
+    await wait(60);
+    const active = document.activeElement;
+    ok(
+      active && active.id === "target-field-input",
+      `focus moved to ${active?.id || active?.tagName || "nothing"}`,
+    );
+    app.destroy();
+    root.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped

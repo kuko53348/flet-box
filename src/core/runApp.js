@@ -130,7 +130,9 @@ export const runApp = (
       }
     }
 
-    return { path, tagName: active.tagName, start, end };
+    // The id is the stable half of the identity: a position shifts when a
+    // row above the field appears, an id does not.
+    return { path, tagName: active.tagName, id: active.id || null, start, end };
   };
 
   /**
@@ -144,10 +146,24 @@ export const runApp = (
    */
   const restoreFocus = (snap, treeRoot) => {
     if (!snap || !treeRoot) return;
-    let node = treeRoot;
-    for (const index of snap.path) {
-      node = node && node.children ? node.children[index] : null;
-      if (!node) return;
+    // Prefer the id: the rebuilt tree can have the same field one row lower or
+    // higher (a section that appeared while typing), and the positional path
+    // would then focus its neighbour.
+    let node = null;
+    if (snap.id && typeof treeRoot.querySelector === "function") {
+      try {
+        const found = treeRoot.querySelector(`#${CSS.escape(snap.id)}`);
+        if (found && found.tagName === snap.tagName) node = found;
+      } catch (_) {
+        node = null;
+      }
+    }
+    if (!node) {
+      node = treeRoot;
+      for (const index of snap.path) {
+        node = node && node.children ? node.children[index] : null;
+        if (!node) return;
+      }
     }
     if (!node || node.tagName !== snap.tagName) return;
     if (typeof node.focus !== "function") return;
