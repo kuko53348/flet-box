@@ -24,7 +24,7 @@ const name = Input({
 | --- | --- | --- |
 | `value` | `string` | Current value controlled by the widget. |
 | `placeholder` | `string` | Fallback text shown while the ad is unavailable. |
-| `type` | `'text' \| 'date' \| 'email' \| 'password' \| 'number' \| 'tel' \| 'search' \| 'url'` | Kind or mode of the widget. |
+| `type` | `'text' \| 'date' \| 'email' \| 'password' \| 'number' \| 'tel' \| 'search' \| 'url' \| 'color'` | Kind or mode of the widget. |
 | `label` | `string` | Label or caption shown near the control. |
 | `error` | `boolean \| string` | Error flag or message shown under the field. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |

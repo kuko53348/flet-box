@@ -39,6 +39,8 @@ const tree = TreeView({
 | `defaultExpanded` | `boolean` | Expands top-level nodes by default. |
 | `selectable` | `boolean` | Lets the user select a tree node. |
 | `selectedNodeId` | `string \| null` | Id of the currently selected node. |
+| `draggable` | `boolean` | The `draggable` value for the widget. |
+| `dragGroup` | `string` | The `dragGroup` value for the widget. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
 | `hoverBgColor` | `Color` | Background color for the hover. |
 | `selectedBgColor` | `Color` | Background color for the selected. |

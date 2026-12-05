@@ -3820,6 +3820,39 @@ async function run() {
     bar.remove();
   });
 
+  await t("TreeView nodes drag into a DroppBox", () => {
+    const dropped = [];
+    const tree = mount(
+      W.TreeView({ nodes: [{ id: "w1", label: "Container" }], draggable: true, dragGroup: "tree" }),
+    );
+    const target = mount(
+      W.DroppBox({
+        acceptGroups: ["tree"],
+        onDrop: (data, group) => dropped.push([data.id, group]),
+        child: W.Text({ text: "canvas" }),
+      }),
+    );
+    const source = tree.querySelector('[draggable="true"]');
+    ok(source !== null, "no draggable node");
+    const transfer = new DataTransfer();
+    source.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }));
+    target.dispatchEvent(new DragEvent("dragover", { bubbles: true, dataTransfer: transfer }));
+    target.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: transfer }));
+    ok(
+      dropped.length === 1 && dropped[0][0] === "w1" && dropped[0][1] === "tree",
+      `drop: ${JSON.stringify(dropped)}`,
+    );
+    tree.remove();
+    target.remove();
+  });
+
+  await t("Input type color is a native color field", () => {
+    const field = mount(W.Input({ type: "color", value: "#3366ff" }));
+    const input = field.querySelector("input");
+    ok(input && input.type === "color", `type: ${input?.type}`);
+    field.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped

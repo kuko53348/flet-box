@@ -9473,7 +9473,9 @@
       "    borderRadius: 8,",
       "    fontSize: 14,",
       "    iconSize: 20",
-      "})"
+      ",",
+      "    draggable: true,",
+      "    dragGroup: \"tree\"})"
     ]
   },
   "FletBox widgets Skeleton.basic": {

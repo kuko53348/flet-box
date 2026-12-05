@@ -3,6 +3,7 @@
  * @description Expandable tree with recursive node rendering.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
+import { DraggBox } from "./DraggBox.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
@@ -27,6 +28,11 @@ export const TreeView = (props) => {
     defaultExpanded = false,
     selectable = true,
     selectedNodeId = null,
+    // A node can be dragged out of the tree and dropped on any DroppBox that
+    // accepts `dragGroup`: that is how a builder moves a widget from the tree
+    // to the canvas without a second protocol.
+    draggable = false,
+    dragGroup = "tree",
 
     // Color props for consistency
     bgColor = "transparent",
@@ -233,7 +239,16 @@ export const TreeView = (props) => {
       nodeRow.appendChild(badge);
     }
 
-    nodeWrapper.appendChild(nodeRow);
+    nodeWrapper.appendChild(
+      draggable
+        ? DraggBox({
+            group : dragGroup,
+            data: node,
+            cloneOnDrag: true,
+            child: nodeRow,
+          })
+        : nodeRow,
+    );
 
     // Children
     if (hasChildren && isExpanded) {

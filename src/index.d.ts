@@ -890,7 +890,7 @@ declare module 'flet-box' {
   export interface InputProps extends CommonProps {
     value?: string;
     placeholder?: string;
-    type?: 'text' | 'date' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'url';
+    type?: 'text' | 'date' | 'email' | 'password' | 'number' | 'tel' | 'search' | 'url' | 'color';
     label?: string;
     error?: boolean | string;
     disabled?: boolean;
@@ -1998,6 +1998,10 @@ declare module 'flet-box' {
     defaultExpanded?: boolean;
     selectable?: boolean;
     selectedNodeId?: string | null;
+    /** Makes every node a drag source for DroppBox targets. */
+    draggable?: boolean;
+    /** The drag group the nodes are dropped under. Defaults to `"tree"`. */
+    dragGroup?: string;
     bgColor?: Color;
     hoverBgColor?: Color;
     selectedBgColor?: Color;

@@ -1306,7 +1306,9 @@ map.setFollowUser(true);''',
     borderRadius: 8,
     fontSize: 14,
     iconSize: 20
-})''',
+,
+    draggable: true,
+    dragGroup: "tree"})''',
 
 'Skeleton.basic': 'Skeleton({})',
 'Skeleton.normal': 'Skeleton({ variant: "card", count: 3, gap: 16 })',
