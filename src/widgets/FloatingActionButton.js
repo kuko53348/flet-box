@@ -81,7 +81,7 @@ export const FloatingActionButton = (props) => {
     transition: "all 0.2s ease",
     padding: extended ? `0 ${toREM(16)}` : 0,
     child: extended
-      ? Row({ alignItems: "center", gap: 8, children })
+      ? Row({ alignItems : "center", gap: 8, children })
       : children[0],
     "aria-label": rest["aria-label"] ?? (actions.length ? label ?? "Actions" : label ?? "Action"),
     ...rest,
@@ -104,7 +104,7 @@ export const FloatingActionButton = (props) => {
     let menuPanel = null;
     const invokeAction = (action) => {
       try {
-        action.onPress?.();
+        action.onPress?. ();
       } finally {
         setExpanded(false);
       }
@@ -115,7 +115,7 @@ export const FloatingActionButton = (props) => {
     const actionButtons = actions.map((action, index) => {
       const actionButton = isMenu
         ? Button({
-            text: action.label,
+            text : action.label,
             iconLeft: typeof action.icon === "string" ? action.icon : undefined,
             size: "medium",
             fullWidth: true,
@@ -153,7 +153,7 @@ export const FloatingActionButton = (props) => {
       if (isMenu) {
         actionButton.setAttribute("role", "menuitem");
       } else {
-        const angle = -Math.PI / 2 + (Math.PI * 2 * index) / actions.length;
+        const angle = - Math.PI / 2 + (Math.PI * 2 * index) / actions.length;
         const actionSize = actionButton.offsetWidth || 40;
         const left = size / 2 + Math.cos(angle) * radius - actionSize / 2;
         const top = size / 2 + Math.sin(angle) * radius - actionSize / 2;
@@ -221,7 +221,7 @@ export const FloatingActionButton = (props) => {
       button.setAttribute("tabindex", "0");
       button.addEventListener("click", () => {
         setExpanded(!expanded);
-        onPress?.();
+        onPress?. ();
       });
       button.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" && event.key !== " ") return;

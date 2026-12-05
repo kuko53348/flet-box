@@ -193,7 +193,7 @@ export const Scaffold = (props) => {
     if (!source) {
       drawerActive = false;
       if (drawerInstance && drawerInstance === drawer) {
-        drawerInstance.close?.();
+        drawerInstance.close?. ();
         return;
       }
       if (drawerInstance && typeof drawerInstance.destroy === "function") {
@@ -217,8 +217,8 @@ export const Scaffold = (props) => {
     drawerInstance = instance;
     drawerActive = true;
     container._drawer = instance;
-    container.openDrawer = () => drawerInstance?.open?.() ?? drawerInstance?.toggle?.();
-    container.closeDrawer = () => drawerInstance?.close?.() ?? drawerInstance?.toggle?.();
+    container.openDrawer = () => drawerInstance?.open?. () ?? drawerInstance?.toggle?. ();
+    container.closeDrawer = () => drawerInstance?.close?. () ?? drawerInstance?.toggle?. ();
   };
 
   /**

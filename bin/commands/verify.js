@@ -107,7 +107,7 @@ const relative = (file, root) => {
 
 /* ------------------------------------------------------------------ gates */
 
-const syntaxGate = async (root) => {
+const syntaxGate = async(root) => {
   const findings = await scanSyntax(root);
   return {
     name: "syntax",
@@ -117,7 +117,7 @@ const syntaxGate = async (root) => {
   };
 };
 
-const lintGate = async (root) => {
+const lintGate = async(root) => {
   const findings = await scanLint(root);
   return {
     name: "lint",
@@ -127,7 +127,7 @@ const lintGate = async (root) => {
   };
 };
 
-const formatGate = async (root) => {
+const formatGate = async(root) => {
   const findings = scanFormatNeeded(root);
   return {
     name: "format",
@@ -137,7 +137,7 @@ const formatGate = async (root) => {
   };
 };
 
-const apiGate = async (root) => {
+const apiGate = async(root) => {
   const { findings, exitCode } = await checkApi(["--root", root], { print: () => {} });
   return {
     name: "api",
@@ -177,7 +177,7 @@ const acceptedDesignFindings = (root) => {
   }
 };
 
-const uiGate = async (root) => {
+const uiGate = async(root) => {
   const { findings } = await checkUi(["--root", root], { print: () => {} });
   const accepted = acceptedDesignFindings(root);
   // The baseline key drops the line number on purpose: editing anything above a
@@ -202,7 +202,7 @@ const uiGate = async (root) => {
   };
 };
 
-const structureGate = async (root) => {
+const structureGate = async(root) => {
   const findings = await scanStructure(root);
   return {
     name: "structure",
@@ -212,7 +212,7 @@ const structureGate = async (root) => {
   };
 };
 
-const surfaceGate = async (root) => {
+const surfaceGate = async(root) => {
   const api = await loadApi(root);
   const definitions = definitionIndex(api.dir);
   const widgets = api.exports
@@ -290,7 +290,7 @@ const lastLines = (text, count = 15) =>
     .split(/\r?\n/)
     .map((line) => line.trimEnd())
     .filter(Boolean)
-    .slice(-count)
+    .slice(- count)
     .join("\n");
 
 /**
@@ -311,7 +311,7 @@ const lastLines = (text, count = 15) =>
  * @param {{print?: (line: string) => void}} [context]
  * @returns {Promise<object>}
  */
-const testsGate = async (root, context = {}) => {
+const testsGate = async(root, context = {}) => {
   const skipped = (why) => ({
     name: "tests",
     title: "Test suite",
@@ -416,7 +416,7 @@ const resolveTsc = () => {
  * @param {string} root Project root.
  * @returns {Promise<object>}
  */
-const typesGate = async (root) => {
+const typesGate = async(root) => {
   const skipped = (why) => ({
     name: "types",
     title: "Type check",
@@ -648,7 +648,7 @@ const asJson = (report) => ({
     findings: step.findings,
     // Present only for a gate that can accept a finding: the entries this
     // checkout has decided about, with the reason it wrote down.
-    ...(step.accepted?.length ? { accepted: step.accepted } : {}),
+    ...(step.accepted?.length ? { accepted : step.accepted } : {}),
   })),
 });
 
@@ -703,9 +703,9 @@ export const recordGeneration = (root, report) => {
  * @param {{print?: (line: string) => void}} [context] Passed to a gate that reports progress.
  * @returns {Promise<object>}
  */
-export const runGates = async (root, names, context = {}) => {
+export const runGates = async(root, names, context = {}) => {
   const steps = await Promise.all(
-    names.map(async (name) => {
+    names.map(async(name) => {
       const gate = GATES[name];
       try {
         const result = await gate(root, context);
@@ -742,7 +742,7 @@ export const runGates = async (root, names, context = {}) => {
  * @param {{print?: (line: string) => void, root?: string}} [io]
  * @returns {Promise<{exitCode: number, report: object}>}
  */
-export const verify = async (argv = [], io = {}) => {
+export const verify = async(argv = [], io = {}) => {
   const print = io.print ?? ((line) => console.log(line));
   const rootIndex = argv.indexOf("--root");
   const root = path.resolve(
@@ -842,7 +842,7 @@ export const watchVerify = ({ root, onReport, debounce = 500 }) => {
   let queued = false;
   let previous = "";
 
-  const tick = async () => {
+  const tick = async() => {
     if (running) {
       queued = true;
       return;

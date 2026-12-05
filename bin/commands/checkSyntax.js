@@ -265,10 +265,10 @@ const checkOne = (file) =>
  * @param {(item: T) => Promise<R>} worker
  * @returns {Promise<R[]>}
  */
-const pool = async (items, slots, worker) => {
+const pool = async(items, slots, worker) => {
   const results = new Array(items.length);
   let next = 0;
-  const run = async () => {
+  const run = async() => {
     while (next < items.length) {
       const index = next;
       next += 1;
@@ -286,7 +286,7 @@ const pool = async (items, slots, worker) => {
  * @param {{concurrency?: number}} [options]
  * @returns {Promise<object[]>}
  */
-export const scanSyntax = async (root, { concurrency = 8 } = {}) => {
+export const scanSyntax = async(root, { concurrency = 8 } = {}) => {
   const files = syntaxFiles(root);
   const findings = (await pool(files, concurrency, checkOne)).filter(Boolean);
   return findings.sort((a, b) => (a.file === b.file ? a.line - b.line : a.file.localeCompare(b.file)));
