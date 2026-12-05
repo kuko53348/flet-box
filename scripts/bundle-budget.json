@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 396478,
-    "gzip": 123429,
-    "brotli": 104156,
+    "raw": 399478,
+    "gzip": 124261,
+    "brotli": 104847,
     "modules": {
       "src/widget-factory/translateProps.js": 46211,
       "src/widgets/Markdown.js": 22876,
@@ -12,10 +12,10 @@
       "src/animations/AnimatedBox.js": 7977,
       "src/widgets/Slider.js": 7955,
       "src/widgets/Input.js": 6914,
+      "src/widgets/CircularChart.js": 6618,
       "src/utils/themes.js": 6487,
       "src/widgets/Modal.js": 6381,
-      "src/widgets/CircularChart.js": 6374,
-      "src/index.js": 6325,
+      "src/index.js": 6347,
       "src/widgets/Chart.js": 6160,
       "src/widgets/Accordion.js": 6071,
       "src/widgets/QRCode.js": 5856,
@@ -26,6 +26,7 @@
       "src/tools/time.js": 4200,
       "src/widgets/FloatingActionButton.js": 4112,
       "src/widgets/CircularBar.js": 4074,
+      "src/widgets/Stepper.js": 3878,
       "src/widgets/Menu.js": 3844,
       "src/widgets/TreeView.js": 3836,
       "src/widgets/BottomSheet.js": 3821,
@@ -37,7 +38,6 @@
       "src/utils/syntaxHighlight.js": 3470,
       "src/widgets/DataTable.js": 3362,
       "src/widgets/Carousel.js": 3223,
-      "src/widgets/Stepper.js": 3213,
       "src/widgets/Rating.js": 3211,
       "src/animations/animate.js": 3152,
       "src/widgets/Button.js": 3096,
@@ -66,6 +66,7 @@
       "src/widgets/DroppBox.js": 2126,
       "src/widgets/ThemePicker.js": 2103,
       "src/utils/visualEffects.js": 2088,
+      "src/widgets/NavigationRail.js": 2069,
       "src/widgets/Audio.js": 2037,
       "src/utils/TextInputValidator.js": 1847,
       "src/widgets/Radio.js": 1825,
@@ -165,7 +166,7 @@
   },
   "demo": {
     "raw": 89703,
-    "gzip": 23164,
-    "brotli": 19882
+    "gzip": 23166,
+    "brotli": 19891
   }
 }

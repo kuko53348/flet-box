@@ -233,6 +233,7 @@ export {
   AlertDialog,
   FloatingActionButton,
   Stepper,
+  NavigationRail,
   ThemePicker,
   Skeleton,
   CodeEditor,

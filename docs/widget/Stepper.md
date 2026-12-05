@@ -25,7 +25,7 @@ const stepper = Stepper({
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `steps` | `Array<{ label: string; content: Widget; icon?: string }>` | Step definitions rendered by the stepper. |
+| `steps` | `Array<{ label: string; content: Widget; icon?: string; description?: string }>` | Step definitions rendered by the stepper. |
 | `activeStep` | `number` | Index of the currently active step. |
 | `onStepChange` | `(index: number) => void` | Fired with the new active step index. |
 | `orientation` | `'horizontal' \| 'vertical'` | Orientation of the widget or control. |
@@ -233,9 +233,9 @@ const checkout = Stepper({
   backLabel: "Previous",
   finishLabel: "Place order",
   steps: [
-    { label: "Cart", icon: "shopping_cart", content: Text({ text: "Your cart" }) },
-    { label: "Shipping", icon: "local_shipping", content: Text({ text: "Address" }) },
-    { label: "Payment", icon: "credit_card", content: Text({ text: "Payment" }) },
+    { label: "Cart", icon: "shopping_cart", description: "3 items · $84", content: Text({ text: "Your cart" }) },
+    { label: "Shipping", icon: "local_shipping", description: "12 Oak Ave", content: Text({ text: "Address" }) },
+    { label: "Payment", icon: "credit_card", description: "Visa ·· 4242", content: Text({ text: "Payment" }) },
   ],
   onStepChange: (index) => console.log("step:", index),
   onFinish: () => console.log("finished"),
@@ -269,7 +269,7 @@ const checkout = Stepper({
 ## Continue reading
 
 - **Previous:** [Pagination](Pagination.md)
-- **Next:** [Accordion](Accordion.md)
+- **Next:** [NavigationRail](NavigationRail.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (1 of 5).
+You are reading **Chapter 5 · Navigation and flows** (1 of 6).

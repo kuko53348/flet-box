@@ -38,7 +38,7 @@ BOOK = [
     ),
     (
         "Chapter 5 · Navigation and flows",
-        ["Stepper", "Accordion", "TreeView", "Carousel", "InstallButton"],
+        ["Stepper", "NavigationRail", "Accordion", "TreeView", "Carousel", "InstallButton"],
     ),
     (
         "Chapter 6 · Data, rich content & effects",

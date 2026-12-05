@@ -2128,6 +2128,45 @@
       "})"
     ]
   },
+  "FletBox widgets NavigationRail.basic": {
+    "prefix": "NavigationRail.basic",
+    "description": "Make a FletBox widgets NavigationRail.basic widget",
+    "body": [
+      "NavigationRail({ items: [{ icon: \"home\", label: \"Home\" }, { icon: \"settings\", label: \"Settings\" }] })"
+    ]
+  },
+  "FletBox widgets NavigationRail.normal": {
+    "prefix": "NavigationRail.normal",
+    "description": "Make a FletBox widgets NavigationRail.normal widget",
+    "body": [
+      "NavigationRail({ items: [{ icon: \"home_work\", label: \"Homes\", badge: 4 }, { icon: \"payments\", label: \"Money\" }], selectedIndex: 1, onSelect: (i) => console.log(i) })"
+    ]
+  },
+  "FletBox widgets NavigationRail.full": {
+    "prefix": "NavigationRail.full",
+    "description": "Make a FletBox widgets NavigationRail.full widget",
+    "body": [
+      "NavigationRail({",
+      "    items: [",
+      "        { icon: \"space_dashboard\", label: \"Overview\" },",
+      "        { icon: \"home_work\", label: \"Homes\", badge: 4 },",
+      "        { icon: \"groups\", label: \"Tenants\" },",
+      "        { icon: \"payments\", label: \"Money\", badge: \"2k\" },",
+      "        { icon: \"build\", label: \"Maintenance\", disabled: true },",
+      "        { icon: \"settings\", label: \"Settings\" }",
+      "    ],",
+      "    selectedIndex: 1,",
+      "    onSelect: (index, item) => console.log(index, item.label),",
+      "    extended: true,",
+      "    label: \"Main sections\",",
+      "    width: 240,",
+      "    header: Text({ text: \"Myrtel\", weight: 700 }),",
+      "    footer: Text({ text: \"v1.0\", size: 11 }),",
+      "    activeColor: colors.primary,",
+      "    activeBgColor: colors.primaryBg",
+      "})"
+    ]
+  },
   "FletBox widgets Accordion.basic": {
     "prefix": "Accordion.basic",
     "description": "Make a FletBox widgets Accordion.basic widget",

@@ -268,8 +268,8 @@ const faq = Accordion({
 
 ## Continue reading
 
-- **Previous:** [Stepper](Stepper.md)
+- **Previous:** [NavigationRail](NavigationRail.md)
 - **Next:** [TreeView](TreeView.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (2 of 5).
+You are reading **Chapter 5 · Navigation and flows** (3 of 6).

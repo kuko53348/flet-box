@@ -3647,6 +3647,44 @@ async function run() {
     gauge.remove();
   });
 
+  await t("NavigationRail paints the active item and reports a selection", () => {
+    const picked = [];
+    const rail = mount(
+      W.NavigationRail({
+        items: [
+          { icon: "home", label: "Home" },
+          { icon: "payments", label: "Money", badge: 3 },
+        ],
+        selectedIndex: 1,
+        onSelect: (index, item) => picked.push([index, item.label]),
+      }),
+    );
+    ok(rail.tagName === "NAV", `not a landmark: ${rail.tagName}`);
+    ok(rail.getAttribute("aria-label") === "Pages", `unnamed: ${rail.getAttribute("aria-label")}`);
+    let buttons = [...rail.querySelectorAll("button")];
+    ok(buttons.length === 2, `items: ${buttons.length}`);
+    ok(buttons[1].getAttribute("aria-current") === "page", "the active item is not marked");
+    ok(buttons[0].getAttribute("aria-current") === null, "an inactive item is marked active");
+    ok(buttons[1].textContent.includes("3"), "the badge is missing");
+    buttons[0].click();
+    ok(
+      picked.length === 1 && picked[0][0] === 0 && picked[0][1] === "Home",
+      `selection: ${JSON.stringify(picked)}`,
+    );
+    rail.update({ selectedIndex: 0 });
+    buttons = [...rail.querySelectorAll("button")];
+    ok(buttons[0].getAttribute("aria-current") === "page", "update() did not move the active pill");
+    const compact = mount(
+      W.NavigationRail({ items: [{ icon: "home", label: "Home" }], extended: false }),
+    );
+    ok(
+      compact.querySelector("button").getAttribute("aria-label") === "Home",
+      "compact mode dropped the accessible name",
+    );
+    rail.remove();
+    compact.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped

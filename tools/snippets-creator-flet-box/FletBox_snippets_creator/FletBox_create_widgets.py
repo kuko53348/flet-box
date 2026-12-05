@@ -1121,6 +1121,28 @@ map.setFollowUser(true);''',
     })
 })''',
 
+'NavigationRail.basic': 'NavigationRail({ items: [{ icon: "home", label: "Home" }, { icon: "settings", label: "Settings" }] })',
+'NavigationRail.normal': 'NavigationRail({ items: [{ icon: "home_work", label: "Homes", badge: 4 }, { icon: "payments", label: "Money" }], selectedIndex: 1, onSelect: (i) => console.log(i) })',
+'NavigationRail.full': '''NavigationRail({
+    items: [
+        { icon: "space_dashboard", label: "Overview" },
+        { icon: "home_work", label: "Homes", badge: 4 },
+        { icon: "groups", label: "Tenants" },
+        { icon: "payments", label: "Money", badge: "2k" },
+        { icon: "build", label: "Maintenance", disabled: true },
+        { icon: "settings", label: "Settings" }
+    ],
+    selectedIndex: 1,
+    onSelect: (index, item) => console.log(index, item.label),
+    extended: true,
+    label: "Main sections",
+    width: 240,
+    header: Text({ text: "Myrtel", weight: 700 }),
+    footer: Text({ text: "v1.0", size: 11 }),
+    activeColor: colors.primary,
+    activeBgColor: colors.primaryBg
+})''',
+
 'Accordion.basic': 'Accordion({ title: "Section", children: Text({ text: "Content" }) })',
 'Accordion.normal': 'Accordion({ title: "Details", children: Text({ text: "Hidden info" }), expanded: false, onToggle: (exp) => console.log(exp) })',
 'Accordion.full': '''Accordion({

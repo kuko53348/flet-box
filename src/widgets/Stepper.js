@@ -89,22 +89,31 @@ export const Stepper = (props) => {
       let indicator;
       if (variant === "circles") {
         indicator = Container({
-          width: 32,
-          height: 32,
-          borderRadius: 16,
+          width: 30,
+          height: 30,
+          borderRadius: 999,
+          flexShrink: 0,
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
           bgColor: isActive
             ? colors.primary
             : isCompleted
-              ? colors.successPlate
-              : colors.gray300,
-          justifyContent: "center",
-          alignItems: "center",
+              ? colors.success
+              : colors.surface,
+          borderWidth: isActive || isCompleted ? 0 : 1,
+          borderColor: colors.border,
+          borderStyle: "solid",
+          // The active step is where you are, so it gets the one halo on the
+          // screen; a completed one is a fact and needs no ring.
+          boxShadow: isActive ? `0 0 0 4px ${colors.primaryBg}` : "none",
+          transition: "background-color 160ms ease, box-shadow 160ms ease",
           child: isCompleted
-            ? Icon({ name : "check", size: 18, color: colors.onSecondary })
+            ? Icon({ name : "check", size: 16, color: colors.onSecondary })
             : Text({
                 text: String(idx + 1),
                 size: 14,
-                weight: "bold",
+                weight: "700",
                 // On the grey step plate, `textSecondary` measured 4.07:1 in
                 // dark; gray700 stays muted and clears AA on both themes.
                 color: isActive ? colors.onPrimary : colors.gray700,
@@ -115,13 +124,13 @@ export const Stepper = (props) => {
           text: String(idx + 1),
           size: 16,
           weight: "bold",
-          color: isActive ? colors.primary : colors.gray700,
+          color: isActive ? colors.primary : isCompleted ? colors.success : colors.gray700,
         });
       } else {
         indicator = Icon({
-          name: step.icon || "circle",
+          name: isCompleted ? "check_circle" : step.icon || "circle",
           size: 24,
-          color: isActive ? colors.primary : colors.gray500,
+          color: isActive ? colors.primary : isCompleted ? colors.success : colors.gray500,
         });
       }
 
@@ -130,15 +139,34 @@ export const Stepper = (props) => {
       // vertical one. Both branches used to draw their own, so a vertical step
       // read "Account" twice — once under the circle and once stranded at the far
       // edge of a row the marker column had already stretched across.
-      const labelColor = isActive ? colors.primary : colors.textSecondary;
+      const labelColor = isActive
+        ? colors.primary
+        : isCompleted
+          ? colors.text
+          : colors.textSecondary;
       const label = showLabels
         ? vertical
-          ? Text({ text : step.label, size : 14, color: labelColor })
+          ? Column({
+              flex : 1,
+              gap : 4,
+              children: [
+                Text({
+                  text: step.label,
+                  size: 14,
+                  weight: isActive ? "700" : "600",
+                  color: labelColor,
+                }),
+                step.description
+                  ? Text({ text : step.description, size: 12, color: colors.textSecondary })
+                  : null,
+              ].filter(Boolean),
+            })
           : Text({
               text: step.label,
               size: 12,
+              weight: isActive ? "700" : "500",
               color: labelColor,
-              marginTop: 4,
+              marginTop: 8,
               align: "center",
             })
         : null;
@@ -160,11 +188,39 @@ export const Stepper = (props) => {
       stepsContainer.appendChild(
         vertical
           ? Row({
-              alignItems : "center",
+              alignItems : "stretch",
               gap: 12,
               width: "100%",
               ...press,
-              children: [indicator, label].filter(Boolean),
+              children: [
+                Column({
+                  alignItems: "center",
+                  width: 30,
+                  flexShrink: 0,
+                  children: [
+                    indicator,
+                    // The rail under the marker is the vertical connector: it
+                    // turns green up to where you are, like the horizontal one.
+                    isLast
+                      ? null
+                      : Container({
+                          width: 2,
+                          flex: 1,
+                          minHeight: 16,
+                          marginTop: 4,
+                          borderRadius: 4,
+                          backgroundColor:
+                            idx < currentStep ? colors.success : colors.gray200,
+                        }),
+                  ].filter(Boolean),
+                }),
+                showLabels
+                  ? label
+                  : Container({ flex: 1, paddingBottom: isLast ? 0 : 16 }),
+              ],
+              // The row keeps its breathing room through the label column, so
+              // the rail can touch the next marker.
+              paddingBottom: 0,
             })
           : Column({
               alignItems: "center",
@@ -176,7 +232,7 @@ export const Stepper = (props) => {
       );
 
       // Only the horizontal track links its markers; a vertical list is already
-      // read in order, and the Column's own gap is the separation.
+      // read in order, and its connector lives under the marker.
       if (!vertical && !isLast) {
         stepsContainer.appendChild(
           needsWrap
@@ -185,8 +241,10 @@ export const Stepper = (props) => {
                 flex: 1,
                 height: "2px",
                 minWidth: "10px",
+                marginBottom: showLabels ? 20 : 0,
+                borderRadius: 4,
                 backgroundColor:
-                  idx < currentStep ? colors.success : colors.gray300,
+                  idx < currentStep ? colors.success : colors.gray200,
               }),
         );
       }

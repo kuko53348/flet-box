@@ -560,12 +560,72 @@ WIDGET_DOCS = {
   backLabel: "Previous",
   finishLabel: "Place order",
   steps: [
-    { label: "Cart", icon: "shopping_cart", content: Text({ text: "Your cart" }) },
-    { label: "Shipping", icon: "local_shipping", content: Text({ text: "Address" }) },
-    { label: "Payment", icon: "credit_card", content: Text({ text: "Payment" }) },
+    { label: "Cart", icon: "shopping_cart", description: "3 items · $84", content: Text({ text: "Your cart" }) },
+    { label: "Shipping", icon: "local_shipping", description: "12 Oak Ave", content: Text({ text: "Address" }) },
+    { label: "Payment", icon: "credit_card", description: "Visa ·· 4242", content: Text({ text: "Payment" }) },
   ],
   onStepChange: (index) => console.log("step:", index),
   onFinish: () => console.log("finished"),
+});''',
+    },
+
+    "NavigationRail": {
+        "summary": "A vertical navigation bar: one destination per item, an active pill, "
+                   "optional badges, and a compact mode that keeps only the icons.",
+        "when": "Use it as the side rail of a dashboard or admin app, where the sections are many "
+                "and the content needs the rest of the width. For a phone's bottom bar use BottomNavigation.",
+        "related": ["BottomNavigation", "Drawer", "Tabs"],
+        "tips": [
+            "The rail is controlled: selectedIndex is what it paints, and onSelect is how you change it (usually a useState).",
+            "extended: false collapses it to an icon rail; each item keeps its label as its accessible name.",
+            "header and footer are slots: the brand goes on top, the account card on the bottom.",
+            "A badge is a count or a short string; it paints with the active colors when its item is active.",
+        ],
+        "accessibility": [
+            "The root is a nav landmark named by label (\"Pages\" by default), and the active item carries aria-current=\"page\".",
+            "Items are real buttons, so Enter and Space work without a keyboard shim; a disabled item is a disabled button.",
+        ],
+        "behavior": [
+            "update({ items, selectedIndex, extended }) rebuilds the rail; other keys go to the factory and style it.",
+            "In compact mode the labels are hidden visually but kept as aria-label.",
+        ],
+        "basic": '''const rail = NavigationRail({
+  items: [
+    { icon: "home", label: "Home" },
+    { icon: "payments", label: "Money" },
+    { icon: "settings", label: "Settings" },
+  ],
+});''',
+        "normal": '''const [section, setSection] = useState("rail-section", 0);
+const rail = NavigationRail({
+  items: [
+    { icon: "space_dashboard", label: "Overview" },
+    { icon: "home_work", label: "Homes", badge: 4 },
+    { icon: "payments", label: "Money" },
+    { icon: "settings", label: "Settings" },
+  ],
+  selectedIndex: section(),
+  onSelect: (index) => setSection(index),
+});''',
+        "full": '''const [section, setSection] = useState("rail-section-full", 1);
+const rail = NavigationRail({
+  items: [
+    { icon: "space_dashboard", label: "Overview" },
+    { icon: "home_work", label: "Homes", badge: 4 },
+    { icon: "groups", label: "Tenants" },
+    { icon: "payments", label: "Money", badge: "2k" },
+    { icon: "build", label: "Maintenance", disabled: true },
+    { icon: "settings", label: "Settings" },
+  ],
+  selectedIndex: section(),
+  onSelect: (index) => setSection(index),
+  extended: true,
+  label: "Main sections",
+  width: 240,
+  header: Text({ text: "Myrtel", weight: 700 }),
+  footer: Text({ text: "v1.0", size: 11 }),
+  activeColor: colors.primary,
+  activeBgColor: colors.primaryBg,
 });''',
     },
 }

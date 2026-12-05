@@ -600,6 +600,22 @@ const widgetConfigs = {
     iconSize: 18,
     transitionDuration: "0s",
   }),
+  NavigationRail: () => ({
+    items: [
+      { icon: "home", label: "Home", badge: 2 },
+      { icon: "settings", label: "Settings", disabled: true },
+    ],
+    selectedIndex: 1,
+    onSelect: () => {},
+    extended: true,
+    label: "Main sections",
+    width: 240,
+    header: null,
+    footer: null,
+    color: "#555",
+    activeColor: "#3366ff",
+    activeBgColor: "#e0e7ff",
+  }),
   Stepper: () => ({
     steps: [
       { label: "one", description: "d1" },

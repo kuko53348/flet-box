@@ -530,6 +530,26 @@ export const CircularChart = (props) => {
     });
 
     container.appendChild(canvas);
+    // A widget centre is DOM, not a canvas drawing: it sits in the hole over
+    // the canvas, which keeps it selectable and lets it use real Text styling.
+    // initWidget can run again, so the previous overlay goes first.
+    const oldCenter = container.querySelector("[data-fb-center]");
+    if (oldCenter) oldCenter.remove();
+    if (centerContent && centerContent.nodeType === 1) {
+      container.appendChild(
+        WidgetFactory({
+          tag: "div",
+          "data-fb-center": "",
+          position: "absolute",
+          inset: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          pointerEvents: "none",
+          child: centerContent,
+        }),
+      );
+    }
     ctx = canvas.getContext("2d");
     updateCanvasSize();
 

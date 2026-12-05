@@ -2005,7 +2005,7 @@ declare module 'flet-box' {
   };
 
   export interface StepperProps extends CommonProps {
-    steps: Array<{ label: string; content: Widget; icon?: string }>;
+    steps: Array<{ label: string; content: Widget; icon?: string; description?: string }>;
     activeStep?: number;
     onStepChange?: (index: number) => void;
     orientation?: 'horizontal' | 'vertical';
@@ -2032,6 +2032,31 @@ declare module 'flet-box' {
     back(): void;
     getActiveStep(): number;
   };
+
+  export interface NavigationRailItem {
+    icon: string;
+    label: string;
+    badge?: number | string;
+    disabled?: boolean;
+  }
+  export interface NavigationRailProps extends CommonProps {
+    items?: NavigationRailItem[];
+    /** Active destination. The rail is controlled: it paints what you pass. */
+    selectedIndex?: number;
+    onSelect?: (index: number, item: NavigationRailItem) => void;
+    /** `true` shows labels beside the icons; `false` is the compact icon rail. */
+    extended?: boolean;
+    /** Accessible name of the navigation. Defaults to `"Pages"`. */
+    label?: string;
+    width?: number | string;
+    header?: Widget | null;
+    footer?: Widget | null;
+    color?: Color;
+    activeColor?: Color;
+    activeBgColor?: Color;
+  }
+  /** A vertical navigation rail with an active pill, badges and a compact mode. */
+  export function NavigationRail(props?: NavigationRailProps): FletWidget;
 
   /**
    * One selectable accent: the two stops a single hue wears, one per theme.
