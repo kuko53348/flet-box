@@ -10268,6 +10268,42 @@
       "unit.refresh();"
     ]
   },
+  "FletBox widgets actions.basic": {
+    "prefix": "actions.basic",
+    "description": "Make a FletBox widgets actions.basic widget",
+    "body": [
+      "setVar(\"user.name\", \"Ana\");",
+      "console.log(getVar(\"user.name\"), getVars());",
+      "deleteVar(\"user.name\");"
+    ]
+  },
+  "FletBox widgets actions.subscribe": {
+    "prefix": "actions.subscribe",
+    "description": "Make a FletBox widgets actions.subscribe widget",
+    "body": [
+      "const off = subscribeVars((vars) => console.log(vars));",
+      "clearVars();",
+      "off();"
+    ]
+  },
+  "FletBox widgets actions.interpolate": {
+    "prefix": "actions.interpolate",
+    "description": "Make a FletBox widgets actions.interpolate widget",
+    "body": [
+      "const saludo = interpolate(\"Hola {{vars.user.name}}\");"
+    ]
+  },
+  "FletBox widgets actions.run": {
+    "prefix": "actions.run",
+    "description": "Make a FletBox widgets actions.run widget",
+    "body": [
+      "await runActions([",
+      "    { type: \"request\", config: { url: \"https://api.ejemplo.com/ventas\", saveAs: \"ventas\" } },",
+      "    { type: \"setVar\", config: { key: \"total\", value: \"{{vars.ventas.length}}\" } },",
+      "    { type: \"navigate\", config: { screenId: \"/resumen\" } }",
+      "], { onNavigate: (path) => goTo(path) });"
+    ]
+  },
   "FletBox widgets errorJournal.basic": {
     "prefix": "errorJournal.basic",
     "description": "Make a FletBox widgets errorJournal.basic widget",

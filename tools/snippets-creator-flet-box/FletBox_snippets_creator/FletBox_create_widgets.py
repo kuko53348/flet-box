@@ -1726,6 +1726,17 @@ banner.showRewarded();''',
 
 unit.refresh();''',
 
+'actions.basic': '''setVar("user.name", "Ana");
+console.log(getVar("user.name"), getVars());
+deleteVar("user.name");''',
+'actions.subscribe': 'const off = subscribeVars((vars) => console.log(vars));\nclearVars();\noff();',
+'actions.interpolate': 'const saludo = interpolate("Hola {{vars.user.name}}");',
+'actions.run': '''await runActions([
+    { type: "request", config: { url: "https://api.ejemplo.com/ventas", saveAs: "ventas" } },
+    { type: "setVar", config: { key: "total", value: "{{vars.ventas.length}}" } },
+    { type: "navigate", config: { screenId: "/resumen" } }
+], { onNavigate: (path) => goTo(path) });''',
+
 'errorJournal.basic': '''const off = subscribeErrors((entry) => console.log("nuevo error:", entry.message));
 recordError("algo falló", { phase: "factory", widgetName: "Card" });
 console.log(getErrors());

@@ -117,3 +117,13 @@ export { useState, useWatchState, getState } from "./useState.js";
 export { uuid, shortId, numericId, timestampId } from "./uuid.js";
 export { dict, emptyDict, fromJSON, fromEntries, Dict } from "./dict.js";
 export { ref } from "./ref.js";
+export {
+  getVars,
+  getVar,
+  setVar,
+  deleteVar,
+  clearVars,
+  subscribeVars,
+  interpolate,
+  runActions,
+} from "./actions.js";

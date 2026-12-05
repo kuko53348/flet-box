@@ -3156,6 +3156,35 @@ declare module 'flet-box' {
 
   export function memo<T extends (...args: any[]) => any>(fn: T): T & { cache?: Map<string, ReturnType<T>> };
   export function memoWithKey<T extends (...args: any[]) => any>(fn: T, keyFn: (...args: Parameters<T>) => string): T;
+
+  // ---- Actions: one chain, one variable store ----------------------------
+  export interface ActionStep {
+    type: string;
+    config?: Record<string, any>;
+  }
+  export interface RunActionsOptions {
+    /** Receives a `navigate` action's path. */
+    onNavigate?: (path: string) => void;
+    /** Receives a `snackbar` action's message and type. */
+    onSnack?: (message: string, type: string) => void;
+    /** Receives a `custom` action's code and the run scope. */
+    onCustom?: (code: string, scope: Record<string, any>) => void | Promise<void>;
+    /** Extra names available to `{{placeholders}}`. */
+    context?: Record<string, any>;
+  }
+  /** Runs a chain of actions in order over one variable store. */
+  export function runActions(
+    actions: ActionStep[] | ActionStep,
+    options?: RunActionsOptions
+  ): Promise<{ last: any; results: Array<{ type: string; ok: boolean; error?: Error }> }>;
+  export function getVars(): Record<string, any>;
+  export function getVar(path: string, fallback?: any): any;
+  export function setVar(path: string, value: any): Record<string, any>;
+  export function deleteVar(path: string): Record<string, any>;
+  export function clearVars(): void;
+  export function subscribeVars(callback: (vars: Record<string, any>) => void): () => void;
+  /** Resolves `{{path}}` against vars, the last result and the context. */
+  export function interpolate(value: any, context?: Record<string, any>): any;
   export function clearMemo(memoizedFn: any): void;
 
   /**

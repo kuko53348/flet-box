@@ -1,0 +1,211 @@
+/**
+ * @file actions.js
+ * @description Runs a chain of UI actions against one shared variable store.
+ * A button's `onPress` is rarely one thing: it asks an API, keeps the answer,
+ * and moves to another screen. This module is the one implementation of that
+ * chain, so the Studio's preview and the exported app cannot behave differently.
+ */
+import { getRam, saveRam, subscribeRam } from "../services/RamStore.js";
+import { httpRequest } from "../services/http.js";
+
+/** Where the app-wide variables live. */
+const VARS_KEY = "fletbox.vars";
+
+const splitPath = (path) => String(path || "").split(".").filter(Boolean);
+
+/**
+ * Every variable, as stored.
+ * @returns {Record<string, any>}
+ */
+export const getVars = () => getRam(VARS_KEY) || {};
+
+/**
+ * Reads one variable by dotted path (`user.name`, `rows.0.city`).
+ *
+ * @param {string} path
+ * @param {*} [fallback]
+ * @returns {*}
+ */
+export const getVar = (path, fallback = undefined) => {
+  let node = getVars();
+  for (const part of splitPath(path)) {
+    if (node === null || node === undefined) return fallback;
+    node = node[part];
+  }
+  return node === undefined ? fallback : node;
+};
+
+/** Writes `value` at `parts`, copying every level so subscribers see a change. */
+const writePath = (root, parts, value) => {
+  const [head, ...rest] = parts;
+  if (!rest.length) {
+    if (value === undefined) delete root[head];
+    else root[head] = value;
+    return root;
+  }
+  const child = root[head] && typeof root[head] === "object" ? { ...root[head] } : {};
+  root[head] = writePath(child, rest, value);
+  return root;
+};
+
+/**
+ * Sets one variable. A `undefined` value deletes the key, so `setVar` and
+ * `deleteVar` are the same path walk.
+ *
+ * @param {string} path - Dotted path.
+ * @param {*} value
+ * @returns {Record<string, any>} The new variable map.
+ */
+export const setVar = (path, value) => {
+  const parts = splitPath(path);
+  if (!parts.length) return getVars();
+  const next = writePath({ ...getVars() }, parts, value);
+  saveRam(VARS_KEY, next);
+  return next;
+};
+
+/**
+ * Removes one variable (a whole subtree when the path points at an object).
+ * @param {string} path
+ * @returns {Record<string, any>}
+ */
+export const deleteVar = (path) => setVar(path, undefined);
+
+/** Empties the variable store. */
+export const clearVars = () => saveRam(VARS_KEY, {});
+
+/**
+ * Subscribes to variable changes.
+ * @param {function(Record<string, any>): void} callback
+ * @returns {() => void} Unsubscribe.
+ */
+export const subscribeVars = (callback) => {
+  if (typeof callback !== "function") return () => {};
+  return subscribeRam((key, value) => {
+    if (key === VARS_KEY) callback(value || {});
+  });
+};
+
+/**
+ * Resolves `{{path}}` against the run context (`vars`, `last`, plus whatever the
+ * caller passes). A whole-string placeholder returns the raw value (a number
+ * stays a number); an embedded one is stringified.
+ *
+ * @param {*} value
+ * @param {object} [context]
+ * @returns {*}
+ */
+export const interpolate = (value, context = {}) => {
+  if (typeof value !== "string") return value;
+  const scope = { vars: getVars(), last: context.last ?? null, ...context };
+  const resolve = (path) => {
+    let node = scope;
+    for (const part of splitPath(path)) {
+      if (node === null || node === undefined) return undefined;
+      node = Array.isArray(node) && /^\d+$/.test(part) ? node[Number(part)] : node[part];
+    }
+    return node;
+  };
+  const whole = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(value);
+  if (whole) {
+    const found = resolve(whole[1]);
+    return found === undefined ? "" : found;
+  }
+  return value.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, path) => {
+    const found = resolve(path);
+    if (found === undefined || found === null) return "";
+    return typeof found === "object" ? JSON.stringify(found) : String(found);
+  });
+};
+
+const parseMaybeJson = (value) => {
+  if (typeof value !== "string") return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return value;
+  }
+};
+
+/**
+ * Runs a chain of actions in order. Each action is `{ type, config }`:
+ *
+ * - `setVar`    `{ key, value, parse? }` writes a variable; `value` is
+ *   interpolated and, by default, JSON-parsed when it looks like JSON.
+ * - `deleteVar` `{ key }` removes a variable (or a nested key).
+ * - `request`   `{ method, url, headers?, body?, saveAs?, timeout? }` calls the
+ *   API and keeps the answer in `saveAs` (and in `last`).
+ * - `navigate`  `{ screenId }` hands the path to `onNavigate`.
+ * - `snackbar`  `{ message, type }` hands the text to `onSnack`.
+ * - `custom`    `{ code }` hands the code to `onCustom`.
+ *
+ * A failing action stops the chain unless its `config.stopOnError` is `false`,
+ * and every step reports its outcome.
+ *
+ * @param {Array<{type: string, config?: object}>|{type: string, config?: object}} actions
+ * @param {{
+ *   onNavigate?: function(string): void,
+ *   onSnack?: function(string, string): void,
+ *   onCustom?: function(string, object): void,
+ *   context?: object
+ * }} [options]
+ * @returns {Promise<{last: *, results: Array<{type: string, ok: boolean, error?: Error}>}>}
+ */
+export const runActions = async(actions, options = {}) => {
+  const list = Array.isArray(actions) ? actions : actions ? [actions] : [];
+  const results = [];
+  let last = null;
+
+  for (const action of list) {
+    const type = action?.type;
+    const config = action?.config || {};
+    if (!type || type === "none") continue;
+    const scope = { last, ...(options.context || {}) };
+    try {
+      if (type === "setVar") {
+        const raw = interpolate(config.value, scope);
+        setVar(config.key, config.parse === false ? raw : parseMaybeJson(raw));
+      } else if (type === "deleteVar") {
+        deleteVar(config.key);
+      } else if (type === "request") {
+        const url = String(interpolate(config.url, scope) || "");
+        if (!url) throw new Error("request needs a url");
+        const headers = config.headers
+          ? parseMaybeJson(interpolate(config.headers, scope))
+          : {};
+        const body = config.body !== undefined ? interpolate(config.body, scope) : undefined;
+        const data = await httpRequest(config.method || "GET", url, {
+          headers: headers && typeof headers === "object" ? headers : {},
+          body,
+          timeout: Number(config.timeout) || 30000,
+        });
+        last = data;
+        if (config.saveAs) setVar(config.saveAs, data);
+      } else if (type === "navigate") {
+        const target = interpolate(config.screenId, scope);
+        if (target) options.onNavigate?. (String(target));
+      } else if (type === "snackbar") {
+        options.onSnack?. (String(interpolate(config.message, scope) ?? ""), config.type || "info");
+      } else if (type === "custom") {
+        await options.onCustom?. (String(config.code || ""), scope);
+      }
+      results.push({ type, ok: true });
+    } catch (error) {
+      results.push({ type, ok: false, error });
+      if (config.stopOnError !== false) break;
+    }
+  }
+
+  return { last, results };
+};
+
+export default {
+  getVars,
+  getVar,
+  setVar,
+  deleteVar,
+  clearVars,
+  subscribeVars,
+  interpolate,
+  runActions,
+};

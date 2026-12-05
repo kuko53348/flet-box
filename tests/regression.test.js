@@ -117,6 +117,15 @@ import { loadFont, fontsReady } from "../src/tools/fonts.js";
 import { ensureFieldFont, looksLikeIOS } from "../src/utils/fieldFont.js";
 import { stackPosition } from "../src/utils/stackPosition.js";
 import {
+  runActions,
+  setVar,
+  getVar,
+  getVars,
+  deleteVar,
+  clearVars,
+  subscribeVars,
+} from "../src/tools/actions.js";
+import {
   recordError,
   getErrors,
   clearErrors,
@@ -3957,7 +3966,7 @@ async function run() {
       setExtra = set;
       return W.Column({
         children: [
-          extra() ? W.Text({ text: "a row appeared above" }) : null,
+          extra() ? W.Text({ text : "a row appeared above" }): null,
           W.Input({ id: "target-field", value: "", onChange: () => {} }),
         ].filter(Boolean),
       });
@@ -3975,6 +3984,59 @@ async function run() {
     );
     app.destroy();
     root.remove();
+  });
+
+  await t("runActions runs a chain over variables", async() => {
+    clearVars();
+    const seen = [];
+    const { last, results } = await runActions(
+      [
+        {
+          type: "request",
+          config: {
+            url: "data:application/json," + encodeURIComponent(JSON.stringify({ user: { name: "Ana" } })),
+            saveAs: "api",
+          },
+        },
+        { type: "setVar", config: { key: "saludo", value: "Hola {{vars.api.user.name}}" } },
+        { type: "setVar", config: { key: "contador", value: "3" } },
+        { type: "deleteVar", config: { key: "api.user" } },
+        { type: "navigate", config: { screenId: "/home" } },
+      ],
+      { onNavigate: (path) => seen.push(path) },
+    );
+    ok(results.every((r) => r.ok), JSON.stringify(results.map((r) => r.error?.message)));
+    ok(last && last.user, "the request result is not the last value");
+    ok(getVar("saludo") === "Hola Ana", `saludo: ${getVar("saludo")}`);
+    ok(getVar("contador") === 3, `contador: ${getVar("contador")}`);
+    ok(getVar("api.user") === undefined, "deleteVar did not remove the nested key");
+    ok(getVar("api") && typeof getVar("api") === "object", "deleteVar removed the whole tree");
+    ok(seen[0] === "/home", "navigate was not reported");
+    clearVars();
+  });
+
+  await t("runActions stops on a failure unless the action opts out", async() => {
+    clearVars();
+    const stopped = await runActions([
+      { type: "request", config: { url: "http://127.0.0.1:1/nothing" } },
+      { type: "setVar", config: { key: "after", value: "1" } },
+    ]);
+    ok(stopped.results[0].ok === false, "the request did not fail");
+    ok(stopped.results.length === 1 && getVar("after") === undefined, "the chain kept going after a failure");
+
+    const kept = await runActions([
+      { type: "request", config: { url: "http://127.0.0.1:1/nothing", stopOnError: false } },
+      { type: "setVar", config: { key: "after", value: "1" } },
+    ]);
+    ok(kept.results.length === 2 && getVar("after") === 1, "stopOnError: false did not continue");
+
+    const heard = [];
+    const off = subscribeVars((vars) => heard.push(vars.after));
+    setVar("after", 2);
+    deleteVar("after");
+    off();
+    ok(heard.length === 2 && heard[0] === 2, `subscriber: ${JSON.stringify(heard)}`);
+    ok(Object.keys(getVars()).length === 0, "the store is not empty");
   });
 
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {

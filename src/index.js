@@ -139,6 +139,14 @@ export {
   fromEntries,
   ref,
   print,
+  getVars,
+  getVar,
+  setVar,
+  deleteVar,
+  clearVars,
+  subscribeVars,
+  interpolate,
+  runActions,
 } from "./tools/index.js";
 
 // ========== UTILS ==========

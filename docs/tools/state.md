@@ -72,6 +72,37 @@ const first = parseMemo(jsonText); // runs
 const second = parseMemo(jsonText); // cached, fast
 ```
 
+## Actions and variables
+
+An `onPress` is rarely one thing: ask an API, keep the answer, move to another
+screen. `runActions` runs that chain over one shared variable store, so the
+Studio's preview and an exported app behave the same.
+
+```javascript
+import { runActions, setVar, getVar, deleteVar, goTo } from "flet-box";
+
+setVar("user.name", "Ana");
+console.log(getVar("user.name"), getVar("user"));   // "Ana", { name: "Ana" }
+deleteVar("user.name");                              // the key, not the whole tree
+
+await runActions(
+  [
+    { type: "request", config: { url: "https://api.example.com/sales", saveAs: "sales" } },
+    { type: "setVar", config: { key: "total", value: "{{vars.sales.length}}" } },
+    { type: "navigate", config: { screenId: "/summary" } },
+  ],
+  { onNavigate: (path) => goTo(path) },
+);
+```
+
+Every action is `{ type, config }`: `setVar` (interpolated, JSON-parsed by
+default), `deleteVar`, `request` (the response becomes `saveAs` and `last`),
+`navigate`, `snackbar` and `custom`. `{{path}}` resolves against `vars`, the
+last result and the run context; a whole-string placeholder keeps the raw value
+(a number stays a number). A failing action stops the chain unless its config
+sets `stopOnError: false`. The store is reactive: `subscribeVars` hears every
+change, and `clearVars` empties it.
+
 ## Notes
 
 - Read the full [State guide](../guides/state.md) for the complete `useState` rules: stable keys, updater functions, immutability, and widget binding.
