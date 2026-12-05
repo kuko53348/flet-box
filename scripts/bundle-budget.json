@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 406585,
-    "gzip": 126463,
-    "brotli": 106590,
+    "raw": 410147,
+    "gzip": 127500,
+    "brotli": 107483,
     "modules": {
       "src/widget-factory/translateProps.js": 46211,
       "src/widgets/Markdown.js": 22871,
@@ -21,6 +21,7 @@
       "src/widgets/QRCode.js": 5826,
       "src/navigations/Scaffold.js": 5123,
       "src/widgets/ListView.js": 5065,
+      "src/widgets/DraggBox.js": 4931,
       "src/widgets/Tooltip.js": 4825,
       "src/navigations/Tabs.js": 4783,
       "src/tools/time.js": 4200,
@@ -54,6 +55,7 @@
       "src/widgets/Skeleton.js": 2554,
       "src/widget-factory/assignProps.js": 2529,
       "src/utils/navigation.js": 2529,
+      "src/widgets/DroppBox.js": 2507,
       "src/services/Storage.js": 2384,
       "src/widgets/ProgressBar.js": 2353,
       "src/utils/errorBoundary.js": 2350,
@@ -63,7 +65,6 @@
       "src/widgets/Avatar.js": 2187,
       "src/widgets/Sparkline.js": 2181,
       "src/widgets/Pagination.js": 2172,
-      "src/widgets/DroppBox.js": 2126,
       "src/widgets/Rings.js": 2121,
       "src/widgets/ThemePicker.js": 2103,
       "src/utils/visualEffects.js": 2088,
@@ -75,7 +76,6 @@
       "src/widgets/Checkbox.js": 1804,
       "src/navigations/DrawerItem.js": 1790,
       "src/widgets/ListTile.js": 1770,
-      "src/widgets/DraggBox.js": 1750,
       "src/widget-factory/widgetFactory.js": 1742,
       "src/animations/motion.js": 1739,
       "src/core/hmr-client.js": 1675,
@@ -169,7 +169,7 @@
   },
   "demo": {
     "raw": 89703,
-    "gzip": 23164,
-    "brotli": 19896
+    "gzip": 23163,
+    "brotli": 19905
   }
 }

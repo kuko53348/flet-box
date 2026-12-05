@@ -11,7 +11,9 @@
   ],
   "src/widgets/DraggBox.js": [
     "top: \"-1000px\"",
-    "left: \"-1000px\""
+    "left: \"-1000px\"",
+    "left: `${pointer.x}px`",
+    "top: `${pointer.y}px`"
   ],
   "src/widgets/Dropdown.js": [
     "left: `${left}px`",

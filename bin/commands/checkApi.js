@@ -311,8 +311,7 @@ const checkFile = (file, api) => {
   // same offset.
   const importCode = neutralise(raw);
   const specifierAt = (match) => {
-    const quote = match[0].indexOf(match[2]);
-    const start = match.index + quote + 1;
+    const [start] = match.indices[3];
     return raw.slice(start, start + match[3].length);
   };
   const rel = path.relative(process.cwd(), file);
@@ -333,8 +332,12 @@ const checkFile = (file, api) => {
 
   // ---- imports -------------------------------------------------------------
   const localToExported = new Map();
+  // The clause stops at a `;`: without it, a side-effect import
+  // (`import './theme.js';`) let the lazy clause run into the next import and
+  // report the wrong specifier. The `d` flag gives exact group offsets, which
+  // is how the specifier is read back from the raw source.
   const importRe =
-    /import\s+([\s\S]*?)\s*from\s*(['"])([^'"]*)\2/g;
+    /import\s+([^;]*?)\s*from\s*(['"])([^'"]*)\2/dg;
   let match;
   while ((match = importRe.exec(importCode))) {
     const clause = match[1];
@@ -440,7 +443,7 @@ const checkFile = (file, api) => {
   // ---- local re-exports ----------------------------------------------------
   // `export { NewScreen } from './screens/NewScreen.js'` in a barrel is how an
   // agent adds a screen; a typo there is invisible until the route renders blank.
-  const reExportRe = /export\s*\{([^}]*)\}\s*from\s*(['"])([^'"]*)\2/g;
+  const reExportRe = /export\s*\{([^}]*)\}\s*from\s*(['"])([^'"]*)\2/dg;
   let reExport;
   while ((reExport = reExportRe.exec(importCode))) {
     const source = specifierAt(reExport);

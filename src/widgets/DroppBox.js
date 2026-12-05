@@ -61,6 +61,9 @@ export const DroppBox = (props) => {
   const wrapper = WidgetFactory({
     tag: "div",
     widgetName: "DroppBox",
+    // How a pointer or keyboard drag finds this zone under the finger: the
+    // native drag events it speaks to the mouse never fire on touch.
+    "data-fb-drop": "",
     position: "relative",
     transition: `all ${transitionDuration} ${transitionTiming}`,
     backgroundColor: bgColor,
@@ -173,6 +176,38 @@ export const DroppBox = (props) => {
       removeActiveStyles();
       if (onDragLeave) onDragLeave(e);
     }
+  });
+
+  // The touch and keyboard paths cannot fire HTML5 drag events, so they speak
+  // the same protocol through one custom event family: DroppBox keeps a single
+  // drop path, whether the payload came from a mouse or a finger.
+  wrapper.addEventListener("fletbox:dragover", (e) => {
+    if (disabled) return;
+    const dragData = e.detail?.dragData;
+    if (!dragData || !acceptGroups.includes(dragData.group)) return;
+    if (!isActive) {
+      isActive = true;
+      applyActiveStyles();
+    }
+  });
+
+  wrapper.addEventListener("fletbox:dragleave", () => {
+    if (isActive) {
+      isActive = false;
+      removeActiveStyles();
+    }
+  });
+
+  wrapper.addEventListener("fletbox:drop", (e) => {
+    if (disabled) return;
+    const dragData = e.detail?.dragData;
+    if (!dragData || !acceptGroups.includes(dragData.group)) return;
+    if (isActive) {
+      isActive = false;
+      removeActiveStyles();
+    }
+    if (onDrop) onDrop(dragData.data, dragData.group, e.detail?.event || e);
+    window.__dragData = null;
   });
 
   wrapper.addEventListener("drop", (e) => {

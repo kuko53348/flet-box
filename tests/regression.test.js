@@ -3853,6 +3853,66 @@ async function run() {
     field.remove();
   });
 
+  await t("DraggBox drops on touch and with the keyboard", async() => {
+    const received = [];
+    const stage = document.createElement("div");
+    stage.style.cssText =
+      "position:fixed;top:10px;left:10px;width:600px;height:300px;display:flex;gap:20px;align-items:flex-start;";
+    document.body.appendChild(stage);
+    const source = W.DraggBox({
+      data: { id: "card" },
+      group: "g",
+      child: W.Text({ text: "card" }),
+    });
+    const target = W.DroppBox({
+      acceptGroups: ["g"],
+      onDrop: (data, group) => received.push([data.id, group]),
+      child: W.Text({ text: "zone" }),
+    });
+    stage.append(source, target);
+    await wait(50);
+
+    // Keyboard: pick up, walk to the zone, drop.
+    source.focus();
+    source.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    source.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    source.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    ok(
+      received.length === 1 && received[0][0] === "card" && received[0][1] === "g",
+      `keyboard drop: ${JSON.stringify(received)}`,
+    );
+
+    // Touch: long press lifts, the finger moves to the zone, release drops.
+    const rect = target.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const touch = (type, extra = {}) =>
+      new PointerEvent(type, {
+        pointerType: "touch",
+        pointerId: 7,
+        isPrimary: true,
+        bubbles: true,
+        ...extra,
+      });
+    source.dispatchEvent(touch("pointerdown", { clientX: 30, clientY: 40 }));
+    await wait(350);
+    ok(window.__dragData !== null, "the long press did not lift the widget");
+    window.dispatchEvent(touch("pointermove", { clientX: x, clientY: y }));
+    const under = document.elementFromPoint(x, y);
+    const chain = [];
+    for (let n = under; n && chain.length < 5; n = n.parentElement) chain.push(`${n.tagName}.${n.className || ""}`);
+    ok(
+      document.elementsFromPoint(x, y).some((node) => node.closest && node.closest("[data-fb-drop]")),
+      `missed: rect=${JSON.stringify({ x: rect.x, y: rect.y, w: rect.width, h: rect.height })} point=${x},${y} under=${chain.join(" < ")}`,
+    );
+    window.dispatchEvent(touch("pointerup", { clientX: x, clientY: y }));
+    ok(
+      received.length === 2 && received[1][0] === "card",
+      `touch drop: ${JSON.stringify(received)}`,
+    );
+    stage.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped

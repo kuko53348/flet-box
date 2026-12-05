@@ -4,6 +4,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
+import { trapFocus } from "../utils/focusScope.js";
 import { toREM } from "../utils/units.js";
 
 export const DraggBox = (props) => {
@@ -49,6 +50,11 @@ export const DraggBox = (props) => {
     cursor: disabled ? "default" : "grab",
     userSelect: "none",
     draggable: !disabled,
+    // A drag is a pointer gesture, so the keyboard needs its own way in:
+    // Space picks the widget up, the arrows walk the drop zones, Enter drops.
+    tabIndex: disabled ? -1 : 0,
+    "aria-roledescription": "draggable item",
+    "aria-keyshortcuts": "Space ArrowLeft ArrowRight ArrowUp ArrowDown Enter Escape",
     child: child,
     ...rest,
   });
@@ -122,6 +128,213 @@ export const DraggBox = (props) => {
     if (onDragEnd) onDragEnd(e, data);
   });
 
+  // ==========================================================================
+  // POINTER PATH (touch and pen)
+  // ==========================================================================
+  // HTML5 drag events never fire on a touch screen, and FletBox ships to
+  // Android and iOS. A long press lifts the widget, a ghost follows the finger,
+  // and the drop speaks the same custom-event protocol DroppBox listens to, so
+  // there is one drop path for every input.
+  let pointer = null;
+  let pressTimer = null;
+
+  const droppableUnder = (x, y) => {
+    // The ghost follows the finger, so the topmost element is often the ghost
+    // itself: walk the stack and take the first real drop zone under it.
+    for (const node of document.elementsFromPoint(x, y)) {
+      const zone = node.closest ? node.closest("[data-fb-drop]") : null;
+      if (zone) return zone;
+    }
+    return null;
+  };
+
+  const leaveTarget = () => {
+    if (!pointer?.target) return;
+    pointer.target.dispatchEvent(new CustomEvent("fletbox:dragleave"));
+    pointer.target = null;
+  };
+
+  const lift = () => {
+    if (!pointer || pointer.active) return;
+    pointer.active = true;
+    window.__dragData = { data, group, dragId };
+    const ghost = wrapper.cloneNode(true);
+    Object.assign(ghost.style, {
+      position: "fixed",
+      left: `${pointer.x}px`,
+      top: `${pointer.y}px`,
+      width: `${wrapper.offsetWidth}px`,
+      transform: "translate(-50%, -50%)",
+      pointerEvents: "none",
+      zIndex: "99999",
+      opacity: String(dragOpacity),
+      margin: "0",
+    });
+    document.body.appendChild(ghost);
+    pointer.ghost = ghost;
+    wrapper.style.opacity = String(opacity);
+    if (onDragStart) onDragStart(pointer.event, data);
+  };
+
+  const endPointer = (event, cancelled) => {
+    if (pressTimer) {
+      clearTimeout(pressTimer);
+      pressTimer = null;
+    }
+    if (!pointer) return;
+    if (pointer.active) {
+      if (!cancelled && pointer.target) {
+        pointer.target.dispatchEvent(
+          new CustomEvent("fletbox:drop", { detail: { dragData: window.__dragData, event } }),
+        );
+      }
+      leaveTarget();
+      pointer.ghost?.remove();
+      wrapper.style.opacity = "";
+      window.__dragData = null;
+      if (onDragEnd) onDragEnd(event, data);
+    }
+    pointer = null;
+  };
+
+  const onPointerDown = (event) => {
+    if (disabled || event.pointerType === "mouse" || event.isPrimary === false) return;
+    pointer = {
+      id: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      x: event.clientX,
+      y: event.clientY,
+      active: false,
+      ghost: null,
+      target: null,
+      event,
+    };
+    pressTimer = setTimeout(lift, 300);
+  };
+
+  const onPointerMove = (event) => {
+    if (!pointer || event.pointerId !== pointer.id) return;
+    pointer.x = event.clientX;
+    pointer.y = event.clientY;
+    if (!pointer.active) {
+      // Moving before the long press is a scroll, not a drag.
+      if (Math.hypot(pointer.x - pointer.startX, pointer.y - pointer.startY) > 10) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+        pointer = null;
+      }
+      return;
+    }
+    event.preventDefault();
+    if (pointer.ghost) {
+      pointer.ghost.style.left = `${pointer.x}px`;
+      pointer.ghost.style.top = `${pointer.y}px`;
+    }
+    const target = droppableUnder(pointer.x, pointer.y);
+    if (target !== pointer.target) {
+      leaveTarget();
+      if (target) {
+        target.dispatchEvent(
+          new CustomEvent("fletbox:dragover", { detail: { dragData: window.__dragData } }),
+        );
+        pointer.target = target;
+      }
+    }
+  };
+
+  const onPointerUp = (event) => {
+    if (pointer && event.pointerId === pointer.id) endPointer(event, false);
+  };
+  const onPointerCancel = (event) => {
+    if (pointer && event.pointerId === pointer.id) endPointer(event, true);
+  };
+
+  wrapper.addEventListener("pointerdown", onPointerDown);
+  window.addEventListener("pointermove", onPointerMove, { passive: false });
+  window.addEventListener("pointerup", onPointerUp);
+  window.addEventListener("pointercancel", onPointerCancel);
+
+  // ==========================================================================
+  // KEYBOARD PATH
+  // ==========================================================================
+  let keyboardTarget = null;
+  let keyboardIndex = -1;
+  // While a keyboard drag is active the widget is the panel: Tab stays in it
+  // until Enter drops or Escape cancels, and the release hands focus back.
+  let releaseKeyboardScope = null;
+
+  const zones = () =>
+    [...document.querySelectorAll("[data-fb-drop]")].filter(
+      (zone) => zone !== wrapper && !zone.contains(wrapper),
+    );
+
+  const focusZone = (index) => {
+    const list = zones();
+    if (!list.length) return;
+    keyboardIndex = index;
+    const next = list[((index % list.length) + list.length) % list.length];
+    if (keyboardTarget === next) return;
+    leaveTarget();
+    keyboardTarget = next;
+    next.dispatchEvent(
+      new CustomEvent("fletbox:dragover", { detail: { dragData: window.__dragData } }),
+    );
+  };
+
+  const finishKeyboard = () => {
+    if (keyboardTarget) {
+      keyboardTarget.dispatchEvent(new CustomEvent("fletbox:dragleave"));
+      keyboardTarget = null;
+    }
+    keyboardIndex = -1;
+    window.__dragData = null;
+    wrapper.style.opacity = "";
+    wrapper.setAttribute("aria-grabbed", "false");
+    if (releaseKeyboardScope) {
+      releaseKeyboardScope();
+      releaseKeyboardScope = null;
+    }
+    if (onDragEnd) onDragEnd(null, data);
+  };
+
+  const onKeyDown = (event) => {
+    if (disabled) return;
+    const grabbed = wrapper.getAttribute("aria-grabbed") === "true";
+    if (!grabbed) {
+      if (event.key === " " || event.key === "Enter") {
+        event.preventDefault();
+        window.__dragData = { data, group, dragId };
+        wrapper.setAttribute("aria-grabbed", "true");
+        wrapper.style.opacity = String(opacity);
+        releaseKeyboardScope = trapFocus(wrapper);
+        if (onDragStart) onDragStart(event, data);
+        focusZone(0);
+      }
+      return;
+    }
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
+      event.preventDefault();
+      focusZone(keyboardIndex + 1);
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+      event.preventDefault();
+      focusZone(keyboardIndex - 1);
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      if (keyboardTarget) {
+        keyboardTarget.dispatchEvent(
+          new CustomEvent("fletbox:drop", { detail: { dragData: window.__dragData, event } }),
+        );
+      }
+      finishKeyboard();
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      finishKeyboard();
+    }
+  };
+  wrapper.setAttribute("aria-grabbed", "false");
+  wrapper.addEventListener("keydown", onKeyDown);
+
   // FIX [DRAGBOX-1]: if the widget is unmounted while a drag is in progress,
   // `dragend` never fires and the clone stays in document.body forever.
   wrapper.onUnmount(() => {
@@ -129,6 +342,13 @@ export const DraggBox = (props) => {
       dragClone.parentNode.removeChild(dragClone);
       dragClone = null;
     }
+    if (pressTimer) clearTimeout(pressTimer);
+    if (releaseKeyboardScope) releaseKeyboardScope();
+    pointer?.ghost?.remove();
+    pointer = null;
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerCancel);
   });
 
   return wrapper;
