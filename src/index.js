@@ -234,6 +234,7 @@ export {
   FloatingActionButton,
   Stepper,
   NavigationRail,
+  KanbanBoard,
   ThemePicker,
   Skeleton,
   CodeEditor,

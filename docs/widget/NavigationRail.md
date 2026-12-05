@@ -267,7 +267,7 @@ const rail = NavigationRail({
 ## Continue reading
 
 - **Previous:** [Stepper](Stepper.md)
-- **Next:** [Accordion](Accordion.md)
+- **Next:** [KanbanBoard](KanbanBoard.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (2 of 6).
+You are reading **Chapter 5 · Navigation and flows** (2 of 7).

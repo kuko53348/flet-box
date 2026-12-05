@@ -600,6 +600,17 @@ const widgetConfigs = {
     iconSize: 18,
     transitionDuration: "0s",
   }),
+  KanbanBoard: () => ({
+    columns: [
+      { id: "a", title: "A", items: [{ title: "x" }] },
+      { id: "b", title: "B", items: [] },
+    ],
+    renderItem: (item) => W.Text({ text: String(item.title) }),
+    onMove: () => {},
+    label: "Board",
+    columnWidth: 220,
+    gap: 10,
+  }),
   NavigationRail: () => ({
     items: [
       { icon: "home", label: "Home", badge: 2 },

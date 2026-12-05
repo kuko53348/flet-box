@@ -79,54 +79,55 @@ _multi-step flows, trees and rotating content_
 
 37. [Stepper](Stepper.md) — A multi-step progress indicator that shows each step as a circle, number or icon and reveals the active step's content.
 38. [NavigationRail](NavigationRail.md) — A vertical navigation bar: one destination per item, an active pill, optional badges, and a compact mode that keeps only the icons.
-39. [Accordion](Accordion.md) — A collapsible panel that hides a title bar with expandable content beneath it
-40. [TreeView](TreeView.md) — Renders a collapsible hierarchy from nodes, each with an id, label, optional icon, badge and children
-41. [Carousel](Carousel.md) — Cycles through items one at a time with optional arrows, dots and autoplay
-42. [InstallButton](InstallButton.md) — A floating button that appears only when the browser is ready to install the app as a PWA
+39. [KanbanBoard](KanbanBoard.md) — A board of columns where a card moves from one column to another by dragging it: the connected board an order pipeline, a CRM or a production plan is drawn as.
+40. [Accordion](Accordion.md) — A collapsible panel that hides a title bar with expandable content beneath it
+41. [TreeView](TreeView.md) — Renders a collapsible hierarchy from nodes, each with an id, label, optional icon, badge and children
+42. [Carousel](Carousel.md) — Cycles through items one at a time with optional arrows, dots and autoplay
+43. [InstallButton](InstallButton.md) — A floating button that appears only when the browser is ready to install the app as a PWA
 
 ### Chapter 6 · Data, rich content & effects
 
 _tables, charts, rich text, ads and motion_
 
-43. [DataTable](DataTable.md) — Renders tabular rows using a columns definition, with optional striping, hover and borders
-44. [Chart](Chart.md) — Draws bar, line, area or candlestick data onto a canvas, with optional labels, grid and value annotations
-45. [CircularChart](CircularChart.md) — A pie or donut chart drawn on canvas with per-slice value, label, and color
-46. [Sparkline](Sparkline.md) — A tiny inline trend line drawn as SVG: data in, one path out
-47. [MiniBars](MiniBars.md) — A compact strip of proportional bars for a KPI card or a table cell
-48. [Gauge](Gauge.md) — A 270° progress gauge drawn as one SVG arc, with its value in the middle
-49. [Markdown](Markdown.md) — Renders markdown source as styled HTML with scoped CSS, syntax-highlighted code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.
-50. [CodeViewer](CodeViewer.md) — Shows a read-only code block with an optional header, line numbers and scrolling for long files
-51. [CodeEditor](CodeEditor.md) — An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
-52. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
-53. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
-54. [AdSense](AdSense.md) — Google AdSense display unit for the web
-55. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
-56. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
-57. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
-58. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
+44. [DataTable](DataTable.md) — Renders tabular rows using a columns definition, with optional striping, hover and borders
+45. [Chart](Chart.md) — Draws bar, line, area or candlestick data onto a canvas, with optional labels, grid and value annotations
+46. [CircularChart](CircularChart.md) — A pie or donut chart drawn on canvas with per-slice value, label, and color
+47. [Sparkline](Sparkline.md) — A tiny inline trend line drawn as SVG: data in, one path out
+48. [MiniBars](MiniBars.md) — A compact strip of proportional bars for a KPI card or a table cell
+49. [Gauge](Gauge.md) — A 270° progress gauge drawn as one SVG arc, with its value in the middle
+50. [Markdown](Markdown.md) — Renders markdown source as styled HTML with scoped CSS, syntax-highlighted code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.
+51. [CodeViewer](CodeViewer.md) — Shows a read-only code block with an optional header, line numbers and scrolling for long files
+52. [CodeEditor](CodeEditor.md) — An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
+53. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
+54. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
+55. [AdSense](AdSense.md) — Google AdSense display unit for the web
+56. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
+57. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
+58. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
+59. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
 
 ### Chapter 7 · Media and drag & drop
 
 _audio, video and drag-and-drop_
 
-59. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
-60. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
-61. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
-62. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
-63. [DroppBox](DroppBox.md) — A drop target for DraggBox items
+60. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
+61. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
+62. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
+63. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
+64. [DroppBox](DroppBox.md) — A drop target for DraggBox items
 
 ### Chapter 8 · App navigation
 
 _Build the shell of a real application and wire it to the router._
 
-64. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
-65. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
-66. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
-67. [Drawer](Drawer.md) — a panel that slides in from the side
-68. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
-69. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
-70. [Tabs](Tabs.md) — switch panes inside a screen
-71. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
+65. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
+66. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
+67. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
+68. [Drawer](Drawer.md) — a panel that slides in from the side
+69. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
+70. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
+71. [Tabs](Tabs.md) — switch panes inside a screen
+72. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
 
 Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 
@@ -173,6 +174,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Input](Input.md)
 - [Inspector](Inspector.md)
 - [InstallButton](InstallButton.md)
+- [KanbanBoard](KanbanBoard.md)
 - [ListTile](ListTile.md)
 - [ListView](ListView.md)
 - [Maps](Maps.md)

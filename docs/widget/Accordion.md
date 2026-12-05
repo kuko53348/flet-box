@@ -268,8 +268,8 @@ const faq = Accordion({
 
 ## Continue reading
 
-- **Previous:** [NavigationRail](NavigationRail.md)
+- **Previous:** [KanbanBoard](KanbanBoard.md)
 - **Next:** [TreeView](TreeView.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (3 of 6).
+You are reading **Chapter 5 · Navigation and flows** (4 of 7).

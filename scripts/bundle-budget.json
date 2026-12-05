@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 399478,
-    "gzip": 124261,
-    "brotli": 104847,
+    "raw": 401133,
+    "gzip": 124736,
+    "brotli": 105307,
     "modules": {
       "src/widget-factory/translateProps.js": 46211,
       "src/widgets/Markdown.js": 22876,
@@ -15,7 +15,7 @@
       "src/widgets/CircularChart.js": 6618,
       "src/utils/themes.js": 6487,
       "src/widgets/Modal.js": 6381,
-      "src/index.js": 6347,
+      "src/index.js": 6366,
       "src/widgets/Chart.js": 6160,
       "src/widgets/Accordion.js": 6071,
       "src/widgets/QRCode.js": 5856,
@@ -26,7 +26,7 @@
       "src/tools/time.js": 4200,
       "src/widgets/FloatingActionButton.js": 4112,
       "src/widgets/CircularBar.js": 4074,
-      "src/widgets/Stepper.js": 3878,
+      "src/widgets/Stepper.js": 3875,
       "src/widgets/Menu.js": 3844,
       "src/widgets/TreeView.js": 3836,
       "src/widgets/BottomSheet.js": 3821,
@@ -79,6 +79,7 @@
       "src/animations/motion.js": 1739,
       "src/core/hmr-client.js": 1675,
       "src/widgets/Badge.js": 1642,
+      "src/widgets/KanbanBoard.js": 1639,
       "src/animations/transitions.js": 1561,
       "src/widgets/Chip.js": 1393,
       "src/widgets/Switch.js": 1389,
@@ -166,7 +167,7 @@
   },
   "demo": {
     "raw": 89703,
-    "gzip": 23166,
-    "brotli": 19891
+    "gzip": 23167,
+    "brotli": 19902
   }
 }

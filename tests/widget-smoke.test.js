@@ -67,6 +67,7 @@ const fixtures = {
   }),
   Stepper: () => ({ steps: [{ label: "s1" }] }),
   NavigationRail: () => ({ items: [{ icon: "home", label: "Home" }, { icon: "settings", label: "Settings" }] }),
+  KanbanBoard: () => ({ columns: [{ id: "a", title: "A", items: [{ title: "x" }] }, { id: "b", title: "B" }] }),
   ThemePicker: () => ({ showLabels: true }),
   Skeleton: () => ({}),
   Chart: () => ({ data: [1, 2, 3] }),

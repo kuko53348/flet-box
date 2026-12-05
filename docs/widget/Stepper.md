@@ -272,4 +272,4 @@ const checkout = Stepper({
 - **Next:** [NavigationRail](NavigationRail.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (1 of 6).
+You are reading **Chapter 5 · Navigation and flows** (1 of 7).

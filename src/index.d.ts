@@ -2058,6 +2058,28 @@ declare module 'flet-box' {
   /** A vertical navigation rail with an active pill, badges and a compact mode. */
   export function NavigationRail(props?: NavigationRailProps): FletWidget;
 
+  export interface KanbanColumn {
+    id: string;
+    title: string;
+    items?: any[];
+  }
+  export interface KanbanBoardProps extends CommonProps {
+    columns?: KanbanColumn[];
+    /** Paints one card; receives the item and its column. */
+    renderItem?: (item: any, column: KanbanColumn) => Widget;
+    /**
+     * Called with the item, the column it left and the column it entered.
+     * The board is controlled: repaint it by passing new `columns`.
+     */
+    onMove?: (item: any, from: string, to: string) => void;
+    /** Accessible name of the region. Defaults to `"Board"`. */
+    label?: string;
+    columnWidth?: number;
+    gap?: number;
+  }
+  /** A connected column board: drag a card from one column to another. */
+  export function KanbanBoard(props?: KanbanBoardProps): FletWidget;
+
   /**
    * One selectable accent: the two stops a single hue wears, one per theme.
    * `light` is the deep end (it carries white words on a light page) and `dark`

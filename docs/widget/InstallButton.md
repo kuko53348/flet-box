@@ -249,4 +249,4 @@ const install = InstallButton({
 - **Next:** [DataTable](DataTable.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (6 of 6).
+You are reading **Chapter 5 · Navigation and flows** (7 of 7).

@@ -3685,6 +3685,45 @@ async function run() {
     compact.remove();
   });
 
+  await t("KanbanBoard moves a card between columns on drop", () => {
+    const moves = [];
+    const board = mount(
+      W.KanbanBoard({
+        columns: [
+          { id: "in", title: "Order in", items: [{ title: "one" }] },
+          { id: "out", title: "Delivered", items: [] },
+        ],
+        onMove: (item, from, to) => moves.push([item.title, from, to]),
+      }),
+    );
+    ok(board.textContent.includes("one"), "the card did not render");
+    ok(board.textContent.includes("Drop a card here"), "an empty column lost its placeholder");
+
+    const card = board.querySelector('[draggable="true"]');
+    ok(card !== null, "the card is not draggable");
+    const target = [...board.querySelectorAll("*")].find(
+      (el) => el.textContent.trim() === "Drop a card here",
+    );
+    const transfer = new DataTransfer();
+    card.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }));
+    target.dispatchEvent(new DragEvent("dragover", { bubbles: true, dataTransfer: transfer }));
+    target.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: transfer }));
+    ok(
+      moves.length === 1 && moves[0][0] === "one" && moves[0][1] === "in" && moves[0][2] === "out",
+      `onMove: ${JSON.stringify(moves)}`,
+    );
+
+    // A drop inside the column it left is not a move.
+    const home = [...board.querySelectorAll("*")].find(
+      (el) => el.textContent.trim() === "one" && el.closest("[draggable=true]"),
+    );
+    card.dispatchEvent(new DragEvent("dragstart", { bubbles: true, dataTransfer: transfer }));
+    home.dispatchEvent(new DragEvent("dragover", { bubbles: true, dataTransfer: transfer }));
+    home.dispatchEvent(new DragEvent("drop", { bubbles: true, dataTransfer: transfer }));
+    ok(moves.length === 1, `a same-column drop reported a move: ${JSON.stringify(moves)}`);
+    board.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped

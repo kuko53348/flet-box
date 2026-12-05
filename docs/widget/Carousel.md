@@ -276,4 +276,4 @@ const hero = Carousel({
 - **Next:** [InstallButton](InstallButton.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (5 of 6).
+You are reading **Chapter 5 · Navigation and flows** (6 of 7).

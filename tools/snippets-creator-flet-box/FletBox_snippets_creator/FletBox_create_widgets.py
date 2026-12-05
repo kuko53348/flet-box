@@ -1143,6 +1143,27 @@ map.setFollowUser(true);''',
     activeBgColor: colors.primaryBg
 })''',
 
+'KanbanBoard.basic': 'KanbanBoard({ columns: [{ id: "todo", title: "To do", items: [{ title: "Fix the tap" }] }, { id: "done", title: "Done", items: [] }] })',
+'KanbanBoard.normal': 'KanbanBoard({ columns: [{ id: "in", title: "Order in", items: [{ title: "#1042" }] }, { id: "out", title: "Delivered", items: [] }], renderItem: (item) => Text({ text: item.title }), onMove: (item, from, to) => console.log(item, from, to) })',
+'KanbanBoard.full': '''KanbanBoard({
+    columns: [
+        { id: "in", title: "Order in", items: [{ id: 1, title: "#1042", home: "Casa Aurora" }] },
+        { id: "pack", title: "Packing", items: [{ id: 2, title: "#1043", home: "Villa Verde" }] },
+        { id: "done", title: "Delivered", items: [] }
+    ],
+    label: "Order management",
+    columnWidth: 240,
+    gap: 10,
+    renderItem: (item) => Column({
+        gap: 2,
+        children: [
+            Text({ text: item.title, size: 13, weight: 700 }),
+            Text({ text: item.home, size: 11, color: colors.textSecondary })
+        ]
+    }),
+    onMove: (item, from, to) => console.log("moved", item.title, from, "->", to)
+})''',
+
 'Accordion.basic': 'Accordion({ title: "Section", children: Text({ text: "Content" }) })',
 'Accordion.normal': 'Accordion({ title: "Details", children: Text({ text: "Hidden info" }), expanded: false, onToggle: (exp) => console.log(exp) })',
 'Accordion.full': '''Accordion({

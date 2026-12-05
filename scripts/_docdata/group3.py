@@ -628,4 +628,86 @@ const rail = NavigationRail({
   activeBgColor: colors.primaryBg,
 });''',
     },
+
+    "KanbanBoard": {
+        "summary": "A board of columns where a card moves from one column to another by "
+                   "dragging it: the connected board an order pipeline, a CRM or a production "
+                   "plan is drawn as.",
+        "when": "Use it for anything that is a pipeline with stages: orders moving through "
+                "fulfilment, tickets, hiring, a content plan.",
+        "related": ["DraggBox", "DroppBox", "ListView"],
+        "tips": [
+            "The board is controlled: onMove reports the move and you repaint it by passing new columns (usually a useState).",
+            "renderItem is the card: return any widget and the board gives it the card shell and the drag behavior.",
+            "columnWidth and gap are framework units, so the whole board scales with the reader's font size.",
+            "Each board owns its drag group, so two boards on one screen never swap cards.",
+        ],
+        "accessibility": [
+            "The board is a named region (label) and the drop zones are real targets, but dragging is a mouse gesture: mirror the same move with a button in your card when it has to be keyboard-reachable.",
+        ],
+        "behavior": [
+            "A drop inside the same column is ignored; onMove only fires for a real column change.",
+            "An empty column shows a drop placeholder and is still a target.",
+            "update({ columns, renderItem }) repaints the board.",
+        ],
+        "basic": '''const board = KanbanBoard({
+  columns: [
+    { id: "todo", title: "To do", items: [{ title: "Fix the tap" }] },
+    { id: "doing", title: "Doing", items: [] },
+    { id: "done", title: "Done", items: [{ title: "Paint the hall" }] },
+  ],
+});''',
+        "normal": '''const [columns, setColumns] = useState("board", [
+  { id: "in", title: "Order in", items: [{ title: "#1042 · Casa Aurora" }] },
+  { id: "pack", title: "Packing", items: [] },
+  { id: "out", title: "Delivered", items: [] },
+]);
+const board = KanbanBoard({
+  columns: columns(),
+  renderItem: (item) => Text({ text: item.title, size: 12.5 }),
+  onMove: (item, from, to) => {
+    const next = columns().map((column) => ({
+      ...column,
+      items: column.id === from
+        ? column.items.filter((entry) => entry !== item)
+        : column.id === to
+          ? [...column.items, item]
+          : column.items,
+    }));
+    setColumns(next);
+  },
+});''',
+        "full": '''const [columns, setColumns] = useState("orders", [
+  { id: "in", title: "Order in", items: [{ id: 1, title: "#1042", home: "Casa Aurora", tone: "Paid" }] },
+  { id: "pack", title: "Packing", items: [{ id: 2, title: "#1043", home: "Villa Verde", tone: "Pending" }] },
+  { id: "hub", title: "Warehouse", items: [] },
+  { id: "courier", title: "Courier", items: [] },
+  { id: "done", title: "Delivered", items: [{ id: 3, title: "#1040", home: "Loft Sol", tone: "Late" }] },
+]);
+const board = KanbanBoard({
+  columns: columns(),
+  label: "Order management",
+  columnWidth: 240,
+  gap: 10,
+  renderItem: (item) => Column({
+    gap: 2,
+    children: [
+      Text({ text: item.title, size: 13, weight: 700 }),
+      Text({ text: item.home, size: 11, color: colors.textSecondary }),
+      Chip({ label: item.tone, size: 10 }),
+    ],
+  }),
+  onMove: (item, from, to) => {
+    const next = columns().map((column) => ({
+      ...column,
+      items: column.id === from
+        ? column.items.filter((entry) => entry !== item)
+        : column.id === to
+          ? [...column.items, item]
+          : column.items,
+    }));
+    setColumns(next);
+  },
+});''',
+    },
 }

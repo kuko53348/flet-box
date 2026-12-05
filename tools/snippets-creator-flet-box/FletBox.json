@@ -9191,6 +9191,44 @@
       "})"
     ]
   },
+  "FletBox widgets KanbanBoard.basic": {
+    "prefix": "KanbanBoard.basic",
+    "description": "Make a FletBox widgets KanbanBoard.basic widget",
+    "body": [
+      "KanbanBoard({ columns: [{ id: \"todo\", title: \"To do\", items: [{ title: \"Fix the tap\" }] }, { id: \"done\", title: \"Done\", items: [] }] })"
+    ]
+  },
+  "FletBox widgets KanbanBoard.normal": {
+    "prefix": "KanbanBoard.normal",
+    "description": "Make a FletBox widgets KanbanBoard.normal widget",
+    "body": [
+      "KanbanBoard({ columns: [{ id: \"in\", title: \"Order in\", items: [{ title: \"#1042\" }] }, { id: \"out\", title: \"Delivered\", items: [] }], renderItem: (item) => Text({ text: item.title }), onMove: (item, from, to) => console.log(item, from, to) })"
+    ]
+  },
+  "FletBox widgets KanbanBoard.full": {
+    "prefix": "KanbanBoard.full",
+    "description": "Make a FletBox widgets KanbanBoard.full widget",
+    "body": [
+      "KanbanBoard({",
+      "    columns: [",
+      "        { id: \"in\", title: \"Order in\", items: [{ id: 1, title: \"#1042\", home: \"Casa Aurora\" }] },",
+      "        { id: \"pack\", title: \"Packing\", items: [{ id: 2, title: \"#1043\", home: \"Villa Verde\" }] },",
+      "        { id: \"done\", title: \"Delivered\", items: [] }",
+      "    ],",
+      "    label: \"Order management\",",
+      "    columnWidth: 240,",
+      "    gap: 10,",
+      "    renderItem: (item) => Column({",
+      "        gap: 2,",
+      "        children: [",
+      "            Text({ text: item.title, size: 13, weight: 700 }),",
+      "            Text({ text: item.home, size: 11, color: colors.textSecondary })",
+      "        ]",
+      "    }),",
+      "    onMove: (item, from, to) => console.log(\"moved\", item.title, from, \"->\", to)",
+      "})"
+    ]
+  },
   "FletBox widgets Accordion.basic": {
     "prefix": "Accordion.basic",
     "description": "Make a FletBox widgets Accordion.basic widget",
