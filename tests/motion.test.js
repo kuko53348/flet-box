@@ -759,9 +759,14 @@ await t("AnimatedText staggers on one shared rule", async() => {
       list.includes(200),
       `letter ${i} does not run its own 200ms step: ${child.style.animation}`,
     );
+    // The delay is read from the computed style, not the shorthand: a browser
+    // may drop a `0ms` delay when it serializes the shorthand (Firefox does),
+    // and the waiting time is the same either way.
+    const computed = getComputedStyle(child).animationDelay;
+    const waited = (computed.endsWith("ms") ? parseFloat(computed) : parseFloat(computed) * 1000);
     assert(
-      list.includes(i * 100),
-      `letter ${i} does not wait ${i * 100}ms: ${child.style.animation}`,
+      Math.round(waited) === i * 100,
+      `letter ${i} does not wait ${i * 100}ms: ${computed}`,
     );
     return i * 100;
   });

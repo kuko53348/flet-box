@@ -29,7 +29,8 @@
  *   node scripts/run-browser-tests.mjs smoke      # run harnesses matching "smoke"
  */
 
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { startStaticServer } from "./lib/staticServer.mjs";
@@ -39,6 +40,9 @@ const root = join(scriptDir, "..");
 
 const args = process.argv.slice(2);
 const verbose = args.includes("--verbose");
+// Firefox speaks WebDriver BiDi, not CDP, so it is a separate launch path
+// rather than another binary for the Chrome one.
+const wantFirefox = args.includes("--firefox") || process.env.FLETBOX_BROWSER === "firefox";
 const filters = args.filter((a) => !a.startsWith("--"));
 
 /** Each harness page plus the global it publishes when it finishes. */
@@ -83,14 +87,28 @@ const resolveChrome = () => {
   return candidates.find((p) => existsSync(p)) || null;
 };
 
+/** Finds a usable Firefox binary, or null. */
+const resolveFirefox = () => {
+  const candidates = [
+    process.env.FLETBOX_FIREFOX,
+    "/Applications/Firefox.app/Contents/MacOS/firefox",
+    "/usr/bin/firefox",
+    "/usr/local/bin/firefox",
+    "C:\\Program Files\\Mozilla Firefox\\firefox.exe",
+  ].filter(Boolean);
+  return candidates.find((p) => existsSync(p)) || null;
+};
+
 const puppeteerPath = resolvePuppeteer();
 const chromePath = resolveChrome();
+const firefoxPath = resolveFirefox();
+const browserPath = wantFirefox ? firefoxPath : chromePath;
 
-if (!puppeteerPath || !chromePath) {
+if (!puppeteerPath || !browserPath) {
   console.log("\n⏭  Browser tests SKIPPED");
   console.log(`   puppeteer: ${puppeteerPath || "not found"}  (set FLETBOX_PUPPETEER)`);
-  console.log(`   browser:   ${chromePath || "not found"}  (set FLETBOX_CHROME)`);
-  console.log("   Install puppeteer and/or a Chrome binary to run the behavioral suite.\n");
+  console.log(`   browser:   ${browserPath || "not found"}  (set FLETBOX_CHROME / FLETBOX_FIREFOX)`);
+  console.log("   Install puppeteer and/or a browser binary to run the behavioral suite.\n");
   process.exit(0);
 }
 
@@ -99,11 +117,24 @@ const { default: puppeteer } = await import(join(puppeteerPath, "lib", "esm", "p
 const { port, close } = await startStaticServer(root);
 const base = `http://127.0.0.1:${port}`;
 
-const browser = await puppeteer.launch({
-  executablePath: chromePath,
-  headless: true,
-  args: ["--no-sandbox", "--disable-dev-shm-usage"],
-});
+// Firefox refuses to start beside an already-open copy unless it is told to
+// keep to itself, and it wants its own profile for that: one temp dir per run,
+// removed when the browser closes.
+const firefoxProfile = wantFirefox ? mkdtempSync(join(tmpdir(), "fletbox-firefox-")) : null;
+
+const browser = wantFirefox
+  ? await puppeteer.launch({
+      product : "firefox",
+      protocol: "webDriverBiDi",
+      executablePath: firefoxPath,
+      headless: true,
+      args: ["-no-remote", "-profile", firefoxProfile],
+    })
+  : await puppeteer.launch({
+      executablePath: chromePath,
+      headless: true,
+      args: ["--no-sandbox", "--disable-dev-shm-usage"],
+    });
 
 const targets = HARNESSES.filter(
   (h) => filters.length === 0 || filters.some((f) => h.page.toLowerCase().includes(f.toLowerCase())),
@@ -113,7 +144,7 @@ let totalPass = 0;
 let totalFail = 0;
 const failedHarnesses = [];
 
-console.log(`\nFletBox browser suite — ${targets.length} harness(es) · browser: ${chromePath}\n`);
+console.log(`\nFletBox browser suite — ${targets.length} harness(es) · browser: ${browserPath}\n`);
 
 for (const harness of targets) {
   const page = await browser.newPage();
@@ -154,6 +185,7 @@ for (const harness of targets) {
 }
 
 await browser.close();
+if (firefoxProfile) rmSync(firefoxProfile, { recursive: true, force: true });
 close();
 console.log(
   `\nTotal: ${totalPass} OK · ${totalFail} fallos` +
