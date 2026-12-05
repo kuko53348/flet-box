@@ -26,6 +26,10 @@ export const Skeleton = (props) => {
     // Animation timing
     pulseDuration = "1.5s",
     waveDuration = "1.5s",
+
+    // Everything the widget does not own goes to the engine, like every
+    // widget that extends CommonProps.
+    ...rest
   } = props;
 
   // Default dimensions based on variant
@@ -225,6 +229,7 @@ export const Skeleton = (props) => {
     flexDirection: "column",
     gap: toREM(gap),
     width: "100%",
+    ...rest,
   });
 
   for (let i = 0; i < count; i++) {

@@ -92,13 +92,25 @@ for (const name of names) {
   }
   let el;
   try {
-    el = fn(fixtures[name]());
+    // The sentinel is a common prop with no widget-specific meaning: it proves
+    // the widget forwards what it does not own to the engine, which is the
+    // promise CommonProps makes to every widget.
+    el = fn({ ...fixtures[name](), fontVariantNumeric: "tabular-nums" });
   } catch (err) {
     record(name, false, err);
     continue;
   }
   try {
-    if (el && el.nodeType === 1) host.appendChild(el);
+    if (el && el.nodeType === 1) {
+      host.appendChild(el);
+      // Tooltip's root IS the caller's child, so it owns no element of its
+      // own to style: its extra props go to the bubble, which only exists
+      // once it is shown.
+      if (name !== "Tooltip" && el.style.fontVariantNumeric !== "tabular-nums") {
+        record(name, false, new Error("a common prop did not reach the element"));
+        continue;
+      }
+    }
     record(name, true);
   } catch (err) {
     record(name, false, err);

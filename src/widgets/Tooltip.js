@@ -73,6 +73,9 @@ export const Tooltip = (props) => {
     borderColor = "transparent",
     borderWidth = 0,
     shadow = "0 2px 8px rgba(0,0,0,0.15)",
+
+    // The bubble carries what the widget does not own; the trigger is `child`.
+    ...rest
   } = props;
 
   if (!child) return null;
@@ -145,6 +148,7 @@ export const Tooltip = (props) => {
       visibility: "hidden",
       transition: `opacity ${animationDuration}ms ease, visibility ${animationDuration}ms ease`,
       pointerEvents: "none",
+      ...rest,
     });
 
     const probe = makeInsetProbe();

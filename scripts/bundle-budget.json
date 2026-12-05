@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 391345,
-    "gzip": 121833,
-    "brotli": 102764,
+    "raw": 391368,
+    "gzip": 121878,
+    "brotli": 102898,
     "modules": {
       "src/widget-factory/translateProps.js": 46211,
       "src/widgets/Markdown.js": 22876,
@@ -21,7 +21,7 @@
       "src/widgets/QRCode.js": 5856,
       "src/navigations/Scaffold.js": 5151,
       "src/widgets/ListView.js": 5066,
-      "src/widgets/Tooltip.js": 4815,
+      "src/widgets/Tooltip.js": 4828,
       "src/navigations/Tabs.js": 4785,
       "src/tools/time.js": 4200,
       "src/widgets/FloatingActionButton.js": 4112,
@@ -50,7 +50,7 @@
       "src/tools/color.js": 2590,
       "src/widgets/AdSense.js": 2585,
       "src/services/Session.js": 2560,
-      "src/widgets/Skeleton.js": 2544,
+      "src/widgets/Skeleton.js": 2554,
       "src/widget-factory/assignProps.js": 2529,
       "src/utils/navigation.js": 2529,
       "src/navigations/BottomNavigation.js": 2394,
