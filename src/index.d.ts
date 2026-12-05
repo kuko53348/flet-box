@@ -2303,6 +2303,32 @@ declare module 'flet-box' {
   /** A tiny inline trend line drawn as SVG. */
   export function Sparkline(props?: SparklineProps): FletWidget;
 
+  export interface RingsItem {
+    value: number;
+    color?: Color;
+    label?: string;
+  }
+  export interface RingsProps extends CommonProps {
+    /** One ring per entry, outermost first. */
+    data?: RingsItem[];
+    /** The value a full ring means. Defaults to 100. */
+    max?: number;
+    size?: number;
+    thickness?: number;
+    /** Space between rings. */
+    gap?: number;
+    rounded?: boolean;
+    trackColor?: Color;
+    /** Degrees; -90 starts at the top. */
+    startAngle?: number;
+    defaultColors?: Color[];
+    centerContent?: string | Widget | null;
+    /** Accessible name; defaults to a summary of the rings. */
+    label?: string | null;
+  }
+  /** Concentric progress rings (the activity-rings pattern). */
+  export function Rings(props?: RingsProps): FletWidget;
+
   export interface MiniBarsProps extends CommonProps {
     /** The series, oldest first. Non-finite entries are dropped. */
     data?: number[];

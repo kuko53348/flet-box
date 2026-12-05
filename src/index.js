@@ -258,6 +258,7 @@ export {
   Audio,
   CircularBar,
   CircularChart,
+  Rings,
   Sparkline,
   MiniBars,
   Gauge,

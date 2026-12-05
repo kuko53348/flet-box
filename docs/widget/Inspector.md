@@ -89,4 +89,4 @@ const debug = Inspector({
 - **Next:** [AdSense](AdSense.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (11 of 16).
+You are reading **Chapter 6 · Data, rich content & effects** (12 of 17).

@@ -1550,6 +1550,26 @@ console.log("code block");
     onComplete: () => console.log("done")
 })''',
 
+'Rings.basic': 'Rings({ data: [{ value: 55 }, { value: 34 }, { value: 8 }] })',
+'Rings.normal': 'Rings({ data: [{ value: 55, label: "North America" }, { value: 34, label: "Europe" }], size: 200, thickness: 12, gap: 6, centerContent: Text({ text: "45.7K", weight: 700 }) })',
+'Rings.full': '''Rings({
+    data: [
+        { value: 82, label: "Health", color: colors.primary },
+        { value: 64, label: "Budget", color: colors.secondary },
+        { value: 41, label: "Load", color: colors.warning },
+        { value: 96, label: "Coverage", color: colors.success }
+    ],
+    max: 100,
+    size: 220,
+    thickness: 14,
+    gap: 8,
+    rounded: true,
+    trackColor: colors.gray100,
+    startAngle: -90,
+    centerContent: Text({ text: "82", size: 28, weight: 700 }),
+    label: "Quarterly health rings"
+})''',
+
 'Sparkline.basic': 'Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] })',
 'Sparkline.normal': 'Sparkline({ data: [12, 18, 15, 22, 19, 27], width: 160, height: 40, color: colors.primary, fillColor: colors.primaryBg, smooth: true })',
 'Sparkline.full': '''Sparkline({

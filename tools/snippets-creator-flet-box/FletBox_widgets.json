@@ -2919,6 +2919,43 @@
       "})"
     ]
   },
+  "FletBox widgets Rings.basic": {
+    "prefix": "Rings.basic",
+    "description": "Make a FletBox widgets Rings.basic widget",
+    "body": [
+      "Rings({ data: [{ value: 55 }, { value: 34 }, { value: 8 }] })"
+    ]
+  },
+  "FletBox widgets Rings.normal": {
+    "prefix": "Rings.normal",
+    "description": "Make a FletBox widgets Rings.normal widget",
+    "body": [
+      "Rings({ data: [{ value: 55, label: \"North America\" }, { value: 34, label: \"Europe\" }], size: 200, thickness: 12, gap: 6, centerContent: Text({ text: \"45.7K\", weight: 700 }) })"
+    ]
+  },
+  "FletBox widgets Rings.full": {
+    "prefix": "Rings.full",
+    "description": "Make a FletBox widgets Rings.full widget",
+    "body": [
+      "Rings({",
+      "    data: [",
+      "        { value: 82, label: \"Health\", color: colors.primary },",
+      "        { value: 64, label: \"Budget\", color: colors.secondary },",
+      "        { value: 41, label: \"Load\", color: colors.warning },",
+      "        { value: 96, label: \"Coverage\", color: colors.success }",
+      "    ],",
+      "    max: 100,",
+      "    size: 220,",
+      "    thickness: 14,",
+      "    gap: 8,",
+      "    rounded: true,",
+      "    trackColor: colors.gray100,",
+      "    startAngle: -90,",
+      "    centerContent: Text({ text: \"82\", size: 28, weight: 700 }),",
+      "    label: \"Quarterly health rings\"",
+      "})"
+    ]
+  },
   "FletBox widgets Sparkline.basic": {
     "prefix": "Sparkline.basic",
     "description": "Make a FletBox widgets Sparkline.basic widget",

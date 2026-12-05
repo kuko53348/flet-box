@@ -3724,6 +3724,31 @@ async function run() {
     board.remove();
   });
 
+  await t("Rings draws one arc per value and repaints on update", () => {
+    const rings = mount(
+      W.Rings({
+        data: [
+          { value: 50, label: "a" },
+          { value: 100, label: "b" },
+          { value: 0, label: "c" },
+        ],
+        max: 100,
+      }),
+    );
+    const arcs = () => [...rings.querySelectorAll("circle")].filter((c) => c.hasAttribute("stroke-dasharray"));
+    ok(
+      [...rings.querySelectorAll("circle")].filter((c) => !c.hasAttribute("stroke-dasharray")).length === 3,
+      "not every ring has a track",
+    );
+    ok(arcs().length === 2, `a zero ring must draw no arc: ${arcs().length}`);
+    ok(arcs()[0].getAttribute("stroke-dasharray") === "50 100", `half ring: ${arcs()[0].getAttribute("stroke-dasharray")}`);
+    ok(rings.querySelector("svg").getAttribute("aria-label").includes("a 50 of 100"), "the summary is missing");
+    rings.update({ data: [{ value: 25, label: "a" }] });
+    ok(rings.querySelectorAll("circle").length === 2, "the extra rings survived the update");
+    ok(arcs()[0].getAttribute("stroke-dasharray") === "25 100", "the arc did not follow the new value");
+    rings.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped

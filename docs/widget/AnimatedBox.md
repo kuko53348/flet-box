@@ -257,4 +257,4 @@ const toast = AnimatedBox({
 - **Next:** [AnimatedText](AnimatedText.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (14 of 16).
+You are reading **Chapter 6 · Data, rich content & effects** (15 of 17).

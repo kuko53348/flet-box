@@ -271,4 +271,4 @@ const editor = CodeEditor({
 - **Next:** [QRCode](QRCode.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (9 of 16).
+You are reading **Chapter 6 · Data, rich content & effects** (10 of 17).

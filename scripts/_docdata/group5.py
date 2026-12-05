@@ -451,6 +451,61 @@ WIDGET_DOCS = {
   label: "Storage used",
 });''',
     },
+    "Rings": {
+        "summary": "Concentric progress rings, the activity-rings pattern: one arc per "
+                   "value, each on its own radius, sharing one maximum.",
+        "when": "Use it when several related percentages read better together than apart: "
+                "a health score, a budget split, a server's load and memory at once.",
+        "related": ["CircularBar", "CircularChart", "Gauge"],
+        "tips": [
+            "The outermost ring is the first entry; give each ring a label and the accessible summary writes itself.",
+            "max is shared: with max: 10 a value of 5 fills half of its ring.",
+            "gap and thickness are what keep the rings from touching; the default pair reads as one set.",
+        ],
+        "accessibility": [
+            "The SVG is a named image: by default its label is a summary of every ring (\"North America 55 of 100\"), and passing label replaces it.",
+        ],
+        "behavior": [
+            "Each ring is drawn with pathLength 100, so its dash is the percentage itself and every ring uses the same units.",
+            "A value of 0 draws only the track; a value above max is clamped to a full ring.",
+            "update({ data, max, thickness, rounded, ... }) repaints in place.",
+        ],
+        "basic": '''const share = Rings({
+  data: [{ value: 55 }, { value: 34 }, { value: 8 }],
+});''',
+        "normal": '''const audience = Rings({
+  data: [
+    { value: 55, label: "North America", color: "#2f7d78" },
+    { value: 34, label: "Europe", color: "#e8a33d" },
+    { value: 8, label: "Oceania", color: "#7c5cbf" },
+    { value: 3, label: "Elsewhere", color: "#c95b5b" },
+  ],
+  size: 200,
+  thickness: 12,
+  gap: 6,
+  centerContent: Text({ text: "45.7K", weight: 700 }),
+});''',
+        "full": '''const rings = Rings({
+  data: [
+    { value: 82, label: "Health", color: colors.primary },
+    { value: 64, label: "Budget", color: colors.secondary },
+    { value: 41, label: "Load", color: colors.warning },
+    { value: 96, label: "Coverage", color: colors.success },
+  ],
+  max: 100,
+  size: 220,
+  thickness: 14,
+  gap: 8,
+  rounded: true,
+  trackColor: colors.gray100,
+  startAngle: -90,
+  centerContent: Column({
+    alignItems: "center",
+    children: [Text({ text: "82", size: 28, weight: 700 }), Text({ text: "score", size: 11 })],
+  }),
+  label: "Quarterly health rings",
+});''',
+    },
     "Markdown": {
         "summary": "Renders markdown source as styled HTML with scoped CSS, syntax-highlighted "
                    "code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.",

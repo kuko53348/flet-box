@@ -81,6 +81,7 @@ const fixtures = {
   Sparkline: () => ({ data: [1, 3, 2, 5] }),
   MiniBars: () => ({ data: [4, 8, 2, 6] }),
   Gauge: () => ({ value: 62 }),
+  Rings: () => ({ data: [{ value: 40 }, { value: 70 }] }),
   Markdown: () => ({ text: "# hi" }),
 };
 

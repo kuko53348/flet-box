@@ -250,4 +250,4 @@ const storage = Gauge({
 - **Next:** [Markdown](Markdown.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (6 of 16).
+You are reading **Chapter 6 · Data, rich content & effects** (7 of 17).

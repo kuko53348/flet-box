@@ -841,6 +841,22 @@ const widgetConfigs = {
     max: 10,
     label: "bars",
   }),
+  Rings: () => ({
+    data: [
+      { value: 55, color: "#3366ff", label: "a" },
+      { value: 20, label: "b" },
+    ],
+    max: 100,
+    size: 140,
+    thickness: 9,
+    gap: 5,
+    rounded: true,
+    trackColor: "#e5e7eb",
+    startAngle: -90,
+    defaultColors: ["#3366ff", "#ff6b6b"],
+    centerContent: "mid",
+    label: "rings",
+  }),
   Gauge: () => ({
     value: 45,
     min: 0,
