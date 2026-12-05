@@ -1726,6 +1726,15 @@ banner.showRewarded();''',
 
 unit.refresh();''',
 
+'errorJournal.basic': '''const off = subscribeErrors((entry) => console.log("nuevo error:", entry.message));
+recordError("algo falló", { phase: "factory", widgetName: "Card" });
+console.log(getErrors());
+off();''',
+'errorJournal.report': '''const informe = formatErrorReport({ app: "Mi App" });
+await clipboard.copy(informe); // listo para pegar en el chat de soporte
+console.log(informe);''',
+'errorJournal.clear': 'clearErrors();',
+
 'RamStore.basic': '''RamStore.saveRam("user", { name: "Ana" });
 RamStore.updateRam("user", { name: "Ana", vip: true });
 console.log(RamStore.getRam("user"), RamStore.hasRam("user"));''',

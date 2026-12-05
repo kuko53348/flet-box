@@ -1,3 +1,5 @@
+import { recordError } from "../services/errorJournal.js";
+
 /**
  * @file errorBoundary.js
  * @description
@@ -105,6 +107,10 @@ export function reportFailure(error, context = {}) {
     source: context.source || null,
     when: new Date().toISOString(),
   };
+
+  // The journal is what a UI can read: the console message scrolls away, and
+  // an error report needs the context this funnel already has.
+  recordError(error, context);
 
   const whose = lastFailure.widgetName ? lastFailure.widgetName : "the app";
   const where = lastFailure.event

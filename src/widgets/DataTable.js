@@ -44,6 +44,30 @@ export const DataTable = (props) => {
     ...rest
   } = props;
 
+  // A table is columns plus rows, and callers write both in two shapes: a
+  // column as a string or `{ key, label }`, and a row as an object keyed by the
+  // column or as an array of cells. Normalising once here means the header, the
+  // body and updateData all read the same pair.
+  const normalizeColumns = (list) =>
+    (Array.isArray(list) ? list : []).map((col, index) =>
+      typeof col === "string"
+        ? { key : col, label: col }
+        : {
+            ...col,
+            key: col.key ?? String(index),
+            label: col.label ?? String(col.key ?? index),
+          },
+    );
+  const normalizeRows = (list, cols) =>
+    (Array.isArray(list) ? list : []).map((row) =>
+      Array.isArray(row)
+        ? Object.fromEntries(cols.map((col, i) => [col.key, row[i]]))
+        : row,
+    );
+
+  let columnList = normalizeColumns(columns);
+  let rowList = normalizeRows(rows, columnList);
+
   // Main container with WidgetFactory
   const container = WidgetFactory({
     widgetName: "DataTable",
@@ -64,7 +88,7 @@ export const DataTable = (props) => {
   let thead = document.createElement("thead");
   const headerRow = document.createElement("tr");
 
-  for (const col of columns) {
+  for (const col of columnList) {
     const th = document.createElement("th");
     th.textContent = typeof col === "string" ? col : col.label;
     th.style.padding = toREM(headerCellPadding);
@@ -93,7 +117,7 @@ export const DataTable = (props) => {
   // otherwise the second call tries to replace an already-detached node.
   let tbody = document.createElement("tbody");
 
-  rows.forEach((row, index) => {
+  rowList.forEach((row, index) => {
     const tr = document.createElement("tr");
 
     // Row background color (striped or normal)
@@ -160,17 +184,12 @@ export const DataTable = (props) => {
 
   // Update table data
   container.updateData = (newRows) => {
-    // Snapshot BEFORE clearing. `updateColumns` calls this with `rows` itself as
-    // the argument, so clearing first and then spreading produced an empty body
-    // and every row silently disappeared.
-    const nextRows = [...newRows];
-    rows.length = 0;
-    rows.push(...nextRows);
+    rowList = normalizeRows(newRows, columnList);
 
     // Rebuild body
     const newTbody = document.createElement("tbody");
 
-    newRows.forEach((row, index) => {
+    rowList.forEach((row, index) => {
       const tr = document.createElement("tr");
 
       if (striped && index % 2 === 1) {
@@ -195,7 +214,7 @@ export const DataTable = (props) => {
         tr.addEventListener("click", () => onRowClick(row, index));
       }
 
-      for (const col of columns) {
+      for (const col of columnList) {
         const td = document.createElement("td");
         const key = typeof col === "string" ? col : col.key;
         const value = row[key];
@@ -232,14 +251,13 @@ export const DataTable = (props) => {
 
   // Update table columns
   container.updateColumns = (newColumns) => {
-    columns.length = 0;
-    columns.push(...newColumns);
+    columnList = normalizeColumns(newColumns);
 
     // Rebuild header
     const newThead = document.createElement("thead");
     const newHeaderRow = document.createElement("tr");
 
-    for (const col of newColumns) {
+    for (const col of columnList) {
       const th = document.createElement("th");
       th.textContent = typeof col === "string" ? col : col.label;
       th.style.padding = toREM(headerCellPadding);
@@ -266,7 +284,7 @@ export const DataTable = (props) => {
     thead = newThead;
 
     // Rebuild body with existing rows
-    container.updateData(rows);
+    container.updateData(rowList);
   };
 
   return container;

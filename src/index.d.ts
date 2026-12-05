@@ -321,6 +321,30 @@ declare module 'flet-box' {
   export function getRamItemCount(): number;
   export function isRamAvailable(): boolean;
 
+  export interface ErrorEntry {
+    id: number;
+    when: string;
+    message: string;
+    stack: string;
+    phase: string;
+    widgetName: string | null;
+    event: string | null;
+    source: string | null;
+    url: string;
+    userAgent: string;
+  }
+  /** Keeps one failure in the journal (the error boundary calls it). */
+  export function recordError(error: unknown, context?: Record<string, any>): ErrorEntry;
+  /** A copy of the journal, oldest first. */
+  export function getErrors(): ErrorEntry[];
+  export function clearErrors(): void;
+  /** Subscribes to new failures; returns the unsubscribe. */
+  export function subscribeErrors(
+    listener: (entry: ErrorEntry, entries: ErrorEntry[]) => void
+  ): () => void;
+  /** The journal as a Markdown report ready to hand to a person or an AI. */
+  export function formatErrorReport(extra?: { note?: string; app?: string }): string;
+
   export function saveSession<T>(key: string, value: T): boolean;
   export function getSession<T>(key: string): T | null;
   export function getSessionSync<T>(key: string): T | null;

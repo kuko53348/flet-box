@@ -116,6 +116,14 @@ import {
 import { loadFont, fontsReady } from "../src/tools/fonts.js";
 import { ensureFieldFont, looksLikeIOS } from "../src/utils/fieldFont.js";
 import { stackPosition } from "../src/utils/stackPosition.js";
+import {
+  recordError,
+  getErrors,
+  clearErrors,
+  subscribeErrors,
+  formatErrorReport,
+} from "../src/services/errorJournal.js";
+import { reportFailure } from "../src/utils/errorBoundary.js";
 
 const results = [];
 let pass = 0;
@@ -3911,6 +3919,30 @@ async function run() {
       `touch drop: ${JSON.stringify(received)}`,
     );
     stage.remove();
+  });
+
+  await t("the error journal records, notifies, formats and clears", () => {
+    clearErrors();
+    const seen = [];
+    const off = subscribeErrors((entry) => seen.push(entry.message));
+    const entry = recordError(new Error("boom"), { phase: "factory", widgetName: "Card" });
+    ok(entry.message === "boom", `message: ${entry.message}`);
+    ok(seen.length === 1 && seen[0] === "boom", "the subscriber did not hear it");
+    ok(getErrors().length === 1, "the entry is not in the journal");
+    const report = formatErrorReport({ app: "Demo" });
+    ok(
+      report.includes("boom") && report.includes("Card") && report.includes("factory"),
+      "the report lost the context",
+    );
+    off();
+    recordError("again");
+    ok(seen.length === 1, "an unsubscribed listener still fired");
+    clearErrors();
+    ok(getErrors().length === 0, "clear did not empty the journal");
+    // The wall is the single funnel: what it reports must be in the journal.
+    reportFailure(new Error("from the wall"), { phase: "global" });
+    ok(getErrors().length === 1, "reportFailure does not record");
+    clearErrors();
   });
 
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {

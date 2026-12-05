@@ -3244,6 +3244,32 @@
       "unit.refresh();"
     ]
   },
+  "FletBox widgets errorJournal.basic": {
+    "prefix": "errorJournal.basic",
+    "description": "Make a FletBox widgets errorJournal.basic widget",
+    "body": [
+      "const off = subscribeErrors((entry) => console.log(\"nuevo error:\", entry.message));",
+      "recordError(\"algo fall\u00f3\", { phase: \"factory\", widgetName: \"Card\" });",
+      "console.log(getErrors());",
+      "off();"
+    ]
+  },
+  "FletBox widgets errorJournal.report": {
+    "prefix": "errorJournal.report",
+    "description": "Make a FletBox widgets errorJournal.report widget",
+    "body": [
+      "const informe = formatErrorReport({ app: \"Mi App\" });",
+      "await clipboard.copy(informe); // listo para pegar en el chat de soporte",
+      "console.log(informe);"
+    ]
+  },
+  "FletBox widgets errorJournal.clear": {
+    "prefix": "errorJournal.clear",
+    "description": "Make a FletBox widgets errorJournal.clear widget",
+    "body": [
+      "clearErrors();"
+    ]
+  },
   "FletBox widgets RamStore.basic": {
     "prefix": "RamStore.basic",
     "description": "Make a FletBox widgets RamStore.basic widget",

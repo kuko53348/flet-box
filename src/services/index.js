@@ -55,3 +55,11 @@ export {
   httpDelete,
   httpRequest,
 } from "./http.js";
+
+export {
+  recordError,
+  getErrors,
+  clearErrors,
+  subscribeErrors,
+  formatErrorReport,
+} from "./errorJournal.js";

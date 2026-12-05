@@ -351,6 +351,11 @@ export {
   httpPatch,
   httpDelete,
   httpRequest,
+  recordError,
+  getErrors,
+  clearErrors,
+  subscribeErrors,
+  formatErrorReport,
 } from "./services/index.js";
 
 // ========== ANIMATIONS ==========
