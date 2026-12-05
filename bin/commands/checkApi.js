@@ -131,7 +131,7 @@ const resolvePackage = (projectRoot) => {
  * @param {string} projectRoot
  * @returns {Promise<object>}
  */
-export const loadApi = async (projectRoot) => {
+export const loadApi = async(projectRoot) => {
   const { dir, pkg } = resolvePackage(projectRoot);
   const barrel = await import(pathToFileURL(path.join(dir, "src", "index.js")).href);
   const registry = await import(
@@ -304,8 +304,17 @@ const checkFile = (file, api) => {
   const findings = [];
   const raw = fs.readFileSync(file, "utf8");
   const code = neutralise(raw);
-  // Module specifiers live in strings, so the import pass keeps them intact.
-  const importCode = neutralise(raw, { keepStrings: true });
+  // Module specifiers live in strings. The scan runs on the neutralised source
+  // (strings blanked, offsets preserved) so an `import` that is only text
+  // inside a string — the generated snippet library is one big string — is
+  // never read as code; the real specifier is read back from `raw` at the
+  // same offset.
+  const importCode = neutralise(raw);
+  const specifierAt = (match) => {
+    const quote = match[0].indexOf(match[2]);
+    const start = match.index + quote + 1;
+    return raw.slice(start, start + match[3].length);
+  };
   const rel = path.relative(process.cwd(), file);
 
   const add = (index, code_, message, suggestion) =>
@@ -325,11 +334,11 @@ const checkFile = (file, api) => {
   // ---- imports -------------------------------------------------------------
   const localToExported = new Map();
   const importRe =
-    /import\s+([\s\S]*?)\s*from\s*['"]([^'"]+)['"]/g;
+    /import\s+([\s\S]*?)\s*from\s*(['"])([^'"]*)\2/g;
   let match;
   while ((match = importRe.exec(importCode))) {
     const clause = match[1];
-    const source = match[2];
+    const source = specifierAt(match);
     const index = match.index;
 
     const root = source.split("/")[0].startsWith("@")
@@ -407,7 +416,7 @@ const checkFile = (file, api) => {
         const token = part.trim();
         if (!token) continue;
         const aliased = /^(\S+)\s+as\s+(\S+)$/.exec(token);
-        names.push(aliased ? { exported: aliased[1], local: aliased[2] } : { exported: token, local: token });
+        names.push(aliased ? { exported : aliased[1], local: aliased[2] } : { exported: token, local: token });
       }
     }
     const star = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(clause);
@@ -431,10 +440,10 @@ const checkFile = (file, api) => {
   // ---- local re-exports ----------------------------------------------------
   // `export { NewScreen } from './screens/NewScreen.js'` in a barrel is how an
   // agent adds a screen; a typo there is invisible until the route renders blank.
-  const reExportRe = /export\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g;
+  const reExportRe = /export\s*\{([^}]*)\}\s*from\s*(['"])([^'"]*)\2/g;
   let reExport;
   while ((reExport = reExportRe.exec(importCode))) {
-    const source = reExport[2];
+    const source = specifierAt(reExport);
     if (!source.startsWith(".") && !source.startsWith("/")) continue;
     const target = resolveLocalModule(file, source);
     if (!target) {
@@ -663,7 +672,7 @@ export const emitCheatsheet = (api, projectRoot) => {
  * @param {object} [io] Injection point for tests.
  * @returns {Promise<{ findings: object[], exitCode: number }>}
  */
-export const checkApi = async (argv = [], io = {}) => {
+export const checkApi = async(argv = [], io = {}) => {
   const print = io.print ?? ((line) => console.log(line));
   const root = (() => {
     const i = argv.indexOf("--root");

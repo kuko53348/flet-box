@@ -44,6 +44,9 @@ export const Pagination = (props) => {
     if (page < 1 || page > totalPages) return;
     current = page;
     if (onPageChange) onPageChange(current);
+    // The strip is the only thing that says which page you are on: leaving it
+    // painted on page 1 after reporting page 2 is a control that lies.
+    render();
   };
 
   const getPageNumbers = () => {
@@ -61,7 +64,6 @@ export const Pagination = (props) => {
     return pages;
   };
 
-  const pageNumbers = getPageNumbers();
   // Every size is at least TAP_MINIMUM units tall: a page number is a thumb
   // target, and the strip may only get smaller by type and gap, never below the
   // 40-unit floor the rest of the framework holds itself to.
@@ -91,7 +93,7 @@ export const Pagination = (props) => {
       // The plate is the only thing that says "this is the page you are on", and a
       // colour is not something a reader hears. `aria-current` is the same fact in
       // the accessibility tree.
-      ...(isActive ? { "aria-current": "page" } : null),
+      ...(isActive ? { "aria-current" : "page" } : null),
       variant: buttonVariant,
       bgColor: isActive ? color : "transparent",
       color: buttonColor,
@@ -143,97 +145,102 @@ export const Pagination = (props) => {
     ...rest,
   });
 
-  // First button
-  if (showFirstLast && totalPages > 1) {
-    container.appendChild(
-      createIconButton("first_page", () => handlePageChange(1), current === 1),
-    );
-  }
-
-  // Previous button
-  if (showPrevNext) {
-    container.appendChild(
-      createIconButton(
-        "chevron_left",
-        () => handlePageChange(current - 1),
-        current === 1,
-      ),
-    );
-  }
-
-  // Page numbers
-  if (pageNumbers[0] > 1) {
-    container.appendChild(createPageButton(1));
-    if (pageNumbers[0] > 2) {
+  const render = () => {
+    container.replaceChildren();
+    const pageNumbers = getPageNumbers();
+    // First button
+    if (showFirstLast && totalPages > 1) {
       container.appendChild(
-        Text({
-          text: "...",
-          // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
-          // noise, and the jump is already implied by the numbers around it.
-          "aria-hidden": "true",
-          size: sz.fontSize,
-          color: colors.textSecondary,
-        }),
+        createIconButton("first_page", () => handlePageChange(1), current === 1),
       );
     }
-  }
 
-  pageNumbers.forEach((page) => {
-    container.appendChild(createPageButton(page, page === current));
-  });
-
-  if (pageNumbers[pageNumbers.length - 1] < totalPages) {
-    if (pageNumbers[pageNumbers.length - 1] < totalPages - 1) {
+    // Previous button
+    if (showPrevNext) {
       container.appendChild(
-        Text({
-          text: "...",
-          // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
-          // noise, and the jump is already implied by the numbers around it.
-          "aria-hidden": "true",
-          size: sz.fontSize,
-          color: colors.textSecondary,
-        }),
+        createIconButton(
+          "chevron_left",
+          () => handlePageChange(current - 1),
+          current === 1,
+        ),
       );
     }
-    container.appendChild(createPageButton(totalPages));
-  }
 
-  // Next button
-  if (showPrevNext) {
-    container.appendChild(
-      createIconButton(
-        "chevron_right",
-        () => handlePageChange(current + 1),
-        current === totalPages,
-      ),
-    );
-  }
+    // Page numbers
+    if (pageNumbers[0] > 1) {
+      container.appendChild(createPageButton(1));
+      if (pageNumbers[0] > 2) {
+        container.appendChild(
+          Text({
+            text: "...",
+            // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
+            // noise, and the jump is already implied by the numbers around it.
+            "aria-hidden": "true",
+            size: sz.fontSize,
+            color: colors.textSecondary,
+          }),
+        );
+      }
+    }
 
-  // Last button
-  if (showFirstLast && totalPages > 1) {
-    container.appendChild(
-      createIconButton(
-        "last_page",
-        () => handlePageChange(totalPages),
-        current === totalPages,
-      ),
-    );
-  }
-
-  // Total info
-  if (showTotal && totalItems > 0) {
-    const start = (current - 1) * pageSize + 1;
-    const end = Math.min(current * pageSize, totalItems);
-    const infoText = `${label} ${current} of ${totalPages} (${start}-${end} of ${totalItems})`;
-    const info = Text({
-      text: infoText,
-      size: sz.fontSize - 2,
-      color: colors.textSecondary,
-      marginLeft: sz.gap * 2,
+    pageNumbers.forEach((page) => {
+      container.appendChild(createPageButton(page, page === current));
     });
-    container.appendChild(info);
-  }
 
+    if (pageNumbers[pageNumbers.length - 1] < totalPages) {
+      if (pageNumbers[pageNumbers.length - 1] < totalPages - 1) {
+        container.appendChild(
+          Text({
+            text: "...",
+            // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
+            // noise, and the jump is already implied by the numbers around it.
+            "aria-hidden": "true",
+            size: sz.fontSize,
+            color: colors.textSecondary,
+          }),
+        );
+      }
+      container.appendChild(createPageButton(totalPages));
+    }
+
+    // Next button
+    if (showPrevNext) {
+      container.appendChild(
+        createIconButton(
+          "chevron_right",
+          () => handlePageChange(current + 1),
+          current === totalPages,
+        ),
+      );
+    }
+
+    // Last button
+    if (showFirstLast && totalPages > 1) {
+      container.appendChild(
+        createIconButton(
+          "last_page",
+          () => handlePageChange(totalPages),
+          current === totalPages,
+        ),
+      );
+    }
+
+    // Total info
+    if (showTotal && totalItems > 0) {
+      const start = (current - 1) * safePageSize + 1;
+      const end = Math.min(current * safePageSize, totalItems);
+      const infoText = `${label} ${current} of ${totalPages} (${start}-${end} of ${totalItems})`;
+      const info = Text({
+        text: infoText,
+        size: sz.fontSize - 2,
+        color: colors.textSecondary,
+        marginLeft: sz.gap * 2,
+      });
+      container.appendChild(info);
+    }
+  };
+
+  render();
   return container;
 };
 

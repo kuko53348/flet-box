@@ -76,8 +76,12 @@ export const ParallaxBox = (props = {}) => {
    * @returns {void}
    */
   const clearTransitionLater = () => {
+    // A newer movement re-extends the transition: the previous timer would
+    // clear it mid-flight, so only the latest one may fire.
+    transitionTimers.forEach((timer) => clearTimeout(timer));
+    transitionTimers.clear();
     const timer = setTimeout(() => {
-      transitionTimers.delete(timer);
+      transitionTimers.delete (timer);
       if (animatedContent) animatedContent.style.transition = "";
     }, duration);
     transitionTimers.add(timer);
@@ -115,12 +119,12 @@ export const ParallaxBox = (props = {}) => {
     if (direction === "horizontal") moveY = 0;
 
     if (reverse) {
-      moveX = -moveX;
-      moveY = -moveY;
+      moveX = - moveX;
+      moveY = - moveY;
     }
 
-    moveX = Math.max(-maxOffset, Math.min(maxOffset, moveX));
-    moveY = Math.max(-maxOffset, Math.min(maxOffset, moveY));
+    moveX = Math.max(- maxOffset, Math.min(maxOffset, moveX));
+    moveY = Math.max(- maxOffset, Math.min(maxOffset, moveY));
 
     if (onParallaxMove) onParallaxMove({ x: moveX, y: moveY });
 

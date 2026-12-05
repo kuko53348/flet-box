@@ -201,7 +201,7 @@ const title = AnimatedText({
 ## Continue reading
 
 - **Previous:** [AnimatedBox](AnimatedBox.md)
-- **Next:** [MatrixRain](MatrixRain.md)
+- **Next:** [ParallaxBox](ParallaxBox.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (12 of 14).
+You are reading **Chapter 6 · Data, rich content & effects** (12 of 13).

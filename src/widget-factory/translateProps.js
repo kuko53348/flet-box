@@ -819,13 +819,6 @@ export const ALL_PROPS = [
   // ---- InstallButton ----
   { prop: "onInstalled", domProp: "onInstalled", type: "special" },
 
-  // ---- MatrixRain ----
-  { prop: "chars", domProp: "chars", type: "special" },
-  { prop: "speed", domProp: "speed", type: "special" },
-  { prop: "fadeAmount", domProp: "fadeAmount", type: "special" },
-  { prop: "resetProbability", domProp: "resetProbability", type: "special" },
-  { prop: "useDynamicColor", domProp: "useDynamicColor", type: "special" },
-
   // ---- QRCode ----
   { prop: "fgColor", domProp: "fgColor", type: "special" },
   { prop: "errorCorrection", domProp: "errorCorrection", type: "special" },

@@ -350,7 +350,6 @@ export {
 export {
   AnimatedBox,
   AnimatedText,
-  MatrixRain,
   ParallaxBox,
   animate,
   animateAsync,

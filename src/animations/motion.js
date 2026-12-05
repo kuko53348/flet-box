@@ -111,8 +111,20 @@ export const setMotionMode = (next) => {
   }
   if (next === mode) return mode;
   mode = next;
+  syncRootMode();
   notify();
   return mode;
+};
+
+/**
+ * Mirrors the app mode on the root element, which is what the injected CSS
+ * reads: `reduce` stops every marked loop, `full` exempts them from the media
+ * rule, `auto` lets the operating system decide.
+ * @returns {void}
+ */
+const syncRootMode = () => {
+  if (typeof document === "undefined" || !document.documentElement) return;
+  document.documentElement.setAttribute("data-fb-motion-mode", mode);
 };
 
 /**
@@ -125,7 +137,7 @@ export const setMotionMode = (next) => {
 export const onMotionModeChange = (listener) => {
   if (typeof listener !== "function") return () => {};
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => listeners.delete (listener);
 };
 
 /**
@@ -155,11 +167,16 @@ export const markMotionLoop = (element) => {
   const style = document.createElement("style");
   style.id = REDUCED_MOTION_RULE_ID;
   style.textContent = `@media (prefers-reduced-motion: reduce) {
-  [data-fb-anim] {
+  :root:not([data-fb-motion-mode="full"]) [data-fb-anim] {
     animation-duration: 0.01ms !important;
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
+}
+:root[data-fb-motion-mode="reduce"] [data-fb-anim] {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
 }`;
   document.head.appendChild(style);
 };
@@ -175,7 +192,11 @@ export const markMotionLoop = (element) => {
  * @returns {number} `0` when motion is reduced, otherwise `duration` sanitized.
  */
 export const motionDuration = (duration) => {
-  const safe = Math.max(0, Number(duration) || 0);
+  const numeric = Number(duration);
+  // An infinite duration is a CSS loop, not an imperative one: the JS engine
+  // would never resolve. Collapsing it to one frame keeps `await` honest and
+  // writes the end value, so the state still lands.
+  const safe = Number.isFinite(numeric) ? Math.max(0, numeric) : 0;
   return prefersReducedMotion() ? 0 : safe;
 };
 

@@ -1021,16 +1021,6 @@ const animationConfigs = {
     delayBetween: 0.05,
     orientation: "row",
   }),
-  MatrixRain: () => ({
-    chars: "01",
-    fontSize: 14,
-    speed: 0.5,
-    fadeAmount: 0.05,
-    resetProbability: 0.975,
-    useDynamicColor: false,
-    position: "absolute",
-    zIndex: 1,
-  }),
 };
 
 const host = document.createElement("div");

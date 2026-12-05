@@ -40,6 +40,7 @@ export const runApp = (
 
   let currentMainContainer = null;
   let unsubscribeTheme = null;
+  let destroyed = false;
   let unwatchSystemTheme = null;
 
   /**
@@ -168,6 +169,10 @@ export const runApp = (
    * that every re-render starts from a clean state.
    */
   const renderApp = () => {
+    // A state write queued before destroy must not paint a tree the app already
+    // tore down: the global render callback is cleared too, but the debounce
+    // can still fire once after it.
+    if (destroyed) return;
     const focusSnapshot = currentMainContainer
       ? captureFocus(currentMainContainer)
       : null;
@@ -272,6 +277,8 @@ export const runApp = (
      * theme watcher, and removes the container from the DOM.
      */
     destroy: () => {
+      destroyed = true;
+      setGlobalRender(null);
       if (unsubscribeTheme) {
         unsubscribeTheme();
         unsubscribeTheme = null;
@@ -410,6 +417,7 @@ export const mountAll = (widget, rootIds) => {
  */
 export const createApp = (routes, options = {}) => {
   const { rootId = "root", fallback = null } = options;
+  let unwatchSystemTheme = null;
 
   const root = document.getElementById(rootId);
   if (root) {
@@ -427,8 +435,11 @@ export const createApp = (routes, options = {}) => {
      * watcher, initialises the router, and renders the fallback element (if any).
      */
     start: () => {
+      // Restarting must not stack a second media-query listener on the first:
+      // the previous watcher owns a listener nobody else can reach.
+      if (unwatchSystemTheme) unwatchSystemTheme();
       applySystemTheme();
-      watchSystemTheme();
+      unwatchSystemTheme = watchSystemTheme();
       initRouter(routes);
       const root = document.getElementById(rootId);
       if (root && fallback) {
@@ -442,6 +453,10 @@ export const createApp = (routes, options = {}) => {
      * Clears the root element, effectively unmounting the application.
      */
     destroy: () => {
+      if (unwatchSystemTheme) {
+        unwatchSystemTheme();
+        unwatchSystemTheme = null;
+      }
       const root = document.getElementById(rootId);
       if (root) root.innerHTML = "";
     },

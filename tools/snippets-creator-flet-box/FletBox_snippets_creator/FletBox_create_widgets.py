@@ -901,6 +901,38 @@ map.setFollowUser(true);''',
     lineNumberColor: colors.secondary
 })''',
 
+'CodeEditor.basic': 'CodeEditor({ value: "const answer = 42;" })',
+'CodeEditor.normal': '''CodeEditor({
+    value: "function sum(a, b) {\\n  return a + b;\\n}",
+    label: "editing app.js",
+    height: 320,
+    onChange: (code) => console.log(code)
+})''',
+'CodeEditor.full': '''CodeEditor({
+    value: `const users = [{ id: 1, name: "Ada" }];`,
+    label: "users.js",
+    height: 420,
+    minHeight: 240,
+    fontSize: 14,
+    indentSize: 4,
+    lineNumbers: true,
+    startingLineNumber: 1,
+    lineNumberWidth: 44,
+    padding: 12,
+    borderRadius: 10,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    showSnippets: true,
+    autoCompletePairs: true,
+    syntaxHighlight: true,
+    formatOnSave: false,
+    pressEffect: true,
+    alignContent: "flex-start",
+    onChange: (code) => console.log("changed", code),
+    onSave: (code) => console.log("saved", code),
+    onRestore: () => console.log("restored")
+})''',
+
 'Video.basic': 'Video({ src: "video.mp4" })',
 'Video.normal': 'Video({ src: "https://example.com/movie.mp4", controls: true, autoplay: false, width: "100%", height: 360 })',
 'Video.full': '''Video({
@@ -988,19 +1020,6 @@ map.setFollowUser(true);''',
     sameTime: false,
     delayBetween: 0.08,
     orientation: "row"
-})''',
-
-'MatrixRain.basic': 'MatrixRain()',
-'MatrixRain.normal': 'MatrixRain({ chars: "01", fontSize: 20, speed: 0.8 })',
-'MatrixRain.full': '''MatrixRain({
-    chars: "アイウエオカキクケコ",
-    fontSize: 24,
-    speed: 1.2,
-    fadeAmount: 0.03,
-    resetProbability: 0.98,
-    useDynamicColor: true,
-    position: "fixed",
-    zIndex: 0
 })''',
 
 'ParallaxBox.basic': 'ParallaxBox({ child: Image({ src: "bg.jpg" }) })',

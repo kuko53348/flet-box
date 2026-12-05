@@ -577,42 +577,6 @@ await t("ParallaxBox keeps transitions through the latest pointer update", async
   }
 });
 
-await t("MatrixRain resumes when reduced motion is turned off", async() => {
-  const fillRect = CanvasRenderingContext2D.prototype.fillRect;
-  let draws = 0;
-  let canvas;
-  CanvasRenderingContext2D.prototype.fillRect = function(...args) {
-    if (this.canvas === canvas) draws++;
-    return fillRect.apply(this, args);
-  };
-  try {
-    setMotionMode("full");
-    const { MatrixRain } = await import("../src/animations/MatrixRain.js");
-    canvas = MatrixRain();
-    document.body.appendChild(canvas);
-    await frames(3);
-    setMotionMode("reduce");
-    await frames(3);
-    const stoppedAt = draws;
-    await frames(3);
-    assert(draws === stoppedAt, "MatrixRain kept drawing under reduced motion");
-    setMotionMode("full");
-    await frames(2);
-    assert(draws > stoppedAt, "MatrixRain did not restart its frame loop");
-    canvas._cleanup();
-    const cleanedAt = draws;
-    setMotionMode("reduce");
-    setMotionMode("full");
-    await frames(2);
-    assert(draws === cleanedAt, "MatrixRain restarted after cleanup");
-  } finally {
-    canvas?._cleanup?. ();
-    canvas?.remove();
-    CanvasRenderingContext2D.prototype.fillRect = fillRect;
-    setMotionMode("auto");
-  }
-});
-
 // A widget that holds a loop should stop it the moment the preference flips.
 await t("a live loop obeys the mode it was started under", async() => {
   const el = mount();

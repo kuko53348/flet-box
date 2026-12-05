@@ -45,7 +45,7 @@ BOOK = [
         [
             "DataTable", "Chart", "CircularChart", "Markdown", "CodeViewer", "CodeEditor", "QRCode",
             "Inspector", "AdSense", "AdMob",
-            "AnimatedBox", "AnimatedText", "MatrixRain", "ParallaxBox",
+            "AnimatedBox", "AnimatedText", "ParallaxBox",
         ],
     ),
     (

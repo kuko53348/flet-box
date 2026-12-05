@@ -1,14 +1,14 @@
 # Animation helpers
 
 ## Overview
-Three ways to animate in FletBox: the **named transitions** (`slideIn`, `popIn`, `shake`, `slideOut`) for the gestures a screen keeps repeating, `animate`/`fadeIn`/`fadeOut`/`pulse` (and their `Async` variants) for one property of one element, and the widgets `AnimatedBox`, `AnimatedText`, `MatrixRain`, and `ParallaxBox` for animated UI out of the box. Every helper-driven animation is cancelable — through the function it returns or later with `stopAnimation(widget)` — and all three honour the app's [motion preference](#reduced-motion), so a screen never has to ask whether the user wants movement.
+Three ways to animate in FletBox: the **named transitions** (`slideIn`, `popIn`, `shake`, `slideOut`) for the gestures a screen keeps repeating, `animate`/`fadeIn`/`fadeOut`/`pulse` (and their `Async` variants) for one property of one element, and the widgets `AnimatedBox`, `AnimatedText`, and `ParallaxBox` for animated UI out of the box. Every helper-driven animation is cancelable — through the function it returns or later with `stopAnimation(widget)` — and all three honour the app's [motion preference](#reduced-motion), so a screen never has to ask whether the user wants movement.
 
 ## When to use
 - Bring a screen, sheet or card in: `slideIn(card)`, `popIn(badge)` — one call, one gesture.
 - Say "that was wrong": `shake(field)` on a rejected form.
 - Animate one property when something happens: fade a panel in, pulse a button, animate a value change.
 - Stop an animation the element no longer needs: `onUnmount(() => stopAnimation(el))`.
-- Add moving backgrounds (`MatrixRain`, `ParallaxBox`).
+- Add moving backgrounds (`ParallaxBox`).
 
 ## Import
 
@@ -125,7 +125,6 @@ What each surface does with it:
   loops belong to the widget author: `Skeleton`, `ProgressBar`, `Slider` (striped or glowing), the
   `ListView` refresh spinner and the `Modal` spinner all stop on their own.
 - **`ParallaxBox`** parks its layer at the origin and stops answering scroll or pointer input.
-- **`MatrixRain`** paints one static field and releases the `requestAnimationFrame`.
 - **`applyPulse`** does nothing at all.
 
 ```javascript
@@ -154,7 +153,6 @@ Switch({
 - `AnimatedText({ child, animations, sameTime, delayBetween, orientation })` — animates a `Text` widget, one step
   per character. `delayBetween` is in **seconds** (`0.05` is a 50 ms stagger); the letters share one generated
   rule and each carries its own delay.
-- `MatrixRain({ chars, fontSize, speed, fadeAmount, resetProbability, useDynamicColor, position, zIndex })` — the falling-characters canvas effect (returns a `canvas`).
 - `ParallaxBox({ type, speed, direction, maxOffset, reverse, child })` — content that moves; `type` is `"scroll"`, `"mouse"`, or `"hover"`, `direction` is `"vertical"`, `"horizontal"`, or `"both"`.
 
 ## Examples

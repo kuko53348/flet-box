@@ -23,9 +23,17 @@ export const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @example
  * const data = await withMinDelay(fetchData(), 800);
  */
-export const withMinDelay = async (promise, minMs = 500) => {
-  const [result] = await Promise.all([promise, delay(minMs)]);
-  return result;
+export const withMinDelay = async(promise, minMs = 500) => {
+  // Settle the work into a value instead of letting its rejection race the
+  // timer: the minimum is a display promise, so a failure has to be shown for
+  // the same time a success would be, and then rethrown unchanged.
+  const settled = Promise.resolve(promise).then(
+    (value) => ({ ok: true, value }),
+    (error) => ({ ok: false, error }),
+  );
+  const [outcome] = await Promise.all([settled, delay(minMs)]);
+  if (!outcome.ok) throw outcome.error;
+  return outcome.value;
 };
 
 /**
@@ -41,7 +49,7 @@ export const withMinDelay = async (promise, minMs = 500) => {
  * @example
  * const data = await retry(() => fetchData(), 3, 1000);
  */
-export const retry = async (fn, retries = 3, delayMs = 1000) => {
+export const retry = async(fn, retries = 3, delayMs = 1000) => {
   try {
     return await fn();
   } catch (error) {

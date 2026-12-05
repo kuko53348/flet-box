@@ -1423,18 +1423,6 @@ declare module 'flet-box' {
   }
   export function AnimatedText(props: AnimatedTextProps): FletWidget;
 
-  export interface MatrixRainProps extends CommonProps {
-    chars?: string;
-    fontSize?: number;
-    speed?: number;
-    fadeAmount?: number;
-    resetProbability?: number;
-    useDynamicColor?: boolean;
-    position?: 'fixed' | 'absolute';
-    zIndex?: number;
-  }
-  export function MatrixRain(props?: MatrixRainProps): FletWidget;
-
   export interface ParallaxBoxProps extends CommonProps {
     child: Widget;
     type?: 'scroll' | 'mouse' | 'hover';

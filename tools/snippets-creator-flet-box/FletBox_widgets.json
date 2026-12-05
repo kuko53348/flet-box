@@ -1698,6 +1698,55 @@
       "})"
     ]
   },
+  "FletBox widgets CodeEditor.basic": {
+    "prefix": "CodeEditor.basic",
+    "description": "Make a FletBox widgets CodeEditor.basic widget",
+    "body": [
+      "CodeEditor({ value: \"const answer = 42;\" })"
+    ]
+  },
+  "FletBox widgets CodeEditor.normal": {
+    "prefix": "CodeEditor.normal",
+    "description": "Make a FletBox widgets CodeEditor.normal widget",
+    "body": [
+      "CodeEditor({",
+      "    value: \"function sum(a, b) {\\n  return a + b;\\n}\",",
+      "    label: \"editing app.js\",",
+      "    height: 320,",
+      "    onChange: (code) => console.log(code)",
+      "})"
+    ]
+  },
+  "FletBox widgets CodeEditor.full": {
+    "prefix": "CodeEditor.full",
+    "description": "Make a FletBox widgets CodeEditor.full widget",
+    "body": [
+      "CodeEditor({",
+      "    value: `const users = [{ id: 1, name: \"Ada\" }];`,",
+      "    label: \"users.js\",",
+      "    height: 420,",
+      "    minHeight: 240,",
+      "    fontSize: 14,",
+      "    indentSize: 4,",
+      "    lineNumbers: true,",
+      "    startingLineNumber: 1,",
+      "    lineNumberWidth: 44,",
+      "    padding: 12,",
+      "    borderRadius: 10,",
+      "    backgroundColor: colors.surface,",
+      "    color: colors.text,",
+      "    showSnippets: true,",
+      "    autoCompletePairs: true,",
+      "    syntaxHighlight: true,",
+      "    formatOnSave: false,",
+      "    pressEffect: true,",
+      "    alignContent: \"flex-start\",",
+      "    onChange: (code) => console.log(\"changed\", code),",
+      "    onSave: (code) => console.log(\"saved\", code),",
+      "    onRestore: () => console.log(\"restored\")",
+      "})"
+    ]
+  },
   "FletBox widgets Video.basic": {
     "prefix": "Video.basic",
     "description": "Make a FletBox widgets Video.basic widget",
@@ -1869,36 +1918,6 @@
       "    sameTime: false,",
       "    delayBetween: 0.08,",
       "    orientation: \"row\"",
-      "})"
-    ]
-  },
-  "FletBox widgets MatrixRain.basic": {
-    "prefix": "MatrixRain.basic",
-    "description": "Make a FletBox widgets MatrixRain.basic widget",
-    "body": [
-      "MatrixRain()"
-    ]
-  },
-  "FletBox widgets MatrixRain.normal": {
-    "prefix": "MatrixRain.normal",
-    "description": "Make a FletBox widgets MatrixRain.normal widget",
-    "body": [
-      "MatrixRain({ chars: \"01\", fontSize: 20, speed: 0.8 })"
-    ]
-  },
-  "FletBox widgets MatrixRain.full": {
-    "prefix": "MatrixRain.full",
-    "description": "Make a FletBox widgets MatrixRain.full widget",
-    "body": [
-      "MatrixRain({",
-      "    chars: \"\u30a2\u30a4\u30a6\u30a8\u30aa\u30ab\u30ad\u30af\u30b1\u30b3\",",
-      "    fontSize: 24,",
-      "    speed: 1.2,",
-      "    fadeAmount: 0.03,",
-      "    resetProbability: 0.98,",
-      "    useDynamicColor: true,",
-      "    position: \"fixed\",",
-      "    zIndex: 0",
       "})"
     ]
   },

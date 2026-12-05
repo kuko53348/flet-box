@@ -38,17 +38,9 @@ export const Carousel = (props) => {
     ...rest
   } = props;
 
-  if (!items.length) {
-    return WidgetFactory({
-      widgetName: "Carousel",
-      position: "relative",
-      width: toREM(width),
-      height: toREM(height),
-      overflow: "hidden",
-      borderRadius: toREM(borderRadius),
-      ...rest,
-    });
-  }
+  // An empty carousel is nothing to show: the documented contract is `null`,
+  // not an invisible box that still takes layout space.
+  if (!items.length) return null;
 
   let currentIndex = 0;
   let autoPlayInterval = null;

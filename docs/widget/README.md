@@ -98,31 +98,30 @@ _tables, charts, rich text, ads and motion_
 50. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
 51. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
 52. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
-53. [MatrixRain](MatrixRain.md) — A canvas-based Matrix-style effect where random characters cascade down the screen
-54. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
+53. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
 
 ### Chapter 7 · Media and drag & drop
 
 _audio, video and drag-and-drop_
 
-55. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
-56. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
-57. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
-58. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
-59. [DroppBox](DroppBox.md) — A drop target for DraggBox items
+54. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
+55. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
+56. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
+57. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
+58. [DroppBox](DroppBox.md) — A drop target for DraggBox items
 
 ### Chapter 8 · App navigation
 
 _Build the shell of a real application and wire it to the router._
 
-60. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
-61. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
-62. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
-63. [Drawer](Drawer.md) — a panel that slides in from the side
-64. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
-65. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
-66. [Tabs](Tabs.md) — switch panes inside a screen
-67. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
+59. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
+60. [AdaptiveScaffold](AdaptiveScaffold.md) — the same shell, adapted to phone and desktop
+61. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
+62. [Drawer](Drawer.md) — a panel that slides in from the side
+63. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
+64. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
+65. [Tabs](Tabs.md) — switch panes inside a screen
+66. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
 
 Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 
@@ -172,7 +171,6 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [ListView](ListView.md)
 - [Maps](Maps.md)
 - [Markdown](Markdown.md)
-- [MatrixRain](MatrixRain.md)
 - [Menu](Menu.md)
 - [Modal](Modal.md)
 - [Pagination](Pagination.md)

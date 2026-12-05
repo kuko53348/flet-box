@@ -86,7 +86,6 @@ import {
 import { WidgetFactory } from "../src/widget-factory/index.js";
 import { AnimatedBox } from "../src/animations/AnimatedBox.js";
 import { AnimatedText } from "../src/animations/AnimatedText.js";
-import { MatrixRain } from "../src/animations/MatrixRain.js";
 import { animate, pulse, stopAnimation } from "../src/animations/animate.js";
 import { runApp, createApp } from "../src/core/runApp.js";
 import { useState, saveState, getState } from "../src/tools/useState.js";
@@ -1855,83 +1854,6 @@ async function run() {
     );
   });
 
-  // -------------------------------------------------------------- MatrixRain
-  await t("MatrixRain: stops its rAF loop when detached from the DOM", async() => {
-    // A coherent stub: rAF -> setTimeout and cancelAnimationFrame -> clearTimeout,
-    // otherwise headless Chrome's frame throttling makes the count meaningless.
-    const origRaf = window.requestAnimationFrame.bind(window);
-    const origCaf = window.cancelAnimationFrame.bind(window);
-    const timers = new Map();
-    let frames = 0;
-    window.requestAnimationFrame = (cb) => {
-      frames++;
-      const id = setTimeout(() => { timers.delete (id); cb(); }, 1);
-      timers.set(id, true);
-      return id;
-    };
-    window.cancelAnimationFrame = (id) => {
-      if (timers.has(id)) { clearTimeout(id); timers.delete (id); } else { origCaf(id); }
-    };
-    try {
-      // Let frames pending from the previous assertions settle, then measure the
-      // background rAF rate: `frames` counts global calls, so an uncompensated
-      // count would blame other widgets.
-      host.replaceChildren();
-      await wait(80);
-      const noiseStart = frames;
-      await wait(150);
-      const noise = frames - noiseStart;
-
-      const canvas = MatrixRain({ fontSize: 14 });
-      document.body.appendChild(canvas);
-      await wait(60);
-      const whileMounted = frames;
-      canvas.remove();
-      const atRemoval = frames;
-      await wait(150);
-      const leaked = frames - atRemoval;
-
-      ok(noise < 60, `background rAF noise too high to measure reliably (${noise})`);
-      ok(whileMounted > noise, "the animation never started");
-      ok(leaked <= noise + 5, `${leaked} frames ran after detach (background ${noise}) — the loop never stops`);
-    } finally {
-      window.requestAnimationFrame = origRaf;
-      window.cancelAnimationFrame = origCaf;
-    }
-  });
-
-  await t("MatrixRain: _cleanup() stops the loop and keeps the canvas mounted", async() => {
-    // The documented contract is "call it when removing the canvas from the DOM",
-    // so a caller that only wants to freeze the rain must not lose the element.
-    const snapshot = (canvas) => {
-      const ctx = canvas.getContext("2d");
-      const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
-      let sum = 0;
-      for (let i = 0; i < data.length; i += 401) sum += data[i];
-      return sum;
-    };
-
-    const canvas = MatrixRain({ fontSize: 14 });
-    host.appendChild(canvas);
-    await wait(80);
-    const first = snapshot(canvas);
-    await wait(150);
-    const second = snapshot(canvas);
-    ok(first !== second, "the rain never painted — nothing to freeze");
-
-    canvas._cleanup();
-    ok(canvas.parentNode === host, "_cleanup() removed the canvas from its parent");
-    ok(canvas.isConnected, "_cleanup() detached a canvas the caller still holds");
-
-    const frozen = snapshot(canvas);
-    await wait(150);
-    ok(snapshot(canvas) === frozen, "the loop kept painting after _cleanup()");
-
-    // Releasing twice is what a teardown sweep plus an onUnmount handler does.
-    canvas._cleanup();
-    canvas.remove();
-  });
-
   // -------------------------------------------------- animate: cancelable loops
   await t("animate: cancel() freezes the property and stopAnimation ends the loop", async() => {
     const box = document.createElement("div");
@@ -3406,7 +3328,10 @@ async function run() {
     const read = (alignment, extra = {}) => {
       const s = mount(W.Stack({ alignment, width: 120, height: 80, ...extra }));
       const cs = getComputedStyle(s);
-      return `${cs.display}/${cs.justifyContent}/${cs.alignItems}`;
+      // Chrome 158 serializes the legacy flex keywords as flow-start/flow-end;
+      // the anchor is the same, so compare the meaning, not the spelling.
+      const norm = (value) => value.replace(/^flow-/, "flex-");
+      return `${cs.display}/${norm(cs.justifyContent)}/${norm(cs.alignItems)}`;
     };
     ok(read("center") === "flex/center/center", `center → ${read("center")}`);
     ok(read("bottom-right") === "flex/flex-end/flex-end", `bottom-right → ${read("bottom-right")}`);
@@ -3552,8 +3477,10 @@ async function run() {
       }),
     );
     const kids = [...row.children];
+    // Chrome 158 spells the legacy keyword `flow-end`; same alignment.
+    const align = (value) => value.replace(/^flow-/, "flex-");
     ok(getComputedStyle(kids[0]).alignSelf === "auto", "the untouched child stopped inheriting");
-    ok(getComputedStyle(kids[1]).alignSelf === "flex-end", `alignSelf did not route: ${getComputedStyle(kids[1]).alignSelf}`);
+    ok(align(getComputedStyle(kids[1]).alignSelf) === "flex-end", `alignSelf did not route: ${getComputedStyle(kids[1]).alignSelf}`);
     ok(kids[1].getBoundingClientRect().bottom <= row.getBoundingClientRect().bottom + 1, "the self-aligned child is not at the bottom of the row");
     // the short alias routes the same style, and update() keeps it reactive
     const alias = mount(W.Container({ child: W.Text({ text: "x", selfAlign: "center" }) }));

@@ -474,41 +474,6 @@ Edit the **props** and render.`,
   orientation: "column",
 });''',
     },
-    "MatrixRain": {
-        "summary": "A canvas-based Matrix-style effect where random characters cascade down the "
-                   "screen. It runs a continuous animation loop with configurable speed and fade.",
-        "when": "Use it as a full-viewport backdrop or an ambient section background for a "
-                "retro-tech aesthetic.",
-        "related": ["Container", "Card", "AnimatedBox"],
-        "tips": [
-            "position: \"fixed\" fills the viewport; \"absolute\" fills a positioned parent instead.",
-            "Set zIndex low (1 or negative) so the rain renders behind your regular UI.",
-            "Tune resetProbability closer to 1 to make trails longer or drops rarer.",
-        ],
-        "accessibility": [
-            "The rain is decorative canvas output; pair it with real content on top and make it pausable for motion-sensitive users.",
-        ],
-        "behavior": [
-            "The returned canvas runs its animation loop immediately and exposes _cleanup() to stop drawing and disconnect the ResizeObserver.",
-            "Changing speed or fadeAmount only affects future frames; update them before mount for a clean start.",
-        ],
-        "basic": '''const rain = MatrixRain({});''',
-        "normal": '''const rain = MatrixRain({
-  fontSize: 18,
-  speed: 0.6,
-  position: "fixed",
-});''',
-        "full": '''const rain = MatrixRain({
-  chars: "01",
-  fontSize: 20,
-  speed: 0.8,
-  fadeAmount: 0.08,
-  resetProbability: 0.98,
-  useDynamicColor: true,
-  position: "fixed",
-  zIndex: 1,
-});''',
-    },
     "ParallaxBox": {
         "summary": "A container that shifts its child in response to scroll, mouse position, or "
                    "hover entry. It clamps movement to a max offset and eases with a transition.",

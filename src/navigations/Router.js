@@ -312,11 +312,16 @@ export const initRouter = (routesConfig, initialPath = null, options = {}) => {
     const handlePopState = (event) => {
       const path =
         event.state?.path || stripBase(window.location.pathname);
-      if (path !== currentPath) {
+      const nextQuery = extractQueryParams(window.location.search);
+      // A query-only navigation (back from ?page=2 to ?page=1) keeps the same
+      // path, and it is still a different screen: compare the query too.
+      const queryChanged =
+        JSON.stringify(nextQuery) !== JSON.stringify(currentQuery);
+      if (path !== currentPath || queryChanged) {
         currentPath = path;
         const match = findMatchingRoute(currentPath);
         currentParams = match?.params || {};
-        currentQuery = extractQueryParams(window.location.search);
+        currentQuery = nextQuery;
         notify();
       }
     };
@@ -399,7 +404,11 @@ export const goTo = (path, params = {}) => {
     currentQuery = { ...queryParams, ...params };
 
     if (typeof window !== "undefined") {
-      window.history.pushState({ path: currentPath }, "", withBase(path));
+      // The address bar has to carry the merged query: the extra params live in
+      // router state, and a reload or a shared link would lose them otherwise.
+      const search = new URLSearchParams(currentQuery).toString();
+      const target = withBase(currentPath) + (search ? `?${search}` : "");
+      window.history.pushState({ path: currentPath }, "", target);
     }
     notify();
   } else {
@@ -512,10 +521,12 @@ export const getCurrentRoute = () => {
  */
 export const getCurrentRouteConfig = () => {
   const match = findMatchingRoute(currentPath);
+  // A snapshot is a copy: handing out the live objects let a caller mutate
+  // router state by writing into what looked like a read.
   return {
     route: match?.route || routes[currentPath],
-    params: currentParams,
-    query: currentQuery,
+    params: { ...currentParams },
+    query: { ...currentQuery },
     path: currentPath,
   };
 };

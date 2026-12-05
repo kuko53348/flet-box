@@ -124,7 +124,7 @@ const startServer = (root) =>
 /**
  * Neutralize side-effect APIs in the Node main context, so a probe invoked as
  * `node <file> <expr>` cannot hang on a timer or dial out: an expression like
- * `MatrixRain({})` keeps rescheduling itself on the global `setInterval`.
+ * `Carousel({ items: [] })` keeps rescheduling itself on the global `setInterval`.
  * Node-side loading is unaffected: these helpers read files from disk, not HTTP.
  */
 export const neutralizeDangerousApis = () => {

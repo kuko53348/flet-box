@@ -12,6 +12,25 @@ import { AnimatedBox } from "./AnimatedBox.js";
 import { Text } from "../widgets/Text.js";
 
 /**
+ * Splits text into user-perceived characters. `split("")` cuts by UTF-16 code
+ * unit, so an emoji or an accented letter becomes several broken fragments;
+ * grapheme segmentation keeps a family emoji or a flag as the one character a
+ * reader sees. `Intl.Segmenter` is used when the platform has it, with a
+ * code-point fallback that is still better than code units.
+ *
+ * @param {string} text - The text to split.
+ * @returns {string[]} One entry per grapheme cluster.
+ */
+const splitGraphemes = (text) => {
+  const source = String(text ?? "");
+  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+    return [...segmenter.segment(source)].map((part) => part.segment);
+  }
+  return Array.from(source);
+};
+
+/**
  * Renders each character of a Text widget as an independently animated element.
  *
  * @param {object}          props
@@ -56,7 +75,7 @@ export const AnimatedText = ({
     alignItems: orientation === "row" ? "center" : "flex-start",
   });
 
-  const letters = originalText.split("");
+  const letters = splitGraphemes(originalText);
 
   letters.forEach((letter, index) => {
     // Render spaces as fixed-width spacers rather than animated characters

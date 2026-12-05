@@ -631,13 +631,6 @@ const sections = [
             }),
           }),
       },
-      {
-        name: "MatrixRain",
-        note: "position: absolute dentro de la tarjeta",
-        height: 160,
-        build: () =>
-          FB.MatrixRain({ position: "absolute", zIndex: 0, fontSize: 12, speed: 0.6 }),
-      },
     ],
   },
 ];

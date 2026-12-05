@@ -117,7 +117,7 @@ Helpers for shaping collections and generating data.
 ## Animation helpers
 
 - `animate(el, ...)`, `animateAsync(el, ...)`, `fadeIn(el, ...)`, `fadeOut(el, ...)`, `pulse(el, ...)` and their `*Async` variants.
-- Widgets: `AnimatedBox`, `AnimatedText`, `MatrixRain`, `ParallaxBox`.
+- Widgets: `AnimatedBox`, `AnimatedText`, `ParallaxBox`.
 
 ## Where to go next
 

@@ -4,6 +4,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { trapFocus } from "../utils/focusScope.js";
 import { generateHighlightedHtml, syntaxPaletteFor } from "../utils/syntaxHighlight.js";
 import { formatJavaScriptIndentation, javascriptIndentDepthAt } from "../utils/javascriptFormatter.js";
 import { colors } from "../utils/themes.js";
@@ -83,7 +84,7 @@ export const CodeEditor = (props = {}) => {
   });
   const gutter = lineNumbers
     ? WidgetFactory({
-        tag: "div",
+        tag : "div",
         width: lineNumberWidth,
         flexShrink: 0,
         overflow: "hidden",
@@ -245,7 +246,7 @@ export const CodeEditor = (props = {}) => {
   saveButton.disabled = currentReadOnly || currentDisabled;
   formatButton.disabled = currentReadOnly || currentDisabled;
   restoreButton.addEventListener("click", () => {
-    onRestoreHandler?.();
+    onRestoreHandler?. ();
     closeTools();
   });
   saveButton.addEventListener("click", () => {
@@ -295,10 +296,20 @@ export const CodeEditor = (props = {}) => {
   });
   root.appendChild(menuButton);
 
+  let releaseSnippetFocus = null;
+  function setSnippetPanelOpen(open) {
+    snippetPanel.style.display = open ? "flex" : "none";
+    if (open && !releaseSnippetFocus) {
+      releaseSnippetFocus = trapFocus(snippetPanel);
+    } else if (!open && releaseSnippetFocus) {
+      releaseSnippetFocus();
+      releaseSnippetFocus = null;
+    }
+  }
   function closeTools() {
     toolRow.style.display = "none";
     menuButton.setAttribute("aria-expanded", "false");
-    snippetPanel.style.display = "none";
+    setSnippetPanelOpen(false);
     autocompletePanel.style.display = "none";
   }
 
@@ -306,7 +317,7 @@ export const CodeEditor = (props = {}) => {
     const open = toolRow.style.display === "none";
     toolRow.style.display = open ? "flex" : "none";
     menuButton.setAttribute("aria-expanded", String(open));
-    if (!open) snippetPanel.style.display = "none";
+    if (!open) setSnippetPanelOpen(false);
   });
 
   const snippetPanel = document.createElement("section");
@@ -419,7 +430,7 @@ export const CodeEditor = (props = {}) => {
       snippetLoadPromise = import(snippetModuleUrl.href).then(({ FLETBOX_SNIPPETS }) => {
         snippetLibrary = FLETBOX_SNIPPETS;
         return snippetLibrary;
-      }).catch((error) => {
+      }).catch ((error) => {
         snippetLoadPromise = null;
         throw error;
       });
@@ -467,7 +478,7 @@ export const CodeEditor = (props = {}) => {
     });
     autocompleteHeading.textContent = autocompleteMatches.length + " snippets · ↑ ↓ elegir · Enter insertar";
   };
-  const updateAutocomplete = async () => {
+  const updateAutocomplete = async() => {
     const request = ++autocompleteRequest;
     if (currentReadOnly || currentDisabled || textarea.selectionStart !== textarea.selectionEnd) {
       autocompletePanel.style.display = "none";
@@ -552,12 +563,12 @@ export const CodeEditor = (props = {}) => {
     }
   };
   snippetSearch.addEventListener("input", renderSnippets);
-  snippetButton.addEventListener("click", async () => {
+  snippetButton.addEventListener("click", async() => {
     if (snippetPanel.style.display !== "none") {
-      snippetPanel.style.display = "none";
+      setSnippetPanelOpen(false);
       return;
     }
-    snippetPanel.style.display = "flex";
+    setSnippetPanelOpen(true);
     if (!snippetLibrary) {
       snippetHeading.textContent = "Cargando snippets…";
       try {
@@ -574,7 +585,7 @@ export const CodeEditor = (props = {}) => {
 
   const syncScroll = () => {
     highlighted.style.transform =
-      "translate(" + -textarea.scrollLeft + "px, " + -textarea.scrollTop + "px)";
+      "translate(" + - textarea.scrollLeft + "px, " + - textarea.scrollTop + "px)";
     if (gutter) gutter.scrollTop = textarea.scrollTop;
   };
   const paint = () => {
@@ -589,7 +600,7 @@ export const CodeEditor = (props = {}) => {
       for (let index = 0; index < lines.length; index += 1) {
         const number = document.createElement("div");
         number.textContent = String(Number(startingLineNumber) + index);
-        number.style.minHeight = "1.5em";
+        number.style.minHeight = toREM(fontSize * 1.5);
         number.style.padding =
           "0 " + toREM(padding / 2) + " 0 " + toREM(padding);
         gutter.appendChild(number);
@@ -609,12 +620,12 @@ export const CodeEditor = (props = {}) => {
     textarea.setSelectionRange(Math.min(nextStart, formatted.length), Math.min(nextEnd, formatted.length));
     currentCode = formatted;
     paint();
-    onChangeHandler?.(currentCode);
+    onChangeHandler?. (currentCode);
   }
 
   function saveCurrentCode() {
     if (currentFormatOnSave) formatCurrentCode();
-    onSaveHandler?.(textarea.value);
+    onSaveHandler?. (textarea.value);
   }
 
   textarea.value = currentCode;
@@ -623,7 +634,7 @@ export const CodeEditor = (props = {}) => {
   textarea.addEventListener("input", () => {
     currentCode = textarea.value;
     paint();
-    onChangeHandler?.(currentCode);
+    onChangeHandler?. (currentCode);
     updateAutocomplete();
   });
   textarea.addEventListener("keyup", updateAutocomplete);
@@ -815,10 +826,11 @@ export const CodeEditor = (props = {}) => {
     if ("formatOnSave" in nextProps) currentFormatOnSave = Boolean(nextProps.formatOnSave);
     if ("showSnippets" in nextProps) {
       snippetButton.style.display = nextProps.showSnippets ? "grid" : "none";
-      if (!nextProps.showSnippets) snippetPanel.style.display = "none";
+      if (!nextProps.showSnippets) setSnippetPanelOpen(false);
     }
   });
   root.onUnmount(() => {
+    setSnippetPanelOpen(false);
     textarea.removeEventListener("scroll", syncScroll);
     textarea.removeEventListener("keyup", updateAutocomplete);
     document.removeEventListener("pointerdown", onOutsidePress);

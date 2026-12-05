@@ -74,9 +74,10 @@ export const Text = (props) => {
     cssStyles.textDecoration = "line-through";
   }
 
-  // `italic` is a documented prop, not only a `styles` entry: render it.
+  // `italic` is a documented prop, not only a `styles` entry: render it as the
+  // semantic wrapper every other text style already uses (`<em>`), so it goes
+  // through the engine instead of leaking an unregistered CSS prop into it.
   const italicOn = italic === true || safeStyles.includes("italic");
-  if (italicOn) cssStyles.fontStyle = "italic";
 
   // `align` sets text-align, which only has an effect on a block-level box.
   // Text renders a `<span>` (inline) by default, so make it a block when
@@ -93,6 +94,7 @@ export const Text = (props) => {
   });
 
   const orderedStyles = [...safeStyles].reverse();
+  if (italicOn && !safeStyles.includes("italic")) orderedStyles.unshift("italic");
   for (const style of orderedStyles) {
     const tag = styleMap[style];
     if (tag && style !== "underline" && style !== "strikethrough") {

@@ -158,7 +158,13 @@ createList.search = (list, query, fields = null) => {
     const searchableFields = fields || Object.keys(item);
     return searchableFields.some((field) => {
       const value = item[field];
-      return value && String(value).toLowerCase().includes(searchTerm);
+      // `0` and `false` are values a reader searches for; only a missing field
+      // (`null`/`undefined`) has nothing to match.
+      return (
+        value !== null &&
+        value !== undefined &&
+        String(value).toLowerCase().includes(searchTerm)
+      );
     });
   });
 };

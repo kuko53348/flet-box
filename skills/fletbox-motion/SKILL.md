@@ -189,7 +189,7 @@ Motion on first paint is the one place a longer budget is fair, with two limits:
 
 ## M6 Loops, ambient motion and `ParallaxBox`
 
-- A loop is a status. `loop: true`, `pulse`, `applyPulse` and `MatrixRain` say
+- A loop is a status. `loop: true`, `pulse` and `applyPulse` say
   "waiting" or "this is the one". If it never stops and means nothing, turn it off.
 - Loading uses `Skeleton({ animation: 'wave', count, gap, height })` in the shape of
   the content that will replace it — not a spinner in the middle of a blank page.
@@ -222,8 +222,7 @@ What it does to each surface, and why none of it needs a per-screen `if`:
   `Skeleton`, a striped `ProgressBar`, a `ListView` spinner — so a loop you write
   yourself through the `animation` prop is covered too. Nothing in the app has to do
   anything about it.
-- `ParallaxBox` parks its layer at the origin. `MatrixRain` paints one static field
-  and releases its `requestAnimationFrame`. `applyPulse` does nothing.
+- `ParallaxBox` parks its layer at the origin. `applyPulse` does nothing.
 
 ```js
 const chooseMotion = (on) => {
