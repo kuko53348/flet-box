@@ -79,6 +79,10 @@ export const BottomNavigation = (props) => {
     shadow = true,
     elevation = 2,
     useRouter = true,
+    // The active plate slides under the selected tab; the bar keeps clear of
+    // the iPhone home indicator.
+    indicator = true,
+    safeArea = true,
     ...rest
   } = props;
 
@@ -91,7 +95,9 @@ export const BottomNavigation = (props) => {
 
   // Resolve shorthand margin/padding/radius props.
   const finalMarginTop = marginTop || margin;
-  const finalMarginBottom = marginBottom || margin;
+  const safeMarginBottom = safeArea
+    ? `calc(${toREM(marginBottom || margin)} + env(safe-area-inset-bottom))`
+    : toREM(marginBottom || margin);
   const finalMarginLeft = marginLeft || margin;
   const finalMarginRight = marginRight || margin;
   const finalBorderRadius =
@@ -113,14 +119,42 @@ export const BottomNavigation = (props) => {
     backgroundColor: backgroundColor,
     borderRadius: finalBorderRadius,
     marginTop: finalMarginTop,
-    marginBottom: finalMarginBottom,
+    marginBottom: safeMarginBottom,
     marginLeft: finalMarginLeft,
     marginRight: finalMarginRight,
     padding: finalPadding,
     boxShadow: boxShadow,
     flexShrink: 0,
+    position: "relative",
+    overflow: "hidden",
     ...rest,
   });
+
+  // The active pill: one plate that slides under the selected tab instead of
+  // each tab painting its own. The tabs sit above it, and the bar clips it.
+  const pill =
+    indicator && items.length
+      ? WidgetFactory({
+          tag : "div",
+          position: "absolute",
+          top: 0,
+          left: 0,
+          height: "100%",
+          width: `${100 / items.length}%`,
+          borderRadius: finalBorderRadius,
+          backgroundColor: `color-mix(in srgb, ${selectedColor} 12%, transparent)`,
+          transform: `translateX(${activeIndex * 100}%)`,
+          transition: "transform 220ms cubic-bezier(.22, 1, .36, 1)",
+          pointerEvents: "none",
+          zIndex: 0,
+        })
+      : null;
+  if (pill) container.appendChild(pill);
+
+  /** Moves the active plate; the transition does the animation. */
+  const movePill = (index) => {
+    if (pill) pill.style.transform = `translateX(${index * 100}%)`;
+  };
 
   /**
    * Mark which tab is the page you are on. The colour says it to an eye and
@@ -143,6 +177,7 @@ export const BottomNavigation = (props) => {
    */
   const updateActive = (index) => {
     markActive(index);
+    movePill(index);
     buttons.forEach((btnData, i) => {
       const isActive = i === index;
       const icon = btnData.btn.querySelector(".material-icons");
@@ -183,6 +218,7 @@ export const BottomNavigation = (props) => {
     });
 
     markActive(activeIndex);
+    movePill(activeIndex);
 
     // Fire only when the route actually moved the selection. A consumer that
     // navigates from `onTabChange` (the normal case) would otherwise recurse:
@@ -218,6 +254,8 @@ export const BottomNavigation = (props) => {
       padding: "8px 0",
       backgroundColor: "transparent",
       disableTransform: true,
+      position: "relative",
+      zIndex: 1,
       // Which page you are on has to be said, not only coloured. In router mode
       // `markActive` re-states this on every navigation.
       "aria-current": isActive ? "page" : undefined,
@@ -241,7 +279,40 @@ export const BottomNavigation = (props) => {
       size: iconSize,
       color: isActive ? selectedColor : unselectedColor,
     });
-    btn.appendChild(icon);
+    // The badge rides the icon, not the tab: it marks what the destination
+    // shows (unread, pending) and must stay attached when the label hides.
+    const badge =
+      item.badge !== undefined && item.badge !== null
+        ? WidgetFactory({
+            tag : "span",
+            text: String(item.badge),
+            position: "absolute",
+            top: toREM(-4),
+            right: toREM(-8),
+            minWidth: toREM(15),
+            height: toREM(15),
+            padding: `0 ${toREM(4)}`,
+            borderRadius: toREM(8),
+            // The accent pair, not red-on-white: `danger` is a pale red in
+            // dark, and white on it measured 2.77:1.
+            backgroundColor: colors.primary,
+            color: colors.onPrimary,
+            fontSize: toREM(9),
+            fontWeight: "700",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            lineHeight: 1,
+          })
+        : null;
+    btn.appendChild(
+      WidgetFactory({
+        tag: "span",
+        position: "relative",
+        display: "inline-flex",
+        child: [icon, badge].filter(Boolean),
+      }),
+    );
 
     let labelWidget = null;
     if (showLabels && item.label) {

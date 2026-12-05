@@ -1316,7 +1316,7 @@ declare module 'flet-box' {
 
   export interface BottomNavigationProps extends Omit<CommonProps, 'shadow'> {
     /** `route: null` makes an action-only tab: `onPress` fires, no navigation. */
-    items: Array<{ icon: string; label?: string; route?: string | null; onPress?: () => void }>;
+    items: Array<{ icon: string; label?: string; route?: string | null; onPress?: () => void; badge?: number | string }>;
     currentIndex?: number;
     onTabChange?: (index: number) => void;
     backgroundColor?: Color;
@@ -1331,6 +1331,10 @@ declare module 'flet-box' {
     shadow?: boolean | string;
     elevation?: number;
     useRouter?: boolean;
+    /** The active plate slides under the selected tab. Defaults to true. */
+    indicator?: boolean;
+    /** Keeps the bar above the iPhone home indicator (`env(safe-area-inset-bottom)`). Defaults to true. */
+    safeArea?: boolean;
   }
   export function BottomNavigation(props: BottomNavigationProps): FletWidget & {
     setActiveIndex(index: number): void;

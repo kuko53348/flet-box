@@ -666,6 +666,8 @@ Column({
     iconSize: 24,
     height: 65,
     elevation: 8,
+    indicator: true,
+    safeArea: true,
     useRouter: true
 })''',
 

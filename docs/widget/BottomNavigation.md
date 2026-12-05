@@ -33,10 +33,12 @@ BottomNavigation({
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
-| `items` | array | `[]` | Tab descriptors: `{ icon, label?, route?, onPress? }`. Only `icon` is required. |
+| `items` | array | `[]` | Tab descriptors: `{ icon, label?, route?, onPress?, badge? }`. Only `icon` is required; `badge` is a count or short string drawn on the icon. |
 | `currentIndex` | number | `0` | Initial active tab (used only when `useRouter` is false). |
 | `onTabChange` | function | — | Called with the active index after a change (and, in router mode, with the synced index). |
 | `useRouter` | boolean | `true` | When true, taps call `goTo(route)` and selection follows the current path. |
+| `indicator` | boolean | `true` | The active plate slides under the selected tab. |
+| `safeArea` | boolean | `true` | Adds `env(safe-area-inset-bottom)` to the bottom margin, so the bar clears the iPhone home indicator (0 elsewhere). |
 | `backgroundColor` | Color | `colors.surface` | Bar background. |
 | `selectedColor` | Color | `colors.primary` | Icon/label color of the active tab. |
 | `unselectedColor` | Color | `colors.textSecondary` | Color of inactive tabs. |

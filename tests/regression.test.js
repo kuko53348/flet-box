@@ -3793,6 +3793,33 @@ async function run() {
     toggle.remove();
   });
 
+  await t("BottomNavigation slides its active plate, carries badges and the safe area", () => {
+    const bar = mount(
+      BottomNavigation({
+        items: [
+          { icon: "home", label: "Home", route: "/home" },
+          { icon: "receipt_long", label: "Activity", route: "/activity", badge: 3 },
+        ],
+        useRouter: false,
+        currentIndex: 0,
+        indicator: true,
+        safeArea: true,
+        margin: 10,
+      }),
+    );
+    const pill = [...bar.children].find((el) => el.style.transform);
+    ok(pill, "no active plate");
+    ok(pill.style.transform === "translateX(0%)", `the plate did not start on the first tab: ${pill.style.transform}`);
+    ok(bar.textContent.includes("3"), "the badge is missing");
+    ok(
+      bar.style.marginBottom.includes("env(safe-area-inset-bottom)"),
+      `no safe area: ${bar.style.marginBottom}`,
+    );
+    bar.setActiveIndex(1);
+    ok(pill.style.transform === "translateX(100%)", `the plate did not move: ${pill.style.transform}`);
+    bar.remove();
+  });
+
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped
