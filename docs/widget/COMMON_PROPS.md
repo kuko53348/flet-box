@@ -59,6 +59,29 @@ natural. Each group below maps to the same underlying style or behavior:
 > [`Column`](Column.md) `align` sets **`alignItems`**. Always check the widget
 > page for its own props.
 
+## CSS custom properties (design tokens)
+
+A prop whose name starts with `--` is written as a CSS custom property with
+`style.setProperty` — not as an HTML attribute, and never with a `px` suffix
+added to a number. That is how a template defines its palette and spacing once
+and reads it everywhere with `var()`:
+
+```js
+Card({
+  "--card": colors.surface,
+  "--gap": 12,
+  child: Row({
+    gap: "var(--gap)",
+    padding: "var(--gap)",
+    child: Text({ text: "Tokenised" }),
+  }),
+});
+```
+
+Any `--name` is accepted on any widget; the type is `string | number`. Use a
+string when the token is more than a number (`"12px"`, `"clamp(8px, 2vw, 16px)"`,
+`"#fff"`), because a number is written exactly as given (`8` stays `8`).
+
 ## Shorthand spacing
 
 These expand to two sides at once (numeric values are pixels):
@@ -73,8 +96,13 @@ These expand to two sides at once (numeric values are pixels):
 `display`, `flexDirection` (`direction`), `justifyContent` (`justify`),
 `alignItems` (`align`), `alignSelf` (`selfAlign`), `flexWrap` (`wrap`), `flex`,
 `flexGrow`, `flexShrink`, `flexBasis`, `gap`, `boxSizing`, `overflow`,
-`overflowX`, `overflowY`, `position` (`pos`), `top`, `right`, `bottom`, `left`,
-`inset`, `zIndex` (`z`).
+`overflowX`, `overflowY`, `scrollbarWidth`, `position` (`pos`), `top`, `right`,
+`bottom`, `left`, `inset`, `zIndex` (`z`).
+
+The grid half of the same engine: `gridTemplateColumns`, `gridTemplateRows`,
+`gridTemplateAreas`, `gridAutoFlow`, `gridAutoColumns`, `placeItems`,
+`justifyItems`, `placeContent`, `justifySelf`, `gridColumn`, `gridRow`,
+`gridArea`, `order`.
 
 ### One child, its own alignment
 
@@ -143,7 +171,11 @@ its natural size. [`Button`](Button.md), [`Input`](Input.md) and
 
 `fontSize` (`size`), `fontWeight` (`weight`), `fontFamily`, `textAlign`,
 `lineHeight` (`lineH`), `letterSpacing` (`letterSpace`), `textDecoration`,
-`textTransform`, `whiteSpace`, `wordBreak`, `textOverflow`.
+`textTransform`, `whiteSpace`, `wordBreak`, `textOverflow`, `overflowWrap`,
+`fontVariantNumeric` (for example `'tabular-nums'`, which keeps a numeric column
+from jittering), `fontStretch`, `fontStyle`, `verticalAlign` (settles an icon
+beside a line of text), `textUnderlineOffset`, `textDecorationColor`,
+`textShadow` and `listStyle`.
 
 ## Border, radius and shadow
 
@@ -158,8 +190,17 @@ shorthands `roundedTop`, `roundedBottom`, `roundedLeft`, `roundedRight`, plus
 
 ## Animation and transform
 
-`transition`, `animation`, `transform`, `cursor`, `visibility`, `pointerEvents`,
-`userSelect`, `touchAction`.
+`transition`, `animation`, `transform`, `translate`, `rotate`, `scale`,
+`transformOrigin`, `cursor`, `visibility`, `pointerEvents`, `userSelect`,
+`touchAction`.
+
+SVG paint, for inline icons and illustrations: `fill`, `fillOpacity`, `stroke`,
+`strokeLinecap`, `strokeLinejoin`, `strokeDasharray`, `stopColor`, `stopOpacity`,
+`vectorEffect`.
+
+Modern visual and platform controls: `mixBlendMode`, `isolation`,
+`colorScheme`, `appearance`, `accentColor`, `forcedColorAdjust`, `resize`,
+`overscrollBehavior`.
 
 ## Glass and filters
 

@@ -1,5 +1,5 @@
 // core/processProps.js
-import { getPropDefinition, ATTRIBUTE_DOM_SET, PASSTHROUGH_PREFIXES } from "./translateProps.js";
+import { getPropDefinition, ATTRIBUTE_DOM_SET, PASSTHROUGH_PREFIXES, CUSTOM_PROPERTY_PREFIX } from "./translateProps.js";
 import { toREM } from "./remTool.js"; // Centralized REM conversion utility
 import { resolveReactive } from "./reactiveValue.js";
 
@@ -85,7 +85,12 @@ export const processProps = (props, tag = "div", widgetName = null) => {
       }
     } else {
       // Unknown prop → intelligent fallback
-      if (PASSTHROUGH_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      if (key.startsWith(CUSTOM_PROPERTY_PREFIX)) {
+        // A design token: a style declaration, not an attribute. It is written
+        // with setProperty in assignProps, which is the only API that accepts
+        // a custom property name.
+        style[key] = value;
+      } else if (PASSTHROUGH_PREFIXES.some((prefix) => key.startsWith(prefix))) {
         attributes[key] = value;
       } else if (key.startsWith("on") && typeof value === "function") {
         const eventName = key.slice(2).toLowerCase();

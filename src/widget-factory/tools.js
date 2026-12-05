@@ -98,11 +98,26 @@ const isLoopingAnimation = (prop, value) => {
  * @returns {HTMLElement} The element (for chaining).
  */
 export function setStyles(el, prop, value) {
-  // Validateste element
+  // Valida el elemento
   if (!el || !el.style) return el;
+
+  // Un design token no es una propiedad CSS normal: solo se escribe con
+  // setProperty, y su valor es un token literal (un número no lleva `px`).
+  const applyCustomProperty = (name, raw) => {
+    if (raw === undefined || raw === null) return;
+    try {
+      el.style.setProperty(name, typeof raw === "number" ? String(raw) : raw);
+    } catch (e) {
+      // Se ignora un nombre inválido, igual que una propiedad CSS inválida.
+    }
+  };
 
   // Case 1: string (prop + value)
   if (typeof prop === "string") {
+    if (prop.startsWith("--")) {
+      applyCustomProperty(prop, value);
+      return el;
+    }
     const cssValue = toCSSValue(prop, value);
     if (cssValue !== null) {
       try {
@@ -119,6 +134,10 @@ export function setStyles(el, prop, value) {
   if (typeof prop === "object" && prop !== null) {
     let loops = false;
     for (const [key, val] of Object.entries(prop)) {
+      if (key.startsWith("--")) {
+        applyCustomProperty(key, val);
+        continue;
+      }
       const cssValue = toCSSValue(key, val);
       if (cssValue !== null) {
         try {

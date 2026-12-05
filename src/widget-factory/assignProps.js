@@ -267,11 +267,22 @@ export const assignProps = (widget, props) => {
           }
         } else {
           const finalValue = getValue(value);
-          const cssValue =
-            typeof finalValue === "number" ? finalValue + "px" : finalValue;
-          try {
-            widget.style[key] = cssValue;
-          } catch (e) {}
+          if (key.startsWith("--")) {
+            // A design token keeps its own token value: appending `px` to a
+            // number would change what `var(--gap)` means at every use site.
+            try {
+              widget.style.setProperty(
+                key,
+                typeof finalValue === "number" ? String(finalValue) : finalValue,
+              );
+            } catch (e) {}
+          } else {
+            const cssValue =
+              typeof finalValue === "number" ? finalValue + "px" : finalValue;
+            try {
+              widget.style[key] = cssValue;
+            } catch (e) {}
+          }
         }
       }
     }

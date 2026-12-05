@@ -1,10 +1,10 @@
 {
   "framework": {
-    "raw": 387761,
-    "gzip": 121339,
-    "brotli": 102444,
+    "raw": 391345,
+    "gzip": 121833,
+    "brotli": 102764,
     "modules": {
-      "src/widget-factory/translateProps.js": 42951,
+      "src/widget-factory/translateProps.js": 46211,
       "src/widgets/Markdown.js": 22876,
       "src/widgets/Maps.js": 18519,
       "src/widgets/CodeEditor.js": 16093,
@@ -51,8 +51,8 @@
       "src/widgets/AdSense.js": 2585,
       "src/services/Session.js": 2560,
       "src/widgets/Skeleton.js": 2544,
+      "src/widget-factory/assignProps.js": 2529,
       "src/utils/navigation.js": 2529,
-      "src/widget-factory/assignProps.js": 2432,
       "src/navigations/BottomNavigation.js": 2394,
       "src/services/Storage.js": 2384,
       "src/widgets/ProgressBar.js": 2353,
@@ -79,8 +79,8 @@
       "src/animations/transitions.js": 1561,
       "src/widgets/Chip.js": 1393,
       "src/widgets/Switch.js": 1389,
+      "src/widget-factory/processProps.js": 1310,
       "src/services/RamStore.js": 1305,
-      "src/widget-factory/processProps.js": 1278,
       "src/tools/dict.js": 1269,
       "src/widget-factory/lifecycle.js": 1224,
       "src/tools/createList.js": 1199,
@@ -88,8 +88,8 @@
       "src/tools/transform.js": 1094,
       "src/tools/fonts.js": 1090,
       "src/widgets/AlertDialog.js": 1081,
+      "src/widgets/Text.js": 1073,
       "src/widgets/InstallButton.js": 1073,
-      "src/widgets/Text.js": 1047,
       "src/utils/javascriptFormatter.js": 1015,
       "src/navigations/AdaptiveScaffold.js": 998,
       "src/widget-factory/stackPosition.js": 987,
@@ -98,11 +98,11 @@
       "src/animations/color.js": 933,
       "src/services/http.js": 930,
       "src/widgets/Image.js": 911,
+      "src/widget-factory/tools.js": 890,
       "src/utils/focusScope.js": 872,
       "src/tools/device.js": 763,
       "src/tools/clipboard.js": 760,
       "src/tools/os.js": 742,
-      "src/widget-factory/tools.js": 721,
       "src/tools/breakpoints.js": 712,
       "src/utils/stopWebRefresh.js": 698,
       "src/widgets/Video.js": 683,
@@ -161,8 +161,8 @@
     }
   },
   "demo": {
-    "raw": 86119,
-    "gzip": 22687,
-    "brotli": 19490
+    "raw": 89703,
+    "gzip": 23164,
+    "brotli": 19842
   }
 }

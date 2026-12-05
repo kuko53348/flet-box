@@ -1893,6 +1893,12 @@ async function run() {
       `the replaced animation resumed: opacity=${box.style.opacity}`,
     );
     box.remove();
+    // `gridArea` is a shorthand for the four grid lines, so it gets its own
+    // element: setting it beside gridColumn/gridRow would reset them, which is
+    // CSS working, not the engine failing.
+    const area = mount(W.Container({ gridArea: "board" }));
+    ok(area.style.gridArea === "board", `gridArea did not reach CSS: "${area.style.gridArea}"`);
+    area.remove();
   });
 
   await t("pulse: cancel() stops phase two (no leftover setTimeout)", async() => {
@@ -3488,6 +3494,132 @@ async function run() {
     const live = mount(W.Text({ text: "a", alignSelf: "flex-start" }));
     live.update({ alignSelf: "center" });
     ok(getComputedStyle(live).alignSelf === "center", "alignSelf stopped being reactive on update()");
+  });
+
+  await t("common style props reach the element through the engine", () => {
+    // These are capabilities the template catalogue uses constantly (grid
+    // placement, tabular figures, SVG paint, transform origin) that only worked
+    // through the unknown-CSS fallback: accepted at runtime, rejected by
+    // `flet-box verify` as UNKNOWN_PROP, invisible to the editor's types.
+    const box = mount(
+      W.Container({
+        display: "grid",
+        gridTemplateColumns: "1fr 2fr",
+        placeItems: "center",
+        justifySelf: "end",
+        gridColumn: "2",
+        gridRow: "1",
+        fontVariantNumeric: "tabular-nums",
+        fontStretch: "75%",
+        verticalAlign: "middle",
+        listStyle: "none",
+        scrollbarWidth: "thin",
+        transformOrigin: "20px 40px",
+        translate: "4px 8px",
+        fill: "#123456",
+        stroke: "#654321",
+        strokeLinecap: "round",
+        strokeLinejoin: "bevel",
+        strokeDasharray: "4 2",
+        fillOpacity: 0.5,
+        stopColor: "#0000ff",
+        stopOpacity: 0.4,
+        vectorEffect: "non-scaling-stroke",
+        justifyItems: "center",
+        placeContent: "space-between",
+        gridTemplateAreas: '"header"',
+        gridAutoColumns: "120px",
+        order: 2,
+        fontStyle: "italic",
+        textUnderlineOffset: "4px",
+        textDecorationColor: "#ff0000",
+        overflowWrap: "anywhere",
+        rotate: "45deg",
+        scale: "1.5",
+        mixBlendMode: "multiply",
+        isolation: "isolate",
+        colorScheme: "dark",
+        appearance: "none",
+        accentColor: "#00ff00",
+        forcedColorAdjust: "none",
+        resize: "vertical",
+        overscrollBehavior: "contain",
+      }),
+    );
+    const expected = {
+      gridTemplateColumns: "1fr 2fr",
+      placeItems: "center",
+      justifySelf: "end",
+      gridColumn: "2",
+      gridRow: "1",
+      fontVariantNumeric: "tabular-nums",
+      fontStretch: "75%",
+      verticalAlign: "middle",
+      listStyle: "none",
+      scrollbarWidth: "thin",
+      transformOrigin: "20px 40px",
+      translate: "4px 8px",
+      fill: "rgb(18, 52, 86)",
+      stroke: "rgb(101, 67, 33)",
+      strokeLinecap: "round",
+      strokeLinejoin: "bevel",
+      strokeDasharray: "4, 2",
+      fillOpacity: "0.5",
+      stopColor: "rgb(0, 0, 255)",
+      stopOpacity: "0.4",
+      vectorEffect: "non-scaling-stroke",
+      justifyItems: "center",
+      placeContent: "space-between",
+      gridTemplateAreas: '"header"',
+      gridAutoColumns: "120px",
+      order: "2",
+      fontStyle: "italic",
+      textUnderlineOffset: "4px",
+      textDecorationColor: "rgb(255, 0, 0)",
+      overflowWrap: "anywhere",
+      rotate: "45deg",
+      scale: "1.5",
+      mixBlendMode: "multiply",
+      isolation: "isolate",
+      colorScheme: "dark",
+      appearance: "none",
+      accentColor: "rgb(0, 255, 0)",
+      forcedColorAdjust: "none",
+      resize: "vertical",
+      overscrollBehavior: "contain",
+    };
+    for (const [prop, value] of Object.entries(expected)) {
+      // Firefox serializes a 2D transform-origin with its z axis (`20px 40px
+      // 0px`): the origin is the same, the spelling is not.
+      // Firefox also writes the unit it assumes on a dash list (`4px, 2px`):
+      // the dash pattern is the same, so the numbers are what is compared.
+      const strip = (v) => (prop === "strokeDasharray" ? v.replaceAll("px", "") : v);
+      const reached =
+        prop === "transformOrigin"
+          ? box.style[prop].startsWith(value)
+          : strip(box.style[prop]) === strip(value);
+      ok(reached, `${prop} did not reach CSS: "${box.style[prop]}"`);
+    }
+    box.remove();
+  });
+
+  await t("a --custom property is a design token, not an attribute", () => {
+    // The template catalogue is built on CSS variables, and a `--name` prop used
+    // to fall into the unknown-CSS fallback, where `style[key] = value` silently
+    // writes nothing: the token vanished. It has to go through setProperty, and
+    // a number must keep its own value (no `px` suffix) because it is a token.
+    const card = mount(
+      W.Container({
+        "--accent": "#ff0000",
+        "--gap": 8,
+        child: W.Text({ text: "token", color: "var(--accent)" }),
+      }),
+    );
+    ok(card.style.getPropertyValue("--accent") === "#ff0000", `--accent lost: "${card.style.getPropertyValue("--accent")}"`);
+    ok(card.style.getPropertyValue("--gap") === "8", `--gap gained a unit: "${card.style.getPropertyValue("--gap")}"`);
+    ok(!card.hasAttribute("--accent"), "a custom property was written as an attribute");
+    ok(getComputedStyle(card.firstElementChild).color === "rgb(255, 0, 0)", "a child could not read var(--accent)");
+    card.remove();
   });
 
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {

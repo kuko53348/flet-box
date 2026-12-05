@@ -127,6 +127,18 @@ export const ALL_PROPS = [
   { prop: "whiteSpace", domProp: "whiteSpace", type: "style", unit: "none", reactive: true },
   { prop: "wordBreak", domProp: "wordBreak", type: "style", unit: "none", reactive: true },
   { prop: "fontFamily", domProp: "fontFamily", type: "style", unit: "none", reactive: true },
+  // Tabular figures are what keeps a column of numbers from jittering in a
+  // table, and a stretched face is a real family axis: both were only CSS
+  // fallbacks before.
+  { prop: "fontVariantNumeric", domProp: "fontVariantNumeric", type: "style", unit: "none", reactive: true },
+  { prop: "fontStretch", domProp: "fontStretch", type: "style", unit: "none", reactive: true },
+  { prop: "fontStyle", domProp: "fontStyle", type: "style", unit: "none", reactive: true },
+  { prop: "verticalAlign", domProp: "verticalAlign", type: "style", unit: "none", reactive: true },
+  { prop: "listStyle", domProp: "listStyle", type: "style", unit: "none", reactive: true },
+  { prop: "textUnderlineOffset", domProp: "textUnderlineOffset", type: "style", unit: "none", reactive: true },
+  { prop: "textDecorationColor", domProp: "textDecorationColor", type: "style", unit: "none", reactive: true },
+  { prop: "textShadow", domProp: "textShadow", type: "style", unit: "none", reactive: true },
+  { prop: "overflowWrap", domProp: "overflowWrap", type: "style", unit: "none", reactive: true },
   { prop: "textOverflow", domProp: "textOverflow", type: "style", unit: "none", reactive: true },
   // Contorno de glifo: `textStroke: "4px #fff"` pinta un aro alrededor de las letras
   // (-webkit-text-stroke) and `paintOrder: "stroke fill"` put it behind the fill,
@@ -157,6 +169,20 @@ export const ALL_PROPS = [
   { prop: "flexGrow", domProp: "flexGrow", type: "style", unit: "none", reactive: true },
   { prop: "flexShrink", domProp: "flexShrink", type: "style", unit: "none", reactive: true },
   { prop: "flexBasis", domProp: "flexBasis", type: "style", unit: "rem", reactive: true },
+  // Grid alignment and placement. `gridTemplateColumns`/`Rows`/`AutoFlow` were
+  // already routed above; these are the child-side and shorthand halves that a
+  // dashboard written as a CSS grid needs, and they only worked through the
+  // unknown-CSS fallback before (which `verify` rejects as UNKNOWN_PROP).
+  { prop: "placeItems", domProp: "placeItems", type: "style", unit: "none", reactive: true },
+  { prop: "justifyItems", domProp: "justifyItems", type: "style", unit: "none", reactive: true },
+  { prop: "placeContent", domProp: "placeContent", type: "style", unit: "none", reactive: true },
+  { prop: "justifySelf", domProp: "justifySelf", type: "style", unit: "none", reactive: true },
+  { prop: "gridColumn", domProp: "gridColumn", type: "style", unit: "none", reactive: true },
+  { prop: "gridRow", domProp: "gridRow", type: "style", unit: "none", reactive: true },
+  { prop: "gridArea", domProp: "gridArea", type: "style", unit: "none", reactive: true },
+  { prop: "gridTemplateAreas", domProp: "gridTemplateAreas", type: "style", unit: "none", reactive: true },
+  { prop: "gridAutoColumns", domProp: "gridAutoColumns", type: "style", unit: "none", reactive: true },
+  { prop: "order", domProp: "order", type: "style", unit: "none", reactive: true },
 
   // ============================================================
   // BORDERS & RADIUS
@@ -253,6 +279,7 @@ export const ALL_PROPS = [
   // ============================================================
   { prop: "display", domProp: "display", type: "style", unit: "none", reactive: true },
   { prop: "overflow", domProp: "overflow", type: "style", unit: "none", reactive: true },
+  { prop: "scrollbarWidth", domProp: "scrollbarWidth", type: "style", unit: "none", reactive: true },
   { prop: "overflowX", domProp: "overflowX", type: "style", unit: "none", reactive: true },
   { prop: "overflowY", domProp: "overflowY", type: "style", unit: "none", reactive: true },
   { prop: "boxSizing", domProp: "boxSizing", type: "style", unit: "none", reactive: true },
@@ -281,6 +308,32 @@ export const ALL_PROPS = [
   { prop: "transition", domProp: "transition", type: "style", unit: "none", reactive: true },
   { prop: "animation", domProp: "animation", type: "style", unit: "none", reactive: true },
   { prop: "transform", domProp: "transform", type: "style", unit: "none", reactive: true },
+  // The individual transform properties: a widget can move or anchor a rotation
+  // without rebuilding the whole `transform` string it may also be animating.
+  { prop: "translate", domProp: "translate", type: "style", unit: "none", reactive: true },
+  { prop: "rotate", domProp: "rotate", type: "style", unit: "none", reactive: true },
+  { prop: "scale", domProp: "scale", type: "style", unit: "none", reactive: true },
+  { prop: "transformOrigin", domProp: "transformOrigin", type: "style", unit: "none", reactive: true },
+  // SVG paint, for the inline icons and illustrations a template ships as markup.
+  { prop: "fill", domProp: "fill", type: "style", unit: "none", reactive: true },
+  { prop: "fillOpacity", domProp: "fillOpacity", type: "style", unit: "none", reactive: true },
+  { prop: "stroke", domProp: "stroke", type: "style", unit: "none", reactive: true },
+  { prop: "strokeLinecap", domProp: "strokeLinecap", type: "style", unit: "none", reactive: true },
+  { prop: "strokeLinejoin", domProp: "strokeLinejoin", type: "style", unit: "none", reactive: true },
+  { prop: "strokeDasharray", domProp: "strokeDasharray", type: "style", unit: "none", reactive: true },
+  { prop: "stopColor", domProp: "stopColor", type: "style", unit: "none", reactive: true },
+  { prop: "stopOpacity", domProp: "stopOpacity", type: "style", unit: "none", reactive: true },
+  { prop: "vectorEffect", domProp: "vectorEffect", type: "style", unit: "none", reactive: true },
+  // Modern visual and platform controls: blending, colour scheme, native
+  // appearance, and the high-contrast opt-out an accessible theme needs.
+  { prop: "mixBlendMode", domProp: "mixBlendMode", type: "style", unit: "none", reactive: true },
+  { prop: "isolation", domProp: "isolation", type: "style", unit: "none", reactive: true },
+  { prop: "colorScheme", domProp: "colorScheme", type: "style", unit: "none", reactive: true },
+  { prop: "appearance", domProp: "appearance", type: "style", unit: "none", reactive: true },
+  { prop: "accentColor", domProp: "accentColor", type: "style", unit: "none", reactive: true },
+  { prop: "forcedColorAdjust", domProp: "forcedColorAdjust", type: "style", unit: "none", reactive: true },
+  { prop: "resize", domProp: "resize", type: "style", unit: "none", reactive: true },
+  { prop: "overscrollBehavior", domProp: "overscrollBehavior", type: "style", unit: "none", reactive: true },
 
   // ============================================================
   // HTML ATTRIBUTES
@@ -987,6 +1040,15 @@ setPropNames(Object.keys(PROP_MAP));
 export const PASSTHROUGH_PREFIXES = ["data-", "aria-"];
 
 /**
+ * The prefix of a CSS custom property. `--card: "#fff"` is how a template
+ * defines its design tokens, and it is not an HTML attribute: it is a style
+ * declaration that only `style.setProperty` can write.
+ *
+ * @type {string}
+ */
+export const CUSTOM_PROPERTY_PREFIX = "--";
+
+/**
  * Looks up a prop definition by its custom name.
  * Returns `null` and emits `warnUnknownProp` when unregistered.
  *
@@ -998,7 +1060,10 @@ export const PASSTHROUGH_PREFIXES = ["data-", "aria-"];
 export function getPropDefinition(propName, context = {}) {
   const def = PROP_MAP[propName];
   if (!def) {
-    if (!PASSTHROUGH_PREFIXES.some((prefix) => propName.startsWith(prefix))) {
+    if (
+      !PASSTHROUGH_PREFIXES.some((prefix) => propName.startsWith(prefix)) &&
+      !propName.startsWith(CUSTOM_PROPERTY_PREFIX)
+    ) {
       warnUnknownProp(propName, context);
     }
     return null;

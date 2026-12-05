@@ -116,6 +116,37 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `transition` | `string` | The `transition` value for the widget. |
 | `animation` | `string` | The `animation` value for the widget. |
 | `transform` | `string` | The `transform` value for the widget. |
+| `translate` | `string` | The `translate` value for the widget. |
+| `rotate` | `string` | The `rotate` value for the widget. |
+| `scale` | `string` | The `scale` value for the widget. |
+| `transformOrigin` | `string` | The `transformOrigin` value for the widget. |
+| `fill` | `string` | The `fill` value for the widget. |
+| `fillOpacity` | `number` | Opacity of the fill. |
+| `stroke` | `string` | The `stroke` value for the widget. |
+| `strokeLinecap` | `string` | The `strokeLinecap` value for the widget. |
+| `strokeLinejoin` | `string` | The `strokeLinejoin` value for the widget. |
+| `strokeDasharray` | `string` | The `strokeDasharray` value for the widget. |
+| `stopColor` | `string` | Color used for the stop. |
+| `stopOpacity` | `number` | Opacity of the stop. |
+| `vectorEffect` | `string` | The `vectorEffect` value for the widget. |
+| `fontVariantNumeric` | `string` | The `fontVariantNumeric` value for the widget. |
+| `fontStretch` | `string` | The `fontStretch` value for the widget. |
+| `fontStyle` | `'normal' \| 'italic' \| 'oblique' \| string` | The `fontStyle` value for the widget. |
+| `verticalAlign` | `string` | The `verticalAlign` value for the widget. |
+| `listStyle` | `string` | The `listStyle` value for the widget. |
+| `textUnderlineOffset` | `Size` | Offset for the text underline. |
+| `textDecorationColor` | `Color` | Color used for the text decoration. |
+| `textShadow` | `string` | The `textShadow` value for the widget. |
+| `overflowWrap` | `string` | The `overflowWrap` value for the widget. |
+| `scrollbarWidth` | `'auto' \| 'thin' \| 'none'` | Width of the scrollbar. |
+| `mixBlendMode` | `string` | The `mixBlendMode` value for the widget. |
+| `isolation` | `'auto' \| 'isolate'` | The `isolation` value for the widget. |
+| `colorScheme` | `'light' \| 'dark' \| 'light dark' \| 'dark light' \| 'normal' \| 'only light' \| string` | The `colorScheme` value for the widget. |
+| `appearance` | `string` | The `appearance` value for the widget. |
+| `accentColor` | `Color` | Color used for the accent. |
+| `forcedColorAdjust` | `'auto' \| 'none'` | The `forcedColorAdjust` value for the widget. |
+| `resize` | `'none' \| 'both' \| 'horizontal' \| 'vertical' \| 'block' \| 'inline'` | The `resize` value for the widget. |
+| `overscrollBehavior` | `string` | The `overscrollBehavior` value for the widget. |
 | `boxShadow` | `string` | The `boxShadow` value for the widget. |
 | `willChange` | `string` | The `willChange` value for the widget. |
 | `gradient` | `string` | CSS gradient used as the fill. |
@@ -126,6 +157,16 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `gridTemplateColumns` | `string` | The `gridTemplateColumns` value for the widget. |
 | `gridTemplateRows` | `string` | The `gridTemplateRows` value for the widget. |
 | `gridAutoFlow` | `string` | The `gridAutoFlow` value for the widget. |
+| `placeItems` | `string` | The `placeItems` value for the widget. |
+| `justifyItems` | `string` | The `justifyItems` value for the widget. |
+| `placeContent` | `string` | The `placeContent` value for the widget. |
+| `justifySelf` | `string` | The `justifySelf` value for the widget. |
+| `gridColumn` | `string` | The `gridColumn` value for the widget. |
+| `gridRow` | `string` | The `gridRow` value for the widget. |
+| `gridArea` | `string` | The `gridArea` value for the widget. |
+| `gridTemplateAreas` | `string` | The `gridTemplateAreas` value for the widget. |
+| `gridAutoColumns` | `string` | The `gridAutoColumns` value for the widget. |
+| `order` | `number` | The `order` value for the widget. |
 | `gapX` | `Size` | The `gapX` value for the widget. |
 | `gapY` | `Size` | The `gapY` value for the widget. |
 | `backgroundClip` | `string` | The `backgroundClip` value for the widget. |

@@ -172,6 +172,42 @@ declare module 'flet-box' {
     transition?: string;
     animation?: string;
     transform?: string;
+    translate?: string;
+    rotate?: string;
+    scale?: string;
+    transformOrigin?: string;
+    // SVG paint for inline icons and illustrations (a `fill` on the path, a
+    // `stroke` on its outline), routed like any other flat style.
+    fill?: string;
+    fillOpacity?: number;
+    stroke?: string;
+    strokeLinecap?: string;
+    strokeLinejoin?: string;
+    strokeDasharray?: string;
+    stopColor?: string;
+    stopOpacity?: number;
+    vectorEffect?: string;
+    // Tabular figures keep a numeric column from jittering; a stretched face is
+    // a real family axis; `verticalAlign` settles an icon beside a line of text.
+    fontVariantNumeric?: string;
+    fontStretch?: string;
+    fontStyle?: 'normal' | 'italic' | 'oblique' | string;
+    verticalAlign?: string;
+    listStyle?: string;
+    textUnderlineOffset?: Size;
+    textDecorationColor?: Color;
+    textShadow?: string;
+    overflowWrap?: string;
+    scrollbarWidth?: 'auto' | 'thin' | 'none';
+    // Modern visual and platform controls.
+    mixBlendMode?: string;
+    isolation?: 'auto' | 'isolate';
+    colorScheme?: 'light' | 'dark' | 'light dark' | 'dark light' | 'normal' | 'only light' | string;
+    appearance?: string;
+    accentColor?: Color;
+    forcedColorAdjust?: 'auto' | 'none';
+    resize?: 'none' | 'both' | 'horizontal' | 'vertical' | 'block' | 'inline';
+    overscrollBehavior?: string;
     boxShadow?: string;
     willChange?: string;
     gradient?: string;
@@ -182,6 +218,16 @@ declare module 'flet-box' {
     gridTemplateColumns?: string;
     gridTemplateRows?: string;
     gridAutoFlow?: string;
+    placeItems?: string;
+    justifyItems?: string;
+    placeContent?: string;
+    justifySelf?: string;
+    gridColumn?: string;
+    gridRow?: string;
+    gridArea?: string;
+    gridTemplateAreas?: string;
+    gridAutoColumns?: string;
+    order?: number;
     gapX?: Size;
     gapY?: Size;
     backgroundClip?: string;
@@ -227,6 +273,9 @@ declare module 'flet-box' {
     // teaches an editor to flag the one line that makes a widget accessible.
     [attribute: `aria-${string}`]: string | number | undefined;
     [attribute: `data-${string}`]: string | number | boolean | undefined;
+    // A design token: `--card: "#fff"` is written with style.setProperty, and
+    // every widget accepts it (the templates define their whole palette this way).
+    [property: `--${string}`]: string | number | undefined;
   }
 
   // =========================================================================
