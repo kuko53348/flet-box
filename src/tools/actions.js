@@ -26,12 +26,37 @@ export const getVars = () => getRam(VARS_KEY) || {};
  * @param {*} [fallback]
  * @returns {*}
  */
-export const getVar = (path, fallback = undefined) => {
-  let node = getVars();
-  for (const part of splitPath(path)) {
-    if (node === null || node === undefined) return fallback;
-    node = node[part];
+/**
+ * Walks a dotted path from `root`. A named segment asked of an ARRAY reads
+ * the first entry instead (`vars.pokemon.results.name` is
+ * `results[0].name`): API envelopes put the list one level down, and
+ * forcing `.0.` into every token is exactly the friction that made users
+ * type paths that resolved to nothing. Numeric segments and real array
+ * properties (`length`) keep their native meaning, and the deref only
+ * happens when the first entry actually has the segment.
+ */
+const resolveFrom = (root, parts) => {
+  let node = root;
+  for (const part of parts) {
+    if (node === null || node === undefined) return undefined;
+    if (
+      Array.isArray(node) &&
+      !/^\d+$/.test(part) &&
+      node[part] === undefined &&
+      node.length &&
+      node[0] &&
+      typeof node[0] === "object" &&
+      part in node[0]
+    ) {
+      node = node[0];
+    }
+    node = Array.isArray(node) && /^\d+$/.test(part) ? node[Number(part)] : node[part];
   }
+  return node;
+};
+
+export const getVar = (path, fallback = undefined) => {
+  const node = resolveFrom(getVars(), splitPath(path));
   return node === undefined ? fallback : node;
 };
 
@@ -89,7 +114,9 @@ export const subscribeVars = (callback) => {
 /**
  * Resolves `{{path}}` against the run context (`vars`, `last`, plus whatever the
  * caller passes). A whole-string placeholder returns the raw value (a number
- * stays a number); an embedded one is stringified.
+ * stays a number); an embedded one is stringified. A named segment on an
+ * array reads its first entry (see `resolveFrom`), so
+ * `{{vars.pokemon.results.name}}` is the first result's name.
  *
  * @param {*} value
  * @param {object} [context]
@@ -98,14 +125,7 @@ export const subscribeVars = (callback) => {
 export const interpolate = (value, context = {}) => {
   if (typeof value !== "string") return value;
   const scope = { vars: getVars(), last: context.last ?? null, ...context };
-  const resolve = (path) => {
-    let node = scope;
-    for (const part of splitPath(path)) {
-      if (node === null || node === undefined) return undefined;
-      node = Array.isArray(node) && /^\d+$/.test(part) ? node[Number(part)] : node[part];
-    }
-    return node;
-  };
+  const resolve = (path) => resolveFrom(scope, splitPath(path));
   const whole = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(value);
   if (whole) {
     const found = resolve(whole[1]);
