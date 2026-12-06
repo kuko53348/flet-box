@@ -115,7 +115,7 @@ WIDGET_DOCS = {
     },
     "ButtonGroup": {
         "summary": "A row of toggle buttons that act as one control: with `joined` on, the "
-                   "outer ends are round (32) and the seams between neighbours stay tight (16) with a 2-unit gap, so the group reads as one container.",
+                   "outer ends are round (32) and the seams between neighbours stay tight (8), so the group reads as one container.",
         "when": "Use it for a small either/or choice — a tool switch, a view mode, a "
                 "Palettes/Custom segment. The group stretches to its parent width and shares "
                 "it equally; wrap it in a sized container for an inline group.",

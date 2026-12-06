@@ -16,7 +16,7 @@ import { Container } from "./Container.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 const OUTER_RADIUS = 32;
-const SEAM_RADIUS = 16;
+const SEAM_RADIUS = 8;
 
 /**
  * A flex row (or column) whose children join into one surface.
@@ -66,7 +66,7 @@ export const JoinedGroup = (props = {}) => {
   const rebuild = () => {
     group.replaceChildren();
     group.style.flexDirection = axis;
-    group.style.gap = isJoined ? "0.125rem" : `${seamGap / 16}rem`;
+    group.style.gap = isJoined ? "0.1875rem" : `${seamGap / 16}rem`;
     items.filter(Boolean).forEach((child, index) => {
       const radius = radiusFor(index);
       if (!isJoined || !radius) {
