@@ -2173,6 +2173,12 @@ declare module 'flet-box' {
   }
   export function ThemePicker(props?: ThemePickerProps): FletWidget;
 
+  export interface ThemeSystemProps extends CommonProps {
+    /** Called after any choice in the panel has already been applied. */
+    onChange?: () => void;
+  }
+  export function ThemeSystem(props?: ThemeSystemProps): FletWidget;
+
   export interface SkeletonProps extends CommonProps {
     variant?: 'text' | 'circular' | 'avatar' | 'image' | 'card' | 'listTile' | 'button';
     width?: number | string;
@@ -2673,6 +2679,10 @@ declare module 'flet-box' {
   export const palettes: Record<string, Record<string, string>>;
   export function setTheme(themeName: 'light' | 'dark'): Record<string, string>;
   export function applyPalette(themeName: string): Record<string, string>;
+  export function getContrast(): 'standard' | 'high';
+  export function setContrast(high: boolean): void;
+  export function isSystemTheme(): boolean;
+  export function useSystemTheme(on: boolean): void;
   export function registerPalette(
     themeName: string,
     palette: Record<string, string>

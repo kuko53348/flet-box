@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeProvider"],
+        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",
@@ -542,6 +542,9 @@ WIDGET_DESC = {
     # chart switch. On the picker nothing is painted by `label` — it names the
     # radiogroup for a screen reader — and `showLabels` prints the family names
     # under the swatches, so both generic blurbs would describe a different widget.
+    "ThemeSystem": {
+        "onChange": "Called after any choice in the panel has already been applied to the screen, so the app only has to remember that the theme moved.",
+    },
     "ThemePicker": {
         "label": "Accessible name of the color group. Nothing is painted from it; a screen reader announces the row as one question with this wording.",
         "showLabels": "Print each family's name under its swatch. Off by default, because the two-tone square is the answer and twelve captions is a color survey.",

@@ -1,5 +1,6 @@
 // src/components/flet-box/utils/themes.js
 import { readableInk } from "./readableInk.js";
+import { color } from "../tools/color.js";
 import { ACCENT_PRESETS, accentSurfaces, accentTokens, accentStop } from "./colors.js";
 
 // ========== DEFAULT COLORS (static, safe) ==========
@@ -751,6 +752,130 @@ export const watchSystemTheme = () => {
  * getColor("primary")       // "#6366f1"
  * getColor("primary", 0.5)  // "rgba(99, 102, 241, 0.5)"
  */
+const CONTRAST_STORAGE_KEY = "fletbox-contrast";
+const CONTRAST_KEYS = [
+  "text", "textSecondary", "textDisabled", "border", "divider",
+  "background", "surface", "card", "focusRing",
+];
+const contrastSnapshots = {};
+
+const readContrastPreference = () => {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(CONTRAST_STORAGE_KEY) === "high";
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * The active contrast level: `"standard"` or `"high"`. High contrast is a
+ * derivation of each base palette (stronger ink, hairlines and page) layered
+ * by {@link setContrast}; it persists like the theme name does.
+ *
+ * @returns {"standard" | "high"}
+ */
+export const getContrast = () => (readContrastPreference() ? "high" : "standard");
+
+const shiftedToken = (hex, amount, direction) => {
+  const painted = direction === "darken" ? color(hex).darken(amount) : color(hex).lighten(amount);
+  return painted?.hex?.() || hex;
+};
+
+const highContrastPalette = (mode) => {
+  const base = contrastSnapshots[mode] || palettes[mode];
+  if (mode === "light") {
+    return {
+      text: shiftedToken(base.text, 50, "darken"),
+      textSecondary: shiftedToken(base.textSecondary, 35, "darken"),
+      textDisabled: shiftedToken(base.textDisabled, 10, "darken"),
+      border: shiftedToken(base.border, 35, "darken"),
+      divider: shiftedToken(base.divider, 30, "darken"),
+      background: shiftedToken(base.background, 100, "lighten"),
+      surface: shiftedToken(base.surface, 100, "lighten"),
+      card: shiftedToken(base.card, 100, "lighten"),
+      focusRing: shiftedToken(base.focusRing, 20, "darken"),
+    };
+  }
+  return {
+    text: shiftedToken(base.text, 70, "lighten"),
+    textSecondary: shiftedToken(base.textSecondary, 40, "lighten"),
+    textDisabled: shiftedToken(base.textDisabled, 20, "lighten"),
+    border: shiftedToken(base.border, 30, "lighten"),
+    divider: shiftedToken(base.divider, 25, "lighten"),
+    background: shiftedToken(base.background, 90, "darken"),
+    surface: shiftedToken(base.surface, 80, "darken"),
+    card: shiftedToken(base.card, 70, "darken"),
+    focusRing: shiftedToken(base.focusRing, 20, "lighten"),
+  };
+};
+
+/**
+ * Applies (or removes) the high-contrast derivation on both base palettes and
+ * repaints the live one. The original tokens are snapshotted on first use, so
+ * standard always restores the shipped palettes untouched.
+ *
+ * @param {boolean} high
+ * @returns {void}
+ */
+export const setContrast = (high) => {
+  try {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem(CONTRAST_STORAGE_KEY, high ? "high" : "standard");
+    }
+  } catch {
+    // Sin almacenamiento la elección dura lo que dura la sesión.
+  }
+  for (const mode of ["light", "dark"]) {
+    if (!contrastSnapshots[mode]) {
+      contrastSnapshots[mode] = Object.fromEntries(
+        CONTRAST_KEYS.map((key) => [key, palettes[mode]?.[key]]),
+      );
+    }
+    registerPalette(mode, high ? highContrastPalette(mode) : contrastSnapshots[mode]);
+  }
+  applyPalette(getTheme());
+};
+
+/**
+ * Whether the app is following the OS color scheme: no theme has been pinned
+ * by an explicit `setTheme` choice, so {@link applySystemTheme} and
+ * `watchSystemTheme` own the live palette.
+ *
+ * @returns {boolean}
+ */
+export const isSystemTheme = () => {
+  try {
+    return typeof window !== "undefined" && !window.localStorage.getItem("fletbox-theme");
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Turns system following on or off. On clears the pinned preference and paints
+ * what the OS asks for; off pins the mode currently on screen as the reader's
+ * own choice.
+ *
+ * @param {boolean} on
+ * @returns {void}
+ */
+export const useSystemTheme = (on) => {
+  if (on) {
+    try {
+      if (typeof window !== "undefined") window.localStorage.removeItem("fletbox-theme");
+    } catch {
+      // Sin almacenamiento no hay preferencia que limpiar.
+    }
+    applySystemTheme();
+  } else {
+    setTheme(getTheme() === "dark" ? "dark" : "light");
+  }
+};
+
+// La elección de contraste guardada se reaplica al importar, sobre las
+// paletas todavía intactas (las instantáneas se toman antes de derivar).
+if (readContrastPreference()) setContrast(true);
+
 export const getColor = (colorName, opacity = 1) => {
   const color = colors[colorName] || colorName;
   if (opacity === 1) return color;

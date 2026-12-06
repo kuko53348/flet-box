@@ -179,6 +179,36 @@ WIDGET_DOCS = {
   }),
 });''',
     },
+    "ThemeSystem": {
+        "summary": "The whole theme system as one panel: brightness, following the operating "
+                   "system, contrast, the accent families as palette rows, a custom color, and "
+                   "dynamic color with the palettes as fallback.",
+        "when": "Use it wherever the reader may restyle the app — a settings screen or a "
+                "preferences sheet. It owns light/dark, the system follow, contrast and the "
+                "accent, so the app never wires those switches by hand.",
+        "related": ["ThemePicker", "ThemeToggle", "Switch"],
+        "tips": [
+            "Every choice applies immediately through the theme APIs and persists like a "
+            "`setTheme` call, so the next visit opens in the same theme.",
+            "`Both` on means no theme is pinned: the app follows the OS color scheme and "
+            "keeps following it when the OS flips.",
+            "High contrast derives stronger ink and hairlines from each base palette; the "
+            "shipped palettes stay untouched underneath.",
+        ],
+        "basic": '''const theme = ThemeSystem({});''',
+        "normal": '''const preferences = ThemeSystem({
+  onChange: () => console.log("theme updated"),
+});''',
+        "full": '''const preferences = BottomSheet({
+  content: Column({
+    gap: 16,
+    children: [
+      Text({ text: "Theme", size: 18, fontWeight: 600 }),
+      ThemeSystem({}),
+    ],
+  }),
+});''',
+    },
     "ThemeToggle": {
         "summary": "A round switch that flips the app between light and dark: the sun and the "
                    "moon trade places with a short rotate-and-fade.",

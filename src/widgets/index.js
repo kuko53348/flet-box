@@ -46,6 +46,7 @@ export { KanbanBoard } from "./KanbanBoard.js";
 export { NavigationRail } from "./NavigationRail.js";
 export { ThemePicker } from "./ThemePicker.js";
 export { ThemeToggle } from "./ThemeToggle.js";
+export { ThemeSystem } from "./ThemeSystem.js";
 export { Skeleton } from "./Skeleton.js";
 export { Chart } from "./Chart.js";
 export { QRCode } from "./QRCode.js";
