@@ -326,14 +326,45 @@ export const Input = (props) => {
    * @param {string} val - The raw value from the native input event.
    * @param {Event} event - The originating DOM event (passed through to callbacks).
    */
+  // Writes the native value without moving the caret: assigning
+  // `inputElement.value` (even to the same string) sends the selection
+  // to the end in Chrome, so mid-text editing jumped the cursor on
+  // every keystroke and typed/deleted text landed in the wrong place.
+  const setNativeValue = (/** @type {any} */ v) => {
+    if (!inputElement || inputElement.value === v) return;
+    const focused = document.activeElement === inputElement;
+    const start = inputElement.selectionStart;
+    const end = inputElement.selectionEnd;
+    inputElement.value = v;
+    if (focused && start !== null && end !== null) {
+      try {
+        inputElement.setSelectionRange(Math.min(start, v.length), Math.min(end, v.length));
+      } catch (e) {}
+    }
+  };
+
+  // External value sync (update({ value }) / setValue / direct assignment):
+  // the container is a <div>, so the factory's `value` handling never
+  // reaches the native input — without this, controlled updates were
+  // silently dropped and the field kept showing the previous value
+  // (typed text appended to old text instead of replacing it).
+  const syncExternalValue = (/** @type {any} */ newValue) => {
+    const v = newValue === null || newValue === undefined ? "" : String(newValue);
+    currentValue = v;
+    setNativeValue(v);
+    if (clearButton) clearButton.style.display = v ? "flex" : "none";
+    const result = validateValue(v);
+    isValid = result.valid;
+    validationMessage = result.message;
+    updateValidationUI(isValid);
+  };
+
   const handleInput = (val, event) => {
     let filtered = filterValue(val);
     if (maxLength) filtered = filtered.slice(0, maxLength);
 
     currentValue = filtered;
-    if (inputElement) {
-      inputElement.value = filtered;
-    }
+    setNativeValue(filtered);
     if (clearButton) clearButton.style.display = filtered ? "flex" : "none";
 
     const result = validateValue(filtered);
@@ -395,13 +426,29 @@ export const Input = (props) => {
   // factory ever sees it, `container.textContent = "…"` replaces this whole
   // composite widget (label + wrapper + native <input> + icons) with a bare text
   // node. Own the key and update the label element instead.
-  composeUpdate(container, ["label"], (props) => {
-    if (props.label === undefined) return;
-    renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
-    // `makeReactive` writes the value back into `_originalProps` on every setter
-    // call; leaving it there means the next factory update merges it, maps it to
-    // `textContent` and wipes the widget anyway.
-    delete container._originalProps.label;
+  composeUpdate(container, ["label", "value"], (props) => {
+    if (props.label !== undefined) {
+      renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
+      // `makeReactive` writes the value back into `_originalProps` on every setter
+      // call; leaving it there means the next factory update merges it, maps it to
+      // `textContent` and wipes the widget anyway.
+      delete container._originalProps.label;
+    }
+    if (props.value !== undefined) {
+      syncExternalValue(props.value);
+      delete container._originalProps.value;
+    }
+  });
+
+  // Direct assignment (`input.value = "x"`) follows the same path:
+  // `value` is a reactive prop, but it is never shadowed by makeReactive
+  // (NEVER_SHADOW), so without this accessor the assignment would land
+  // as a plain expando on the container and never reach the field.
+  Object.defineProperty(container, "value", {
+    get: () => (inputElement ? inputElement.value : currentValue),
+    set: (newValue) => syncExternalValue(newValue),
+    enumerable: true,
+    configurable: true,
   });
 
   // --- Wrapper — contains icons + native input, owns the border/fill style ---
@@ -686,9 +733,7 @@ export const Input = (props) => {
    */
   container.setValue = (newValue) => {
     currentValue = newValue;
-    if (inputElement) {
-      inputElement.value = newValue;
-    }
+    setNativeValue(newValue);
     const result = validateValue(newValue);
     isValid = result.valid;
     validationMessage = result.message;
