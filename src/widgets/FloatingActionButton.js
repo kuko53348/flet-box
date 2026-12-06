@@ -86,6 +86,16 @@ export const FloatingActionButton = (props) => {
     "aria-label": rest["aria-label"] ?? (actions.length ? label ?? "Actions" : label ?? "Action"),
     ...rest,
   });
+  // Touch hosts drag this button around (the Studio canvas moves its
+  // FAB): without these, the browser takes the gesture for scrolling
+  // or text selection and the drag never starts. The button is the
+  // element the finger lands on, so the styles belong on it, not only
+  // on some ancestor the host may or may not control.
+  button.style.touchAction = "none";
+  button.style.userSelect = "none";
+  button.style.webkitUserSelect = "none";
+  button.style.webkitTouchCallout = "none";
+
   if (actions.length) button.setAttribute("aria-expanded", "false");
 
   if (actions.length) {
