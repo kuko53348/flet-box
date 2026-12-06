@@ -32,7 +32,8 @@ export const getVars = () => getRam(VARS_KEY) || {};
  * @returns {*}
  */
 export const langEntry = (list, code) => {
-  if (!Array.isArray(list) || !list.length) return undefined;
+  if (!Array.isArray(list)) return list?.[code];
+  if (!list.length) return undefined;
   const wanted = String(code || "").toLowerCase();
   const nameOf = (entry) => String(entry?.language?.name || "").toLowerCase();
   return (

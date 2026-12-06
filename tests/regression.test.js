@@ -4071,6 +4071,10 @@ async function run() {
       langEntry([{ language: { name: "es-419" }, v: 1 }], "es")?.v === 1,
       "es matches the es-419 regional variant"
     );
+    ok(
+      langEntry({ es: "directo" }, "es") === "directo",
+      "a non-array value reads the field as-is (generated code relies on this)"
+    );
     const host = document.createElement("div");
     const box = W.Container({ bgImage: "https://example.test/hero.jpg", bgSize: "cover" });
     host.appendChild(box);
