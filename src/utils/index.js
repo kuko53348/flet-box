@@ -26,6 +26,7 @@
 export {
   colors,
   setTheme,
+  applyPalette,
   registerPalette,
   registerAccent,
   setAccent,

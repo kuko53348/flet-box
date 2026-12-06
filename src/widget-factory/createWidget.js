@@ -3,6 +3,7 @@
 import { ensureFocusRing } from "../utils/focusRing.js";
 import { ensureFieldFont } from "../utils/fieldFont.js";
 import { installErrorBoundary } from "../utils/errorBoundary.js";
+import { ensureErrorReporter } from "../services/errorReporter.js";
 
 /**
  * Creates a bare DOM element for use as a widget.
@@ -33,6 +34,7 @@ export const createWidget = (tag) => {
   ensureFocusRing();
   ensureFieldFont();
   installErrorBoundary();
+  ensureErrorReporter();
 
   // Validateste that tag is a string; fall back to 'div' when it is not.
   let finalTag = tag;

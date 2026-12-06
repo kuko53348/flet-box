@@ -2,6 +2,9 @@
 
 // ========== CORE ==========
 // src/index.js
+import { installErrorBoundary } from "./utils/errorBoundary.js";
+import { ensureErrorReporter } from "./services/errorReporter.js";
+
 export {
   App,
   runApp,
@@ -154,6 +157,7 @@ export {
 export {
   colors,
   setTheme,
+  applyPalette,
   registerPalette,
   registerAccent,
   setAccent,
@@ -364,6 +368,7 @@ export {
   clearErrors,
   subscribeErrors,
   formatErrorReport,
+  ensureErrorReporter,
 } from "./services/index.js";
 
 // ========== ANIMATIONS ==========
@@ -400,3 +405,10 @@ export {
   cubicBezier,
   spring,
 } from "./animations/index.js";
+
+// The error surface is on from the moment the framework is imported: the
+// boundary and its reporter install here as well as on first widget creation,
+// so a failure while app modules evaluate is reported on screen instead of
+// leaving a blank page. Both installs are idempotent.
+installErrorBoundary();
+ensureErrorReporter();

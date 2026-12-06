@@ -63,3 +63,4 @@ export {
   subscribeErrors,
   formatErrorReport,
 } from "./errorJournal.js";
+export { ensureErrorReporter } from "./errorReporter.js";

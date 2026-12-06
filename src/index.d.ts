@@ -344,6 +344,8 @@ declare module 'flet-box' {
   ): () => void;
   /** The journal as a Markdown report ready to hand to a person or an AI. */
   export function formatErrorReport(extra?: { note?: string; app?: string }): string;
+  /** Installs the default error-report modal (createWidget already calls it). */
+  export function ensureErrorReporter(): void;
 
   export function saveSession<T>(key: string, value: T): boolean;
   export function getSession<T>(key: string): T | null;
@@ -2670,6 +2672,7 @@ declare module 'flet-box' {
   export const colors: Record<string, string>;
   export const palettes: Record<string, Record<string, string>>;
   export function setTheme(themeName: 'light' | 'dark'): Record<string, string>;
+  export function applyPalette(themeName: string): Record<string, string>;
   export function registerPalette(
     themeName: string,
     palette: Record<string, string>

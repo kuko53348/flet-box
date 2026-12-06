@@ -1,0 +1,127 @@
+/**
+ * @file errorReporter.js
+ * @description The default error surface every FletBox app gets for free.
+ *
+ * The error boundary records failures in the journal (`errorJournal.js`) and
+ * this module turns the first one into something a person can act on: a modal
+ * with the formatted report — environment, phase, widget and stack — ready to
+ * copy and paste into a chat, an issue or an AI. An error that only exists in
+ * the console is an error nobody can debug from a screenshot.
+ *
+ * `createWidget` installs it once per document, next to the focus ring and
+ * the error boundary itself, so no app has to remember to ask. The modal is
+ * built lazily on the first recorded failure, a repeated identical failure
+ * inside a few seconds does not reopen it, and everything here is wrapped so
+ * the reporter can never break the app it is reporting on.
+ */
+import { Modal } from "../widgets/Modal.js";
+import { Button } from "../widgets/Button.js";
+import { Column } from "../widgets/Column.js";
+import { Container } from "../widgets/Container.js";
+import { Text } from "../widgets/Text.js";
+import { clipboard } from "../tools/clipboard.js";
+import { colors } from "../utils/themes.js";
+import { formatErrorReport, subscribeErrors } from "./errorJournal.js";
+
+let installed = false;
+let modal = null;
+let last = { key: "", at: 0 };
+
+const reportText = () =>
+  formatErrorReport({
+    app: (typeof document !== "undefined" && document.title) || "FletBox app",
+  });
+
+/**
+ * The modal body for one entry: what failed on top, the full journal below.
+ *
+ * @param {object} entry - One journal entry.
+ * @returns {HTMLElement}
+ */
+const buildContent = (entry) =>
+  Column({
+    gap: 8,
+    alignItems: "stretch",
+    children: [
+      Text({
+        text: entry.message,
+        size: 16,
+        weight: 600,
+        color: colors.dangerStrong,
+      }),
+      Text({
+        text: `${entry.phase}${entry.widgetName ? ` · ${entry.widgetName}` : ""}${entry.event ? ` · ${entry.event}` : ""}`,
+        size: 14,
+        color: colors.textSecondary,
+      }),
+      Container({
+        maxHeight: 320,
+        overflow: "auto",
+        child: Column({
+          gap: 2,
+          alignItems: "stretch",
+          children: reportText()
+            .split("\n")
+            .map((line) =>
+              Text({
+                text: line || " ",
+                size: 12,
+                color: colors.textSecondary,
+              }),
+            ),
+        }),
+      }),
+    ],
+  });
+
+/**
+ * Installs the default error-report modal once per document. Called by
+ * `createWidget` alongside the focus ring and the error boundary; exported so
+ * an app that builds its own boundary wiring can install it explicitly.
+ *
+ * @returns {void}
+ */
+export const ensureErrorReporter = () => {
+  if (installed || typeof document === "undefined") return;
+  installed = true;
+
+  subscribeErrors((entry) => {
+    const key = `${entry.message}\u0000${entry.phase}\u0000${entry.widgetName || ""}`;
+    const now = Date.now();
+    if (key === last.key && now - last.at < 3000) return;
+    last = { key, at: now };
+
+    try {
+      if (!modal) {
+        modal = Modal({
+          title: "Error report",
+          ariaLabel: "Error report",
+          content: buildContent(entry),
+          actions: [
+            Button({
+              text: "Copy report",
+              iconLeft: "content_copy",
+              onPress: () => clipboard.copy(reportText()),
+            }),
+            Button({
+              text: "Close",
+              variant: "outlined",
+              onPress: () => modal?.close(),
+            }),
+          ],
+          closeOnOverlayClick: true,
+          closeOnEsc: true,
+          width: 560,
+          borderRadius: 16,
+        });
+      } else {
+        modal.updateContent(buildContent(entry));
+      }
+      modal.open();
+    } catch (e) {
+      // El reportero nunca puede romper la app que está reportando.
+    }
+  });
+};
+
+export default ensureErrorReporter;

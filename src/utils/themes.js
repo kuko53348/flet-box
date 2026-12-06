@@ -323,7 +323,7 @@ const syncBrowserChrome = () => {
  * @param {string} themeName
  * @returns {Object} the updated `colors` object
  */
-const applyPalette = (themeName) => {
+export const applyPalette = (themeName) => {
   const palette = palettes[themeName];
   if (palette) {
     // The accent sits on top of the neutral scale and owns three tokens by
