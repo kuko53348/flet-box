@@ -39,6 +39,7 @@ import {
   watchSystemTheme,
 } from "../utils/themes.js";
 import { color } from "../tools/color.js";
+import { ButtonGroup } from "./ButtonGroup.js";
 
 /**
  * The M3E-style theme panel.
@@ -46,10 +47,33 @@ import { color } from "../tools/color.js";
  * @param {Object} [props]
  * @param {Function} [props.onChange] - Called after any choice in the panel has
  *   already been applied to the screen.
+ * @param {Object} [props.labels] - Visible strings keyed by slot
+ *   (`brightness`, `both`, `contrast`, `standard`, `high`, `light`, `dark`,
+ *   `palettes`, `custom`, `primaryColor`, `applyColor`, `customHint`,
+ *   `customName`, `dynamic`, `dynamicHint`); missing keys keep the defaults.
  * @returns {HTMLElement} The panel root.
  */
 export const ThemeSystem = (props = {}) => {
-  const { onChange, ...rest } = props;
+  const { onChange, labels = {}, ...rest } = props;
+  const L = {
+    brightness: "Brightness",
+    both: "Both",
+    contrast: "Contrast",
+    standard: "Standard",
+    high: "High",
+    light: "Light",
+    dark: "Dark",
+    palettes: "Palettes",
+    custom: "Custom",
+    primaryColor: "Primary color",
+    applyColor: "Apply color",
+    customHint: "Registered as a custom accent and applied immediately.",
+    customName: "Custom",
+    dynamic: "Dynamic color",
+    dynamicHint:
+      "On the web there is no wallpaper to take colors from: the palettes above are the fallback.",
+    ...labels,
+  };
 
   let tab = "palettes";
   let customHex = "#6750a4";
@@ -95,7 +119,7 @@ export const ThemeSystem = (props = {}) => {
     customHex = hex;
     registerAccent({
       id: "custom",
-      label: "Custom",
+      label: L.customName,
       light: hex,
       dark: color(hex).lighten(25).hex(),
     });
@@ -151,131 +175,17 @@ export const ThemeSystem = (props = {}) => {
       gap: 8,
       alignItems: "stretch",
       children: [
-        Text({ text: "Primary color", size: 14, weight: 600, color: colors.text }),
-        Row({
-          gap: 8,
-          alignItems: "center",
-          children: [
-            Container({
-              width: 40,
-              height: 40,
-              borderRadius: 999,
-              border: `1px solid ${colors.border}`,
-              bgColor: /^#[0-9a-fA-F]{6}$/.test(customHex) ? customHex : colors.surface,
-            }),
-            Container({
-              flex: 1,
-              minWidth: 0,
-              child: Input({
-                value: customHex,
-                placeholder: "#6750a4",
-                iconLeft: "palette",
-                fullWidth: true,
-                borderRadius: 999,
-                ref: (instance) => {
-                  customInput = instance;
-                },
-                onEnter: applyCustom,
-              }),
-            }),
-            Button({
-              icon: "check",
-              variant: "filled",
-              width: 40,
-              height: 40,
-              padding: 0,
-              borderRadius: 999,
-              "aria-label": "Apply color",
-              onPress: applyCustom,
-            }),
+        Text({ text: L.primaryColor, size: 14, weight: 600, color: colors.text }),
+        ButtonGroup({
+          value: tab,
+          items: [
+            { value: "palettes", icon: "palette", label: L.palettes },
+            { value: "custom", icon: "colorize", label: L.custom },
           ],
-        }),
-        Text({
-          text: "Registered as a custom accent and applied immediately.",
-          size: 12,
-          color: colors.textSecondary,
-        }),
-      ],
-    });
-
-    return Column({
-      gap: 12,
-      alignItems: "stretch",
-      children: [
-        row({
-          icon: dark ? "dark_mode" : "light_mode",
-          label: "Brightness",
-          value: dark ? "Dark" : "Light",
-          valueIcon: "swap_horiz",
-          onPress: () => {
-            setTheme(dark ? "light" : "dark");
+          onChange: (next) => {
+            tab = next;
             notify();
           },
-        }),
-        row({
-          icon: "schedule",
-          label: "",
-          children: [
-            Container({
-              flex: 1,
-              child: Switch({
-                label: "Both",
-                width: "100%",
-                value: isSystemTheme(),
-                activeColor: colors.primary,
-                onPress: (enabled) => {
-                  useSystemTheme(Boolean(enabled));
-                  notify();
-                },
-              }),
-            }),
-          ],
-        }),
-        row({
-          icon: "contrast",
-          label: "Contrast",
-          value: highContrast ? "High" : "Standard",
-          valueIcon: "chevron_right",
-          onPress: () => {
-            setContrast(!highContrast);
-            notify();
-          },
-        }),
-        Row({
-          gap: 8,
-          width: "100%",
-          children: [
-            Container({
-              flex: 1,
-              child: Button({
-                text: "Palettes",
-                icon: "palette",
-                variant: tab === "palettes" ? "filled" : "outlined",
-                width: "100%",
-                height: 40,
-                borderRadius: 999,
-                onPress: () => {
-                  tab = "palettes";
-                  notify();
-                },
-              }),
-            }),
-            Container({
-              flex: 1,
-              child: Button({
-                text: "Custom",
-                icon: "colorize",
-                variant: tab === "custom" ? "filled" : "outlined",
-                width: "100%",
-                height: 40,
-                borderRadius: 999,
-                onPress: () => {
-                  tab = "custom";
-                  notify();
-                },
-              }),
-            }),
-          ],
         }),
         ...(tab === "custom" ? [customSection] : ramps.map(paletteRow)),
         row({
@@ -284,12 +194,12 @@ export const ThemeSystem = (props = {}) => {
           children: [
             Container({
               flex: 1,
-              child: Switch({ label: "Dynamic color", width: "100%", value: false, disabled: true }),
+              child: Switch({ label: L.dynamic, width: "100%", value: false, disabled: true }),
             }),
           ],
         }),
         Text({
-          text: "On the web there is no wallpaper to take colors from: the palettes above are the fallback.",
+          text: L.dynamicHint,
           size: 12,
           color: colors.textSecondary,
         }),

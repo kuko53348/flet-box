@@ -21,6 +21,7 @@ const theme = ThemeSystem({});
 | Prop | Type | Description |
 | --- | --- | --- |
 | `onChange` | `() => void` | Called after any choice in the panel has already been applied to the screen, so the app only has to remember that the theme moved. |
+| `labels` | `Partial<Record<string, string>>` | Visible strings keyed by slot (`brightness`, `both`, `contrast`, `palettes`, ...). Missing keys keep the English defaults, so an app can localize the panel without forking it. |
 
 ### Common props
 
@@ -230,7 +231,7 @@ const preferences = BottomSheet({
 ## Continue reading
 
 - **Previous:** [ThemeToggle](ThemeToggle.md)
-- **Next:** [ThemeProvider](ThemeProvider.md)
+- **Next:** [ButtonGroup](ButtonGroup.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (11 of 12).
+You are reading **Chapter 2 · Interaction basics** (11 of 14).

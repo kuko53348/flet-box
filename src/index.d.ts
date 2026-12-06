@@ -2173,9 +2173,39 @@ declare module 'flet-box' {
   }
   export function ThemePicker(props?: ThemePickerProps): FletWidget;
 
+  export interface ButtonGroupItem {
+    value: string;
+    label?: string;
+    icon?: string;
+    ariaLabel?: string;
+    disabled?: boolean;
+  }
+  export interface ButtonGroupProps extends CommonProps {
+    items?: ButtonGroupItem[];
+    value?: string;
+    onChange?: (value: string, item: ButtonGroupItem) => void;
+    joined?: boolean;
+    size?: number;
+    label?: string;
+    disabled?: boolean;
+  }
+  export function ButtonGroup(props?: ButtonGroupProps): FletWidget;
+
+  export interface JoinedGroupProps extends CommonProps {
+    children?: Widget[];
+    joined?: boolean;
+    direction?: 'row' | 'column';
+    outerRadius?: number;
+    seamRadius?: number;
+    gap?: number;
+  }
+  export function JoinedGroup(props?: JoinedGroupProps): FletWidget;
+
   export interface ThemeSystemProps extends CommonProps {
     /** Called after any choice in the panel has already been applied. */
     onChange?: () => void;
+    /** Visible strings keyed by slot; missing keys keep the defaults. */
+    labels?: Partial<Record<string, string>>;
   }
   export function ThemeSystem(props?: ThemeSystemProps): FletWidget;
 

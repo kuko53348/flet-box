@@ -253,6 +253,8 @@ export {
   KanbanBoard,
   ThemePicker,
   ThemeToggle,
+  ButtonGroup,
+  JoinedGroup,
   ThemeSystem,
   Skeleton,
   CodeEditor,

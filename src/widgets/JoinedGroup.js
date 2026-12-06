@@ -1,0 +1,115 @@
+/**
+ * @file JoinedGroup.js
+ * @description One container that makes its children read as a single joined
+ * piece: with `joined: true` (the default) the outer corners take the large
+ * radius (32) and the seams between neighbours stay tight (8), because
+ * joined siblings sit flush against each other. Each child is wrapped in a
+ * clipping shell carrying that position's radius, so the system applies to
+ * anything — buttons, cards, list rows — not only to buttons.
+ *
+ * With `joined: false` the children keep their own radii and a gap returns
+ * between them. `direction: "column"` flips the long axis for lists: the
+ * top child rounds its top corners, the bottom child its bottom ones.
+ */
+import { WidgetFactory } from "../widget-factory/index.js";
+import { Container } from "./Container.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
+
+const OUTER_RADIUS = 32;
+const SEAM_RADIUS = 8;
+
+/**
+ * A flex row (or column) whose children join into one surface.
+ *
+ * @param {Object} [props]
+ * @param {Array} [props.children=[]] - Widgets to join, in order.
+ * @param {boolean} [props.joined=true] - Flush siblings with position-based radii; false keeps each child's own radius and a gap.
+ * @param {"row" | "column"} [props.direction="row"] - Layout axis the radii follow.
+ * @param {number} [props.outerRadius=32] - Radius of the two outer corners.
+ * @param {number} [props.seamRadius=12] - Radius at every seam between neighbours.
+ * @param {number} [props.gap=8] - Gap used while not joined, in framework units.
+ * @returns {HTMLElement} The group root.
+ */
+export const JoinedGroup = (props = {}) => {
+  const {
+    children = [],
+    joined = true,
+    direction = "row",
+    outerRadius = OUTER_RADIUS,
+    seamRadius = SEAM_RADIUS,
+    gap = 8,
+    ...rest
+  } = props;
+
+  let items = children;
+  let isJoined = joined;
+  let axis = direction;
+  let outer = outerRadius;
+  let seam = seamRadius;
+  let seamGap = gap;
+
+  const radiusFor = (index) => {
+    if (!isJoined) return undefined;
+    if (items.length === 1) return outer;
+    const o = outer;
+    const s = seam;
+    if (axis === "column") {
+      if (index === 0) return `${o}px ${o}px ${s}px ${s}px`;
+      if (index === items.length - 1) return `${s}px ${s}px ${o}px ${o}px`;
+      return s;
+    }
+    if (index === 0) return `${o}px ${s}px ${s}px ${o}px`;
+    if (index === items.length - 1) return `${s}px ${o}px ${o}px ${s}px`;
+    return s;
+  };
+
+  const rebuild = () => {
+    group.replaceChildren();
+    group.style.flexDirection = axis;
+    group.style.gap = isJoined ? "0px" : `${seamGap / 16}rem`;
+    items.filter(Boolean).forEach((child, index) => {
+      const radius = radiusFor(index);
+      if (!isJoined || !radius) {
+        group.appendChild(child);
+        return;
+      }
+      group.appendChild(
+        Container({
+          ...(axis === "row" ? { flex: 1, ...(index > 0 ? { marginLeft: -1 } : {}) } : {}),
+          ...(axis === "column" && index > 0 ? { marginTop: -1 } : {}),
+          borderRadius: radius,
+          overflow: "hidden",
+          child,
+        }),
+      );
+    });
+  };
+
+  const group = WidgetFactory({
+    widgetName: "JoinedGroup",
+    display: "flex",
+    flexDirection: axis,
+    width: "100%",
+    ...rest,
+  });
+
+  rebuild();
+
+  composeUpdate(
+    group,
+    ["children", "joined", "direction", "outerRadius", "seamRadius", "gap"],
+    (next) => {
+      if (next.children !== undefined) items = next.children;
+      if (next.joined !== undefined) isJoined = next.joined;
+      if (next.direction !== undefined) axis = next.direction;
+      if (next.outerRadius !== undefined) outer = next.outerRadius;
+      if (next.seamRadius !== undefined) seam = next.seamRadius;
+      if (next.gap !== undefined) seamGap = next.gap;
+      rebuild();
+    },
+  );
+
+  return group;
+};
+
+export default JoinedGroup;

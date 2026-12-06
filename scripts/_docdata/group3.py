@@ -113,6 +113,108 @@ WIDGET_DOCS = {
   },
 });''',
     },
+    "ButtonGroup": {
+        "summary": "A row of toggle buttons that act as one control: with `joined` on, the "
+                   "outer ends are round (32) and the seams between neighbours stay tight (8), so the group reads as one container.",
+        "when": "Use it for a small either/or choice — a tool switch, a view mode, a "
+                "Palettes/Custom segment. The group stretches to its parent width and shares "
+                "it equally; wrap it in a sized container for an inline group.",
+        "related": ["JoinedGroup", "ThemeSystem", "Button"],
+        "tips": [
+            "`joined: true` computes every radius from position — first `32px 12px 12px 32px`, "
+            "middles `12px`, last mirrored — and overlaps the shared border by one unit so the "
+            "seam reads as a single hairline.",
+            "`joined: false` renders standalone pills of radius 32 with a gap, for groups that "
+            "should not touch.",
+            "Selection is controlled: pass `value`, hear the change in `onChange`, and the "
+            "group repaints itself when `update({ value })` lands.",
+        ],
+        "accessibility": [
+            "The group is a `radiogroup` named by `label`; every item is a native button with "
+            "`role=radio`, its own name and `aria-checked`, so the selected state is announced, "
+            "never carried by color alone.",
+        ],
+        "behavior": [
+            "`onChange(value, item)` fires after the selection changes; re-tapping the current "
+            "item fires nothing.",
+            "`update({ items, value, joined, size, disabled, label })` rebuilds the row.",
+        ],
+        "basic": '''const tools = ButtonGroup({
+  items: [
+    { value: "select", icon: "arrow_selector_tool", label: "Select" },
+    { value: "pan", icon: "pan_tool", label: "Pan" },
+  ],
+});''',
+        "normal": '''let tool = "select";
+const tools = ButtonGroup({
+  value: tool,
+  items: [
+    { value: "select", icon: "arrow_selector_tool", label: "Select" },
+    { value: "pan", icon: "pan_tool", label: "Pan" },
+  ],
+  onChange: (value) => { tool = value; },
+});''',
+        "full": '''const preferences = BottomSheet({
+  content: Column({
+    gap: 16,
+    children: [
+      Text({ text: "Tool", size: 18, fontWeight: 600 }),
+      ButtonGroup({
+        items: [
+          { value: "select", icon: "arrow_selector_tool", label: "Select" },
+          { value: "pan", icon: "pan_tool", label: "Pan" },
+        ],
+      }),
+    ],
+  }),
+});''',
+    },
+    "JoinedGroup": {
+        "summary": "A container that joins any children into one surface: outer corners round "
+                   "(32), seams tight (12), whenever `joined` is on.",
+        "when": "Use it wherever siblings sit flush — action rows, card stacks, list rows — "
+                "and let the position decide each corner instead of hand-tuning four radii.",
+        "related": ["ButtonGroup", "Row", "Column"],
+        "tips": [
+            "Each child is clipped by a shell carrying its position radius, so the child keeps "
+            "its own styles and the group only rounds the outside.",
+            "`direction: \"column\"` flips the axis for lists: top corners round on the first "
+            "child, bottom corners on the last.",
+            "`joined: false` hands the gap back and leaves every child untouched.",
+        ],
+        "accessibility": [
+            "The group adds no semantics of its own: children keep their roles, names and "
+            "keyboard order exactly as built.",
+        ],
+        "behavior": [
+            "`update({ children, joined, direction, outerRadius, seamRadius, gap })` rebuilds "
+            "the shells around the new children.",
+        ],
+        "basic": '''const actions = JoinedGroup({
+  children: [
+    Button({ icon: "undo", "aria-label": "Undo" }),
+    Button({ icon: "redo", "aria-label": "Redo" }),
+  ],
+});''',
+        "normal": '''const actions = JoinedGroup({
+  joined: true,
+  children: [
+    Button({ icon: "delete_sweep", "aria-label": "Clear" }),
+    Button({ icon: "undo", "aria-label": "Undo" }),
+    Button({ icon: "redo", "aria-label": "Redo" }),
+    Button({ icon: "content_copy", "aria-label": "Duplicate" }),
+    Button({ icon: "delete", "aria-label": "Delete" }),
+  ],
+});''',
+        "full": '''const stack = JoinedGroup({
+  direction: "column",
+  children: [
+    Card({ child: Text({ text: "First" }) }),
+    Card({ child: Text({ text: "Second" }) }),
+    Card({ child: Text({ text: "Third" }) }),
+  ],
+});''',
+    },
     "ThemePicker": {
         "summary": "A row of two-tone squares, one per accent family, that picks the color "
                    "the screen paints its buttons, icons and plates with.",

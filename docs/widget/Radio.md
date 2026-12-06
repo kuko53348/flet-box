@@ -249,4 +249,4 @@ const option = Radio({
 - **Next:** [Switch](Switch.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (4 of 12).
+You are reading **Chapter 2 · Interaction basics** (4 of 14).

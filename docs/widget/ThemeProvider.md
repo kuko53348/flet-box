@@ -77,8 +77,8 @@ const page = ThemeProvider({
 
 ## Continue reading
 
-- **Previous:** [ThemeSystem](ThemeSystem.md)
+- **Previous:** [JoinedGroup](JoinedGroup.md)
 - **Next:** [Card](Card.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (12 of 12).
+You are reading **Chapter 2 · Interaction basics** (14 of 14).

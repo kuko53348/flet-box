@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ThemeProvider"],
+        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ButtonGroup", "JoinedGroup", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",
@@ -544,6 +544,7 @@ WIDGET_DESC = {
     # under the swatches, so both generic blurbs would describe a different widget.
     "ThemeSystem": {
         "onChange": "Called after any choice in the panel has already been applied to the screen, so the app only has to remember that the theme moved.",
+        "labels": "Visible strings keyed by slot (`brightness`, `both`, `contrast`, `palettes`, ...). Missing keys keep the English defaults, so an app can localize the panel without forking it.",
     },
     "ThemePicker": {
         "label": "Accessible name of the color group. Nothing is painted from it; a screen reader announces the row as one question with this wording.",

@@ -274,4 +274,4 @@ const price = Slider({
 - **Next:** [Dropdown](Dropdown.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (6 of 12).
+You are reading **Chapter 2 · Interaction basics** (6 of 14).
