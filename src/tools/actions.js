@@ -45,7 +45,7 @@ const resolveFrom = (root, parts, iteration = null) => {
     // their own, so a literal `index` field keeps its meaning.
     if (
       Array.isArray(node) &&
-      (part === "index" || part === "number") &&
+      (part === "index" || part === "number" || part === "nestedIndex" || part === "nestedNumber" || part === "subnestedIndex" || part === "subnestedNumber") &&
       iteration &&
       typeof iteration[part] === "number" &&
       !(node[0] && typeof node[0] === "object" && part in node[0])
