@@ -97,6 +97,12 @@ export const Input = (props) => {
     showValidationMessage = true,
     showValidationIcon = true,
 
+    // Off by default: without it the browser offers previously typed
+    // values ("something old from memory") that append to what the user
+    // is writing now — token fields especially. Callers who want
+    // autofill (login forms) pass autocomplete="on" explicitly.
+    autocomplete = "off",
+
     onInput,
     onChange,
     // Explicit alias for `onChange`: apps that also use `<select>`/forms can
@@ -458,6 +464,7 @@ export const Input = (props) => {
   //   - Browser autofill support
   inputElement = document.createElement("input");
   inputElement.id = fieldId;
+  inputElement.autocomplete = autocomplete;
   inputElement.type = type;
   inputElement.placeholder = placeholder || "";
   inputElement.disabled = disabled || false;
