@@ -176,11 +176,18 @@ export const DraggBox = (props) => {
     if (onDragStart) onDragStart(pointer.event, data);
   };
 
+  const removeWindowListeners = () => {
+    window.removeEventListener("pointermove", onPointerMove);
+    window.removeEventListener("pointerup", onPointerUp);
+    window.removeEventListener("pointercancel", onPointerCancel);
+  };
+
   const endPointer = (event, cancelled) => {
     if (pressTimer) {
       clearTimeout(pressTimer);
       pressTimer = null;
     }
+    removeWindowListeners();
     if (!pointer) return;
     if (pointer.active) {
       if (!cancelled && pointer.target) {
@@ -199,6 +206,13 @@ export const DraggBox = (props) => {
 
   const onPointerDown = (event) => {
     if (disabled || event.pointerType === "mouse" || event.isPrimary === false) return;
+    // Window listeners live only for the touch/pen gesture itself: a page
+    // with hundreds of DraggBox instances (a repeated canvas list, the
+    // widget catalog) otherwise pays a pointermove handler per instance on
+    // every mouse move, forever.
+    window.addEventListener("pointermove", onPointerMove, { passive: false });
+    window.addEventListener("pointerup", onPointerUp);
+    window.addEventListener("pointercancel", onPointerCancel);
     pointer = {
       id: event.pointerId,
       startX: event.clientX,
@@ -251,9 +265,6 @@ export const DraggBox = (props) => {
   };
 
   wrapper.addEventListener("pointerdown", onPointerDown);
-  window.addEventListener("pointermove", onPointerMove, { passive: false });
-  window.addEventListener("pointerup", onPointerUp);
-  window.addEventListener("pointercancel", onPointerCancel);
 
   // ==========================================================================
   // KEYBOARD PATH
