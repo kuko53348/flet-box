@@ -626,7 +626,14 @@ const run = () => {
 
   const ringOf = (el) => {
     const cs = getComputedStyle(el);
-    return `${cs.outlineStyle}|${cs.outlineWidth}|${cs.outlineColor}|${cs.outlineOffset}`;
+    return `${cs.outlineStyle}|${cs.outlineWidth}|${cs.outlineColor}|${cs.outlineOffset}|${cs.boxShadow}`;
+  };
+  // The field's ring is an inset shadow: it hugs the inside of the border the
+  // wrapper already wears. An offset outline would float outside that border
+  // and, inside a tight `overflow` ancestor, survive only as corner ticks.
+  const insetRing = (el) => {
+    const shadow = getComputedStyle(el).boxShadow;
+    return shadow.includes("inset") && shadow.includes("0px 0px 0px 2px") && shadow.includes("rgb(0, 255, 0)");
   };
 
   const fields = [
@@ -649,18 +656,18 @@ const run = () => {
     const borderBefore = `${wrapper.style.borderColor}|${wrapper.style.borderBottomColor}|${wrapper.style.boxShadow}`;
     field.focus();
 
-    const ringed = [wrapper, field].filter(
-      (n) => getComputedStyle(n).outlineStyle === "solid" && getComputedStyle(n).outlineWidth === "2px",
-    );
+    const ringed = [wrapper, field].filter((n) => insetRing(n));
     const boxWide = wrapper.offsetWidth > field.offsetWidth + 16;
     record(
-      `a focused ${name} field rings the whole control, once`,
-      ringOf(wrapper) === "solid|2px|rgb(0, 255, 0)|2px" &&
-        ringOf(field) !== "solid|2px|rgb(0, 255, 0)|2px" &&
+      `a focused ${name} field rings the whole control, once, inside its border`,
+      insetRing(wrapper) &&
+        !insetRing(field) &&
+        getComputedStyle(wrapper).outlineStyle !== "solid" &&
+        getComputedStyle(field).outlineStyle !== "solid" &&
         ringed.length === 1 &&
         field.style.outline === "" &&
         (!widerThanField || boxWide),
-      `wrapper=${ringOf(wrapper)} (${wrapper.offsetWidth}px) field=${ringOf(field)} (${field.offsetWidth}px) inline="${field.style.outline}" rings=${ringed.length} — a ring the engine paints is 2px at 2px offset; the platform one is 3px at 0`,
+      `wrapper=${ringOf(wrapper)} (${wrapper.offsetWidth}px) field=${ringOf(field)} (${field.offsetWidth}px) inline="${field.style.outline}" rings=${ringed.length} — the field ring is a 2px inset token shadow inside the border, never an outline floating outside it`,
     );
 
     const borderAfter = `${wrapper.style.borderColor}|${wrapper.style.borderBottomColor}|${wrapper.style.boxShadow}`;

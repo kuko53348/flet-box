@@ -79,13 +79,20 @@ rule has a second pair:
 
 ```css
 :where([data-fb-field]):has(> input:focus-visible) {
-  outline: 2px solid var(--color-focusRing, #1d4ed8);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-focusRing, #1d4ed8);
 }
 :where([data-fb-field]) > input:focus-visible {
   outline: none;
 }
 ```
+
+The field's ring is an inset shadow, not the generic offset outline: the
+wrapper already wears a visible border, so an outline floating 2px outside
+it protrudes past the control's own silhouette — and inside a tight
+`overflow` ancestor only its diagonal corners survive clipping, which
+reads as ticks sticking out of the field. The inset shadow hugs the inside
+of that border, follows its radius and can never protrude or be clipped.
 
 The `outline: none` there is a *rule*, at zero specificity, which any app can
 still override — that is the whole difference between silencing the inner box

@@ -39,14 +39,21 @@ const STYLE_ID = "fletbox-focus-ring";
  * moves to the wrapper — which is what `data-fb-field` marks — and the inner
  * box is silenced by a rule, never by an inline `outline` an app could never
  * override.
+ *
+ * The field's ring differs from the generic one on purpose: the wrapper
+ * already wears a visible border, so an offset outline would float 2px
+ * outside the field's own silhouette — and inside a tight `overflow`
+ * ancestor only its diagonal corners survive clipping, which reads as
+ * ticks sticking out of the control. An inset shadow hugs the inside of
+ * that border, follows its radius and can never protrude or be clipped.
  */
 const FOCUS_RULE = `:where(a[href], button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
   outline: 2px solid var(--color-focusRing, #1d4ed8);
   outline-offset: 2px;
 }
 :where([data-fb-field]):has(> input:focus-visible) {
-  outline: 2px solid var(--color-focusRing, #1d4ed8);
-  outline-offset: 2px;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--color-focusRing, #1d4ed8);
 }
 :where([data-fb-field]) > input:focus-visible {
   outline: none;
