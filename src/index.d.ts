@@ -1841,6 +1841,9 @@ declare module 'flet-box' {
     onDragStart?: (event: DragEvent, data: any) => void;
     onDragEnd?: (event: DragEvent, data: any) => void;
     dragImage?: HTMLElement;
+    /** Touch/pen long-press delay in ms; 0 lifts on movement past the slop. Default 300. */
+    longPressMs?: number;
+    touchAction?: string;
     cloneOnDrag?: boolean;
     opacity?: number;
     /** CSS transform for the drag ghost. Default `"none"` (no rotation/scale). */

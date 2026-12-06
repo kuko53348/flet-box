@@ -81,17 +81,17 @@ export function trapFocus(container) {
 
   container.addEventListener("keydown", onKeyDown);
 
-  // A panel with no control in it (an alert with two lines of text) still has to
-  // take the keyboard, or the trap has nothing to hold. `-1` is the honest value:
-  // it is focusable because the dialog is open, not a stop on the Tab path.
-  const stops = reachable();
-  if (stops.length > 0) {
-    stops[0].focus();
-  } else if (!container.hasAttribute("tabindex")) {
+  // Opening a panel must not land in a text field: focusing the first
+  // control usually means focusing the first *input*, which pops the
+  // touch keyboard and selects its text before anyone asked. Focus the
+  // panel itself instead (`-1`: focusable because the dialog is open,
+  // not a Tab stop); Tab walks into the fields from there, and
+  // Shift+Tab wraps to the last stop (handled in onKeyDown above).
+  if (!container.hasAttribute("tabindex")) {
     container.tabIndex = -1;
     container._focusScopeMadeTabbable = true;
-    container.focus();
   }
+  container.focus();
 
   return () => {
     if (released) return;

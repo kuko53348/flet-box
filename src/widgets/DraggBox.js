@@ -16,6 +16,11 @@ export const DraggBox = (props) => {
     onDragStart,
     onDragEnd,
     dragImage,
+    // Touch/pen lift delay. The default long-press separates "hold to
+    // look" from "drag", but a host that already disabled scrolling on
+    // the item (touch-action: none) wants the drag on movement:
+    // longPressMs={0} lifts as soon as the finger moves past the slop.
+    longPressMs = 300,
     cloneOnDrag = true,
     opacity = 0.5,
 
@@ -224,7 +229,7 @@ export const DraggBox = (props) => {
       target: null,
       event,
     };
-    pressTimer = setTimeout(lift, 300);
+    pressTimer = longPressMs > 0 ? setTimeout(lift, longPressMs) : null;
   };
 
   const onPointerMove = (event) => {
@@ -232,8 +237,13 @@ export const DraggBox = (props) => {
     pointer.x = event.clientX;
     pointer.y = event.clientY;
     if (!pointer.active) {
-      // Moving before the long press is a scroll, not a drag.
-      if (Math.hypot(pointer.x - pointer.startX, pointer.y - pointer.startY) > 10) {
+      const dist = Math.hypot(pointer.x - pointer.startX, pointer.y - pointer.startY);
+      if (longPressMs === 0 && dist > 8) {
+        // No long press configured: movement itself is the drag intent
+        // (the host owns scrolling via touch-action, not this gesture).
+        lift();
+      } else if (dist > 10) {
+        // Moving before the long press is a scroll, not a drag.
         clearTimeout(pressTimer);
         pressTimer = null;
         pointer = null;
