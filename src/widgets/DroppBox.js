@@ -19,7 +19,7 @@ export const DroppBox = (props) => {
 
     // Normal styles
     bgColor = colors.surface,
-    borderRadius = 12,
+    borderRadius = 16,
     borderWidth = 2,
     borderStyle = "solid",
     borderColor = colors.border,

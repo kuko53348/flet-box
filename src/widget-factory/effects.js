@@ -1,42 +1,5 @@
 // core/effects.js
 
-import { SHADOW_LEVELS } from "../tools/shadow.js";
-
-/**
- * The three geometry numbers of a CSS shadow: x, y and blur.
- * The colour is stripped first, because the scale writes `0 3px 6px` while the
- * browser serialises the live style as `0px 3px 6px 0px` — matching numbers
- * instead of tokens is what lets both forms compare equal.
- */
-const shadowGeometry = (value) => {
-  const numbers = String(value ?? "")
-    .replace(/rgba?\([^)]*\)/g, "")
-    .trim()
-    .split(/\s+/)
-    .map(parseFloat);
-  return numbers.length >= 3 && numbers.every(Number.isFinite)
-    ? numbers.slice(0, 3)
-    : null;
-};
-
-/**
- * The next `SHADOW_LEVELS` entry above `value`, or `null` when the shadow is not
- * one of the scale's levels. Matching is by geometry, not by string: the browser
- * serialises "0 3px 6px rgba(0,0,0,0.16)" as "rgba(0, 0, 0, 0.16) 0px 3px 6px",
- * so comparing the literals would never find a level.
- */
-const nextElevation = (value) => {
-  const geometry = shadowGeometry(value);
-  if (!geometry) return null;
-  const level = Object.keys(SHADOW_LEVELS).find((key) => {
-    const candidate = shadowGeometry(SHADOW_LEVELS[key]);
-    return candidate && candidate.every((n, i) => Math.abs(n - geometry[i]) < 0.01);
-  });
-  if (level === undefined) return null;
-  return SHADOW_LEVELS[Number(level) + 1] ?? null;
-};
-
-
 /**
  * The tags HTML already makes reachable: they are on the Tab path, they answer to
  * Enter or Space, and a screen reader already knows what they are. Nothing here
@@ -119,7 +82,7 @@ const makeKeyboardPressable = (widget, listeners) => {
  * every keyboard user the answer to "where am I". The ring is the document's
  * own rule (`src/utils/focusRing.js`) and an inline `outline` would outrank it.
  *
- * **Press / hover effects (only when a click handler is present and
+ * **Press feedback (only when a click handler is present and
  * `disableTransform !== true`):**
  * - Press feedback is opt-in with `pressEffect: true`; by default, pressing
  *   never shrinks or sinks a widget.
@@ -127,10 +90,9 @@ const makeKeyboardPressable = (widget, listeners) => {
  *   when `pressEffect` is enabled.
  * - On press end (`mouseup` / `touchend` / `mouseleave` / `touchcancel`):
  *   restores the original scale.
- * - On hover enter (`mouseenter`): translates the widget up by `0.5px` and
- *   raises the box shadow by one `SHADOW_LEVELS` step when the widget already
- *   carries a shadow from that scale.
- * - On hover leave (`mouseleave`): restores the original translate and shadow.
+ * - Hover never lifts a widget: no translate, no shadow step. The hover
+ *   elevation was removed — by default every widget stays exactly where it
+ *   was laid out, pressed or hovered.
  * - Sets `cursor: pointer`.
  *
  * The `scale` and `translate` CSS properties are modified independently to
@@ -167,14 +129,6 @@ export const applyEffects = (widget) => {
   // `disableTransform` still has to be operable without a mouse.
   const listeners = [];
   makeKeyboardPressable(widget, listeners);
-
-  // Store the current shadow so it can be restored after press / hover effects.
-  //
-  // Skipped while the pointer is over the widget: `update()` re-runs
-  // `applyEffects`, and capturing the lifted hover shadow as the base would make
-  // every update climb one more elevation step.
-  if (!widget._hovering) widget._originalShadow = widget.style.boxShadow || "";
-  const hoverShadow = nextElevation(widget._originalShadow);
 
   const disableTransform = widget._originalProps?.disableTransform === true;
   const pressEffect = widget._originalProps?.pressEffect === true;
@@ -221,45 +175,6 @@ export const applyEffects = (widget) => {
         widget.addEventListener(ev, onEnd, { passive: true });
         listeners.push({ event: ev, handler: onEnd });
       });
-    }
-
-    /**
-     * Handles hover-enter (`mouseenter`).
-     * Lifts the widget slightly and enhances its shadow when one is present.
-     * No-ops while the widget is pressed to avoid conflicting with `onStart`.
-     */
-    const onHoverEnter = () => {
-      if (isPressed) return;
-      widget._hovering = true;
-      // Use the independent `translate` property.
-      widget.style.translate = "0 -0.5px";
-      if (hoverShadow) widget.style.boxShadow = hoverShadow;
-    };
-
-    /**
-     * Handles hover-leave (`mouseleave`).
-     * Restores translate and shadow without touching `transform`.
-     * No-ops while the widget is pressed.
-     */
-    const onHoverLeave = () => {
-      if (isPressed) return;
-      // Restore translate without touching transform.
-      widget.style.translate = "";
-      widget.style.boxShadow = widget._originalShadow || "";
-      widget._hovering = false;
-    };
-
-    widget.addEventListener("mouseenter", onHoverEnter, { passive: true });
-    widget.addEventListener("mouseleave", onHoverLeave, { passive: true });
-    listeners.push({ event: "mouseenter", handler: onHoverEnter });
-    listeners.push({ event: "mouseleave", handler: onHoverLeave });
-
-    // An update re-applies the props' own shadow and translate, which cancels a
-    // hover that is still in progress. Re-assert it, from the same base, so a
-    // reactive update neither drops the lift nor climbs another step.
-    if (widget._hovering) {
-      widget.style.translate = "0 -0.5px";
-      if (hoverShadow) widget.style.boxShadow = hoverShadow;
     }
 
     widget.style.cursor = "pointer";

@@ -822,10 +822,11 @@ async function run() {
     ok(sw.getValue() === false, "the switch stopped toggling");
   });
 
-  await t("Button: hover raises the shadow one elevation step, not two", async() => {
-    // Hover replaced the button's level-2 shadow (0 3px 6px) with a hardcoded
-    // 0 8px 16px — two steps up and not even on the scale — so the button read
-    // as jumping off the page. It now steps to the next SHADOW_LEVELS entry.
+  await t("Button: hover does not lift by default", async() => {
+    // Hover used to translate the widget up 0.5px and raise its shadow one
+    // elevation step. That elevation-on-hover is off by default now: a
+    // widget stays exactly where it was laid out, hovered or not, and an
+    // update over a hovered widget must not move it either.
     const px = (el) => (getComputedStyle(el).boxShadow.match(/-?\d*\.?\d+px/g) || []).map(parseFloat);
     const btn = mount(W.Button({ text: "Hover", onPress: () => {} }));
     await wait(30);
@@ -838,21 +839,21 @@ async function run() {
     // the button transitions the shadow for 0.2s; read the settled value
     await wait(320);
     ok(
-      px(btn)[1] === 6 && px(btn)[2] === 12,
-      `hover shadow ${getComputedStyle(btn).boxShadow}`,
+      px(btn)[1] === 3 && px(btn)[2] === 6 && btn.style.translate === "",
+      `hover shadow ${getComputedStyle(btn).boxShadow} translate="${btn.style.translate}"`,
     );
-    // an update over a hovered button must not climb the scale again
+    // an update over a hovered button must not lift it either
     btn.update({ opacity: 0.99 });
     await wait(320);
     ok(
-      px(btn)[1] === 6,
-      `an update while hovered lifted the button to ${getComputedStyle(btn).boxShadow}`,
+      px(btn)[1] === 3 && btn.style.translate === "",
+      `an update while hovered moved the button to shadow ${getComputedStyle(btn).boxShadow} translate="${btn.style.translate}"`,
     );
     btn.dispatchEvent(new MouseEvent("mouseleave"));
     await wait(320);
     ok(
-      px(btn)[1] === 3 && px(btn)[2] === 6,
-      `leaving restored ${getComputedStyle(btn).boxShadow}`,
+      px(btn)[1] === 3 && px(btn)[2] === 6 && btn.style.translate === "",
+      `leaving kept ${getComputedStyle(btn).boxShadow}`,
     );
   });
 
