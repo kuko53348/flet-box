@@ -2,7 +2,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { applyEffects } from "../widget-factory/effects.js";
 import { Icon } from "../widgets/Icon.js";
-import { colors } from "../utils/themes.js";
+import { colors, subscribeTheme } from "../utils/themes.js";
 import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
 
 /**
@@ -68,6 +68,7 @@ export const Scaffold = (props) => {
   let routesConfig = null;
   let isRouterMode = false;
   let unsubscribe = null;
+  let unsubscribeTheme = null;
   let drawerInstance = null;
   let drawerActive = false;
 
@@ -449,6 +450,8 @@ export const Scaffold = (props) => {
       updateAppBar(originalAppBar !== false);
       updateBottomBar(originalBottomBar !== false);
       updateFab(originalFab !== false);
+      if (finalLeftNavBar) updateLeftBar(true);
+      if (finalRightNavBar) updateRightBar(true);
     }
   };
 
@@ -533,6 +536,14 @@ export const Scaffold = (props) => {
     });
   }
 
+  // A theme flip repaints the whole shell: body widgets and bar factories
+  // bake token colors in at build time, so without this the chrome keeps
+  // yesterday's palette (the canvas looked right while the bars stayed on
+  // the old theme).
+  unsubscribeTheme = subscribeTheme(() => {
+    updateBody();
+  });
+
   buildStructure();
 
   // Automatic garbage collection via MutationObserver:
@@ -567,6 +578,7 @@ export const Scaffold = (props) => {
     // Stop the MutationObserver when the scaffold itself is destroyed.
     observer.disconnect();
     if (unsubscribe) unsubscribe();
+    if (unsubscribeTheme) unsubscribeTheme();
     clearContainer(appBarContainer);
     clearContainer(mainContentContainer);
     clearContainer(bottomBarContainer);

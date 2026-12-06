@@ -68,7 +68,7 @@ export const ThemeSystem = (props = {}) => {
       height: 48,
       padding: "0 12px 0 8px",
       boxSizing: "border-box",
-      bgColor: colors.surface,
+      bgColor: colors.card,
       borderRadius: 16,
       display: "flex",
       flexDirection: "row",
@@ -77,7 +77,7 @@ export const ThemeSystem = (props = {}) => {
       ...(onPress ? { cursor: "pointer", onClick: onPress } : {}),
       children: [
         Icon({ name: icon, size: 20, color: colors.primary }),
-        Text({ text: label, size: 14, weight: 600, color: colors.text, flex: 1 }),
+        ...(label ? [Text({ text: label, size: 14, weight: 600, color: colors.text, flex: 1 })] : []),
         ...(value
           ? [Text({ text: value, size: 14, weight: 600, color: colors.primary })]
           : []),
@@ -116,7 +116,7 @@ export const ThemeSystem = (props = {}) => {
         height: 48,
         padding: "0 12px 0 8px",
         boxSizing: "border-box",
-        bgColor: selected ? colors.primaryBg : colors.surface,
+        bgColor: selected ? colors.primaryBg : colors.card,
         borderRadius: 16,
         display: "flex",
         flexDirection: "row",
@@ -220,6 +220,7 @@ export const ThemeSystem = (props = {}) => {
               flex: 1,
               child: Switch({
                 label: "Both",
+                width: "100%",
                 value: isSystemTheme(),
                 activeColor: colors.primary,
                 onPress: (enabled) => {
@@ -283,7 +284,7 @@ export const ThemeSystem = (props = {}) => {
           children: [
             Container({
               flex: 1,
-              child: Switch({ label: "Dynamic color", value: false, disabled: true }),
+              child: Switch({ label: "Dynamic color", width: "100%", value: false, disabled: true }),
             }),
           ],
         }),

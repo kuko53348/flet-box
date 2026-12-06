@@ -1202,7 +1202,7 @@ declare module 'flet-box' {
     bottomBar?: Slot;
     fab?: Slot;
     // `Drawer()` returns an instance, not an element, and Scaffold unwraps it.
-    drawer?: Widget | DrawerInstance | null;
+    drawer?: Widget | DrawerInstance | null | (() => DrawerInstance | HTMLElement);
     leftNavBar?: Slot;
     leftNavBarWidth?: number;
     rightNavBar?: Slot;
@@ -1241,7 +1241,7 @@ declare module 'flet-box' {
     body?: Widget | Record<string, any>;
     bottomBar?: Slot;
     fab?: Slot;
-    drawer?: Widget | DrawerInstance | null;
+    drawer?: Widget | DrawerInstance | null | (() => DrawerInstance | HTMLElement);
     leftNavBar?: Slot;
     leftNavBarWidth?: number;
     rightNavBar?: Slot;
