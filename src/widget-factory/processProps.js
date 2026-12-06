@@ -97,6 +97,8 @@ export const processProps = (props, tag = "div", widgetName = null) => {
         events[eventName] = value;
       } else if (ATTRIBUTE_DOM_SET.has(key)) {
         attributes[key] = value;
+      } else if (key === "backgroundImage") {
+        style[key] = normalizeBgImage(value);
       } else {
         style[key] = value;
       }
@@ -107,22 +109,39 @@ export const processProps = (props, tag = "div", widgetName = null) => {
 };
 
 /**
- * Applies the correct CSS unit to a numeric value based on the prop definition.
+ * A background image written as a bare path (`https://…/hero.jpg`, `/hero.jpg`,
+ * `hero.jpg`) is what a person types in a field; CSS needs `url(…)`. Values
+ * that are already CSS (`url(…)`, a gradient, `none`) pass through untouched.
  *
- * - A prop with `boolValues` maps `true`/`false` to the CSS the property
- *   actually accepts (e.g. `wrap: true` → `flex-wrap: wrap`); an `undefined`
- *   mapping skips the assignment.
- * - `true` / `false` are coerced to `1` / `0` (unitless).
- * - Non-numeric values pass through unchanged.
- * - `unit: "none"` returns the raw number without a suffix.
- * - `unit: "rem"` delegates to the centralized `toREM` converter.
- * - All other units default to `"px"`.
+ * @param {*} value
+ * @returns {*}
+ */
+const normalizeBgImage = (value) => {
+  if (typeof value !== "string") return value;
+  const text = value.trim();
+  if (!text || text === "none" || /^url\(/i.test(text) || /gradient\(/i.test(text)) return value;
+  if (
+    /^(https?:\/\/|\/\/|\.\.?\/|\/|data:|blob:)/i.test(text) ||
+    /^[^\s"']+\.[a-z0-9]{2,5}(?:[?#].*)?$/i.test(text)
+  ) {
+    return `url("${text.replace(/"/g, "%22")}")`;
+  }
+  return value;
+};
+
+/**
+ * Applies the correct CSS unit to a numeric value based on the prop definition:
+ * `boolValues` mappings, `true`/`false` coerced to `1`/`0`, non-numeric values
+ * unchanged, `unit: "none"` raw, `unit: "rem"` via the centralized `toREM`
+ * converter, and `"px"` as the default. A background image goes through
+ * `normalizeBgImage` first so a bare path becomes a CSS `url(…)`.
  *
  * @param {Object} def - Prop definition from the prop database (see `translateProps.js`).
  * @param {*} value - The value to convert.
  * @returns {string|number|undefined} Value with the correct CSS unit applied.
  */
 function applyUnit(def, value) {
+  if (def.domProp === "backgroundImage") return normalizeBgImage(value);
   if (def.boolValues && typeof value === "boolean") {
     return def.boolValues[String(value)];
   }

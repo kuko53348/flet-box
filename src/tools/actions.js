@@ -20,12 +20,31 @@ const splitPath = (path) => String(path || "").split(".").filter(Boolean);
 export const getVars = () => getRam(VARS_KEY) || {};
 
 /**
- * Reads one variable by dotted path (`user.name`, `rows.0.city`).
+ * Picks the entry of a language-tagged list (`{ language: { name: "es" } }`,
+ * as PokeAPI returns for `flavor_text_entries` and `genera`) for `code`:
+ * exact match first, then a regional variant (`es` ↔ `es-419`), then
+ * English, then the first entry. This is the runtime half of a token such as
+ * `{{vars.especie.flavor_text_entries.es.flavor_text}}`, which reads the
+ * Spanish biography instead of forcing the user to count array indexes.
  *
- * @param {string} path
- * @param {*} [fallback]
+ * @param {*} list
+ * @param {string} code
  * @returns {*}
  */
+export const langEntry = (list, code) => {
+  if (!Array.isArray(list) || !list.length) return undefined;
+  const wanted = String(code || "").toLowerCase();
+  const nameOf = (entry) => String(entry?.language?.name || "").toLowerCase();
+  return (
+    list.find((entry) => nameOf(entry) === wanted) ||
+    list.find((entry) => nameOf(entry).startsWith(`${wanted}-`)) ||
+    list.find((entry) => wanted.startsWith(`${nameOf(entry)}-`)) ||
+    list.find((entry) => nameOf(entry) === "en") ||
+    list.find((entry) => nameOf(entry).startsWith("en-")) ||
+    list[0]
+  );
+};
+
 /**
  * Walks a dotted path from `root`. A named segment asked of an ARRAY reads
  * the first entry instead (`vars.pokemon.results.name` is
@@ -33,7 +52,9 @@ export const getVars = () => getRam(VARS_KEY) || {};
  * forcing `.0.` into every token is exactly the friction that made users
  * type paths that resolved to nothing. Numeric segments and real array
  * properties (`length`) keep their native meaning, and the deref only
- * happens when the first entry actually has the segment.
+ * happens when the first entry actually has the segment. A language code
+ * asked of a language-tagged array picks that entry instead
+ * (`flavor_text_entries.es.flavor_text`, see `langEntry`).
  */
 const resolveFrom = (root, parts, iteration = null) => {
   let node = root;
@@ -51,6 +72,21 @@ const resolveFrom = (root, parts, iteration = null) => {
       !(node[0] && typeof node[0] === "object" && part in node[0])
     ) {
       node = node[iteration[part]];
+      continue;
+    }
+    // Language segment on a language-tagged array (`flavor_text_entries.es`):
+    // pick the entry whose language matches (see `langEntry`). Only when no
+    // entry owns the segment as a field of its own, so a literal field keeps
+    // its meaning, and only for a language-shaped code.
+    if (
+      Array.isArray(node) &&
+      node.length &&
+      !/^\d+$/.test(part) &&
+      /^[a-z]{2,3}(-[a-z0-9]+)?$/i.test(part) &&
+      node.some((entry) => entry && typeof entry === "object" && entry.language && typeof entry.language.name === "string") &&
+      !node.some((entry) => entry && typeof entry === "object" && part in entry)
+    ) {
+      node = langEntry(node, part);
       continue;
     }
     if (

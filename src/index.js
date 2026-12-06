@@ -150,6 +150,7 @@ export {
   subscribeVars,
   interpolate,
   runActions,
+  langEntry,
 } from "./tools/index.js";
 
 // ========== UTILS ==========

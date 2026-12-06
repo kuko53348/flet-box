@@ -126,4 +126,5 @@ export {
   subscribeVars,
   interpolate,
   runActions,
+  langEntry,
 } from "./actions.js";

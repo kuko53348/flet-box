@@ -124,6 +124,8 @@ import {
   deleteVar,
   clearVars,
   subscribeVars,
+  interpolate,
+  langEntry,
 } from "../src/tools/actions.js";
 import {
   recordError,
@@ -4038,6 +4040,48 @@ async function run() {
     off();
     ok(heard.length === 2 && heard[0] === 2, `subscriber: ${JSON.stringify(heard)}`);
     ok(Object.keys(getVars()).length === 0, "the store is not empty");
+  });
+
+  await t("tokens pick a language entry and bgImage accepts a bare URL", async() => {
+    clearVars();
+    setVar("especie", {
+      flavor_text_entries: [
+        { flavor_text: "JP", language: { name: "ja-hrkt" } },
+        { flavor_text: "Texto ES", language: { name: "es" } },
+        { flavor_text: "Text EN", language: { name: "en" } },
+      ],
+      genera: [
+        { genus: "Lizard Pokémon", language: { name: "en" } },
+        { genus: "Pokémon Lagartija", language: { name: "es" } },
+      ],
+    });
+    ok(
+      interpolate("{{vars.especie.flavor_text_entries.es.flavor_text}}") === "Texto ES",
+      `es flavor: ${interpolate("{{vars.especie.flavor_text_entries.es.flavor_text}}")}`
+    );
+    ok(
+      interpolate("{{vars.especie.genera.es.genus}}") === "Pokémon Lagartija",
+      `es genus: ${interpolate("{{vars.especie.genera.es.genus}}")}`
+    );
+    ok(
+      interpolate("{{vars.especie.flavor_text_entries.fr.flavor_text}}") === "Text EN",
+      "a missing language falls back to en"
+    );
+    ok(
+      langEntry([{ language: { name: "es-419" }, v: 1 }], "es")?.v === 1,
+      "es matches the es-419 regional variant"
+    );
+    const host = document.createElement("div");
+    const box = W.Container({ bgImage: "https://example.test/hero.jpg", bgSize: "cover" });
+    host.appendChild(box);
+    document.body.appendChild(host);
+    ok(
+      box.style.backgroundImage.includes("url(") && box.style.backgroundImage.includes("hero.jpg"),
+      `bare-url bgImage: ${box.style.backgroundImage}`
+    );
+    box.remove();
+    host.remove();
+    clearVars();
   });
 
   await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
