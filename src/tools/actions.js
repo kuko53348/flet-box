@@ -35,10 +35,24 @@ export const getVars = () => getRam(VARS_KEY) || {};
  * properties (`length`) keep their native meaning, and the deref only
  * happens when the first entry actually has the segment.
  */
-const resolveFrom = (root, parts) => {
+const resolveFrom = (root, parts, iteration = null) => {
   let node = root;
   for (const part of parts) {
     if (node === null || node === undefined) return undefined;
+    // Dynamic index segment: inside an iteration, `index`/`number` asked
+    // of an array picks that entry (`results.index.name` is the current
+    // iteration's result). Only when the entries have no such field of
+    // their own, so a literal `index` field keeps its meaning.
+    if (
+      Array.isArray(node) &&
+      (part === "index" || part === "number") &&
+      iteration &&
+      typeof iteration[part] === "number" &&
+      !(node[0] && typeof node[0] === "object" && part in node[0])
+    ) {
+      node = node[iteration[part]];
+      continue;
+    }
     if (
       Array.isArray(node) &&
       !/^\d+$/.test(part) &&
@@ -116,7 +130,10 @@ export const subscribeVars = (callback) => {
  * caller passes). A whole-string placeholder returns the raw value (a number
  * stays a number); an embedded one is stringified. A named segment on an
  * array reads its first entry (see `resolveFrom`), so
- * `{{vars.pokemon.results.name}}` is the first result's name.
+ * `{{vars.pokemon.results.name}}` is the first result's name. Inside an
+ * iteration (context carrying `index`/`number`), the segments `index` and
+ * `number` pick that entry instead, and a nested `{{index}}` inside a path
+ * (`results.{{index}}.name`) resolves before the outer path.
  *
  * @param {*} value
  * @param {object} [context]
@@ -125,13 +142,28 @@ export const subscribeVars = (callback) => {
 export const interpolate = (value, context = {}) => {
   if (typeof value !== "string") return value;
   const scope = { vars: getVars(), last: context.last ?? null, ...context };
-  const resolve = (path) => resolveFrom(scope, splitPath(path));
-  const whole = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(value);
+  const resolve = (path) => resolveFrom(scope, splitPath(path), scope);
+
+  // Nested placeholders inside a path segment (`results.{{index}}.name`):
+  // the inner token resolves first (the iteration index), then the outer
+  // path exists. Depth-capped so brace-heavy data cannot loop this.
+  let text = value;
+  for (let depth = 0; depth < 3; depth++) {
+    const nested = /\{\{([^{}]*\{\{[^{}]*\}\}[^{}]*)\}\}/.exec(text);
+    if (!nested) break;
+    const inner = nested[1].replace(/\{\{\s*([^{}]+?)\s*\}\}/g, (_, path) => {
+      const found = resolve(path.trim());
+      return found === undefined || found === null ? "" : typeof found === "object" ? JSON.stringify(found) : String(found);
+    });
+    text = `${text.slice(0, nested.index)}{{${inner}}}${text.slice(nested.index + nested[0].length)}`;
+  }
+
+  const whole = /^\{\{\s*([^}]+?)\s*\}\}$/.exec(text);
   if (whole) {
     const found = resolve(whole[1]);
     return found === undefined ? "" : found;
   }
-  return value.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, path) => {
+  return text.replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, path) => {
     const found = resolve(path);
     if (found === undefined || found === null) return "";
     return typeof found === "object" ? JSON.stringify(found) : String(found);
