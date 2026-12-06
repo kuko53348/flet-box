@@ -32,6 +32,7 @@ const actions = JoinedGroup({
 | `seamRadius` | `number` | Corner radius for the seam. |
 | `gap` | `number` | Space between children along the layout axis. |
 | `grow` | `boolean` | The `grow` value for the widget. |
+| `bordered` | `boolean` | Draws borders around cells. |
 
 ### Common props
 

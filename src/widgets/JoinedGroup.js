@@ -14,6 +14,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { Container } from "./Container.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { colors } from "../utils/themes.js";
 
 const OUTER_RADIUS = 32;
 const SEAM_RADIUS = 16;
@@ -29,6 +30,7 @@ const SEAM_RADIUS = 16;
  * @param {number} [props.seamRadius=12] - Radius at every seam between neighbours.
  * @param {number} [props.gap=8] - Gap used while not joined, in framework units.
  * @param {boolean} [props.grow=true] - Row children share the group width equally; false hugs content.
+ * @param {boolean} [props.bordered=false] - One outer frame (gray500) around the whole group with hairline separators between children, instead of per-child clipped shells.
  * @returns {HTMLElement} The group root.
  */
 export const JoinedGroup = (props = {}) => {
@@ -40,6 +42,7 @@ export const JoinedGroup = (props = {}) => {
     seamRadius = SEAM_RADIUS,
     gap = 8,
     grow = true,
+    bordered = false,
     ...rest
   } = props;
 
@@ -50,6 +53,7 @@ export const JoinedGroup = (props = {}) => {
   let seam = seamRadius;
   let seamGap = gap;
   let growRow = grow;
+  let isBordered = bordered;
 
   const radiusFor = (index) => {
     if (!isJoined) return undefined;
@@ -69,8 +73,28 @@ export const JoinedGroup = (props = {}) => {
   const rebuild = () => {
     group.replaceChildren();
     group.style.flexDirection = axis;
-    group.style.gap = isJoined ? "0.125rem" : `${seamGap / 16}rem`;
-    items.filter(Boolean).forEach((child, index) => {
+    group.style.gap = isBordered ? "0px" : isJoined ? "0.125rem" : `${seamGap / 16}rem`;
+    group.style.border = isBordered ? `1px solid ${colors.gray500}` : "";
+    group.style.borderRadius = isBordered ? (axis === "row" ? "999px" : `${outer}px`) : "";
+    group.style.overflow = isBordered ? "hidden" : "";
+    group.style.backgroundColor = isBordered ? colors.card : "";
+    const visible = items.filter(Boolean);
+    visible.forEach((child, index) => {
+      if (isBordered) {
+        const last = index === visible.length - 1;
+        group.appendChild(
+          Container({
+            ...(axis === "row" && growRow ? { flex: 1 } : {}),
+            ...(!last
+              ? axis === "row"
+                ? { borderRight: `1px solid ${colors.border}` }
+                : { borderBottom: `1px solid ${colors.border}` }
+              : {}),
+            child,
+          }),
+        );
+        return;
+      }
       const radius = radiusFor(index);
       if (!isJoined || !radius) {
         group.appendChild(child);
@@ -99,7 +123,7 @@ export const JoinedGroup = (props = {}) => {
 
   composeUpdate(
     group,
-    ["children", "joined", "direction", "outerRadius", "seamRadius", "gap", "grow"],
+    ["children", "joined", "direction", "outerRadius", "seamRadius", "gap", "grow", "bordered"],
     (next) => {
       if (next.children !== undefined) items = next.children;
       if (next.joined !== undefined) isJoined = next.joined;
@@ -108,6 +132,7 @@ export const JoinedGroup = (props = {}) => {
       if (next.seamRadius !== undefined) seam = next.seamRadius;
       if (next.gap !== undefined) seamGap = next.gap;
       if (next.grow !== undefined) growRow = next.grow;
+      if (next.bordered !== undefined) isBordered = next.bordered;
       rebuild();
     },
   );
