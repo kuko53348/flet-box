@@ -116,6 +116,11 @@ declare module 'flet-box' {
     flexGrow?: number;
     flexShrink?: number;
     gap?: number | string;
+    // Routed by the engine on every widget, like flexDirection/gap above:
+    // declaring them only on ContainerProps made Card({ alignItems }) a
+    // false type error even though the factory applies them.
+    alignItems?: 'flex-start' | 'center' | 'flex-end' | 'start' | 'end' | 'baseline' | 'stretch';
+    justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
     fontSize?: number;
     borderColor?: Color;
     borderWidth?: number;
@@ -3215,7 +3220,7 @@ declare module 'flet-box' {
     /** Receives a `navigate` action's path. */
     onNavigate?: (path: string) => void;
     /** Receives a `snackbar` action's message and type. */
-    onSnack?: (message: string, type: string) => void;
+    onSnack?: (message: string, type: SnackBarOptions['type']) => void;
     /** Receives a `custom` action's code and the run scope. */
     onCustom?: (code: string, scope: Record<string, any>) => void | Promise<void>;
     /** Extra names available to `{{placeholders}}`. */
@@ -3234,6 +3239,8 @@ declare module 'flet-box' {
   export function subscribeVars(callback: (vars: Record<string, any>) => void): () => void;
   /** Resolves `{{path}}` against vars, the last result and the context. */
   export function interpolate(value: any, context?: Record<string, any>): any;
+  /** Picks the entry of a language-tagged list for a language code: exact match, then a regional variant, then English. */
+  export function langEntry(list: any, code: string): any;
   export function clearMemo(memoizedFn: any): void;
 
   /**
