@@ -133,8 +133,10 @@ const parseMaybeJson = (value) => {
  * - `setVar`    `{ key, value, parse? }` writes a variable; `value` is
  *   interpolated and, by default, JSON-parsed when it looks like JSON.
  * - `deleteVar` `{ key }` removes a variable (or a nested key).
- * - `request`   `{ method, url, headers?, body?, saveAs?, timeout? }` calls the
- *   API and keeps the answer in `saveAs` (and in `last`).
+ * - `request`   `{ method, url, headers?, body?, saveAs?, timeout?, unwrapList? }` calls the
+ *   API and keeps the answer in `saveAs` (and in `last`). With `unwrapList`,
+ *   an envelope holding exactly one array (`{ results: [...] }`) saves only
+ *   that array, which is what a repeat wants to loop over.
  * - `navigate`  `{ screenId }` hands the path to `onNavigate`.
  * - `snackbar`  `{ message, type }` hands the text to `onSnack`.
  * - `custom`    `{ code }` hands the code to `onCustom`.
@@ -174,11 +176,15 @@ export const runActions = async(actions, options = {}) => {
           ? parseMaybeJson(interpolate(config.headers, scope))
           : {};
         const body = config.body !== undefined ? interpolate(config.body, scope) : undefined;
-        const data = await httpRequest(config.method || "GET", url, {
+        let data = await httpRequest(config.method || "GET", url, {
           headers: headers && typeof headers === "object" ? headers : {},
           body,
           timeout: Number(config.timeout) || 30000,
         });
+        if (config.unwrapList && data && !Array.isArray(data) && typeof data === "object") {
+          const arrays = Object.values(data).filter(Array.isArray);
+          if (arrays.length === 1) data = arrays[0];
+        }
         last = data;
         if (config.saveAs) setVar(config.saveAs, data);
       } else if (type === "navigate") {
