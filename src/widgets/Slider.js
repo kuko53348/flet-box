@@ -457,7 +457,10 @@ export const Slider = (props) => {
     if (!dragging) return;
     dragging = false;
     if (currentPointerId !== null) {
-      thumb.releasePointerCapture(currentPointerId);
+      // Best-effort: releasing a capture that was never taken (synthetic
+      // pointer, or the browser already dropped it) throws NotFoundError
+      // and must not break the end of the drag.
+      try { thumb.releasePointerCapture(currentPointerId); } catch (e) {}
       currentPointerId = null;
     }
     if (hasMoved && onChangeEnd) onChangeEnd(currentValue);
@@ -482,7 +485,9 @@ export const Slider = (props) => {
     thumb.style.cursor = "grabbing";
     if (e.pointerId !== undefined) {
       currentPointerId = e.pointerId;
-      thumb.setPointerCapture(currentPointerId);
+      // Best-effort for the same reason as the release above: no active
+      // pointer (synthetic dispatch) must not abort the drag start.
+      try { thumb.setPointerCapture(currentPointerId); } catch (e) {}
     }
     if (wrapper.style) wrapper.style.touchAction = "none";
 
