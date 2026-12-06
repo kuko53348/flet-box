@@ -566,7 +566,9 @@ export const colorLiteralIn = (value) => {
     value,
   );
   if (hex) return hex[0];
-  const fn = /\b(?:rgb|rgba|hsl|hsla)\s*\(/.exec(blankComments(value));
+  // A method call (`color(...).alpha(0.5).rgba()`) is the sanctioned way to
+  // build a translucent token color; only a typed functional literal counts.
+  const fn = /(?<![\w$.])(?:rgb|rgba|hsl|hsla)\s*\(/.exec(blankComments(value));
   return fn ? `${fn[0].replace(/\s+$/, "")}…` : null;
 };
 

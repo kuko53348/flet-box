@@ -12,6 +12,16 @@
  *              `chilldren` → `children`, `postion` → `position`.
  *   migrations a key inside `Widget({ … })` that the widget still honours but no
  *              longer recommends — `Radio({ onSelect })` → `Radio({ onPress })`.
+ *   ui         the mechanical half of the UI gate: a literal color becomes the
+ *              token it matches (`"#a1a1aa"` → `colors.textSecondary`, exact
+ *              palette match first, nearest token otherwise, alpha kept via
+ *              `color(...).alpha(a).rgba()`), an `Image` without `alt` gains
+ *              `alt: ""`, a long centered `Text` loses its centering, and dead
+ *              props that only exist to be flagged (`Divider({ color })`,
+ *              `AppBar({ icon })` next to a `leading`) are removed.
+ *   format     every touched file (and any file the other passes left alone
+ *              but the formatter would rewrite) is written back in canonical
+ *              form, so `verify --fix` also clears FORMAT_NEEDED.
  *
  * A rewrite only happens when the intended name is unambiguous: one candidate,
  * edit distance small enough that no real name could collide with it. Anything
@@ -26,6 +36,8 @@ import { neutralise } from "../utils/neutralise.js";
 import { resolveLocalModule, readModuleExports } from "../utils/moduleExports.js";
 import { resolveInterfaceProps } from "../utils/dtsProps.js";
 import { deprecationFor } from "../../src/widget-factory/deprecations.js";
+import { formatCode } from "../utils/jsFormat.js";
+import { palettes } from "../../src/utils/themes.js";
 import {
   STRUCTURAL_PROPS,
   collectSources,
@@ -572,13 +584,16 @@ const keyValue = (code, key) => {
  * @param {number} index The entry to remove.
  * @returns {{ start: number, end: number }}
  */
-const removalSpan = (keys, index) => {
+const removalSpan = (keys, index, code = "") => {
   const key = keys[index];
   const next = keys[index + 1];
   if (next) return { start: key.start, end: next.start };
   const prev = keys[index - 1];
   if (prev) return { start: prev.entryEnd, end: key.entryEnd };
-  return { start: key.start, end: key.entryEnd };
+  // The only entry: its trailing comma is not part of the entry text, and
+  // leaving it behind (`Divider({ , })`) is a syntax error.
+  const end = code[key.entryEnd] === "," ? key.entryEnd + 1 : key.entryEnd;
+  return { start: key.start, end };
 };
 
 /**
@@ -715,7 +730,7 @@ const planMigrations = (file, code, api) => {
         if (!rule || rule.to) continue;
         if (!declared.has(rule.from)) continue;
         edits.push({
-          ...removalSpan(keys, index),
+          ...removalSpan(keys, index, body),
           text: "",
           note: `${exported}({ ${c("brightRed", key.name)} }) → ${c("brightGreen", "removed")}`,
           kind: "migration",
@@ -726,6 +741,226 @@ const planMigrations = (file, code, api) => {
 
   return { edits, skipped };
 };
+
+const COLOR_PROP_NAMES = new Set([
+  "color", "textColor", "backgroundColor", "bgColor", "borderColor", "iconColor",
+  "titleColor", "tintColor", "fill", "stroke", "dividerColor",
+]);
+
+/**
+ * Parse a plain color literal (hex or rgb/rgba) into channels, or null.
+ *
+ * @param {string} value
+ * @returns {{ r: number, g: number, b: number, a: number }|null}
+ */
+const parsePlainColor = (value) => {
+  const text = String(value || "").trim();
+  const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+  if (hex) {
+    const raw = hex[1].length === 3 ? hex[1].split("").map((c) => c + c).join("") : hex[1];
+    return { r: parseInt(raw.slice(0, 2), 16), g: parseInt(raw.slice(2, 4), 16), b: parseInt(raw.slice(4, 6), 16), a: 1 };
+  }
+  const rgba = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/i.exec(text);
+  if (rgba) return { r: Number(rgba[1]), g: Number(rgba[2]), b: Number(rgba[3]), a: rgba[4] === undefined ? 1 : Number(rgba[4]) };
+  return null;
+};
+
+/**
+ * The token a literal color belongs to: an exact palette match (dark first,
+ * then light — generated code usually comes from a dark builder), else the
+ * nearest token by RGB distance. Alpha is the caller's to re-apply.
+ *
+ * @param {{ r: number, g: number, b: number, a: number }} parsed
+ * @returns {string|null}
+ */
+const tokenForParsedColor = (parsed) => {
+  for (const theme of ["dark", "light"]) {
+    for (const [name, value] of Object.entries(palettes?.[theme] || {})) {
+      const candidate = parsePlainColor(value);
+      if (candidate && candidate.r === parsed.r && candidate.g === parsed.g && candidate.b === parsed.b && candidate.a === parsed.a) {
+        return name;
+      }
+    }
+  }
+  let best = null;
+  for (const theme of ["dark", "light"]) {
+    for (const [name, value] of Object.entries(palettes?.[theme] || {})) {
+      const candidate = parsePlainColor(value);
+      if (!candidate) continue;
+      const distance = (parsed.r - candidate.r) ** 2 + (parsed.g - candidate.g) ** 2 + (parsed.b - candidate.b) ** 2;
+      if (!best || distance < best.distance) best = { name, distance };
+    }
+  }
+  return best?.name || null;
+};
+
+/**
+ * The string literal written after a key, with its span in the original
+ * source (quote characters included), or null when the value is not a
+ * plain quoted string.
+ *
+ * @param {string} code Original source.
+ * @param {{ end: number }} key
+ * @returns {{ start: number, end: number, content: string }|null}
+ */
+const keyStringValue = (code, key) => {
+  const lead = /^\s*:\s*/.exec(code.slice(key.end, key.end + 24));
+  if (!lead) return null;
+  const start = key.end + lead[0].length;
+  const quote = code[start];
+  if (quote !== "'" && quote !== '"' && quote !== "`") return null;
+  for (let i = start + 1; i < code.length; i++) {
+    if (code[i] === "\\") { i++; continue; }
+    if (code[i] === quote) {
+      return { start, end: i + 1, content: code.slice(start + 1, i) };
+    }
+  }
+  return null;
+};
+
+/**
+ * Plan the UI-gate rewrites for one file: literal colors to tokens, missing
+ * `alt` on images, centering on long text, and removals of props that only
+ * exist to be flagged (`Divider({ color })` — the widget's own default is
+ * the divider token — and `AppBar({ icon })` when a `leading` already
+ * carries the menu button).
+ *
+ * @param {string} file
+ * @param {string} code
+ * @param {object} api
+ * @returns {{ edits: Edit[], skipped: string[] }}
+ */
+const planUiFixes = (file, code, api) => {
+  const edits = [];
+  const skipped = [];
+  const rel = path.relative(api.root, file);
+  const withStrings = neutralise(code, { keepStrings: true });
+  const body = neutralise(code);
+  const neededImports = new Set();
+
+  for (const [local, exported] of fletWidgetImports(withStrings)) {
+    const callRe = new RegExp(`\\b${escapeRe(local)}\\s*\\(\\s*\\{`, "g");
+    let call;
+    while ((call = callRe.exec(body))) {
+      const open = call.index + call[0].length - 1;
+      const { keys, opaque } = literalKeySpans(body, open);
+      if (opaque) continue;
+      const byName = new Map(keys.map((entry) => [entry.name, entry]));
+      const removed = new Set();
+
+      const removeKey = (name, why) => {
+        const at = keys.findIndex((entry) => entry.name === name);
+        if (at < 0 || removed.has(name)) return;
+        removed.add(name);
+        edits.push({
+          ...removalSpan(keys, at, body),
+          text: "",
+          note: `${exported}({ ${c("brightRed", name)} }) → ${c("brightGreen", "removed")} ${c("gray", `(${why})`)}`,
+          kind: "ui",
+        });
+      };
+
+      if (exported === "Divider") {
+        for (const key of keys) {
+          if (COLOR_PROP_NAMES.has(key.name) || /color/i.test(key.name)) removeKey(key.name, "the widget default is the divider token");
+        }
+      }
+      if (exported === "AppBar" && byName.has("leading")) {
+        removeKey("icon", "leading already carries the menu button");
+      }
+      if (exported === "Text") {
+        const alignKey = keys.find((entry) => (entry.name === "align" || entry.name === "textAlign"));
+        const textKey = keys.find((entry) => entry.name === "text" || entry.name === "label" || entry.name === "value");
+        if (alignKey && textKey) {
+          const alignValue = keyStringValue(code, alignKey);
+          const textValue = keyStringValue(code, textKey);
+          if (alignValue && textValue && alignValue.content === "center" && textValue.content.length > 75) {
+            removeKey(alignKey.name, "long centered copy");
+          }
+        }
+      }
+      if (exported === "Image" && !byName.has("alt")) {
+        edits.push({
+          start: open + 1,
+          end: open + 1,
+          text: ' alt: "",',
+          note: `${c("brightGreen", 'Image({ alt: "" })')} ${c("gray", "(decorative until named)")}`,
+          kind: "ui",
+        });
+      }
+
+      for (const key of keys) {
+        if (removed.has(key.name)) continue;
+        if (!COLOR_PROP_NAMES.has(key.name) && !/color/i.test(key.name)) continue;
+        const literal = keyStringValue(code, key);
+        if (!literal || literal.content.includes("${")) continue;
+        const parsed = parsePlainColor(literal.content);
+        if (!parsed) continue;
+        const token = tokenForParsedColor(parsed);
+        if (!token) {
+          skipped.push(`${rel}: ${exported}({ ${key.name}: "${literal.content}" }) — no token matches`);
+          continue;
+        }
+        const replacement = parsed.a < 1
+          ? `color(colors.${token}).alpha(${parsed.a}).rgba()`
+          : `colors.${token}`;
+        if (parsed.a < 1) neededImports.add("color");
+        neededImports.add("colors");
+        edits.push({
+          start: literal.start,
+          end: literal.end,
+          text: replacement,
+          note: `${exported}({ ${key.name} }) ${c("brightRed", literal.content)} → ${c("brightGreen", replacement)}`,
+          kind: "ui",
+        });
+      }
+    }
+  }
+
+  if (neededImports.size) {
+    const fletMatch = /import\s*\{[^}]*\}\s*from\s*['"]flet-box['"]/.exec(withStrings);
+    const missing = [...neededImports].filter((name) => {
+      if (!fletMatch) return true;
+      const braces = /\{([^}]*)\}/.exec(fletMatch[0]);
+      return !new RegExp(`(?<![\\w$])${escapeRe(name)}(?![\\w$])`).test(braces?.[1] || "");
+    });
+    if (missing.length) {
+      if (fletMatch) {
+        const open = fletMatch.index + fletMatch[0].indexOf("{") + 1;
+        edits.push({
+          start: open,
+          end: open,
+          text: `${missing.join(", ")}, `,
+          note: `added ${c("brightGreen", missing.join(", "))} ${c("gray", "to the flet-box import")}`,
+          kind: "ui",
+        });
+      } else {
+        edits.push({
+          start: 0,
+          end: 0,
+          text: `import { ${missing.join(", ")} } from 'flet-box';\n`,
+          note: `added ${c("brightGreen", `import { ${missing.join(", ")} } from 'flet-box'`)}`,
+          kind: "ui",
+        });
+      }
+    }
+  }
+
+  return { edits, skipped };
+};
+
+/**
+ * Repair the empty entry a crashed removal leaves behind (`Divider({ , })`
+ * — a comma with nothing before it). It is the one syntax error the fix
+ * passes themselves can produce, so it is repaired before anything parses
+ * the file; a trailing comma before `}` is legal and stays.
+ *
+ * @param {string} code
+ * @returns {string}
+ */
+const fixEmptyEntries = (code) => code
+  .replace(/\(\{\s*,/g, "({")
+  .replace(/,\s*,/g, ",");
 
 /**
  * Apply planned edits to one file.
@@ -763,14 +998,15 @@ export const auditFix = async(argv = [], io = {}) => {
     return i >= 0 && argv[i + 1] ? path.resolve(argv[i + 1]) : process.cwd();
   })();
   const onlyFlag = argv.includes("--only") ? argv[argv.indexOf("--only") + 1] : null;
-  if (onlyFlag && !["imports", "props", "migrations"].includes(onlyFlag)) {
-    print(c("red", `--only expects "imports", "props" or "migrations", got "${onlyFlag}"`));
+  if (onlyFlag && !["imports", "props", "migrations", "ui"].includes(onlyFlag)) {
+    print(c("red", `--only expects "imports", "props", "migrations" or "ui", got "${onlyFlag}"`));
     return { exitCode: 1, changed: [], untouched: [] };
   }
   const only = {
     imports: !onlyFlag || onlyFlag === "imports",
     props: !onlyFlag || onlyFlag === "props",
     migrations: !onlyFlag || onlyFlag === "migrations",
+    ui: !onlyFlag || onlyFlag === "ui",
   };
 
   let api;
@@ -790,6 +1026,8 @@ export const auditFix = async(argv = [], io = {}) => {
     only.imports && "imports",
     only.props && "props",
     only.migrations && "migrations",
+    only.ui && "ui",
+    "format",
   ].filter(Boolean);
 
   print(banner("🔧 FletBox audit fix", `${files.length} file(s) · ${passes.join(" + ")}`));
@@ -799,18 +1037,39 @@ export const auditFix = async(argv = [], io = {}) => {
     let text = code;
     const notes = [];
 
+    // A file an older fix left with an empty entry does not parse at all;
+    // repair that first so every later pass (and the formatter) can read it.
+    const repaired = fixEmptyEntries(text);
+    if (repaired !== text) {
+      text = repaired;
+      notes.push(`${c("brightGreen", "repaired")} ${c("gray", "empty object entry")}`);
+    }
+
     // Imports first, then props on the repaired text: a widget whose import
     // line was missing is only provably a flet-box widget after the fix.
     const runs = [];
     if (only.imports) runs.push(() => planImports(file, text, api, files));
     if (only.props) runs.push(() => planProps(file, text, api));
     if (only.migrations) runs.push(() => planMigrations(file, text, api));
+    if (only.ui) runs.push(() => planUiFixes(file, text, api));
     for (const run of runs) {
       const plan = run();
       untouched.push(...plan.skipped);
       const applied = applyEdits(text, plan.edits);
       text = applied.text;
       notes.push(...applied.notes);
+    }
+    // Canonical form last: repairs that only moved tokens around still
+    // leave FORMAT_NEEDED behind, and a file whose only problem was
+    // formatting is rewritten too.
+    try {
+      const formatted = formatCode(text);
+      if (formatted !== text) {
+        text = formatted;
+        notes.push(`${c("brightGreen", "formatted")} ${c("gray", "to canonical form")}`);
+      }
+    } catch {
+      // Unparseable file: leave it exactly as the other passes left it.
     }
     if (text === code) continue;
 
