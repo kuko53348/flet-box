@@ -54,8 +54,7 @@ const stopObserverIfIdle = () => {
  *
  * @returns {void}
  */
-const checkAllStates = () => {
-  registeredWidgets.forEach((widget) => {
+const checkWidget = (widget) => {
     // isConnected answers the same question without walking the tree from
     // the root for every widget: during a repaint this sweep runs over the
     // whole registry, and contains() per widget made it quadratic.
@@ -100,7 +99,33 @@ const checkAllStates = () => {
         }
       }, 0);
     }
-  });
+};
+
+const checkAllStates = () => {
+  registeredWidgets.forEach(checkWidget);
+};
+
+// Targeted sweep for DOM mutations: only widgets inside the added/removed
+// subtrees can have changed connection state, so a repaint, a ghost clone
+// appended during a drag or a panel swap no longer re-checks every
+// registered widget. The full sweep (scheduleCheck) still runs for
+// registrations, which is what orphan pruning needs.
+const checkMutations = (records) => {
+  const candidates = new Set();
+  const collect = (node) => {
+    if (!node || node.nodeType !== 1) return;
+    if (registeredWidgets.has(node)) candidates.add(node);
+    if (node.querySelectorAll) {
+      node.querySelectorAll("*").forEach((el) => {
+        if (registeredWidgets.has(el)) candidates.add(el);
+      });
+    }
+  };
+  for (const record of records) {
+    record.addedNodes.forEach(collect);
+    record.removedNodes.forEach(collect);
+  }
+  candidates.forEach(checkWidget);
 };
 
 // Coalesced sweep scheduling: registering a shell's worth of widgets used
@@ -125,7 +150,7 @@ const scheduleCheck = () => {
  */
 const ensureObserver = () => {
   if (!globalObserver && typeof MutationObserver !== "undefined" && document.body) {
-    globalObserver = new MutationObserver(checkAllStates);
+    globalObserver = new MutationObserver(checkMutations);
     globalObserver.observe(document.body, { childList: true, subtree: true });
   }
 };
