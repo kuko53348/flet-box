@@ -28,6 +28,7 @@ const SEAM_RADIUS = 8;
  * @param {number} [props.outerRadius=32] - Radius of the two outer corners.
  * @param {number} [props.seamRadius=12] - Radius at every seam between neighbours.
  * @param {number} [props.gap=8] - Gap used while not joined, in framework units.
+ * @param {boolean} [props.grow=true] - Row children share the group width equally; false hugs content.
  * @returns {HTMLElement} The group root.
  */
 export const JoinedGroup = (props = {}) => {
@@ -38,6 +39,7 @@ export const JoinedGroup = (props = {}) => {
     outerRadius = OUTER_RADIUS,
     seamRadius = SEAM_RADIUS,
     gap = 8,
+    grow = true,
     ...rest
   } = props;
 
@@ -47,6 +49,7 @@ export const JoinedGroup = (props = {}) => {
   let outer = outerRadius;
   let seam = seamRadius;
   let seamGap = gap;
+  let growRow = grow;
 
   const radiusFor = (index) => {
     if (!isJoined) return undefined;
@@ -75,7 +78,7 @@ export const JoinedGroup = (props = {}) => {
       }
       group.appendChild(
         Container({
-          ...(axis === "row" ? { flex: 1 } : {}),
+          ...(axis === "row" && growRow ? { flex: 1 } : {}),
           borderRadius: radius,
           overflow: "hidden",
           child,
@@ -96,7 +99,7 @@ export const JoinedGroup = (props = {}) => {
 
   composeUpdate(
     group,
-    ["children", "joined", "direction", "outerRadius", "seamRadius", "gap"],
+    ["children", "joined", "direction", "outerRadius", "seamRadius", "gap", "grow"],
     (next) => {
       if (next.children !== undefined) items = next.children;
       if (next.joined !== undefined) isJoined = next.joined;
@@ -104,6 +107,7 @@ export const JoinedGroup = (props = {}) => {
       if (next.outerRadius !== undefined) outer = next.outerRadius;
       if (next.seamRadius !== undefined) seam = next.seamRadius;
       if (next.gap !== undefined) seamGap = next.gap;
+      if (next.grow !== undefined) growRow = next.grow;
       rebuild();
     },
   );

@@ -31,6 +31,7 @@ const actions = JoinedGroup({
 | `outerRadius` | `number` | Corner radius for the outer. |
 | `seamRadius` | `number` | Corner radius for the seam. |
 | `gap` | `number` | Space between children along the layout axis. |
+| `grow` | `boolean` | The `grow` value for the widget. |
 
 ### Common props
 
@@ -232,7 +233,8 @@ const stack = JoinedGroup({
 
 ## Behavior
 
-- `update({ children, joined, direction, outerRadius, seamRadius, gap })` rebuilds the shells around the new children.
+- `update({ children, joined, direction, outerRadius, seamRadius, gap, grow })` rebuilds the shells around the new children.
+- `grow: false` hugs the content instead of sharing the group width equally between row children — the toolbar shape.
 
 ## Related widgets
 

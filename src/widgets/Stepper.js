@@ -9,6 +9,7 @@ import { Column } from "./Column.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { Button } from "./Button.js";
+import { JoinedGroup } from "./JoinedGroup.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
@@ -296,6 +297,7 @@ export const Stepper = (props) => {
           Button({
             text: backLabel,
             variant: "outlined",
+            borderRadius: 0,
             onPress: back,
           }),
         );
@@ -307,14 +309,17 @@ export const Stepper = (props) => {
         Button({
           text: isLast ? finishLabel : nextLabel,
           variant: "filled",
+          borderRadius: 0,
           bgColor: isLast ? colors.successPlate : colors.primary,
           onPress: isLast ? finish : next,
         }),
       );
 
-      const navRow = Row({
+      const navRow = JoinedGroup({
+        joined: true,
+        grow: false,
+        width: "auto",
         justifyContent: "flex-end",
-        gap: 12,
         children: buttons,
       });
       navContainer.appendChild(navRow);

@@ -187,8 +187,10 @@ const tools = ButtonGroup({
             "keyboard order exactly as built.",
         ],
         "behavior": [
-            "`update({ children, joined, direction, outerRadius, seamRadius, gap })` rebuilds "
+            "`update({ children, joined, direction, outerRadius, seamRadius, gap, grow })` rebuilds "
             "the shells around the new children.",
+            "`grow: false` hugs the content instead of sharing the group width equally between "
+            "row children — the toolbar shape.",
         ],
         "basic": '''const actions = JoinedGroup({
   children: [

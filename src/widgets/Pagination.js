@@ -2,7 +2,7 @@
  * @file Pagination.js
  * @description Page-number control built from Buttons inside a Row.
  */
-import { Row } from "./Row.js";
+import { JoinedGroup } from "./JoinedGroup.js";
 import { Button } from "./Button.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
@@ -95,6 +95,7 @@ export const Pagination = (props) => {
       // the accessibility tree.
       ...(isActive ? { "aria-current" : "page" } : null),
       variant: buttonVariant,
+      borderRadius: 0,
       bgColor: isActive ? color : "transparent",
       color: buttonColor,
       size: size,
@@ -123,6 +124,7 @@ export const Pagination = (props) => {
         color: colors.textSecondary,
       }),
       variant: variant,
+      borderRadius: 0,
       size: size,
       ...buttonBase,
       onPress: onClick,
@@ -131,33 +133,35 @@ export const Pagination = (props) => {
     });
   };
 
-  // Main container using Row (already a widget)
-  const container = Row({
+  // Main container: a joined group, so the strip reads as one container
+  // (pill ends, tight seams) whatever the page count.
+  const container = JoinedGroup({
     widgetName: "Pagination",
     // A row of bare numbers is not a landmark. Named, it is something a reader can
     // jump to, jump past, and understand the buttons inside.
     role: "navigation",
     "aria-label": "Pagination",
     alignItems: "center",
-    gap: sz.gap,
     justifyContent: "center",
     flexWrap: "wrap",
+    joined: true,
+    grow: false,
     ...rest,
   });
 
   const render = () => {
-    container.replaceChildren();
+    const buttons = [];
     const pageNumbers = getPageNumbers();
     // First button
     if (showFirstLast && totalPages > 1) {
-      container.appendChild(
+      buttons.push(
         createIconButton("first_page", () => handlePageChange(1), current === 1),
       );
     }
 
     // Previous button
     if (showPrevNext) {
-      container.appendChild(
+      buttons.push(
         createIconButton(
           "chevron_left",
           () => handlePageChange(current - 1),
@@ -168,9 +172,9 @@ export const Pagination = (props) => {
 
     // Page numbers
     if (pageNumbers[0] > 1) {
-      container.appendChild(createPageButton(1));
+      buttons.push(createPageButton(1));
       if (pageNumbers[0] > 2) {
-        container.appendChild(
+        buttons.push(
           Text({
             text: "...",
             // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
@@ -184,12 +188,12 @@ export const Pagination = (props) => {
     }
 
     pageNumbers.forEach((page) => {
-      container.appendChild(createPageButton(page, page === current));
+      buttons.push(createPageButton(page, page === current));
     });
 
     if (pageNumbers[pageNumbers.length - 1] < totalPages) {
       if (pageNumbers[pageNumbers.length - 1] < totalPages - 1) {
-        container.appendChild(
+        buttons.push(
           Text({
             text: "...",
             // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
@@ -200,12 +204,12 @@ export const Pagination = (props) => {
           }),
         );
       }
-      container.appendChild(createPageButton(totalPages));
+      buttons.push(createPageButton(totalPages));
     }
 
     // Next button
     if (showPrevNext) {
-      container.appendChild(
+      buttons.push(
         createIconButton(
           "chevron_right",
           () => handlePageChange(current + 1),
@@ -216,7 +220,7 @@ export const Pagination = (props) => {
 
     // Last button
     if (showFirstLast && totalPages > 1) {
-      container.appendChild(
+      buttons.push(
         createIconButton(
           "last_page",
           () => handlePageChange(totalPages),
@@ -236,8 +240,9 @@ export const Pagination = (props) => {
         color: colors.textSecondary,
         marginLeft: sz.gap * 2,
       });
-      container.appendChild(info);
+      buttons.push(info);
     }
+    container.update({ children: buttons });
   };
 
   render();

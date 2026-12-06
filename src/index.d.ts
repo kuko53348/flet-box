@@ -2198,6 +2198,7 @@ declare module 'flet-box' {
     outerRadius?: number;
     seamRadius?: number;
     gap?: number;
+    grow?: boolean;
   }
   export function JoinedGroup(props?: JoinedGroupProps): FletWidget;
 
