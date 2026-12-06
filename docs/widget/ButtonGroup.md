@@ -30,6 +30,7 @@ const tools = ButtonGroup({
 | `onChange` | `(value: string, item: ButtonGroupItem) => void` | Fired when the value changes. |
 | `joined` | `boolean` | The `joined` value for the widget. |
 | `size` | `number` | Overall size preset or pixel value, depending on the widget. |
+| `textSize` | `number` | Size of the text. |
 | `label` | `string` | Label or caption shown near the control. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 

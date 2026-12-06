@@ -2186,6 +2186,7 @@ declare module 'flet-box' {
     onChange?: (value: string, item: ButtonGroupItem) => void;
     joined?: boolean;
     size?: number;
+    textSize?: number;
     label?: string;
     disabled?: boolean;
   }

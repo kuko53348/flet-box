@@ -192,6 +192,7 @@ export const Button = (props) => {
     iconPosition = "left",
     variant = "filled",
     size = "medium",
+    fontSize,
     borderRadius = 16,
     elevation = null,
     disabled = false,
@@ -249,7 +250,9 @@ export const Button = (props) => {
   const children = buildButtonChildren(
     text,
     textColor,
-    sizePreset.fontSize,
+    // An explicit fontSize sizes the label itself; before this it only set
+    // CSS on the <button>, where the labelled child Text ignored it.
+    fontSize ?? sizePreset.fontSize,
     sizePreset.gap,
     iconElements,
   );

@@ -35,6 +35,7 @@ const SEAM_RADIUS = 16;
  * @param {Function} [props.onChange] - Called with `(value, item)` after the selection changes.
  * @param {boolean} [props.joined=true] - Flush neighbours with position-based radii; false renders standalone pills with a gap.
  * @param {number} [props.size=40] - Button height in framework units.
+ * @param {number} [props.textSize] - Font size (framework units) of the segment labels. When set, segment padding tightens to 4 so long labels fit narrow groups instead of truncating to an ellipsis. Defaults to the Button preset size.
  * @param {string} [props.label="Button group"] - Accessible name of the group.
  * @param {boolean} [props.disabled=false] - Disables every item.
  * @returns {HTMLElement} The group root.
@@ -46,6 +47,7 @@ export const ButtonGroup = (props = {}) => {
     onChange,
     joined = true,
     size = TAP_MINIMUM,
+    textSize,
     label = "Button group",
     disabled = false,
     ...rest
@@ -55,6 +57,7 @@ export const ButtonGroup = (props = {}) => {
   let current = value ?? items[0]?.value ?? null;
   let isJoined = joined;
   let btnSize = size;
+  let labelSize = textSize;
   let off = disabled;
 
   const radiusFor = (index) => {
@@ -78,6 +81,7 @@ export const ButtonGroup = (props = {}) => {
         width: "100%",
         height: btnSize,
         ...(item.label ? {} : { padding: 0 }),
+        ...(labelSize !== undefined && item.label ? { fontSize: labelSize, padding: [4, 4] } : {}),
         borderRadius: radiusFor(index),
         color: selected ? undefined : colors.textSecondary,
         role: "radio",
@@ -113,18 +117,20 @@ export const ButtonGroup = (props = {}) => {
 
   rebuild();
 
-  composeUpdate(group, ["items", "value", "joined", "size", "disabled", "label"], (next) => {
+  composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label"], (next) => {
     if (next.label !== undefined) group.setAttribute("aria-label", next.label);
     if (next.value !== undefined) current = next.value;
     if (next.items !== undefined) choices = next.items;
     if (next.joined !== undefined) isJoined = next.joined;
     if (next.size !== undefined) btnSize = next.size;
+    if (next.textSize !== undefined) labelSize = next.textSize;
     if (next.disabled !== undefined) off = next.disabled;
     if (
       next.items !== undefined ||
       next.value !== undefined ||
       next.joined !== undefined ||
       next.size !== undefined ||
+      next.textSize !== undefined ||
       next.disabled !== undefined
     ) {
       rebuild();
