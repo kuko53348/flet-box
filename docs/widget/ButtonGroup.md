@@ -1,6 +1,6 @@
 # ButtonGroup
 
-A row of toggle buttons that act as one control: with `joined` on, the outer ends are round (32) and the seams between neighbours stay tight (8), so the group reads as one container.
+A row of toggle buttons that act as one control: with `joined` on, the outer ends are round (32) and the seams between neighbours stay tight (16) with a 2-unit gap, so the group reads as one container.
 
 ## When to use it
 

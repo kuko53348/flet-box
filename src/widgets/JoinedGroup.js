@@ -2,7 +2,7 @@
  * @file JoinedGroup.js
  * @description One container that makes its children read as a single joined
  * piece: with `joined: true` (the default) the outer corners take the large
- * radius (32) and the seams between neighbours stay tight (8), because
+ * radius (32) and the seams between neighbours stay tight (16), because
  * joined siblings sit flush against each other. Each child is wrapped in a
  * clipping shell carrying that position's radius, so the system applies to
  * anything — buttons, cards, list rows — not only to buttons.
@@ -16,7 +16,7 @@ import { Container } from "./Container.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 const OUTER_RADIUS = 32;
-const SEAM_RADIUS = 8;
+const SEAM_RADIUS = 16;
 
 /**
  * A flex row (or column) whose children join into one surface.
@@ -66,7 +66,7 @@ export const JoinedGroup = (props = {}) => {
   const rebuild = () => {
     group.replaceChildren();
     group.style.flexDirection = axis;
-    group.style.gap = isJoined ? "0px" : `${seamGap / 16}rem`;
+    group.style.gap = isJoined ? "0.125rem" : `${seamGap / 16}rem`;
     items.filter(Boolean).forEach((child, index) => {
       const radius = radiusFor(index);
       if (!isJoined || !radius) {
@@ -75,8 +75,7 @@ export const JoinedGroup = (props = {}) => {
       }
       group.appendChild(
         Container({
-          ...(axis === "row" ? { flex: 1, ...(index > 0 ? { marginLeft: -1 } : {}) } : {}),
-          ...(axis === "column" && index > 0 ? { marginTop: -1 } : {}),
+          ...(axis === "row" ? { flex: 1 } : {}),
           borderRadius: radius,
           overflow: "hidden",
           child,
