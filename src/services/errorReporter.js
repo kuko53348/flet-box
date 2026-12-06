@@ -27,6 +27,7 @@ import { formatErrorReport, subscribeErrors } from "./errorJournal.js";
 let installed = false;
 let modal = null;
 let noteInput = null;
+let githubRepoSource = null;
 let last = { key: "", at: 0 };
 
 const reportText = () =>
@@ -88,6 +89,27 @@ const buildContent = (entry) =>
     ],
   });
 
+const resolveGithubRepo = () => {
+  const repo = typeof githubRepoSource === "function" ? githubRepoSource() : githubRepoSource;
+  return typeof repo === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? repo : null;
+};
+
+const githubButton = (entry) => {
+  const repo = resolveGithubRepo();
+  if (!repo) return null;
+  return Button({
+    text: "Create GitHub issue",
+    iconLeft: "bug_report",
+    onPress: () => {
+      const title = String(entry.message || "Error").slice(0, 100);
+      const url =
+        `https://github.com/${repo}/issues/new` +
+        `?title=${encodeURIComponent(title)}&body=${encodeURIComponent(reportText())}`;
+      if (typeof window !== "undefined") window.open(url, "_blank", "noopener");
+    },
+  });
+};
+
 /**
  * Installs the default error-report modal once per document. Called by
  * `createWidget` alongside the focus ring and the error boundary; exported so
@@ -95,7 +117,11 @@ const buildContent = (entry) =>
  *
  * @returns {void}
  */
-export const ensureErrorReporter = () => {
+export const ensureErrorReporter = (options = {}) => {
+  // La fuente del repo se puede (re)configurar en cualquier llamada: el
+  // modal se construye perezosamente en el primer error, así que basta con
+  // que esté puesta antes de que ese error ocurra.
+  if (options && options.githubRepo) githubRepoSource = options.githubRepo;
   if (installed || typeof document === "undefined") return;
   installed = true;
 
@@ -112,6 +138,7 @@ export const ensureErrorReporter = () => {
           ariaLabel: "Error report",
           content: buildContent(entry),
           actions: [
+            githubButton(entry),
             Button({
               text: "Copy report",
               iconLeft: "content_copy",
@@ -122,7 +149,7 @@ export const ensureErrorReporter = () => {
               variant: "outlined",
               onPress: () => modal?.close(),
             }),
-          ],
+          ].filter(Boolean),
           closeOnOverlayClick: true,
           closeOnEsc: true,
           width: 560,

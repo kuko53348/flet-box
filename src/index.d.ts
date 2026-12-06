@@ -345,7 +345,7 @@ declare module 'flet-box' {
   /** The journal as a Markdown report ready to hand to a person or an AI. */
   export function formatErrorReport(extra?: { note?: string; app?: string }): string;
   /** Installs the default error-report modal (createWidget already calls it). */
-  export function ensureErrorReporter(): void;
+  export function ensureErrorReporter(options?: { githubRepo?: string | (() => string) }): void;
 
   export function saveSession<T>(key: string, value: T): boolean;
   export function getSession<T>(key: string): T | null;

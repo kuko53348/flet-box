@@ -2,11 +2,11 @@
  * @file ButtonGroup.js
  * @description A row of buttons that act as one control: the M3E segmented
  * shape where the two outer ends are generously round (32) and the seams
- * between neighbours stay tight (8), because joined buttons sit flush.
+ * between neighbours stay tight (16), because joined buttons sit flush.
  *
  * With `joined: true` (the default) the radii are computed from each
- * button's position — first `32px 8px 8px 32px`, middles `8px`, last
- * `8px 32px 32px 8px` — with a 2-unit gap and their own borders, so the seam
+ * button's position — first `32px 16px 16px 32px`, middles `16px`, last
+ * `16px 32px 32px 16px` — with a 2-unit gap and their own borders, so the seam
  * reads as a single hairline. With `joined: false` every button is a
  * standalone pill of radius 32 with a gap between them. The group stretches
  * to its parent's width and shares it equally, so wrap it in a sized
@@ -24,7 +24,7 @@ import { composeUpdate } from "../utils/composeUpdate.js";
 import { TAP_MINIMUM } from "../tools/scale.js";
 
 const OUTER_RADIUS = 32;
-const SEAM_RADIUS = 8;
+const SEAM_RADIUS = 16;
 
 /**
  * A joined row of toggle buttons with automatic corner radii.
