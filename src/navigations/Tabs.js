@@ -393,6 +393,9 @@ export const Tabs = (props) => {
     while (contentContainer.firstChild)
       contentContainer.removeChild(contentContainer.firstChild);
     const active = children[currentIndex];
+    // A bar-only Tabs (no panels supplied) must not reserve the pane's
+    // padding as an empty strip under the bar.
+    contentContainer.style.display = active instanceof HTMLElement ? "flex" : "none";
     if (active instanceof HTMLElement) contentContainer.appendChild(active);
   };
 

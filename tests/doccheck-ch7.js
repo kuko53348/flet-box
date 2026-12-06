@@ -126,10 +126,10 @@ export default function run(ctx) {
     eq(e.contains(child), true);
   });
 
-  t("DroppBox: default box styles (relative, 12px radius, 16px padding, 2px solid border)", () => {
+  t("DroppBox: default box styles (relative, 16px radius, 16px padding, 2px solid border)", () => {
     const e = mount(W.DroppBox({ child: W.Text({ text: "x" }) }));
     eq(cs(e).position, "relative");
-    eq(cs(e).borderTopLeftRadius, "12px");
+    eq(cs(e).borderTopLeftRadius, "16px");
     eq(cs(e).paddingTop, "16px");
     eq(cs(e).borderTopWidth, "2px");
     eq(cs(e).borderTopStyle, "solid");
