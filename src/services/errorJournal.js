@@ -85,6 +85,32 @@ export const subscribeErrors = (listener) => {
  */
 export const formatErrorReport = (extra = {}) => {
   const first = entries[0];
+  const viewport =
+    typeof window !== "undefined"
+      ? `${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio || 1}x`
+      : "n/a";
+  const themeName = (() => {
+    try {
+      return (
+        (typeof window !== "undefined" && window.localStorage.getItem("fletbox-theme")) ||
+        (typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light")
+      );
+    } catch {
+      return "n/a";
+    }
+  })();
+  const contrastName = (() => {
+    try {
+      return (
+        (typeof window !== "undefined" && window.localStorage.getItem("fletbox-contrast")) ||
+        "standard"
+      );
+    } catch {
+      return "n/a";
+    }
+  })();
   const lines = [
     "# FletBox error report",
     "",
@@ -92,6 +118,9 @@ export const formatErrorReport = (extra = {}) => {
     `Generated: ${new Date().toISOString()}`,
     `URL: ${first?.url || (typeof location !== "undefined" ? location.href : "n/a")}`,
     `User agent: ${first?.userAgent || (typeof navigator !== "undefined" ? navigator.userAgent : "n/a")}`,
+    `Viewport: ${viewport}`,
+    `Theme: ${themeName} (contrast: ${contrastName})`,
+    `Language: ${typeof navigator !== "undefined" ? navigator.language : "n/a"}`,
     `Errors: ${entries.length}`,
     "",
   ];

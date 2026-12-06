@@ -19,17 +19,20 @@ import { Button } from "../widgets/Button.js";
 import { Column } from "../widgets/Column.js";
 import { Container } from "../widgets/Container.js";
 import { Text } from "../widgets/Text.js";
+import { Input } from "../widgets/Input.js";
 import { clipboard } from "../tools/clipboard.js";
 import { colors } from "../utils/themes.js";
 import { formatErrorReport, subscribeErrors } from "./errorJournal.js";
 
 let installed = false;
 let modal = null;
+let noteInput = null;
 let last = { key: "", at: 0 };
 
 const reportText = () =>
   formatErrorReport({
     app: (typeof document !== "undefined" && document.title) || "FletBox app",
+    note: noteInput?.getValue?.() || undefined,
   });
 
 /**
@@ -53,6 +56,17 @@ const buildContent = (entry) =>
         text: `${entry.phase}${entry.widgetName ? ` · ${entry.widgetName}` : ""}${entry.event ? ` · ${entry.event}` : ""}`,
         size: 14,
         color: colors.textSecondary,
+      }),
+      Input({
+        label: "Note for whoever fixes it (optional)",
+        placeholder: "What were you doing when it happened…",
+        iconLeft: "edit",
+        fullWidth: true,
+        borderRadius: 8,
+        ref: (instance) => {
+          noteInput = instance;
+        },
+        onEnter: () => clipboard.copy(reportText()),
       }),
       Container({
         maxHeight: 320,
