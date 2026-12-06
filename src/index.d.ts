@@ -94,6 +94,7 @@ declare module 'flet-box' {
     // only on `Container` made `Column({ maxWidth: 720, flex: 1 })` — the layout
     // recipe the design skill teaches — a false error in a JS editor.
     flex?: number;
+    flexBasis?: Size;
     minWidth?: Size;
     maxWidth?: Size;
     minHeight?: Size;
