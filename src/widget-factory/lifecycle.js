@@ -56,7 +56,10 @@ const stopObserverIfIdle = () => {
  */
 const checkAllStates = () => {
   registeredWidgets.forEach((widget) => {
-    const isConnected = document.body.contains(widget);
+    // isConnected answers the same question without walking the tree from
+    // the root for every widget: during a repaint this sweep runs over the
+    // whole registry, and contains() per widget made it quadratic.
+    const isConnected = widget.isConnected;
     if (isConnected && !widget._mounted) {
       widget._mounted = true;
       widget._orphanScheduled = false;
@@ -77,7 +80,7 @@ const checkAllStates = () => {
       // is complete. Remove it from the registry to avoid or(n) sweeps and leaks.
       // The setTimeout lets synchronous reparenting (drag & drop) complete first.
       setTimeout(() => {
-        if (!document.body.contains(widget)) {
+        if (!widget.isConnected) {
           registeredWidgets.delete (widget);
           widget._mountFns = [];
           widget._unmountFns = [];
@@ -91,12 +94,26 @@ const checkAllStates = () => {
       widget._orphanScheduled = true;
       setTimeout(() => {
         widget._orphanScheduled = false;
-        if (!widget._mounted && !document.body.contains(widget)) {
+        if (!widget._mounted && !widget.isConnected) {
           registeredWidgets.delete (widget);
           stopObserverIfIdle();
         }
       }, 0);
     }
+  });
+};
+
+// Coalesced sweep scheduling: registering a shell's worth of widgets used
+// to queue one full checkAllStates per widget (O(n^2) contains() calls
+// spread over as many microtasks). One scheduled sweep per tick is enough:
+// every registration before it runs is seen by the same pass.
+let checkScheduled = false;
+const scheduleCheck = () => {
+  if (checkScheduled) return;
+  checkScheduled = true;
+  queueMicrotask(() => {
+    checkScheduled = false;
+    checkAllStates();
   });
 };
 
@@ -148,7 +165,7 @@ export const addLifecycle = (widget) => {
    * @returns {HTMLElement} The widget itself (for chaining).
    */
   widget.triggerMount = () => {
-    if (!widget._mounted && document.body.contains(widget)) {
+    if (!widget._mounted && widget.isConnected) {
       widget._mounted = true;
       widget._mountFns.forEach((fn) => fn(widget));
     }
@@ -157,7 +174,7 @@ export const addLifecycle = (widget) => {
 
   ensureObserver();
   registeredWidgets.add(widget);
-  queueMicrotask(checkAllStates);
+  scheduleCheck();
 
   /**
    * Removes the widget from the lifecycle registry, stops the observer if the
@@ -206,5 +223,5 @@ export const reregister = (widget) => {
   widget._orphanScheduled = false;
   ensureObserver();
   registeredWidgets.add(widget);
-  queueMicrotask(checkAllStates);
+  scheduleCheck();
 };
