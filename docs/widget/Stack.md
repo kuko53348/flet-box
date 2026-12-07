@@ -225,7 +225,7 @@ const stack = Stack({
 
 ## Tips
 
-- The first child stays in the flow and gives the stack its size; every child after it floats over that box.
+- The first child stays in the flow; every child after it floats over that box. With no explicit `width`/`height`, the box grows to its largest non-positioned child, so a bigger later layer never spills outside it.
 - `alignment` anchors the children that name no edges, at one of nine points from top-left to bottom-right. Top-left is the default.
 - Later children paint on top, so order them from back to front.
 - A child that names its own `top`/`right`/`bottom`/`left` keeps those, and a child that declares `position` is left alone — that is how a child stays in the flow.
@@ -237,7 +237,7 @@ const stack = Stack({
 ## Behavior
 
 - The root is a flex column, so `alignment` places the in-flow child too; an explicit `justifyContent` or `alignItems` wins over it.
-- The layers take no space. Give the stack a `width` and `height`, or make the first child the size you want the box to be, or there is nothing for them to sit on.
+- The layers take no space by themselves, but an auto-sized stack still fits its largest non-positioned layer. Give the stack a `width` and `height` when you want a fixed box (children pinned with their own edges never grow it).
 
 ## Related widgets
 

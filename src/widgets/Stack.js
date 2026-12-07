@@ -1,11 +1,13 @@
 /**
  * @file Stack.js
  * @description Positioning container that paints its children in the same box.
- * The first child stays in the flow and gives the stack its size; every child
- * after it floats over that box, anchored by `alignment` or by its own edges.
+ * The first child stays in the flow; every child after it floats over that
+ * box, anchored by `alignment` or by its own edges. The box itself grows to
+ * its largest non-positioned child, so a bigger layer never spills outside.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
-import { ensureStackLayout } from "../utils/stackLayout.js";
+import { ensureStackLayout, sizeStackToChildren } from "../utils/stackLayout.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * Nine-point grid → [vertical anchor, horizontal anchor].
@@ -67,6 +69,20 @@ export const Stack = (props = {}) => {
   // replaces the nodes and would take any per-node flag with it.
   ensureStackLayout();
   stack.setAttribute("data-fb-stack", "");
+
+  // Measure after mount (and after every later update) so the box fits the
+  // largest layer instead of only the first child. composeUpdate with no
+  // widget-owned keys keeps the factory update intact and just schedules
+  // the measurement for the next frame, once the new children are in place.
+  const scheduleSize = () => {
+    if (typeof requestAnimationFrame === "function") {
+      requestAnimationFrame(() => sizeStackToChildren(stack));
+    } else {
+      sizeStackToChildren(stack);
+    }
+  };
+  scheduleSize();
+  composeUpdate(stack, [], () => scheduleSize());
 
   return stack;
 };
