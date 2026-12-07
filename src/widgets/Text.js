@@ -94,8 +94,11 @@ export const Text = (props) => {
 
   // `align` sets text-align, which only has an effect on a block-level box.
   // Text renders a `<span>` (inline) by default, so make it a block when
-  // aligned; `<p>`/`<h1>`… are already block-level.
-  if (align) cssStyles.display = "block";
+  // aligned; `<p>`/`<h1>`… are already block-level. An explicit width or
+  // height is equally meaningless on an inline box (the engine paints them
+  // but inline layout ignores both), so those also make it a block —
+  // otherwise resizing a Text by its props appears to do nothing.
+  if (align || rest.width !== undefined || rest.height !== undefined) cssStyles.display = "block";
 
   const mappedVertical = verticalAlign === undefined
     ? undefined
