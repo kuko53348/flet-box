@@ -301,6 +301,10 @@ export const ALL_PROPS = [
   { prop: "bgSize", domProp: "backgroundSize", type: "style", unit: "none", reactive: true },
   { prop: "bgPosition", domProp: "backgroundPosition", type: "style", unit: "none", reactive: true },
   { prop: "bgRepeat", domProp: "backgroundRepeat", type: "style", unit: "none", reactive: true },
+  // Blur for the background IMAGE only. CSS cannot blur just the background,
+  // so this is a special: assignProps moves bgImage/bgSize/bgPosition/
+  // bgRepeat onto an absolutely-positioned layer behind the children.
+  { prop: "bgBlur", domProp: "bgBlur", type: "special", unit: "none", reactive: true },
 
   // ============================================================
   // ANIMATIONS & TRANSITIONS

@@ -170,6 +170,8 @@ declare module 'flet-box' {
     bgSize?: string;
     bgPosition?: string;
     bgRepeat?: string;
+    /** Blur applied to the background image only (children stay sharp). */
+    bgBlur?: number;
     opacity?: number;
     // CSS animation/transition/transform are routed by the engine like any
     // other flat style prop (`translateProps.js`), so the editor has to know

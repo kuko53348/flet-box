@@ -48,6 +48,70 @@ const BOOLEAN_ATTRIBUTES = new Set([
  * @param {*} value - The raw value (resolved via `getValue` internally).
  * @returns {void}
  */
+/**
+ * Moves the widget's background image onto a blurred layer behind its
+ * children (`bgBlur`). The layer inherits the widget's border radius and
+ * the widget is isolated so the layer (z-index -1) stays above the widget's
+ * own background color but below every child. Removing the blur restores
+ * the moved background styles onto the element itself.
+ *
+ * @param {HTMLElement} widget
+ * @param {*} blur blur amount in px (0/empty removes the layer)
+ */
+const applyBgBlur = (widget, blur) => {
+  const amount = Number(blur) || 0;
+  let layer = widget.querySelector(":scope > [data-fb-bg-layer]");
+  if (amount <= 0) {
+    if (layer) {
+      const stored = layer._fbBg || {};
+      if (stored.image) widget.style.backgroundImage = stored.image;
+      if (stored.size) widget.style.backgroundSize = stored.size;
+      if (stored.position) widget.style.backgroundPosition = stored.position;
+      if (stored.repeat) widget.style.backgroundRepeat = stored.repeat;
+      layer.remove();
+    }
+    if (widget._fbBgIsolated && widget.style.isolation === "isolate") {
+      widget.style.isolation = "";
+      delete widget._fbBgIsolated;
+    }
+    if (widget._fbBgOverflowHidden && widget.style.overflow === "hidden") {
+      widget.style.overflow = "";
+      delete widget._fbBgOverflowHidden;
+    }
+    return;
+  }
+  if (!layer) {
+    layer = document.createElement("div");
+    layer.setAttribute("data-fb-bg-layer", "");
+    layer._fbBg = {};
+    layer.style.position = "absolute";
+    layer.style.inset = "0";
+    layer.style.zIndex = "-1";
+    layer.style.pointerEvents = "none";
+    layer.style.borderRadius = "inherit";
+    if (getComputedStyle(widget).position === "static") widget.style.position = "relative";
+    widget.style.isolation = "isolate";
+    widget._fbBgIsolated = true;
+    widget.style.overflow = "hidden";
+    widget._fbBgOverflowHidden = true;
+    widget.insertBefore(layer, widget.firstChild);
+  }
+  const move = (styleProp, storedKey) => {
+    const current = widget.style.getPropertyValue(styleProp);
+    if (current) {
+      layer.style.setProperty(styleProp, current);
+      widget.style.removeProperty(styleProp);
+      layer._fbBg[storedKey] = current;
+    }
+  };
+  move("background-image", "image");
+  move("background-size", "size");
+  move("background-position", "position");
+  move("background-repeat", "repeat");
+  layer.style.filter = `blur(${amount}px)`;
+  layer.style.transform = "scale(1.08)";
+};
+
 const applySpecial = (widget, key, value) => {
   const val = getValue(value);
 
@@ -59,6 +123,9 @@ const applySpecial = (widget, key, value) => {
       break;
     case "variant":
       widget.dataset.variant = val;
+      break;
+    case "bgBlur":
+      applyBgBlur(widget, val);
       break;
     case "visible": {
       // Hiding must not destroy the `display` the widget's own styles chose
