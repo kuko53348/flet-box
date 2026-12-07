@@ -78,7 +78,24 @@ const applyBgBlur = (widget, blur) => {
       widget.style.overflow = "";
       delete widget._fbBgOverflowHidden;
     }
+    if (widget._fbBgBackdrop && widget.style.backdropFilter?.startsWith("blur(")) {
+      widget.style.backdropFilter = "";
+      delete widget._fbBgBackdrop;
+    }
     return;
+  }
+  // No background image anywhere: blur what is behind the widget instead
+  // (frosted glass over a translucent fill), which needs no layer at all.
+  const hasImage = widget.style.getPropertyValue("background-image") || layer?._fbBg?.image;
+  if (!hasImage) {
+    if (layer) layer.remove();
+    widget.style.backdropFilter = `blur(${amount}px)`;
+    widget._fbBgBackdrop = true;
+    return;
+  }
+  if (widget._fbBgBackdrop) {
+    if (widget.style.backdropFilter?.startsWith("blur(")) widget.style.backdropFilter = "";
+    delete widget._fbBgBackdrop;
   }
   if (!layer) {
     layer = document.createElement("div");
