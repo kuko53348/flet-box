@@ -29,6 +29,7 @@ const title = Text({
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `weight` | `'normal' \| 'bold' \| 'bolder' \| 'lighter' \| '100' \| '200' \| '300' \| '400' \| '500' \| '600' \| '700' \| '800' \| '900' \| number` | Font weight, such as `normal`, `bold`, or a number. |
 | `align` | `'left' \| 'center' \| 'right' \| 'justify'` | Horizontal text alignment. |
+| `verticalAlign` | `'top' \| 'middle' \| 'bottom'` | Vertical alignment of the text inside its own box (needs a `height` taller than the content to have room to align in, so no wrapper container is needed). |
 | `italic` | `boolean` | Renders the text in italics. |
 | `decoration` | `'underline' \| 'line-through' \| 'overline'` | Text decoration such as `underline` or `line-through`. |
 | `lineHeight` | `number \| string` | Line height as a number multiplier or CSS value. |

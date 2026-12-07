@@ -581,6 +581,8 @@ declare module 'flet-box' {
     // prints), and the relative keywords the engine forwards untouched.
     weight?: 'normal' | 'bold' | 'bolder' | 'lighter' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900' | number;
     align?: 'left' | 'center' | 'right' | 'justify';
+    /** Vertical alignment of the text inside its own box; needs a `height` taller than the content to have room to align in. */
+    verticalAlign?: 'top' | 'middle' | 'bottom';
     italic?: boolean;
     decoration?: 'underline' | 'line-through' | 'overline';
     lineHeight?: number | string;

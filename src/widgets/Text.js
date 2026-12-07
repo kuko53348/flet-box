@@ -16,6 +16,18 @@ const styleMap = {
   code: "code",
 };
 
+// `verticalAlign` (top/middle/bottom, flex values pass through) aligns the
+// text inside its own box. That needs a flex root: a plain inline span has
+// no cross axis to distribute, which is why justifyContent alone on Text
+// used to do nothing. The flex root only engages when vertical alignment
+// is asked for (verticalAlign or an explicit justifyContent); without a
+// `height` taller than the content there is nothing to distribute.
+const VERTICAL_ALIGN_MAP = {
+  top: "flex-start",
+  middle: "center",
+  bottom: "flex-end",
+};
+
 export const Text = (props) => {
   let {
     text,
@@ -26,6 +38,7 @@ export const Text = (props) => {
     backgroundColor = "transparent",
     weight = "normal",
     align,
+    verticalAlign,
     type,
     italic = false,
     styles: textStyles = [],
@@ -84,12 +97,24 @@ export const Text = (props) => {
   // aligned; `<p>`/`<h1>`… are already block-level.
   if (align) cssStyles.display = "block";
 
+  const mappedVertical = verticalAlign === undefined
+    ? undefined
+    : (VERTICAL_ALIGN_MAP[verticalAlign] ?? verticalAlign);
+  const flexVertical = verticalAlign !== undefined || rest.justifyContent !== undefined;
+
   // ✅ Instead of 'textContent', use 'text' (which is in translateProps)
   let element = WidgetFactory({
     tag: baseTag,
     widgetName: "Text",
     text: textContent, // ✅ CHANGED: text instead of textContent
     ...cssStyles,
+    ...(flexVertical
+      ? {
+          display: "flex",
+          flexDirection: "column",
+          ...(mappedVertical !== undefined ? { justifyContent: mappedVertical } : null),
+        }
+      : null),
     ...rest,
   });
 
