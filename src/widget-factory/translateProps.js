@@ -305,6 +305,12 @@ export const ALL_PROPS = [
   // so this is a special: assignProps moves bgImage/bgSize/bgPosition/
   // bgRepeat onto an absolutely-positioned layer behind the children.
   { prop: "bgBlur", domProp: "bgBlur", type: "special", unit: "none", reactive: true },
+  // Blur on whatever sits behind the widget (frosted glass with a
+  // translucent fill, no image required). Numbers become blur(Npx).
+  // The plain `blur` prop is intercepted in processProps instead: its
+  // legacy special entry (Drawer) wins the global registry, so a numeric
+  // blur there becomes filter: blur(Npx) unless the value is boolean.
+  { prop: "backdropBlur", domProp: "backdropFilter", type: "style", unit: "px", reactive: true },
 
   // ============================================================
   // ANIMATIONS & TRANSITIONS

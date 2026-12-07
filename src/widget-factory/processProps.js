@@ -45,6 +45,16 @@ export const processProps = (props, tag = "div", widgetName = null) => {
     }
 
     // Pass widget name context for better warnings
+    // `blur` collides with the Drawer's legacy special entry (boolean):
+    // a numeric blur on any other widget is a filter, applied here.
+    if (key === "blur" && name !== "Drawer") {
+      const amount = typeof value === "number" ? value : typeof value === "string" && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : NaN;
+      if (Number.isFinite(amount)) {
+        style.filter = `blur(${amount}px)`;
+        continue;
+      }
+    }
+
     const def = getPropDefinition(key, { widgetName: name });
 
     if (def) {
@@ -142,6 +152,11 @@ const normalizeBgImage = (value) => {
  */
 function applyUnit(def, value) {
   if (def.domProp === "backgroundImage") return normalizeBgImage(value);
+  if (def.prop === "blur" || def.prop === "backdropBlur") {
+    if (typeof value === "number") return `blur(${value}px)`;
+    if (typeof value === "string" && /^\d+(\.\d+)?$/.test(value.trim())) return `blur(${value.trim()}px)`;
+    return value;
+  }
   if (def.boolValues && typeof value === "boolean") {
     return def.boolValues[String(value)];
   }

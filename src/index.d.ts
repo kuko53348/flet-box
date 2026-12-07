@@ -172,6 +172,10 @@ declare module 'flet-box' {
     bgRepeat?: string;
     /** Blur applied to the background image only (children stay sharp). */
     bgBlur?: number;
+    /** Blur applied to the widget itself (CSS filter). */
+    blur?: number;
+    /** Blur of whatever is behind the widget (CSS backdrop-filter). */
+    backdropBlur?: number;
     opacity?: number;
     // CSS animation/transition/transform are routed by the engine like any
     // other flat style prop (`translateProps.js`), so the editor has to know
