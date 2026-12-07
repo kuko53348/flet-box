@@ -12,6 +12,13 @@ import {
 } from "../widget-factory/reactiveValue.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { registerWidget } from "../tools/useState.js";
+import { colors } from "../utils/themes.js";
+
+// Placeholder painted behind an image with no `src`: the M3 canvas look
+// (filled box, centred image glyph) instead of the browser's broken-image
+// icon. It is only background, so a later `src` paints straight over it.
+const PLACEHOLDER_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23757575' d='M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 11l2.5 3.01L14.5 10l4.5 6H5l3.5-5z'/%3E%3C/svg%3E")`;
+const PLACEHOLDER_SIZE = "48px";
 
 /**
  * The name the browser offers when saving an image with no `downloadFileName`:
@@ -71,10 +78,28 @@ export const Image = (props) => {
     if (stateKey) boundKeys.set(key, stateKey);
   }
 
+  const resolvedSrc = resolveReactive(inputProps.src);
+  const emptySrc = resolvedSrc == null || String(resolvedSrc).trim() === "";
+  // A blank-string src is not forwarded: `src=""` paints the browser's
+  // broken-image glyph over the placeholder's corner. A reactive src is
+  // left alone so its store subscription keeps working.
+  if (typeof inputProps.src === "string" && inputProps.src.trim() === "") delete rest.src;
+
   const img = WidgetFactory({
     tag: "img",
     widgetName: "Image",
     ...(circular ? { borderRadius : "50%" } : null),
+    // No image yet: paint the placeholder canvas (explicit background props
+    // in `rest` still win, and a later `src` paints over it).
+    ...(emptySrc
+      ? {
+          backgroundColor: colors.surfaceVariant ?? colors.gray200 ?? colors.card,
+          backgroundImage: PLACEHOLDER_BG,
+          backgroundRepeat: "no-repeat",
+          backgroundPosition: "center",
+          backgroundSize: PLACEHOLDER_SIZE,
+        }
+      : null),
     ...rest,
   });
 
