@@ -2226,6 +2226,10 @@ declare module 'flet-box' {
     blur?: number;
     /** Alias of `blur`. */
     bgBlur?: number;
+    /** Alias of `blur`, consumed by the canvas instead of reaching the wrapper. */
+    backdropBlur?: number;
+    /** Opacity of the back canvas only; `opacity` remains the whole widget's. */
+    bgOpacity?: number;
   }
   export function BlurContainer(props?: BlurContainerProps): FletWidget;
 
@@ -2794,10 +2798,22 @@ declare module 'flet-box' {
   export function subscribeTheme(callback: (colors: Record<string, string>) => void): () => void;
   export function applySystemTheme(): string;
   export function watchSystemTheme(): () => void;
+  export interface ThemeProviderTheme {
+    /** Token palette for the light theme, merged via `registerPalette`. */
+    light?: Record<string, string>;
+    /** Token palette for the dark theme, merged via `registerPalette`. */
+    dark?: Record<string, string>;
+    /** A registered accent id, or an accent preset to register and apply. */
+    accent?: string | { id: string; label?: string; light: string | string[]; dark: string | string[] };
+    /** Wear the accent as a whole theme (page surfaces included). */
+    surfaces?: boolean;
+    /** Flat token overrides merged into the active palette. */
+    [token: string]: unknown;
+  }
   export interface ThemeProviderProps {
     children: Widget;
-    /** `"light"` or `"dark"` sets the app theme; omit it to leave the active one untouched. */
-    theme?: 'light' | 'dark';
+    /** A palette name (`"light"`/`"dark"` or any registered palette), an accent id, a `{ light, dark }` palette map, a flat token object, an accent preset, or `{ accent, surfaces }`; omit it to leave the active theme untouched. */
+    theme?: 'light' | 'dark' | (string & {}) | ThemeProviderTheme;
   }
   /**
    * Applies `theme` app-wide when it is given, then returns `children` unchanged.

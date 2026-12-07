@@ -890,16 +890,54 @@ export const getColor = (colorName, opacity = 1) => {
 };
 
 // ========== COMPONENTS ==========
+// Applies a ThemeProvider `theme` prop in every form it is declared to
+// accept: a palette name, a registered accent id, a { light, dark } palette
+// map, a flat token object merged into the active palette, an accent preset
+// ({ id, light, dark } stops), or { accent, surfaces }. Unknown shapes are
+// ignored instead of being persisted as a bogus theme name.
+const applyThemeProp = (theme) => {
+  if (theme == null) return;
+  if (typeof theme === "string") {
+    if (theme === "light" || theme === "dark" || palettes[theme]) setTheme(theme);
+    else if (accents[theme]) setAccent(theme);
+    return;
+  }
+  if (typeof theme !== "object" || Array.isArray(theme)) return;
+
+  const { accent, surfaces, light, dark, ...flat } = theme;
+  const accentId = accent
+    ? typeof accent === "string"
+      ? accent
+      : registerAccent(accent)?.id
+    : null;
+  if (accentId) setAccent(accentId, { surfaces: Boolean(surfaces) });
+
+  const lightIsPalette = light && typeof light === "object" && !Array.isArray(light);
+  const darkIsPalette = dark && typeof dark === "object" && !Array.isArray(dark);
+  if (lightIsPalette || darkIsPalette) {
+    if (lightIsPalette) registerPalette("light", light);
+    if (darkIsPalette) registerPalette("dark", dark);
+  } else if (light !== undefined || dark !== undefined) {
+    // An accent preset passed directly: { id, light, dark } as stops, not palettes.
+    if (!accentId && theme.id) {
+      const preset = registerAccent(theme);
+      if (preset) setAccent(preset.id, { surfaces: Boolean(surfaces) });
+    }
+    return;
+  }
+  if (Object.keys(flat).length) registerPalette(getTheme(), flat);
+};
+
 /**
  * Thin wrapper component that applies a theme on render.
  * Pass `theme` to force a specific palette; omit it to leave the active theme unchanged.
  * @param {Object} props
  * @param {*} props.children - Child content to render.
- * @param {string|null} [props.theme=null] - Theme name to apply (`"light"` or `"dark"`).
+ * @param {string|Object|null} [props.theme=null] - Theme to apply: a palette name (`"light"`/`"dark"` or any registered palette), a registered accent id, a `{ light, dark }` palette map, a flat token object, an accent preset, or `{ accent, surfaces }`.
  * @returns {*} The `children` value, unchanged.
  */
 export const ThemeProvider = ({ children, theme = null }) => {
-  if (theme) setTheme(theme);
+  applyThemeProp(theme);
   return children;
 };
 

@@ -54,8 +54,9 @@ const glass = BlurContainer({
 | --- | --- | --- |
 | `children` | `Widget[] \| Widget \| string` | Front content, kept sharp above the blurred canvas. |
 | `child` | `Widget \| string` | Single front child; `children` wins when both are set. |
-| `blur` | `number` | Blur amount (px, default 6) of the back canvas; 0 keeps it sharp. Alias: `bgBlur`. |
+| `blur` | `number` | Blur amount (px, default 6) of the back canvas; 0 keeps it sharp. Aliases: `bgBlur`, `backdropBlur` (precedence in that order). |
 | `bgBlur` | `number` | Alias of `blur`. |
+| `backdropBlur` | `number` | Alias of `blur`, consumed by the canvas instead of reaching the wrapper; with no image it is the frosted-glass amount. |
 | `bgImage` | `string` | Background image of the back canvas, blurred by `blur`. |
 | `bgSize` | `string` | Background size of the canvas image. |
 | `bgPosition` | `string` | Background position of the canvas image. |
@@ -66,7 +67,9 @@ const glass = BlurContainer({
 | `shadow` | `string` | Box shadow of the wrapper. Alias: `boxShadow`. |
 | `boxShadow` | `string` | Alias of `shadow`. |
 | `border` | `string` | Border drawn around the wrapper, clipped to the same radius. |
-| `opacity` | `number` | Opacity of the back canvas only; the content stays opaque. |
+| `elevation` | `number \| string` | Shadow depth level (`SHADOW_LEVELS`, as in `Card`) or a shadow string; `shadow`/`boxShadow` win over it. |
+| `opacity` | `number` | Opacity of the whole widget (the common prop). |
+| `bgOpacity` | `number` | Opacity of the back canvas only; the content stays opaque. |
 
 ### Common props
 

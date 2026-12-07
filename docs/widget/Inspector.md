@@ -63,6 +63,7 @@ const debug = Inspector({
 ## Tips
 
 - Pass the widget instance you want to examine to widget; the tree follows its current children.
+- Any plain props object — even `Inspector({ indent })` without `widget` — paints the view (with the nothing-to-inspect message), while a DOM node keeps the string-builder form used by `printWidgetCode`.
 - Increase indent shifts the whole printout right; it is a depth count, not a pixel gap.
 - Remove Inspector from production screens since it is a diagnostic tool.
 

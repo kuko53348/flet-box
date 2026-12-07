@@ -196,10 +196,13 @@ export const Inspector = (target, indent = 0) => {
   if (
     target &&
     typeof target === "object" &&
-    target.nodeType !== 1 &&
-    "widget" in target
+    !Array.isArray(target) &&
+    target.nodeType !== 1
   ) {
-    return InspectorView(target);
+    // Props form: `widget` (and an optional `indent` / view props) is read
+    // here and painted by InspectorView, even when `widget` is omitted.
+    const { widget, indent: viewIndent, ...viewProps } = target;
+    return InspectorView({ widget, indent: viewIndent, ...viewProps });
   }
 
   const widget = target;

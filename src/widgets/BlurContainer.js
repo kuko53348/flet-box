@@ -14,11 +14,16 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { Container } from "./Container.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { SHADOW_LEVELS } from "../tools/index.js";
 
 const DEFAULT_BLUR = 6;
 const DEFAULT_RADIUS = 16;
 
 const amountOf = (value) => (value === true ? DEFAULT_BLUR : Number(value) || 0);
+// Same depth scale as Card: a level number becomes a real shadow (a bare
+// number in box-shadow is dropped by CSS), a string is used as-is.
+const shadowFromElevation = (value) =>
+  typeof value === "string" ? value : SHADOW_LEVELS[value] ?? SHADOW_LEVELS[2];
 const asList = (value) => (value == null ? [] : Array.isArray(value) ? value : [value]);
 
 /**
@@ -27,8 +32,9 @@ const asList = (value) => (value == null ? [] : Array.isArray(value) ? value : [
  * @param {Object} [props]
  * @param {Array|Object|string} [props.children] - Front content, kept sharp above the blurred canvas.
  * @param {Object|string} [props.child] - Single front child; `children` wins when both are set.
- * @param {number} [props.blur=6] - Blur amount (px) of the back canvas; 0 keeps it sharp. `bgBlur` is an alias.
+ * @param {number} [props.blur=6] - Blur amount (px) of the back canvas; 0 keeps it sharp. `bgBlur` and `backdropBlur` are aliases (precedence: blur, then bgBlur, then backdropBlur).
  * @param {number} [props.bgBlur] - Alias of `blur`.
+ * @param {number} [props.backdropBlur] - Alias of `blur`, consumed here instead of reaching the wrapper: with no image it is the frosted-glass amount of the canvas.
  * @param {string} [props.bgImage] - Background image of the back canvas, blurred by `blur`.
  * @param {string} [props.bgSize] - Background size of the canvas image.
  * @param {string} [props.bgPosition] - Background position of the canvas image.
@@ -39,7 +45,9 @@ const asList = (value) => (value == null ? [] : Array.isArray(value) ? value : [
  * @param {string} [props.shadow] - Box shadow of the wrapper. `boxShadow` is an alias.
  * @param {string} [props.boxShadow] - Alias of `shadow`.
  * @param {string} [props.border] - Border drawn around the wrapper, clipped to the same radius.
- * @param {number} [props.opacity] - Opacity of the back canvas only; the content stays opaque.
+ * @param {number} [props.opacity] - Opacity of the whole widget (the common prop). For the canvas only, use `bgOpacity`.
+ * @param {number} [props.bgOpacity] - Opacity of the back canvas only; the content stays opaque.
+ * @param {number|string} [props.elevation] - Shadow depth level (SHADOW_LEVELS, as in Card) or a shadow string; `shadow`/`boxShadow` win over it.
  * @returns {HTMLElement} The wrapper root, sized to its content by default.
  */
 export const BlurContainer = (props = {}) => {
@@ -48,6 +56,7 @@ export const BlurContainer = (props = {}) => {
     child,
     blur,
     bgBlur,
+    backdropBlur,
     bgImage,
     bgSize,
     bgPosition,
@@ -57,22 +66,25 @@ export const BlurContainer = (props = {}) => {
     borderRadius,
     shadow,
     boxShadow,
+    elevation,
     border,
-    opacity,
+    bgOpacity,
+    width,
+    maxWidth,
     ...rest
   } = props;
 
   let items = children ?? child ?? [];
-  let blurAmount = amountOf(blur ?? bgBlur ?? DEFAULT_BLUR);
+  let blurAmount = amountOf(blur ?? bgBlur ?? backdropBlur ?? DEFAULT_BLUR);
   let image = bgImage;
   let size = bgSize;
   let position = bgPosition;
   let repeat = bgRepeat;
   let tint = backgroundColor ?? bgColor;
   let radius = borderRadius ?? DEFAULT_RADIUS;
-  let shadowValue = shadow ?? boxShadow;
+  let shadowValue = shadow ?? boxShadow ?? (elevation !== undefined ? shadowFromElevation(elevation) : undefined);
   let borderValue = border;
-  let layerOpacity = opacity;
+  let layerOpacity = bgOpacity;
 
   const rebuild = () => {
     widget.replaceChildren();
@@ -124,8 +136,8 @@ export const BlurContainer = (props = {}) => {
     flexDirection: "column",
     pos: "relative",
     overflow: "hidden",
-    width: "fit-content",
-    maxWidth: "100%",
+    width: width ?? "fit-content",
+    maxWidth: maxWidth ?? "100%",
     borderRadius: radius,
     ...(shadowValue ? { boxShadow: shadowValue } : {}),
     ...(borderValue ? { border: borderValue } : {}),
@@ -137,22 +149,24 @@ export const BlurContainer = (props = {}) => {
   composeUpdate(
     widget,
     [
-      "children", "child", "blur", "bgBlur", "bgImage", "bgSize", "bgPosition",
-      "bgRepeat", "backgroundColor", "bgColor", "borderRadius", "shadow",
-      "boxShadow", "border", "opacity",
+      "children", "child", "blur", "bgBlur", "backdropBlur", "bgImage", "bgSize",
+      "bgPosition", "bgRepeat", "backgroundColor", "bgColor", "borderRadius",
+      "shadow", "boxShadow", "elevation", "border", "bgOpacity",
     ],
     (next) => {
       if (next.children !== undefined || next.child !== undefined) items = next.children ?? next.child;
-      if (next.blur !== undefined || next.bgBlur !== undefined) blurAmount = amountOf(next.blur ?? next.bgBlur);
+      if (next.blur !== undefined || next.bgBlur !== undefined || next.backdropBlur !== undefined) blurAmount = amountOf(next.blur ?? next.bgBlur ?? next.backdropBlur);
       if (next.bgImage !== undefined) image = next.bgImage;
       if (next.bgSize !== undefined) size = next.bgSize;
       if (next.bgPosition !== undefined) position = next.bgPosition;
       if (next.bgRepeat !== undefined) repeat = next.bgRepeat;
       if (next.backgroundColor !== undefined || next.bgColor !== undefined) tint = next.backgroundColor ?? next.bgColor;
       if (next.borderRadius !== undefined) radius = next.borderRadius;
-      if (next.shadow !== undefined || next.boxShadow !== undefined) shadowValue = next.shadow ?? next.boxShadow;
+      if (next.shadow !== undefined || next.boxShadow !== undefined || next.elevation !== undefined) {
+        shadowValue = next.shadow ?? next.boxShadow ?? (next.elevation !== undefined ? shadowFromElevation(next.elevation) : shadowValue);
+      }
       if (next.border !== undefined) borderValue = next.border;
-      if (next.opacity !== undefined) layerOpacity = next.opacity;
+      if (next.bgOpacity !== undefined) layerOpacity = next.bgOpacity;
       rebuild();
     },
   );
