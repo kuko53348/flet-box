@@ -2219,6 +2219,16 @@ declare module 'flet-box' {
   }
   export function JoinedGroup(props?: JoinedGroupProps): FletWidget;
 
+  export interface BlurContainerProps extends CommonProps {
+    children?: Widget[] | Widget | string;
+    child?: Widget | string;
+    /** Blur amount (px) of the back canvas; the front content stays sharp. */
+    blur?: number;
+    /** Alias of `blur`. */
+    bgBlur?: number;
+  }
+  export function BlurContainer(props?: BlurContainerProps): FletWidget;
+
   export interface ThemeSystemProps extends CommonProps {
     /** Called after any choice in the panel has already been applied. */
     onChange?: () => void;

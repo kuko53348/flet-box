@@ -48,6 +48,7 @@ export { ThemePicker } from "./ThemePicker.js";
 export { ThemeToggle } from "./ThemeToggle.js";
 export { ButtonGroup } from "./ButtonGroup.js";
 export { JoinedGroup } from "./JoinedGroup.js";
+export { BlurContainer } from "./BlurContainer.js";
 export { ThemeSystem } from "./ThemeSystem.js";
 export { Skeleton } from "./Skeleton.js";
 export { Chart } from "./Chart.js";

@@ -256,6 +256,7 @@ export {
   ThemeToggle,
   ButtonGroup,
   JoinedGroup,
+  BlurContainer,
   ThemeSystem,
   Skeleton,
   CodeEditor,
