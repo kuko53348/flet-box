@@ -24,7 +24,7 @@ import { assertCliName, parseBatchCount } from "../utils/cliNames.js";
 const componentTemplate = (name) => `// components/${name}.js
 import { Container, Row, Text, Icon, colors } from 'flet-box';
 
-export const ${name} = (props) => {
+export const ${name} = (props = {}) => {
     const {
         title,
         icon = 'widgets',
@@ -44,6 +44,7 @@ export const ${name} = (props) => {
             children: [
                 Icon({ name: icon, size: 24, color: colors.primary }),
                 Text({ text: title || '${name} Component', size: 16, color: colors.text, weight: 'bold' }),
+                ...(children == null ? [] : Array.isArray(children) ? children : [children]),
             ],
         }),
     });
@@ -70,12 +71,15 @@ export const createComponent = async(input) => {
   const projectRoot = process.cwd();
   const componentsDir = path.join(projectRoot, "src", "components");
 
-  if (!fs.existsSync(componentsDir)) {
+  // Same recognition rule as createScreen: the app entry marks the project,
+  // and a missing components folder (blank scaffold) is created, not refused.
+  if (!fs.existsSync(path.join(projectRoot, "src", "app.js"))) {
     console.error(
       c("red", '❌ Not a FletBox project. Run "flet-box create my-app" first.'),
     );
     process.exit(1);
   }
+  fs.mkdirSync(componentsDir, { recursive: true });
 
   const componentNames = [];
 
@@ -84,7 +88,9 @@ export const createComponent = async(input) => {
   // `src/components/` and a batch count of 0 is rejected.
   const count = parseBatchCount(input, "component");
   if (count === null) {
-    assertCliName(input, "component");
+    // The generated file imports these names: a component called `Container`
+    // would declare the identifier twice and not parse.
+    assertCliName(input, "component", ["Container", "Row", "Text", "Icon", "colors"]);
     componentNames.push(input);
   } else {
     for (let i = 1; i <= count; i++) {

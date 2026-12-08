@@ -32,7 +32,7 @@ import {
 export const ${name}Screen = () => {
     return Container({
         flex: 1,
-        padding: 20,
+        padding: 16,
         child: Column({
             justifyContent: 'center',
             alignItems: 'center',
@@ -41,18 +41,19 @@ export const ${name}Screen = () => {
                 Container({
                     width: 96,
                     height: 96,
-                    borderRadius: 48,
+                    borderRadius: 999,
                     gradient: gradient('linear', ['#6366f1', '#a855f7'], 135),
                     boxShadow: '0 12px 32px rgba(99, 102, 241, 0.45)',
-                    alignment: 'center',
-                    child: Icon({ name: 'rocket_launch', size: 44, color: '#ffffff' }),
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    child: Icon({ name: 'rocket_launch', size: 44, color: colors.onPrimary }),
                 }),
-                Text({ text: '${name}', size: 26, weight: 'bold', color: colors.primary }),
+                Text({ text: '${name}', size: 24, weight: 'bold', color: colors.primary }),
                 Text({
                     text: 'Touch the world with FletBox ✨',
-                    size: 15,
+                    size: 14,
                     color: colors.textSecondary,
-                    textAlign: 'center',
+                    align: 'center',
                 }),
                 Row({
                     gap: 12,
@@ -102,12 +103,16 @@ export const createScreen = async(input) => {
   const projectRoot = process.cwd();
   const screensDir = path.join(projectRoot, "src", "screens");
 
-  if (!fs.existsSync(screensDir)) {
+  // A project is recognised by its app entry, not by this one folder: a
+  // blank scaffold has no src/screens yet, and refusing there only sent the
+  // user to create the project they were already standing in.
+  if (!fs.existsSync(path.join(projectRoot, "src", "app.js"))) {
     console.error(
       c("red", '❌ Not a FletBox project. Run "flet-box create my-app" first.'),
     );
     process.exit(1);
   }
+  fs.mkdirSync(screensDir, { recursive: true });
 
   const screenNames = [];
 
@@ -145,14 +150,16 @@ export const createScreen = async(input) => {
     console.log(`  ${c("brightGreen", "✔")} ${rainbow(f)}`),
   );
 
-  // Print wiring instructions so the developer knows exactly what to add to app.js.
+  // Print wiring instructions for the files actually created — re-printing a
+  // skipped name would duplicate an import the user already pasted.
   if (created > 0) {
+    const createdNames = createdFiles.map((f) => f.replace(/Screen\.js$/, ""));
     console.log(`\n${section("🔌", "WIRE THEM UP in src/app.js")}`);
-    screenNames.forEach((name) => {
+    createdNames.forEach((name) => {
       console.log(`  ${c("brightCyan", "import")} { ${rainbow(`${name}Screen`)} } ${c("brightCyan", "from")} '${c("gray", `./screens/${name}Screen.js`)}';`);
     });
     console.log("");
-    screenNames.forEach((name) => {
+    createdNames.forEach((name) => {
       console.log(
         `  ${c("brightMagenta", "·")} '/${c("brightMagenta", name.toLowerCase())}': { body: ${rainbow(`${name}Screen`)} },`,
       );

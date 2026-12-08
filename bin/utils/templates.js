@@ -592,21 +592,21 @@ export const DrawerMenu = () => {
             })
         }),
         body: [
-            DrawerItem({ 
-                icon: 'palette', 
-                label: 'Design system', 
+            DrawerItem({
+                icon: 'palette',
+                label: 'Design system',
                 route: '/home',
                 onPress: () => closeDrawer()
             }),
-            DrawerItem({ 
-                icon: 'tune', 
-                label: 'Preferences', 
+            DrawerItem({
+                icon: 'tune',
+                label: 'Preferences',
                 route: '/about',
                 onPress: () => closeDrawer()
             }),
-            DrawerItem({ 
-                icon: 'home', 
-                label: 'Start here', 
+            DrawerItem({
+                icon: 'home',
+                label: 'Start here',
                 route: '/',
                 onPress: () => closeDrawer()
             })
@@ -614,9 +614,9 @@ export const DrawerMenu = () => {
         footer: Container({
             padding: 16,
             borderTop: \`1px solid \${colors.border}\`,
-            child: Text({ 
-                text: 'Version 1.0.0', 
-                size: 12, 
+            child: Text({
+                text: 'Version 1.0.0',
+                size: 12,
                 color: colors.textSecondary,
                 align: 'center'
             })
@@ -658,11 +658,11 @@ const PRECACHE = [BASE, BASE + 'index.html', BASE + 'loader.js', BASE + 'config.
 
 self.addEventListener('install', event => {
   event.waitUntil(
-    (async () => {
+    (async() => {
       try {
         const cache = await caches.open(CACHE_NAME);
         const urls = PRECACHE;
-        
+
         for (const url of urls) {
           try {
             const response = await fetch(url);
@@ -675,7 +675,7 @@ self.addEventListener('install', event => {
             console.log('🔧 [INSTALL] ❌ Error caching ' + url + ':', err.message);
           }
         }
-        
+
         self.skipWaiting();
       } catch (error) {
         console.error('🔧 [INSTALL] ❌ Fatal error:', error);
@@ -686,14 +686,14 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   console.log('🔧 [ACTIVATE] Activate event started');
-  
+
   event.waitUntil(
-    (async () => {
+    (async() => {
       try {
         const cacheNames = await caches.keys();
         for (const cacheName of cacheNames) {
           if (cacheName !== CACHE_NAME && cacheName !== 'fletbox-ota') {
-            await caches.delete(cacheName);
+            await caches.delete (cacheName);
           }
         }
         await self.clients.claim();
@@ -721,7 +721,7 @@ self.addEventListener('fetch', event => {
   const isStatic = /\\.(png|jpe?g|svg|gif|webp|ico|woff2?|ttf|otf|css)$/i.test(url.pathname);
 
   event.respondWith(
-    (async () => {
+    (async() => {
       const cache = await caches.open(CACHE_NAME);
       if (isStatic) {
         const hit = await cache.match(req);
@@ -732,7 +732,7 @@ self.addEventListener('fetch', event => {
       // boot the app: the router takes the URL from there. Asset requests keep
       // their own failure, because replacing a missing image with a document is
       // how a broken site becomes an undebuggable one.
-      const shell = async () => {
+      const shell = async() => {
         if (req.mode !== 'navigate') return null;
         const cached = await cache.match(BASE + 'index.html');
         if (cached) return cached;
@@ -957,7 +957,7 @@ await writeFile(backgroundPath, xml.replace(backgroundColor, "$1${SHELL_BRAND}$2
 const ICON_SCALE = 0.3;
 const BORDER_RADIUS_DP = 24;
 
-const roundedIcon = async (size, radius) => {
+const roundedIcon = async(size, radius) => {
   const tile = await sharp(logo)
     .resize(size, size, { fit: "contain" })
     .flatten({ background })
@@ -1019,7 +1019,7 @@ const logoPath = path.join(projectRoot, "assets", "logo.png");
 const background = { r: ${SHELL_BRAND_RGB.r}, g: ${SHELL_BRAND_RGB.g}, b: ${SHELL_BRAND_RGB.b} };
 const backgroundComponent = (value) => Number((value / 255).toFixed(6));
 
-const requireExists = async (target) => {
+const requireExists = async(target) => {
   try {
     await access(target);
   } catch {
@@ -1045,7 +1045,7 @@ if ((logoMetadata.width ?? 0) < 512 || (logoMetadata.height ?? 0) < 512) {
   );
 }
 
-const readContents = async (directory) =>
+const readContents = async(directory) =>
   JSON.parse(await readFile(path.join(directory, "Contents.json"), "utf8"));
 
 // APP ICON
@@ -1184,7 +1184,8 @@ if (brandedPlist !== plist) {
 console.log(
   "iOS app icon, launch images and launch screen generated from assets/logo.png " +
     "(" + iconSlots.length + " icon slot(s), " + splashSlots.length + " launch image(s)).",
-);`;
+);
+`;
 
 export const manifest = (appName = "FletBox App") => `{
   "name": ${JSON.stringify(appName)},
@@ -1588,11 +1589,68 @@ package-lock.json
 .fletbox/reports/
 `;
 
-export const readme = (name, _template, appId) => `# ${name}
-
-FletBox app with 3 screens: Root, Home (the design system) and About
+export const readme = (name, template, appId) => {
+    const describe = {
+        basic: `FletBox app with 3 screens: Root, Home (the design system) and About
 (preferences), plus Drawer menu. Read \`src/screens/HomeScreen.js\` first: it is
-the contract this app is built on, and \`npm run ui\` enforces it.
+the contract this app is built on, and \`npm run ui\` enforces it.`,
+        full: `FletBox app with 3 screens: Root, Home (the design system) and About
+(preferences), plus a Drawer menu and a bottom navigation bar. Read
+\`src/screens/HomeScreen.js\` first: it is the contract this app is built on,
+and \`npm run ui\` enforces it.`,
+        sidebar: `FletBox app with 3 screens: Root, Home (the design system) and About
+(preferences), plus a desktop sidebar layout. Read \`src/screens/HomeScreen.js\`
+first: it is the contract this app is built on, and \`npm run ui\` enforces it.`,
+        adaptive: `FletBox app with 4 screens: Root, Home (the design system), About
+(preferences) and Profile, in a responsive shell — drawer and bottom bar on a
+phone, sidebar on a desktop. Read \`src/screens/HomeScreen.js\` first: it is
+the contract this app is built on, and \`npm run ui\` enforces it.`,
+        blank: `A minimal FletBox app: one screen, written inline in \`src/app.js\`.
+Add screens with \`flet-box screen <Name>\` (they land in \`src/screens/\`) and
+components with \`flet-box component <Name>\`.`,
+    };
+    const layouts = (names) =>
+        names.map((n, i) => `│   │   ${i === names.length - 1 ? "└──" : "├──"} ${n}.js`).join("\n");
+    const screensTree = (names) =>
+        names.map((n, i) => `│   │   ${i === names.length - 1 ? "└──" : "├──"} ${n}`).join("\n");
+    const layoutNames = {
+        basic: ["AppBarComponent", "DrawerMenu"],
+        full: ["AppBarComponent", "BottomNav", "DrawerMenu"],
+        sidebar: ["AppBarComponent", "DrawerMenu", "Sidebar"],
+        adaptive: ["AppBarComponent", "BottomNav", "DrawerMenu", "Sidebar"],
+    };
+    const treeFor = (key) => {
+        if (key === "blank") {
+            return `├── src/
+│   ├── app.js
+│   └── database/
+│       └── themes.js
+├── index.html
+├── package.json
+└── run.sh`;
+        }
+        const screens =
+            key === "adaptive"
+                ? ["RootScreen.js", "HomeScreen.js", "AboutScreen.js", "ProfileScreen.js", "index.js"]
+                : ["RootScreen.js", "HomeScreen.js", "AboutScreen.js", "index.js"];
+        return `├── src/
+│   ├── app.js
+│   ├── components/
+│   │   └── layouts/
+${layouts(layoutNames[key] || layoutNames.basic)}
+│   ├── screens/
+${screensTree(screens)}
+│   └── database/
+│       └── themes.js
+├── index.html
+├── package.json
+└── run.sh`;
+    };
+    const kind = template && describe[template] ? template : "basic";
+
+    return `# ${name}
+
+${describe[kind]}
 The generated Capacitor configuration uses package id \`${appId}\`.
 
 ## Quick Start
@@ -1866,41 +1924,23 @@ updates:
 
 ## Features
 
-- Root screen: one filled action, one quiet one
-- Home screen: the spacing rhythm, the type scale and the three color roles,
-  drawn from the framework's own scale
-- About screen: \`useState\`, an \`Input\`, a \`Dropdown\`, a labelled \`Switch\`,
-  a \`Slider\` that moves the base font size, a \`SnackBar\` reply and an
-  \`AlertDialog\` before the destructive action
-- Neutral app bar with a theme toggle that carries a \`Tooltip\` name
-- Drawer menu for navigation
-- PWA icons and Capacitor Android launcher/splash assets
-- Capacitor iOS project, icon and launch screen assets
-- Dark/Light theme support
+${kind === "blank"
+    ? "- A single starter screen in `src/app.js` — grow it with `flet-box screen <Name>` and `flet-box component <Name>`\n- PWA icons and Capacitor Android launcher/splash assets\n- Capacitor iOS project, icon and launch screen assets\n- Dark/Light theme support"
+    : "- Root screen: one filled action, one quiet one\n- Home screen: the spacing rhythm, the type scale and the three color roles,\n  drawn from the framework's own scale\n- About screen: `useState`, an `Input`, a `Dropdown`, a labelled `Switch`,\n  a `Slider` that moves the base font size, a `SnackBar` reply and an\n  `AlertDialog` before the destructive action" +
+      (kind === "adaptive" ? "\n- Profile screen: session data from storage, linked from the menu" : "") +
+      "\n- Neutral app bar with a theme toggle that carries a `Tooltip` name\n- Drawer menu for navigation\n- PWA icons and Capacitor Android launcher/splash assets\n- Capacitor iOS project, icon and launch screen assets\n- Dark/Light theme support"}
 
 ## Project Structure
 
 \`\`\`
-├── src/
-│   ├── app.js
-│   ├── components/
-│   │   └── layouts/
-│   │       └── DrawerMenu.js
-│   ├── screens/
-│   │   ├── RootScreen.js
-│   │   ├── HomeScreen.js
-│   │   └── AboutScreen.js
-│   └── database/
-│       └── themes.js
-├── index.html
-├── package.json
-└── run.sh
+${treeFor(kind)}
 \`\`\`
 
 ## License
 
 MIT
 `;
+};
 // ============================================================
 // ADDITIONS: MISSING SCREENS, COMPONENTS, AND APP TEMPLATES
 // ============================================================
@@ -2023,15 +2063,9 @@ import { AppBar, Icon, Tooltip, colors, openDrawer, toggleTheme, getTheme } from
 // remove it.
 export const AppBarComponent = ({ title, isMobile = false, showBack = false, onBack = () => {} }) => {
     const isDark = getTheme() === 'dark';
-
-    return AppBar({
-        title: title,
-        backgroundColor: colors.surface,
-        titleColor: colors.text,
-        iconColor: colors.text,
-        centerTitle: false,
-        showBackButton: showBack,
-        leading: isMobile ? Tooltip({
+    let menuButton = null;
+    if (isMobile) {
+        menuButton = Tooltip({
             text: 'Open the menu',
             position: 'bottom',
             child: Icon({
@@ -2042,7 +2076,17 @@ export const AppBarComponent = ({ title, isMobile = false, showBack = false, onB
                 'aria-label': 'Open the menu',
                 onclick: () => openDrawer()
             })
-        }) : null,
+        });
+    }
+
+    return AppBar({
+        title: title,
+        backgroundColor: colors.surface,
+        titleColor: colors.text,
+        iconColor: colors.text,
+        centerTitle: false,
+        showBackButton: showBack,
+        leading: menuButton,
         // An icon-only control still needs a name, and a Tooltip is a description
         // (aria-describedby), not a name: the aria-label is what a screen reader says.
         actions: [
@@ -2063,6 +2107,8 @@ export const AppBarComponent = ({ title, isMobile = false, showBack = false, onB
         elevation: 1
     });
 };
+
+export default AppBarComponent;
 `;
 
 export const bottomNavJs = () => `// components/layouts/BottomNav.js
@@ -2087,6 +2133,8 @@ export const BottomNav = ({ items = [] } = {}) => {
         selectedColor: colors.primary
     });
 };
+
+export default BottomNav;
 `;
 
 export const sidebarJs = () => `// components/layouts/Sidebar.js
@@ -2140,6 +2188,8 @@ export const Sidebar = ({ items = [] } = {}) => {
         ]
     });
 };
+
+export default Sidebar;
 `;
 
 // Modular drawer menu (accepts items) – keep original drawerMenuJs as is, this is new
@@ -2180,6 +2230,8 @@ export const DrawerMenu = ({ items = [] } = {}) => {
         })
     });
 };
+
+export default DrawerMenu;
 `;
 
 // App templates (blank, basic, full, sidebar, adaptive)
@@ -2359,14 +2411,23 @@ const MyApp = () => {
     // Structural read of the keyed layout state, so crossing the breakpoint
     // re-renders the shell (drawer + bottom bar <-> sidebar).
     const isMobile = !isWide.valueOf();
+    // Functions, not elements: Scaffold re-runs them on each route change,
+    // which is what keeps the active item lit.
+    let drawer = null;
+    let bottomBar = null;
+    let leftNavBar = null;
+    if (isMobile) {
+        drawer = DrawerMenu({ items: menu });
+        bottomBar = () => BottomNav({ items: menu });
+    } else {
+        leftNavBar = () => Sidebar({ items: menu });
+    }
     return Scaffold({
         routes,
         appBar: AppBarComponent({ title: 'FletBox', isMobile }),
-        drawer: isMobile ? DrawerMenu({ items: menu }) : null,
-        // Functions, not elements: Scaffold re-runs them on each route change,
-        // which is what keeps the active item lit.
-        bottomBar: isMobile ? () => BottomNav({ items: menu }) : null,
-        leftNavBar: !isMobile ? () => Sidebar({ items: menu }) : null,
+        drawer,
+        bottomBar,
+        leftNavBar,
         backgroundColor: colors.background
     });
 };

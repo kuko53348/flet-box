@@ -3,10 +3,15 @@ const RESERVED_WORDS = new Set(
     .split(" "),
 );
 
-export const assertCliName = (name, kind) => {
+export const assertCliName = (name, kind, reserved = []) => {
   if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name) || RESERVED_WORDS.has(name)) {
     throw new Error(
       `Invalid ${kind} name "${name}". Use a JavaScript identifier (letters, numbers, "_" or "$"; it cannot start with a number).`,
+    );
+  }
+  if (reserved.includes(name)) {
+    throw new Error(
+      `Invalid ${kind} name "${name}": it collides with an import the generated file already declares. Pick another name.`,
     );
   }
 };
