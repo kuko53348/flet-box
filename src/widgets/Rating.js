@@ -8,10 +8,11 @@ import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
 import { TAP_MINIMUM } from "../tools/index.js";
+import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const Rating = (props = {}) => {
-  const {
+  let {
     value = 0,
     max = 5,
     onChange,
@@ -30,6 +31,9 @@ export const Rating = (props = {}) => {
     valueSize,
     ...rest
   } = props;
+
+  let changeHandler = onChange;
+  let pressHandler = onPress;
 
   // Colors from theme
   //
@@ -115,7 +119,7 @@ export const Rating = (props = {}) => {
     currentValue = clamped;
     updateStars();
     if (readOnly) return;
-    const cb = onChange || onPress;
+    const cb = changeHandler || pressHandler;
     if (cb) cb(currentValue);
   };
 
@@ -191,132 +195,138 @@ export const Rating = (props = {}) => {
     setValue(clamped + 1);
   };
 
-  for (let i = 0; i < max; i++) {
-    const icon = Icon({
-      name: iconInactive,
-      size: size,
-      color: inactiveColor,
-    });
-    const wrapper = WidgetFactory({
-      display: "inline-flex",
-      alignItems: "center",
-      justifyContent: "center",
-      cursor: readOnly ? "default" : "pointer",
-      transition: "transform 0.1s ease",
-      child: icon,
-      // A star is picked with a thumb, so the cell — not the glyph — is the
-      // target: 20 units of star inside a 40-unit box. A read-only rating shows a
-      // score instead of a control, so it keeps its compact 4-unit gutter.
-      ...(readOnly
-        ? { padding: 4 }
-        : { minWidth: TAP_MINIMUM, minHeight: TAP_MINIMUM }),
-      // A score shown as filled stars is the only place that state lives: the
-      // glyph is decorative and the number is not rendered when `showValue` is
-      // off. Each star is one choice of a group, which is what `radio` means.
-      ...(readOnly
-        ? {}
-        : {
-            role: "radio",
-            "aria-label": `Star ${i + 1} of ${max}`,
-            "aria-checked": "false",
-            tabIndex: tabIndexFor(i),
-            // The press is a prop, so the engine turns Enter and Space into this
-            // click instead of leaving a star only a finger can light up. The
-            // gesture stays the widget's own `scale(1.15)` above: the engine's
-            // press scale would overwrite it on the same frame.
-            disableTransform: true,
-            onclick: () => pickStar(i),
-            onKeyDown: (e) => {
-              switch (e.key) {
-                case "ArrowRight":
-                case "ArrowDown":
-                  e.preventDefault();
-                  focusStar(i + 1);
-                  break;
-                case "ArrowLeft":
-                case "ArrowUp":
-                  e.preventDefault();
-                  focusStar(i - 1);
-                  break;
-                case "Home":
-                  e.preventDefault();
-                  focusStar(0);
-                  break;
-                case "End":
-                  e.preventDefault();
-                  focusStar(max - 1);
-                  break;
-              }
-            },
-          }),
-    });
+  const buildStars = () => {
+    starIcons = [];
+    starWrappers = [];
+    for (let i = 0; i < max; i++) {
+      const icon = Icon({
+        name: iconInactive,
+        size: size,
+        color: inactiveColor,
+      });
+      const wrapper = WidgetFactory({
+        display: "inline-flex",
+        alignItems: "center",
+        justifyContent: "center",
+        cursor: readOnly ? "default" : "pointer",
+        transition: "transform 0.1s ease",
+        child: icon,
+        // A star is picked with a thumb, so the cell — not the glyph — is the
+        // target: 20 units of star inside a 40-unit box. A read-only rating shows a
+        // score instead of a control, so it keeps its compact 4-unit gutter.
+        ...(readOnly
+          ? { padding: 4 }
+          : { minWidth: TAP_MINIMUM, minHeight: TAP_MINIMUM }),
+        // A score shown as filled stars is the only place that state lives: the
+        // glyph is decorative and the number is not rendered when `showValue` is
+        // off. Each star is one choice of a group, which is what `radio` means.
+        ...(readOnly
+          ? {}
+          : {
+              role: "radio",
+              "aria-label": `Star ${i + 1} of ${max}`,
+              "aria-checked": "false",
+              tabIndex: tabIndexFor(i),
+              // The press is a prop, so the engine turns Enter and Space into this
+              // click instead of leaving a star only a finger can light up. The
+              // gesture stays the widget's own `scale(1.15)` above: the engine's
+              // press scale would overwrite it on the same frame.
+              disableTransform: true,
+              onclick: () => pickStar(i),
+              onKeyDown: (e) => {
+                switch (e.key) {
+                  case "ArrowRight":
+                  case "ArrowDown":
+                    e.preventDefault();
+                    focusStar(i + 1);
+                    break;
+                  case "ArrowLeft":
+                  case "ArrowUp":
+                    e.preventDefault();
+                    focusStar(i - 1);
+                    break;
+                  case "Home":
+                    e.preventDefault();
+                    focusStar(0);
+                    break;
+                  case "End":
+                    e.preventDefault();
+                    focusStar(max - 1);
+                    break;
+                }
+              },
+            }),
+      });
 
-    starIcons.push(icon);
-    starWrappers.push(wrapper);
+      starIcons.push(icon);
+      starWrappers.push(wrapper);
 
-    if (!readOnly) {
-      // ----- MOUSE EVENTS -----
-      wrapper.addEventListener("mouseenter", (e) => {
-        if (touchActive) return; // avoid conflict with touch
-        wrapper.style.transform = "scale(1.15)";
-        previewValue(i, previewFractionFor(wrapper, e.clientX));
-      });
-      wrapper.addEventListener("mouseleave", () => {
-        if (touchActive) return;
-        wrapper.style.transform = "scale(1)";
-        restoreFromPreview();
-      });
-      // The click itself is the `onclick` prop above — that is what lets the
-      // engine reach this star without a pointer, and a listener here would run
-      // the same pick twice.
-      // ----- TOUCH EVENTS -----
-      wrapper.addEventListener("touchstart", (e) => {
-        e.preventDefault();
-        touchActive = true;
-        wrapper.style.transform = "scale(1.15)";
-        previewValue(i, previewFractionFor(wrapper, e.touches?.[0]?.clientX));
-      });
-      wrapper.addEventListener("touchmove", (e) => {
-        e.preventDefault();
-        const touch = e.touches[0];
-        const elemUnderTouch = document.elementFromPoint(
-          touch.clientX,
-          touch.clientY,
-        );
-        let targetIndex = -1;
-        for (let idx = 0; idx < starWrappers.length; idx++) {
-          if (starWrappers[idx].contains(elemUnderTouch)) {
-            targetIndex = idx;
-            break;
+      if (!readOnly) {
+        // ----- MOUSE EVENTS -----
+        wrapper.addEventListener("mouseenter", (e) => {
+          if (touchActive) return; // avoid conflict with touch
+          wrapper.style.transform = "scale(1.15)";
+          previewValue(i, previewFractionFor(wrapper, e.clientX));
+        });
+        wrapper.addEventListener("mouseleave", () => {
+          if (touchActive) return;
+          wrapper.style.transform = "scale(1)";
+          restoreFromPreview();
+        });
+        // The click itself is the `onclick` prop above — that is what lets the
+        // engine reach this star without a pointer, and a listener here would run
+        // the same pick twice.
+        // ----- TOUCH EVENTS -----
+        wrapper.addEventListener("touchstart", (e) => {
+          e.preventDefault();
+          touchActive = true;
+          wrapper.style.transform = "scale(1.15)";
+          previewValue(i, previewFractionFor(wrapper, e.touches?.[0]?.clientX));
+        });
+        wrapper.addEventListener("touchmove", (e) => {
+          e.preventDefault();
+          const touch = e.touches[0];
+          const elemUnderTouch = document.elementFromPoint(
+            touch.clientX,
+            touch.clientY,
+          );
+          let targetIndex = -1;
+          for (let idx = 0; idx < starWrappers.length; idx++) {
+            if (starWrappers[idx].contains(elemUnderTouch)) {
+              targetIndex = idx;
+              break;
+            }
           }
-        }
-        if (targetIndex !== -1) {
-          previewValue(targetIndex, previewFractionFor(starWrappers[targetIndex], touch.clientX));
-        } else if (targetIndex === -1) {
+          if (targetIndex !== -1) {
+            previewValue(targetIndex, previewFractionFor(starWrappers[targetIndex], touch.clientX));
+          } else if (targetIndex === -1) {
+            restoreFromPreview();
+          }
+        });
+        wrapper.addEventListener("touchend", (e) => {
+          e.preventDefault();
+          wrapper.style.transform = "scale(1)";
+          // Commit exactly what the preview showed (half star included)
+          // instead of re-deriving a whole star from the painted glyphs.
+          if (lastPreviewValue !== null) {
+            const committed = lastPreviewValue;
+            lastPreviewValue = null;
+            setValue(committed);
+          } else {
+            restoreFromPreview();
+          }
+          touchActive = false;
+        });
+        wrapper.addEventListener("touchcancel", () => {
+          wrapper.style.transform = "scale(1)";
           restoreFromPreview();
-        }
-      });
-      wrapper.addEventListener("touchend", (e) => {
-        e.preventDefault();
-        wrapper.style.transform = "scale(1)";
-        // Commit exactly what the preview showed (half star included)
-        // instead of re-deriving a whole star from the painted glyphs.
-        if (lastPreviewValue !== null) {
-          const committed = lastPreviewValue;
-          lastPreviewValue = null;
-          setValue(committed);
-        } else {
-          restoreFromPreview();
-        }
-        touchActive = false;
-      });
-      wrapper.addEventListener("touchcancel", () => {
-        wrapper.style.transform = "scale(1)";
-        restoreFromPreview();
-        touchActive = false;
-      });
+          touchActive = false;
+        });
+      }
     }
-  }
+  };
+  buildStars();
+
 
   // Stars container
   const starsContainer = Row({
@@ -377,9 +387,66 @@ export const Rating = (props = {}) => {
 
   // FIX [RATING-1]: expose `update({value})` via composeUpdate so the checker's
   // no-update-overwrite rule is satisfied and `rating.update({value: 3})` works.
-  const RATING_PROP_KEYS = ["value"];
-  const ratingUpdate = (newProps) => {
-    if (newProps.value !== undefined) setValue(newProps.value, { force: true });
+  // The rest of the widget's own state (max, readOnly, callbacks, glyphs) is
+  // owned here too: update({max}) used to set a junk attribute and keep the
+  // old five stars, and a replaced onChange never fired.
+  const RATING_PROP_KEYS = [
+    "value", "max", "readOnly", "size", "activeColor", "inactiveColor",
+    "iconActive", "iconInactive", "iconHalf", "allowHalf", "showValue",
+    "valueColor", "valueSize", "onChange", "onPress",
+  ];
+  const ratingUpdate = (next) => {
+    if (next.onChange !== undefined) changeHandler = next.onChange;
+    if (next.onPress !== undefined) pressHandler = next.onPress;
+    let restar = false;
+    if (next.max !== undefined) {
+      max = Math.max(1, Math.floor(Number(next.max)) || 1);
+      currentValue = Math.min(currentValue, max);
+      restar = true;
+    }
+    if (next.readOnly !== undefined) {
+      readOnly = Boolean(next.readOnly);
+      restar = true;
+    }
+    if (next.size !== undefined) size = next.size;
+    if (next.activeColor !== undefined) activeColor = next.activeColor;
+    if (next.inactiveColor !== undefined) inactiveColor = next.inactiveColor;
+    if (next.iconActive !== undefined) iconActive = next.iconActive;
+    if (next.iconInactive !== undefined) iconInactive = next.iconInactive;
+    if (next.iconHalf !== undefined) iconHalf = next.iconHalf;
+    if (next.allowHalf !== undefined) allowHalf = Boolean(next.allowHalf);
+    if (next.valueColor !== undefined) valueColor = next.valueColor;
+    if (next.valueSize !== undefined) valueSize = next.valueSize;
+    if (restar) {
+      buildStars();
+      starsContainer.replaceChildren(...starWrappers);
+      starsContainer.setAttribute("role", readOnly ? "img" : "radiogroup");
+    }
+    if (next.showValue !== undefined) {
+      showValue = Boolean(next.showValue);
+      if (showValue && !valueTextRef) {
+        valueTextRef = Text({
+          text: currentValue.toFixed(1),
+          size: valueSize || size * 0.7,
+          color: valueColor,
+          weight: "bold",
+          minWidth: "40px",
+          textAlign: "center",
+        });
+        ratingContainer.appendChild(valueTextRef);
+      } else if (!showValue && valueTextRef) {
+        valueTextRef.remove();
+        valueTextRef = null;
+      }
+    }
+    if (valueTextRef) {
+      valueTextRef.update({ color: valueColor, size: valueSize || size * 0.7 });
+    }
+    if (next.size !== undefined) {
+      for (const span of starIcons) span.style.fontSize = toREM(size);
+    }
+    updateStars();
+    if (next.value !== undefined) setValue(next.value, { force: true });
   };
   composeUpdate(ratingContainer, RATING_PROP_KEYS, ratingUpdate);
 

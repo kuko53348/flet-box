@@ -80,8 +80,11 @@ export const Dropdown = (inputProps = {}) => {
     ...rest
   } = props;
 
-  // onPress is the canonical callback name; onChange is kept as a deprecated alias
-  const effectiveOnChange = onPressProp || onChange;
+  // onPress is the canonical callback name; onChange is kept as a deprecated alias.
+  // Mutable: update({onChange/onPress}) replaces it (it used to be a
+  // construction-time const, so a replaced callback never fired).
+  let changeHandler = onPressProp || onChange;
+  let currentPortal = portal;
 
   // Internal state
   let isOpen = false;
@@ -207,7 +210,7 @@ export const Dropdown = (inputProps = {}) => {
         e.stopPropagation();
         if (!currentDisabled) {
           selectedValue = null;
-          if (effectiveOnChange) effectiveOnChange(null);
+          if (changeHandler) changeHandler(null);
           updateDisplay();
           closeMenu();
         }
@@ -435,7 +438,7 @@ export const Dropdown = (inputProps = {}) => {
     if (opt === undefined) return;
     const optValue = getValue(opt);
     selectedValue = optValue;
-    if (effectiveOnChange) effectiveOnChange(optValue);
+    if (changeHandler) changeHandler(optValue);
     updateDisplay();
     closeMenu();
   };
@@ -525,7 +528,7 @@ export const Dropdown = (inputProps = {}) => {
       optionNodes.push(optionItem);
     });
 
-    if (portal) {
+    if (currentPortal) {
       document.body.appendChild(menuElement);
       updateMenuPosition();
       resizeListener = () => updateMenuPosition();
@@ -645,7 +648,7 @@ export const Dropdown = (inputProps = {}) => {
     if (newProps.value !== undefined && newProps.value !== selectedValue) {
       selectedValue = newProps.value;
       needsDisplayUpdate = true;
-      if (effectiveOnChange) effectiveOnChange(selectedValue);
+      if (changeHandler) changeHandler(selectedValue);
     }
     if (newProps.disabled !== undefined) {
       currentDisabled = newProps.disabled;
@@ -707,6 +710,21 @@ export const Dropdown = (inputProps = {}) => {
     if (newProps.size !== undefined && sizes[newProps.size]) {
       currentSize = sizes[newProps.size];
       needsDisplayUpdate = true;
+    }
+    if (newProps.onChange !== undefined) changeHandler = newProps.onChange;
+    if (newProps.onPress !== undefined) changeHandler = newProps.onPress;
+    if (newProps.width !== undefined) {
+      container.style.width =
+        typeof newProps.width === "number" ? toREM(newProps.width) : String(newProps.width);
+    }
+    if (newProps.portal !== undefined && Boolean(newProps.portal) !== currentPortal) {
+      currentPortal = Boolean(newProps.portal);
+      // Rebuild the panel in the new mode rather than reparenting it (the
+      // portal listeners and positioning styles belong to the mode).
+      if (isOpen) {
+        closeMenu();
+        openMenu();
+      }
     }
     if (needsDisplayUpdate) {
       syncControlState();

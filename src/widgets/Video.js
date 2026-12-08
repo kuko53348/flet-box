@@ -3,6 +3,7 @@
  * @description `<video>` wrapper; media attributes are set as element properties.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const Video = (props = {}) => {
   const {
@@ -33,6 +34,17 @@ export const Video = (props = {}) => {
   video.muted = Boolean(muted);
   video.autoplay = Boolean(autoplay);
   if (poster) video.poster = poster;
+
+  // The factory has no `loop` case in applySpecial, so update({loop}) was a
+  // silent no-op. These are element properties, owned here instead.
+  composeUpdate(video, ["loop", "controls", "muted", "poster", "autoplay", "src"], (next) => {
+    if (next.loop !== undefined) video.loop = Boolean(next.loop);
+    if (next.controls !== undefined) video.controls = Boolean(next.controls);
+    if (next.muted !== undefined) video.muted = Boolean(next.muted);
+    if (next.autoplay !== undefined) video.autoplay = Boolean(next.autoplay);
+    if (next.poster !== undefined) video.poster = next.poster ?? "";
+    if (next.src !== undefined) video.src = next.src ?? "";
+  });
 
   // Save native methods
   const nativePlay = video.play.bind(video);

@@ -55,6 +55,7 @@ export const ButtonGroup = (props = {}) => {
   } = props;
 
   let choices = items;
+  let changeHandler = onChange;
   let current = value ?? items[0]?.value ?? null;
   let isJoined = joined;
   let btnSize = size;
@@ -94,7 +95,7 @@ export const ButtonGroup = (props = {}) => {
           const changed = current !== item.value;
           current = item.value;
           rebuild();
-          if (changed && typeof onChange === "function") onChange(item.value, item);
+          if (changed && typeof changeHandler === "function") changeHandler(item.value, item);
         },
       });
       group.appendChild(
@@ -118,7 +119,8 @@ export const ButtonGroup = (props = {}) => {
 
   rebuild();
 
-  composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label"], (next) => {
+  composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label", "onChange"], (next) => {
+    if (next.onChange !== undefined) changeHandler = next.onChange;
     if (next.label !== undefined) group.setAttribute("aria-label", next.label);
     if (next.value !== undefined) current = next.value;
     if (next.items !== undefined) choices = next.items;

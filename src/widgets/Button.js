@@ -316,10 +316,73 @@ export const Button = (props = {}) => {
     labelEl = span;
     return span;
   };
-  composeUpdate(button, ["text", "disabled", "onPress"], (next) => {
+  // variant/icon* are owned too: they used to land as junk attributes while
+  // the pill kept its construction plate and glyphs. Rebuilding reuses the
+  // same derivation the construction path used, so a live switch paints
+  // exactly what building with the new props would have painted.
+  const rebuildButtonContent = () => {
+    const background = computeBackground(variant, disabled, bgColor, gradient);
+    const nextTextColor = computeTextColor(
+      variant,
+      disabled,
+      color,
+      background,
+      props.color === undefined && namesItsOwnFill,
+    );
+    const iconElements = buildIconElements(
+      resolveIconNames({ icon, iconPosition, iconTop, iconLeft, iconRight, iconBottom }),
+      sizePreset.iconSize,
+      nextTextColor,
+    );
+    const newChildren = buildButtonChildren(
+      text,
+      nextTextColor,
+      fontSize ?? sizePreset.fontSize,
+      sizePreset.gap,
+      iconElements,
+    );
+    button.replaceChildren(...newChildren);
+    labelEl = button.querySelector("span:not(.material-icons)");
+    button.style.flexDirection = iconElements.top || iconElements.bottom ? "column" : "row";
+    if (gradient) {
+      button.style.background = gradient;
+      button.style.backgroundColor = "";
+    } else {
+      button.style.background = "";
+      button.style.backgroundColor = background;
+    }
+    button.style.color = nextTextColor;
+    button.style.border = computeBorder(variant, disabled, color, bgColor, rest.borderColor, namesItsOwnFill);
+    const liftedNow = elevation === null ? (variant === "filled" ? 2 : 0) : elevation;
+    button.style.boxShadow = SHADOW_LEVELS[liftedNow] || SHADOW_LEVELS[0];
+  };
+  const BUTTON_OWNED_KEYS = [
+    "text", "disabled", "onPress", "variant", "icon", "iconLeft", "iconRight",
+    "iconTop", "iconBottom", "iconPosition",
+  ];
+  composeUpdate(button, BUTTON_OWNED_KEYS, (next) => {
     if (next.text !== undefined) {
+      text = next.text;
       ensureLabel().textContent = next.text == null ? "" : String(next.text);
       delete button._originalProps.text;
+    }
+    if (
+      next.variant !== undefined ||
+      next.icon !== undefined ||
+      next.iconLeft !== undefined ||
+      next.iconRight !== undefined ||
+      next.iconTop !== undefined ||
+      next.iconBottom !== undefined ||
+      next.iconPosition !== undefined
+    ) {
+      if (next.variant !== undefined) variant = next.variant;
+      if (next.icon !== undefined) icon = next.icon;
+      if (next.iconLeft !== undefined) iconLeft = next.iconLeft;
+      if (next.iconRight !== undefined) iconRight = next.iconRight;
+      if (next.iconTop !== undefined) iconTop = next.iconTop;
+      if (next.iconBottom !== undefined) iconBottom = next.iconBottom;
+      if (next.iconPosition !== undefined) iconPosition = next.iconPosition;
+      rebuildButtonContent();
     }
     if (next.disabled !== undefined) {
       disabled = Boolean(next.disabled);

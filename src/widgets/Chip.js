@@ -35,7 +35,7 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @returns {HTMLElement} The chip container element.
  */
 export const Chip = (props = {}) => {
-  const {
+  let {
     label,
     icon,
     onPress,
@@ -57,6 +57,13 @@ export const Chip = (props = {}) => {
     elevation = 0,
     ...rest
   } = props;
+
+  let pressHandler = onPress;
+  let deleteHandler = onDelete;
+  let chipBg = bgColor;
+  let chipBgAlt = backgroundColor;
+  let currentTextColor = textColor;
+  let currentBorderColor = borderColor;
 
   /**
    * `4px 12px` as a literal string reaches the factory as raw CSS and freezes
@@ -80,34 +87,36 @@ export const Chip = (props = {}) => {
   // contract and stays transparent, the same answer `Button` gives when a
   // `bgColor` is handed to `variant: "outlined"`. Either way the name is consumed
   // here, so it never reaches the wrapper and paints a square plate.
-  const plate = bgColor || backgroundColor;
   let pillColor, txtColor, brdColor;
-
-  if (variant === "outlined") {
-    pillColor = "transparent";
-    txtColor = textColor || color;
-    brdColor = borderColor || color;
-  } else {
-    pillColor = plate || color;
-    // The label sits on the plate, so its ink follows the plate. On the default
-    // primary that is the theme's ink — in dark mode a primary chip is near-white
-    // and white words would vanish — and once the caller names a pale plate,
-    // picking the readable ink is what stops the label disappearing again.
-    txtColor = textColor || (plate ? readableInk(plate, colors.text) : colors.onPrimary);
-    brdColor = "transparent";
-  }
+  const deriveColors = () => {
+    const plate = chipBg || chipBgAlt;
+    if (variant === "outlined") {
+      pillColor = "transparent";
+      txtColor = currentTextColor || color;
+      brdColor = currentBorderColor || color;
+    } else {
+      pillColor = plate || color;
+      // The label sits on the plate, so its ink follows the plate. On the default
+      // primary that is the theme's ink — in dark mode a primary chip is near-white
+      // and white words would vanish — and once the caller names a pale plate,
+      // picking the readable ink is what stops the label disappearing again.
+      txtColor = currentTextColor || (plate ? readableInk(plate, colors.text) : colors.onPrimary);
+      brdColor = "transparent";
+    }
+  };
+  deriveColors();
 
   const children = [];
 
   // Optional leading icon — inherits the chip's text color for visual consistency
+  let iconEl = null;
   if (icon) {
-    children.push(
-      Icon({
-        name: icon,
-        size: size,
-        color: txtColor,
-      }),
-    );
+    iconEl = Icon({
+      name: icon,
+      size: size,
+      color: txtColor,
+    });
+    children.push(iconEl);
   }
 
   const labelText = Text({
@@ -120,8 +129,8 @@ export const Chip = (props = {}) => {
 
   // Optional trailing delete button — stopPropagation prevents triggering onPress
   let closeIconEl = null;
-  if (onDelete) {
-    const closeIcon = Icon({
+  const makeCloseIcon = () =>
+    Icon({
       name: "close",
       // The glyph is decoration and the ligature is not a name: "close" is what a
       // reader would say, on a control whose whole job is to take this label away.
@@ -135,11 +144,12 @@ export const Chip = (props = {}) => {
       cursor: "pointer",
       onclick: (e) => {
         e.stopPropagation();
-        onDelete();
+        deleteHandler?. ();
       },
     });
-    closeIconEl = closeIcon;
-    children.push(closeIcon);
+  if (deleteHandler) {
+    closeIconEl = makeCloseIcon();
+    children.push(closeIconEl);
   }
 
   // Inner Row lays out icon + label + delete icon horizontally
@@ -198,17 +208,78 @@ export const Chip = (props = {}) => {
 
   // `label` is owned here: routed to the factory it would become a
   // textContent assignment that wipes the pill's icon and delete button.
-  composeUpdate(chip, ["label"], (next) => {
-    if (next.label === undefined) return;
-    labelText.textContent = next.label == null ? "" : String(next.label);
-    if (closeIconEl) {
-      closeIconEl.setAttribute(
-        "aria-label",
-        next.label ? `Remove ${next.label}` : "Remove",
-      );
-    }
-    delete chip._originalProps.label;
-  });
+  // The visual props are owned too: variant/color/icon/onDelete used to be
+  // construction-only, with replacements landing as junk attributes.
+  const applyChipColors = () => {
+    deriveColors();
+    chipContent.style.backgroundColor = pillColor;
+    chipContent.style.border = variant === "outlined" ? `1px solid ${brdColor}` : "none";
+    labelText.style.color = txtColor;
+    iconEl?.style && (iconEl.style.color = txtColor);
+    if (closeIconEl) closeIconEl.style.color = txtColor;
+  };
+  composeUpdate(
+    chip,
+    ["label", "icon", "onPress", "onDelete", "variant", "color", "bgColor", "backgroundColor", "textColor", "borderColor", "size"],
+    (next) => {
+      if (next.label !== undefined) {
+        labelText.textContent = next.label == null ? "" : String(next.label);
+        label = next.label;
+        if (closeIconEl) {
+          closeIconEl.setAttribute(
+            "aria-label",
+            next.label ? `Remove ${next.label}` : "Remove",
+          );
+        }
+      }
+      if (next.icon !== undefined) {
+        icon = next.icon;
+        if (icon && iconEl) {
+          iconEl.update({ name: String(icon) });
+        } else if (icon && !iconEl) {
+          iconEl = Icon({ name: String(icon), size: size, color: txtColor });
+          chipContent.insertBefore(iconEl, labelText);
+        } else if (!icon && iconEl) {
+          iconEl.remove();
+          iconEl = null;
+        }
+      }
+      if (next.onPress !== undefined) {
+        pressHandler = next.onPress;
+        chip.onclick = pressHandler || null;
+        if (chip._originalProps) chip._originalProps.onclick = chip.onclick;
+        chip.style.cursor = pressHandler ? "pointer" : "default";
+      }
+      if (next.onDelete !== undefined) {
+        deleteHandler = next.onDelete;
+        if (deleteHandler && !closeIconEl) {
+          closeIconEl = makeCloseIcon();
+          chipContent.appendChild(closeIconEl);
+        } else if (!deleteHandler && closeIconEl) {
+          closeIconEl.remove();
+          closeIconEl = null;
+        }
+        if (padding === undefined) {
+          chipContent.style.paddingTop = deleteHandler ? "0px" : "0.25rem";
+          chipContent.style.paddingBottom = deleteHandler ? "0px" : "0.25rem";
+        }
+      }
+      let recolor = false;
+      if (next.variant !== undefined) { variant = next.variant; recolor = true; }
+      if (next.color !== undefined) { color = next.color; recolor = true; }
+      if (next.bgColor !== undefined) { chipBg = next.bgColor; recolor = true; }
+      if (next.backgroundColor !== undefined) { chipBgAlt = next.backgroundColor; recolor = true; }
+      if (next.textColor !== undefined) { currentTextColor = next.textColor; recolor = true; }
+      if (next.borderColor !== undefined) { currentBorderColor = next.borderColor; recolor = true; }
+      if (recolor) applyChipColors();
+      if (next.size !== undefined) {
+        size = next.size;
+        labelText.update({ size: size });
+        iconEl?.update({ size: size });
+        closeIconEl?.update({ size: Math.max(12, size - 2) });
+      }
+    },
+  );
 
   return chip;
 };
