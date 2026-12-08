@@ -254,6 +254,7 @@ const hero = Carousel({
 
 ## Tips
 
+- Every slide fills the whole carousel frame: element items are stretched to 100% x 100% (media crops with object-fit: cover), so size slides with the carousel's height, not with each item's own size.
 - Enable autoPlay with a sensible interval and keep showDots on so users can jump to a slide.
 - Mix URL strings, src/alt objects and widgets in items to combine images with captions.
 - Use infinite for looping banners but turn it off when the sequence has a clear first and last slide.

@@ -6709,6 +6709,16 @@ async function run() {
     document.querySelectorAll("iframe, video").forEach((node) => node.remove());
   });
 
+  // -------------------------------------- Carousel: slides fill the frame
+  await t("Carousel: an element item fills its slide instead of keeping its own size", () => {
+    const img = W.Image({ src: "x.png", width: 200, height: 144 });
+    const el = mount(W.Carousel({ items: [img, W.Text({ text: "Dos" })], height: 320 }));
+    ok(img.style.width === "100%", `slide item width is "${img.style.width}"`);
+    ok(img.style.height === "100%", `slide item height is "${img.style.height}"`);
+    ok(img.style.objectFit === "cover", `media item objectFit is "${img.style.objectFit}"`);
+    el.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

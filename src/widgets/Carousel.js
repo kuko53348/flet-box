@@ -238,6 +238,18 @@ export const Carousel = (props = {}) => {
       });
 
       if (item instanceof HTMLElement) {
+        // A slide is the whole frame: the item fills it instead of sitting
+        // at its own size (a dropped 200px image) in the middle. Media
+        // crops to cover so filling never distorts.
+        item.style.width = "100%";
+        item.style.height = "100%";
+        if (
+          item.tagName === "IMG" ||
+          item.tagName === "VIDEO" ||
+          item.tagName === "IFRAME"
+        ) {
+          item.style.objectFit = "cover";
+        }
         slide.appendChild(item);
       } else if (typeof item === "string") {
         const img = document.createElement("img");
