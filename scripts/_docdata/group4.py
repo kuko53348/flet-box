@@ -147,6 +147,7 @@ WIDGET_DOCS = {
         ],
         "behavior": [
             "Inspector walks the widget's props and children at render time and does not modify the inspected widget.",
+            "Any plain props object — even `Inspector({ indent })` without `widget` — paints the view (with the nothing-to-inspect message), while a DOM node keeps the string-builder form used by `printWidgetCode`.",
             "Re-rendering the parent refreshes the inspected values.",
         ],
         "basic": '''const debug = Inspector({

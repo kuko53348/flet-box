@@ -97,7 +97,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 18.5,
+      "h": 20,
       "contrast": 19.9
     },
     "Avatar": {
@@ -190,7 +190,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 73,
+      "h": 41,
       "contrast": 19.9
     },
     "FloatingActionButton": {
@@ -222,7 +222,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 86,
+      "h": 82,
       "contrast": 19.9
     },
     "Skeleton": {
@@ -356,7 +356,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 18.5,
+      "h": 20,
       "contrast": 19.06
     },
     "Avatar": {
@@ -449,7 +449,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 73,
+      "h": 41,
       "contrast": 19.06
     },
     "FloatingActionButton": {
@@ -481,7 +481,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 86,
+      "h": 82,
       "contrast": 19.06
     },
     "Skeleton": {

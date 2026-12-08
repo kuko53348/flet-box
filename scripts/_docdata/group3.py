@@ -361,6 +361,10 @@ const tools = ButtonGroup({
         ],
         "behavior": [
             "Returns `children` as-is, so it adds no DOM node of its own.",
+            "An object `theme` never stores a preference: `{ light, dark }` token objects merge via "
+            "`registerPalette`, a flat token object merges into the active palette, an accent preset "
+            "(`{ id, light, dark }`) or `{ accent, surfaces }` registers/applies that accent, and an "
+            "unknown shape is ignored.",
             "The theme change is global and immediate; widgets already on screen repaint through "
             "the normal theme subscription.",
         ],

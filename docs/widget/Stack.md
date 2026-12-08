@@ -56,6 +56,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
+| `flexBasis` | `Size` | The `flexBasis` value for the widget. |
 | `minWidth` | `Size` | Minimum width the widget may shrink to. |
 | `maxWidth` | `Size` | Maximum width the widget may grow to. |
 | `minHeight` | `Size` | Minimum height the widget may shrink to. |
@@ -72,6 +73,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `flexGrow` | `number` | Share of the leftover space this child takes, relative to its siblings. |
 | `flexShrink` | `number` | How readily the child gives space back when the row overflows; `0` keeps its size. |
 | `gap` | `number \| string` | Space between children along the layout axis. |
+| `alignItems` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'` | Aligns children across the cross axis (CSS `align-items`). |
+| `justifyContent` | `'flex-start' \| 'center' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly'` | Aligns children along the main axis (CSS `justify-content`). |
 | `fontSize` | `number` | Size of the font. |
 | `borderColor` | `Color` | Color used for the border. |
 | `borderWidth` | `number` | Width of the border. |
@@ -106,6 +109,9 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `bgSize` | `string` | How the background image fills its box (`cover`, `contain`, or a length). |
 | `bgPosition` | `string` | Where the background image is anchored (`center`, `top`, `50% 20%`). |
 | `bgRepeat` | `string` | Whether the background image tiles; `no-repeat` for a single cover. |
+| `bgBlur` | `number` | The `bgBlur` value for the widget. |
+| `blur` | `number` | The `blur` value for the widget. |
+| `backdropBlur` | `number` | The `backdropBlur` value for the widget. |
 | `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
 | `transition` | `string` | The `transition` value for the widget. |
 | `animation` | `string` | The `animation` value for the widget. |
@@ -225,7 +231,7 @@ const stack = Stack({
 
 ## Tips
 
-- The first child stays in the flow; every child after it floats over that box. With no explicit `width`/`height`, the box grows to its largest non-positioned child, so a bigger later layer never spills outside it.
+- The first child stays in the flow; every child after it floats over that box. With no explicit `width`/`height`, the box grows to the far edge of its largest child, so a bigger later layer never spills outside it.
 - `alignment` anchors the children that name no edges, at one of nine points from top-left to bottom-right. Top-left is the default.
 - Later children paint on top, so order them from back to front.
 - A child that names its own `top`/`right`/`bottom`/`left` keeps those, and a child that declares `position` is left alone — that is how a child stays in the flow.
@@ -237,7 +243,7 @@ const stack = Stack({
 ## Behavior
 
 - The root is a flex column, so `alignment` places the in-flow child too; an explicit `justifyContent` or `alignItems` wins over it.
-- The layers take no space by themselves, but an auto-sized stack still fits its largest non-positioned layer. Give the stack a `width` and `height` when you want a fixed box (children pinned with their own edges never grow it).
+- The layers take no space by themselves, but an auto-sized stack still fits its largest layer (to its far edge). Give the stack a `width` and `height` when you want a fixed box; a child hung outside on negative offsets never grows it.
 
 ## Related widgets
 

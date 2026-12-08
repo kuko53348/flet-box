@@ -21,7 +21,7 @@ const themed = ThemeProvider({ theme: "dark", children: Text({ text: "Dark page"
 | Prop | Type | Description |
 | --- | --- | --- |
 | `children` | `Widget` | An array of child widgets. Alias: `child` for a single child. |
-| `theme` | `'light' \| 'dark' \| string \| ThemeProviderTheme` | Palette name, accent id, `{ light, dark }` palettes, flat tokens, accent preset, or `{ accent, surfaces }` — see below. |
+| `theme` | `'light' \| 'dark' \| (string & {}) \| ThemeProviderTheme` | The `theme` value for the widget. |
 
 ## Examples
 
@@ -56,7 +56,6 @@ const page = ThemeProvider({
 ## Tips
 
 - `theme: "light"` or `"dark"` calls `setTheme`, which stores the choice; omit the prop to leave the reader's theme alone.
-- An object `theme` never stores a preference: `{ light, dark }` token objects merge via `registerPalette`, a flat token object merges into the active palette, an accent preset (`{ id, light, dark }`) or `{ accent, surfaces }` registers/applies that accent, and an unknown shape is ignored.
 - It is not a scoped provider: if you need one subtree in another palette, a `Container` with explicit colors is the honest tool.
 
 ## Accessibility
@@ -66,6 +65,7 @@ const page = ThemeProvider({
 ## Behavior
 
 - Returns `children` as-is, so it adds no DOM node of its own.
+- An object `theme` never stores a preference: `{ light, dark }` token objects merge via `registerPalette`, a flat token object merges into the active palette, an accent preset (`{ id, light, dark }`) or `{ accent, surfaces }` registers/applies that accent, and an unknown shape is ignored.
 - The theme change is global and immediate; widgets already on screen repaint through the normal theme subscription.
 
 ## Related widgets

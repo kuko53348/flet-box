@@ -27,8 +27,8 @@ const grid = GridView({
 | `crossAxisCount` | `number` | Number of items per row when wrapping. |
 | `spacing` | `number` | Space between grid items. |
 | `itemHeight` | `number \| string` | Height of each grid cell. |
-| `itemAspectRatio` | `number` | Width/height ratio of every cell: the row height is derived from the column width (`1` keeps cells square). An explicit `itemHeight` wins over it. |
-| `childAspectRatio` | `number` | Alias of `itemAspectRatio`, named like the classic grid view prop. |
+| `itemAspectRatio` | `number` | The `itemAspectRatio` value for the widget. |
+| `childAspectRatio` | `number` | The `childAspectRatio` value for the widget. |
 | `gridAutoRows` | `Size` | The `gridAutoRows` value for the widget. |
 | `itemSize` | `number \| string` | Height of each list item. |
 | `expand` | `boolean \| number` | Lets a flex child grow to fill available space. |

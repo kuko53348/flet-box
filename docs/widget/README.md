@@ -56,7 +56,7 @@ _cards, lists, grids and content rows_
 23. [Divider](Divider.md) — A thin horizontal or vertical line that separates sections of content
 24. [ListTile](ListTile.md) — A single row with leading, title, subtitle, and trailing slots
 25. [ListView](ListView.md) — Virtualized scrollable list that keeps only the visible rows plus a buffer in the DOM, so large datasets stay responsive.
-26. [GridView](GridView.md) — Grid layout built on ListView's virtualization
+26. [GridView](GridView.md) — A real CSS grid (`display: grid`): every cell is in the DOM, laid out in a fixed number of columns
 27. [Avatar](Avatar.md) — A compact identity chip that shows a profile image, the person's initials, or a fallback icon
 28. [Badge](Badge.md) — Wraps a child widget and overlays a small count or status marker at one of its corners
 29. [Chip](Chip.md) — A compact, pill-shaped label for tags, filters, and selections

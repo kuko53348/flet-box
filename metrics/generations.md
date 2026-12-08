@@ -66,3 +66,10 @@ left out of the metric; a run after `Fixed` counts again.
 | 2026-11-11T15:52:09.501Z | kuko53348-refactored-umbrella | ✓ | — | — |
 | 2026-11-11T15:53:45.415Z | kuko53348-refactored-umbrella | ✓ | — | — |
 | 2026-11-11T15:55:12.521Z | kuko53348-refactored-umbrella | ✓ | — | — |
+| 2026-12-08T00:21:56.451Z | flet-box | ✗ | format, ui, structure, tests | FORMAT_NEEDED, OFF_SCALE_SPACING, CIRCULAR_IMPORT, TEST_SUITE_FAILED |
+| 2026-12-08T00:26:05.432Z | flet-box | ✗ | format, tests | FORMAT_NEEDED, TEST_SUITE_FAILED |
+| 2026-12-08T00:27:15.800Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-08T00:28:12.975Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-08T00:29:45.759Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-08T00:30:57.092Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-08T00:37:38.742Z | flet-box | ✓ | — | — |

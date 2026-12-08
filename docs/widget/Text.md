@@ -29,7 +29,7 @@ const title = Text({
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `weight` | `'normal' \| 'bold' \| 'bolder' \| 'lighter' \| '100' \| '200' \| '300' \| '400' \| '500' \| '600' \| '700' \| '800' \| '900' \| number` | Font weight, such as `normal`, `bold`, or a number. |
 | `align` | `'left' \| 'center' \| 'right' \| 'justify'` | Horizontal text alignment. |
-| `verticalAlign` | `'top' \| 'middle' \| 'bottom'` | Vertical alignment of the text inside its own box (needs a `height` taller than the content to have room to align in, so no wrapper container is needed). |
+| `verticalAlign` | `'top' \| 'middle' \| 'bottom'` | The `verticalAlign` value for the widget. |
 | `italic` | `boolean` | Renders the text in italics. |
 | `decoration` | `'underline' \| 'line-through' \| 'overline'` | Text decoration such as `underline` or `line-through`. |
 | `lineHeight` | `number \| string` | Line height as a number multiplier or CSS value. |
@@ -67,6 +67,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
+| `flexBasis` | `Size` | The `flexBasis` value for the widget. |
 | `minWidth` | `Size` | Minimum width the widget may shrink to. |
 | `maxWidth` | `Size` | Maximum width the widget may grow to. |
 | `minHeight` | `Size` | Minimum height the widget may shrink to. |
@@ -83,6 +84,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `flexGrow` | `number` | Share of the leftover space this child takes, relative to its siblings. |
 | `flexShrink` | `number` | How readily the child gives space back when the row overflows; `0` keeps its size. |
 | `gap` | `number \| string` | Space between children along the layout axis. |
+| `alignItems` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'` | Aligns children across the cross axis (CSS `align-items`). |
+| `justifyContent` | `'flex-start' \| 'center' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly'` | Aligns children along the main axis (CSS `justify-content`). |
 | `fontSize` | `number` | Size of the font. |
 | `borderColor` | `Color` | Color used for the border. |
 | `borderWidth` | `number` | Width of the border. |
@@ -117,6 +120,9 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `bgSize` | `string` | How the background image fills its box (`cover`, `contain`, or a length). |
 | `bgPosition` | `string` | Where the background image is anchored (`center`, `top`, `50% 20%`). |
 | `bgRepeat` | `string` | Whether the background image tiles; `no-repeat` for a single cover. |
+| `bgBlur` | `number` | The `bgBlur` value for the widget. |
+| `blur` | `number` | The `blur` value for the widget. |
+| `backdropBlur` | `number` | The `backdropBlur` value for the widget. |
 | `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
 | `transition` | `string` | The `transition` value for the widget. |
 | `animation` | `string` | The `animation` value for the widget. |

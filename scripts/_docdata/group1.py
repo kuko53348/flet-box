@@ -229,7 +229,7 @@ WIDGET_DOCS = {
         "when": "Use Stack to layer badges, overlays, captions, or any elements that should sit on top of one another.",
         "related": ["Container", "Row", "Column", "Badge"],
         "tips": [
-            "The first child stays in the flow and gives the stack its size; every child after it floats over that box.",
+            "The first child stays in the flow; every child after it floats over that box. With no explicit `width`/`height`, the box grows to the far edge of its largest child, so a bigger later layer never spills outside it.",
             "`alignment` anchors the children that name no edges, at one of nine points from top-left to bottom-right. Top-left is the default.",
             "Later children paint on top, so order them from back to front.",
             "A child that names its own `top`/`right`/`bottom`/`left` keeps those, and a child that declares `position` is left alone — that is how a child stays in the flow.",
@@ -239,7 +239,7 @@ WIDGET_DOCS = {
         ],
         "behavior": [
             "The root is a flex column, so `alignment` places the in-flow child too; an explicit `justifyContent` or `alignItems` wins over it.",
-            "The layers take no space. Give the stack a `width` and `height`, or make the first child the size you want the box to be, or there is nothing for them to sit on.",
+            "The layers take no space by themselves, but an auto-sized stack still fits its largest layer (to its far edge). Give the stack a `width` and `height` when you want a fixed box; a child hung outside on negative offsets never grows it.",
         ],
         "basic": '''const stack = Stack({
   children: [
@@ -316,22 +316,23 @@ WIDGET_DOCS = {
 });''',
     },
     "GridView": {
-        "summary": "Grid layout built on ListView's virtualization. It lays items out in a fixed number of columns and gives every cell the same height.",
+        "summary": "A real CSS grid (`display: grid`): every cell is in the DOM, laid out in a fixed number of columns. Rows size themselves to their tallest cell unless `itemHeight` pins every row to the same height.",
         "when": "Use GridView for image galleries, product catalogs, and dashboards of equal-sized tiles.",
         "related": ["ListView", "Container", "Card", "Image"],
         "tips": [
-            "`columns` sets the number of columns and `spacing` sets the gap between cells.",
-            "`itemHeight` fixes each cell's height, which is what makes virtualization possible.",
+            "`columns` sets the number of columns and `spacing` (or `gap`) sets the gutter between cells.",
+            "`itemHeight` pins every row to the same height; omit it for natural rows that grow to their tallest cell.",
             "Give it `data` + `renderItem` when the cells are built from values, and `children` when you already have the widgets: the two are the same contract read from either end.",
         ],
         "accessibility": [
             "Announce the grid's purpose with a heading and keep each tile's tap target large enough to hit.",
         ],
         "behavior": [
-            "GridView is implemented as ListView with grid wrapping enabled, so it shares the same scrolling and update APIs.",
-            "Each cell is stretched to fill its slot: `itemHeight` tall, with half of `spacing` on every side so two neighbours meet at exactly one gutter. A cell that asks for its own height keeps it.",
-            "The number of columns is fixed, not a breakpoint: cells are percentages of the container, so the grid adapts to the width it is given.",
-            "Rows outside the viewport are removed, so keep per-tile state out of the DOM and in widget state when needed.",
+            "GridView is a plain CSS grid: every cell stays in the DOM, in flow, so the page (or whatever scrolls it) owns the scrolling.",
+            "Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.",
+            "A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.",
+            "A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.",
+            "`update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The virtualization props of the old ListView-backed implementation (`bufferSize`, `onEndReached`, pull-to-refresh…) no longer apply.",
         ],
         "basic": '''const grid = GridView({
   data: ["A", "B", "C", "D"],
@@ -349,11 +350,6 @@ WIDGET_DOCS = {
   columns: 2,
   spacing: 16,
   itemHeight: 180,
-  gap: 16,
-  height: 480,
-  showsScrollIndicator: true,
-  onEndReached: () => loadMore(),
-  ListEmptyComponent: () => Text({ text: "No products" }),
   renderItem: (item) => Container({
     bgColor: "#ffffff",
     borderRadius: 12,

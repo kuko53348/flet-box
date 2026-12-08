@@ -34,6 +34,8 @@ Every old name below still works in 1.2.0. Write the new one.
 | `Slider` | `onChanged` | `onPress` | The callback still receives the new number. |
 | `Switch` | `onToggle` | `onPress` | The callback still receives the new toggled state. |
 | `Tooltip` | `tooltipDelay` | `delay` | Same number, same units: milliseconds. |
+| `GridView` | `crossAxisCount` | `columns` | Same number, same meaning: columns per row. The old name came from the ListView machinery GridView used to be built on. |
+| `GridView` | `itemSize` | `itemHeight` | Same height in framework units; the new name says what it measures (every row's height). |
 | `Scaffold` | `navSideBar` | `leftNavBar` | The side moved into the name. A call that also says `navSideBarPosition: "right"` becomes `rightNavBar`. |
 | `Scaffold` | `navSideBarWidth` | `leftNavBarWidth` | The old width was accepted and then **ignored** — the panel kept the default width. The new name applies, so the panel finally takes the width you wrote. |
 | `Scaffold` | `navSideBarPosition` | (removed) | The side now lives in the prop name (`leftNavBar` / `rightNavBar`). Nothing reads this prop any more, so the key goes with it. |
