@@ -25,7 +25,7 @@ export const stackPosition = (widget, props) => {
   const stripCentering = () => {
     const appliedTransform = widget._fbStackTransform || "";
     if (appliedTransform && widget.style.transform?.endsWith(appliedTransform)) {
-      widget.style.transform = widget.style.transform.slice(0, -appliedTransform.length).trim();
+      widget.style.transform = widget.style.transform.slice(0, - appliedTransform.length).trim();
     }
     widget._fbStackTransform = "";
   };

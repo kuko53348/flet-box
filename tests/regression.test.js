@@ -5987,8 +5987,8 @@ async function run() {
   });
 
   await t("ThemeSystem: renders brightness, both, contrast and a working custom color", async() => {
-    const accentBefore = W.getAccent?.();
-    const surfacesBefore = W.getAccentSurfaces?.();
+    const accentBefore = W.getAccent?. ();
+    const surfacesBefore = W.getAccentSurfaces?. ();
     const root = W.ThemeSystem({});
     host.appendChild(root);
     await wait(150);
@@ -6017,7 +6017,7 @@ async function run() {
     );
     // Applying a custom accent changes the page for every later test in
     // this harness: put the accent back before removing the panel.
-    W.setAccent?.(accentBefore ?? null, { surfaces: surfacesBefore });
+    W.setAccent?. (accentBefore ?? null, { surfaces: surfacesBefore });
     await wait(100);
     root.remove();
     return true;

@@ -190,7 +190,7 @@ export const ThemeSystem = (props = {}) => {
         ...(tab === "custom"
           ? [
               Input({
-                value: customHex,
+                value : customHex,
                 placeholder: "#6750a4",
                 iconLeft: "colorize",
                 fullWidth: true,

@@ -38,7 +38,7 @@ export const Container = (props = {}) => {
       ? {}
       : {
           ...(flex === undefined ? { flex : expand === true ? 1 : expand } : {}),
-          ...(flexShrink === undefined ? { flexShrink: 1 } : {}),
+          ...(flexShrink === undefined ? { flexShrink : 1 } : {}),
         };
 
   return WidgetFactory({

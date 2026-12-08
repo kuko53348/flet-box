@@ -216,7 +216,7 @@ export const Drawer = (props = {}) => {
           flexShrink: 0,
           // With a body, its flex:1 already pins the footer to the bottom;
           // without one the footer would sit right under the header.
-          ...(body.length === 0 ? { marginTop: "auto" } : {}),
+          ...(body.length === 0 ? { marginTop : "auto" } : {}),
           borderBottomLeftRadius:
             position === "right" ? toREM(borderRadius) : "0",
           borderBottomRightRadius:

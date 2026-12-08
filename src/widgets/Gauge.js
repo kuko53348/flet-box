@@ -114,7 +114,7 @@ export const Gauge = (props = {}) => {
         lineHeight: 1,
       }),
       WidgetFactory({
-        tag : "span",
+        tag: "span",
         text: label == null ? "" : String(label),
         fontSize: toREM(Math.max(9, Math.round(size * 0.08))),
         color: colors.textSecondary,
