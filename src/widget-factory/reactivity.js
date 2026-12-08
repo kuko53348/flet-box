@@ -1,5 +1,21 @@
 // core/reactivity.js
-import { REACTIVE_PROPS } from "./translateProps.js";
+import { ALL_PROPS, REACTIVE_PROPS } from "./translateProps.js";
+
+// Alias groups share one domProp (bgColor/backgroundColor, w/width, …). A
+// getter for a spelling the caller did not use falls back to whichever
+// spelling is stored, so widget.bgColor and widget.backgroundColor agree.
+const aliasGroups = (() => {
+  const byDomProp = new Map();
+  for (const entry of ALL_PROPS) {
+    if (!byDomProp.has(entry.domProp)) byDomProp.set(entry.domProp, []);
+    byDomProp.get(entry.domProp).push(entry.prop);
+  }
+  const groups = new Map();
+  for (const group of byDomProp.values()) {
+    if (group.length > 1) for (const name of group) groups.set(name, group);
+  }
+  return groups;
+})();
 
 /**
  * Tags where `width` and `height` are native IDL attributes with their own
@@ -75,7 +91,16 @@ const sharedReactiveProto = (tag, parentProto, isReplacedTag) => {
     if (isReplacedTag && (prop === "width" || prop === "height")) continue;
     Object.defineProperty(proto, prop, {
       get() {
-        return this._originalProps ? this._originalProps[prop] : undefined;
+        const store = this._originalProps;
+        if (!store) return undefined;
+        if (prop in store) return store[prop];
+        const group = aliasGroups.get(prop);
+        if (group) {
+          for (const alias of group) {
+            if (alias in store) return store[alias];
+          }
+        }
+        return undefined;
       },
       set(newValue) {
         if (!this._originalProps) return;

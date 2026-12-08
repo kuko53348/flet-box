@@ -105,7 +105,7 @@ export const ALL_PROPS = [
   // ============================================================
   { prop: "text", domProp: "textContent", type: "text", reactive: true },
   { prop: "label", domProp: "textContent", type: "text", reactive: true },
-  { prop: "title", domProp: "textContent", type: "text", reactive: true },
+  { prop: "title", domProp: "title", type: "attribute", reactive: true },
   { prop: "caption", domProp: "textContent", type: "text", reactive: true },
   { prop: "description", domProp: "textContent", type: "text", reactive: true },
   { prop: "message", domProp: "textContent", type: "text", reactive: true },

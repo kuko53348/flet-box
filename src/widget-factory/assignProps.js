@@ -59,7 +59,7 @@ const BOOLEAN_ATTRIBUTES = new Set([
  * @param {HTMLElement} widget
  * @param {*} blur blur amount in px (0/empty removes the layer)
  */
-const applyBgBlur = (widget, blur) => {
+export const applyBgBlur = (widget, blur) => {
   const amount = Number(blur) || 0;
   let layer = widget.querySelector(":scope > [data-fb-bg-layer]");
   if (amount <= 0) {

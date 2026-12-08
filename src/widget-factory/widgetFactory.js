@@ -5,7 +5,8 @@ import { addLifecycle } from "./lifecycle.js";
 import { applyEffects } from "./effects.js";
 import { makeReactive } from "./reactivity.js";
 import { processProps } from "./processProps.js";
-import { assignProps } from "./assignProps.js";
+import { applyBgBlur, assignProps } from "./assignProps.js";
+import { getPropDefinition } from "./translateProps.js";
 import { stackPosition } from "./stackPosition.js";
 import { addChildren, takePropChildren } from "./addChildren.js";
 import { reactiveKeyOf } from "./reactiveValue.js";
@@ -17,6 +18,38 @@ import {
   renderFailure,
   reportFailure,
 } from "../utils/errorBoundary.js";
+
+/**
+ * Clears one prop an update removed with an explicit `null`: styles and
+ * attributes come off the element instead of staying stale forever (the
+ * merged props no longer carry the key, so the normal apply path has
+ * nothing to clear with).
+ *
+ * @param {HTMLElement} widget - The widget being updated.
+ * @param {string} key - The removed prop name, as the caller spelled it.
+ * @returns {void}
+ */
+const clearRemovedProp = (widget, key) => {
+  const def = getPropDefinition(key, { widgetName: widget._widgetName });
+  if (!def) return;
+  if (def.type === "style") {
+    for (const target of def.targets || [def.domProp]) widget.style[target] = "";
+  } else if (def.type === "attribute") {
+    try {
+      widget[def.domProp] = false;
+    } catch {
+      // A read-only IDL attribute: the removeAttribute below is the path.
+    }
+    widget.removeAttribute(def.domProp);
+  } else if (def.type === "text") {
+    widget.textContent = "";
+    widget._fbAppliedText = "";
+  } else if (def.type === "special") {
+    if (def.domProp === "bgBlur") applyBgBlur(widget, 0);
+    else if (def.domProp === "value" && "value" in widget) widget.value = "";
+    else if (def.domProp === "variant") delete widget.dataset.variant;
+  }
+};
 
 /**
  * Auto-binds reactive props to their state key.
@@ -199,11 +232,26 @@ export function WidgetFactory(tag, customProps = {}) {
         else if (hasChild) delete normalized.children;
       }
 
-      const merged = { ...widget._originalProps, ...normalized };
+      // Merge by patch order: deleting the patched keys first moves them to
+      // the end, so an alias patch wins over an earlier spelling of the same
+      // domProp instead of losing to the construction-time key order. An
+      // explicit null removes the prop (styles/attributes cleared below);
+      // child/children keep their own path.
+      const merged = { ...widget._originalProps };
+      for (const key of Object.keys(normalized)) delete merged[key];
+      const removedKeys = [];
+      for (const key of Object.keys(normalized)) {
+        if (normalized[key] === null && key !== "child" && key !== "children") {
+          removedKeys.push(key);
+        } else {
+          merged[key] = normalized[key];
+        }
+      }
       widget._originalProps = merged;
 
       const processed = processProps(merged, finalTag, widgetName);
       assignProps(widget, processed);
+      for (const key of removedKeys) clearRemovedProp(widget, key);
       // Only the incoming keys can introduce a new binding; the ones present at
       // construction were registered then.
       bindReactiveProps(widget, normalized);
