@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 483337,
-    "gzip": 150754,
-    "brotli": 126458,
+    "raw": 484837,
+    "gzip": 151319,
+    "brotli": 126936,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 22866,
@@ -68,6 +68,7 @@
       "src/services/Session.js": 2560,
       "src/widgets/Audio.js": 2540,
       "src/utils/navigation.js": 2529,
+      "src/widgets/Video.js": 2507,
       "src/widgets/GridView.js": 2433,
       "src/services/Storage.js": 2384,
       "src/utils/errorBoundary.js": 2358,
@@ -110,7 +111,6 @@
       "src/widgets/ThemeToggle.js": 1061,
       "src/utils/javascriptFormatter.js": 1015,
       "src/widgets/RangeInput.js": 1008,
-      "src/widgets/Video.js": 1007,
       "src/tools/filter.js": 1005,
       "src/navigations/AdaptiveScaffold.js": 1003,
       "src/navigations/CollapsibleSideBar.js": 983,

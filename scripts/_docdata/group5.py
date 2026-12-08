@@ -144,22 +144,32 @@ WIDGET_DOCS = {
     },
     "Video": {
         "summary": "Renders a native <video> element with proper media attributes and a "
-                   "convenient playback API. Helpers for play, pause, stop, restart, and volume.",
-        "when": "Use it to embed a clip, trailer, ambient background video, or lecture recording.",
+                   "convenient playback API. Helpers for play, pause, stop, restart, and volume. "
+                   "A YouTube src (watch, short, embed, live or shorts URL) renders as a "
+                   "privacy-enhanced iframe embed instead.",
+        "when": "Use it to embed a clip, trailer, ambient background video, a lecture recording, "
+                "or a YouTube video by pasting any youtube.com or youtu.be link as src.",
         "related": ["Audio", "Image", "Card"],
         "tips": [
             "controls, loop, muted, and autoplay are set as element properties, not CSS, so they work even though they look like styling props.",
             "Browsers block autoplay with sound; pair autoplay: true with muted: true for a reliable ambient loop.",
             "The ref callback receives the element extended with playVideo, pauseVideo, stop, restart, volumeUp, and muteVideo helpers.",
+            "A YouTube link as src (youtube.com/watch, youtu.be, embed, live or shorts) becomes a youtube-nocookie iframe embed with a 16:9 box; poster is ignored in that mode, and changing src between a file and YouTube swaps the element kind in place.",
         ],
         "accessibility": [
             "Keep controls: true so keyboard and screen-reader users can operate playback.",
         ],
         "behavior": [
             "playVideo swallows the browser's autoplay rejection instead of throwing, so it is safe to call from a click handler.",
+            "On a YouTube embed the playback helpers are no-ops (there is no native media surface to drive); update({src}) with a file URL swaps the iframe back to a <video> element.",
         ],
         "basic": '''const clip = Video({
   src: "/media/intro.mp4",
+});
+
+// YouTube links work as src too:
+const trailer = Video({
+  src: "https://youtu.be/NWoesrlpb34",
 });''',
         "normal": '''const clip = Video({
   src: "/media/intro.mp4",

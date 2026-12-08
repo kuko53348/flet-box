@@ -6644,6 +6644,51 @@ async function run() {
     el.remove();
   });
 
+  // -------------------------------------- Video: YouTube src embeds as iframe
+  await t("Video: a YouTube link renders a nocookie iframe, a file renders <video>", () => {
+    const embed = mount(W.Video({ src: "https://youtu.be/NWoesrlpb34" }));
+    ok(embed.tagName === "IFRAME", `youtube src tag is ${embed.tagName}`);
+    ok(
+      embed.src.includes("youtube-nocookie.com/embed/NWoesrlpb34"),
+      `embed src is ${embed.src}`,
+    );
+    ok(embed.getAttribute("title") === "Video", "embed carries an accessible title");
+    embed.remove();
+
+    const file = mount(W.Video({ src: "clip.mp4" }));
+    ok(file.tagName === "VIDEO", `file src tag is ${file.tagName}`);
+    file.remove();
+  });
+
+  await t("Video: embed options map to player params and update({src}) swaps kind", () => {
+    const el = mount(
+      W.Video({
+        src: "https://www.youtube.com/watch?v=NWoesrlpb34",
+        autoplay: true,
+        muted: true,
+        loop: true,
+        controls: false,
+      }),
+    );
+    ok(el.src.includes("autoplay=1"), `autoplay param in ${el.src}`);
+    ok(el.src.includes("mute=1"), `mute param in ${el.src}`);
+    ok(el.src.includes("controls=0"), `controls param in ${el.src}`);
+    ok(el.src.includes("loop=1"), `loop param in ${el.src}`);
+    ok(el.src.includes("playlist=NWoesrlpb34"), `playlist param in ${el.src}`);
+
+    el.update({ src: "clip.mp4" });
+    const video = document.querySelector('video[src*="clip.mp4"]');
+    ok(Boolean(video), "update to a file src swapped the iframe for a <video>");
+    ok(!document.querySelector('iframe[src*="NWoesrlpb34"]'), "old iframe left the DOM");
+
+    el.update({ src: "https://youtu.be/NWoesrlpb34" });
+    ok(
+      Boolean(document.querySelector('iframe[src*="NWoesrlpb34"]')),
+      "update back to a YouTube link swapped the <video> for an iframe",
+    );
+    document.querySelectorAll("iframe, video").forEach((node) => node.remove());
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

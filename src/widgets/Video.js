@@ -1,9 +1,29 @@
 /**
  * @file Video.js
- * @description `<video>` wrapper; media attributes are set as element properties.
+ * @description `<video>` wrapper for media files. A YouTube `src` (watch,
+ * short, embed, live or shorts URL) renders as a privacy-enhanced iframe
+ * embed instead: a watch page cannot play inside a native `<video>`.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+
+const YOUTUBE_RE =
+  /(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^#]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{6,})/;
+
+const youtubeId = (url) => {
+  if (typeof url !== "string") return null;
+  const match = url.match(YOUTUBE_RE);
+  return match ? match[1] : null;
+};
+
+const youtubeEmbedUrl = (id, { autoplay, controls, loop, muted }) => {
+  const parts = ["rel=0"];
+  if (autoplay) parts.push("autoplay=1");
+  if (controls === false) parts.push("controls=0");
+  if (muted) parts.push("mute=1");
+  if (loop) parts.push("loop=1", `playlist=${id}`);
+  return `https://www.youtube-nocookie.com/embed/${id}?${parts.join("&")}`;
+};
 
 export const Video = (props = {}) => {
   const {
@@ -19,86 +39,159 @@ export const Video = (props = {}) => {
     ...rest
   } = props;
 
-  const video = WidgetFactory({
-    tag: "video",
+  // Playback options stay live so update({src}) can rebuild the embed URL
+  // — or swap the element kind — with the current settings.
+  const live = { autoplay, controls, loop, muted, poster };
+
+  const embedId = youtubeId(src);
+  let widget = WidgetFactory({
+    tag: embedId ? "iframe" : "video",
     widgetName: "Video",
-    src: src,
+    src: embedId ? youtubeEmbedUrl(embedId, live) : src,
     width: width,
     height: height,
     ...rest,
   });
 
-  // Media attributes are element properties, not CSS — apply them directly.
-  video.controls = Boolean(controls);
-  video.loop = Boolean(loop);
-  video.muted = Boolean(muted);
-  video.autoplay = Boolean(autoplay);
-  if (poster) video.poster = poster;
+  if (embedId) {
+    widget.setAttribute("frameborder", "0");
+    widget.setAttribute("allowfullscreen", "");
+    widget.setAttribute(
+      "allow",
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
+    );
+    widget.setAttribute("title", "Video");
+    // An iframe has no intrinsic height; keep YouTube's 16:9 box unless
+    // the caller sized it (height or an explicit aspectRatio).
+    if (height === "auto" && rest.aspectRatio === undefined) {
+      widget.style.aspectRatio = "16 / 9";
+    }
+  } else {
+    // Media attributes are element properties, not CSS — apply them directly.
+    widget.controls = Boolean(controls);
+    widget.loop = Boolean(loop);
+    widget.muted = Boolean(muted);
+    widget.autoplay = Boolean(autoplay);
+    if (poster) widget.poster = poster;
+  }
 
-  // The factory has no `loop` case in applySpecial, so update({loop}) was a
-  // silent no-op. These are element properties, owned here instead.
-  composeUpdate(video, ["loop", "controls", "muted", "poster", "autoplay", "src"], (next) => {
-    if (next.loop !== undefined) video.loop = Boolean(next.loop);
-    if (next.controls !== undefined) video.controls = Boolean(next.controls);
-    if (next.muted !== undefined) video.muted = Boolean(next.muted);
-    if (next.autoplay !== undefined) video.autoplay = Boolean(next.autoplay);
-    if (next.poster !== undefined) video.poster = next.poster ?? "";
-    if (next.src !== undefined) video.src = next.src ?? "";
-  });
-
-  // Save native methods
-  const nativePlay = video.play.bind(video);
-  const nativePause = video.pause.bind(video);
-
-  // Add custom methods BEFORE calling the ref
-  video.playVideo = () => {
-    nativePlay().catch ((error) => console.warn("Video play failed:", error));
-    return video;
+  const swapTo = (nextSrc) => {
+    const fresh = Video({
+      ...rest,
+      src: nextSrc,
+      width: width,
+      height: height,
+      autoplay: live.autoplay,
+      controls: live.controls,
+      loop: live.loop,
+      muted: live.muted,
+      poster: live.poster,
+    });
+    const parent = widget.parentNode;
+    const previous = widget;
+    widget = fresh;
+    if (parent) parent.replaceChild(fresh, previous);
   };
 
-  video.pauseVideo = () => {
-    nativePause();
-    return video;
+  // Media attributes are element properties, not CSS. The factory has no
+  // `loop` case in applySpecial, so update({loop}) was a silent no-op.
+  // These are owned here instead; a src that crosses the file/YouTube
+  // boundary swaps the element kind in place.
+  composeUpdate(
+    widget,
+    ["loop", "controls", "muted", "poster", "autoplay", "src"],
+    (next) => {
+      if (next.loop !== undefined) live.loop = next.loop;
+      if (next.controls !== undefined) live.controls = next.controls;
+      if (next.muted !== undefined) live.muted = next.muted;
+      if (next.autoplay !== undefined) live.autoplay = next.autoplay;
+      if (next.poster !== undefined) live.poster = next.poster;
+
+      if (next.src !== undefined && next.src) {
+        const nextId = youtubeId(next.src);
+        const isEmbed = widget.tagName === "IFRAME";
+        if (Boolean(nextId) !== isEmbed) {
+          swapTo(next.src);
+          return;
+        }
+        widget.src = isEmbed
+          ? youtubeEmbedUrl(nextId, live)
+          : (next.src ?? "");
+        return;
+      }
+      if (next.src !== undefined) widget.src = next.src ?? "";
+
+      if (widget.tagName === "IFRAME") {
+        const id = youtubeId(widget.src);
+        if (id) widget.src = youtubeEmbedUrl(id, live);
+      } else {
+        if (next.loop !== undefined) widget.loop = Boolean(next.loop);
+        if (next.controls !== undefined)
+          widget.controls = Boolean(next.controls);
+        if (next.muted !== undefined) widget.muted = Boolean(next.muted);
+        if (next.autoplay !== undefined)
+          widget.autoplay = Boolean(next.autoplay);
+        if (next.poster !== undefined) widget.poster = next.poster ?? "";
+      }
+    },
+  );
+
+  // Playback helpers. On the YouTube embed there is no native playback
+  // surface to drive, so they degrade to no-ops instead of throwing.
+  widget.playVideo = () => {
+    if (typeof widget.play === "function") {
+      widget.play().catch ((error) => console.warn("Video play failed:", error));
+    }
+    return widget;
   };
 
-  video.stop = () => {
-    nativePause();
-    video.currentTime = 0;
-    return video;
+  widget.pauseVideo = () => {
+    if (typeof widget.pause === "function") widget.pause();
+    return widget;
   };
 
-  video.restart = () => {
-    video.currentTime = 0;
-    video.playVideo();
-    return video;
+  widget.stop = () => {
+    widget.pauseVideo();
+    if ("currentTime" in widget) widget.currentTime = 0;
+    return widget;
   };
 
-  video.volumeUp = (step = 0.1) => {
-    video.volume = Math.min(1, video.volume + step);
-    return video;
+  widget.restart = () => {
+    if ("currentTime" in widget) widget.currentTime = 0;
+    widget.playVideo();
+    return widget;
   };
 
-  video.volumeDown = (step = 0.1) => {
-    video.volume = Math.max(0, video.volume - step);
-    return video;
+  widget.volumeUp = (step = 0.1) => {
+    if (typeof widget.volume === "number") {
+      widget.volume = Math.min(1, widget.volume + step);
+    }
+    return widget;
   };
 
-  video.muteVideo = () => {
-    video.muted = true;
-    return video;
+  widget.volumeDown = (step = 0.1) => {
+    if (typeof widget.volume === "number") {
+      widget.volume = Math.max(0, widget.volume - step);
+    }
+    return widget;
   };
 
-  video.unmuteVideo = () => {
-    video.muted = false;
-    return video;
+  widget.muteVideo = () => {
+    widget.muted = true;
+    return widget;
+  };
+
+  widget.unmuteVideo = () => {
+    widget.muted = false;
+    return widget;
   };
 
   // Call the ref after adding the methods
   if (ref && typeof ref === "function") {
-    ref(video);
+    ref(widget);
   }
 
-  return video;
+  return widget;
 };
 
 export default Video;

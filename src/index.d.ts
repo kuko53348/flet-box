@@ -2355,9 +2355,9 @@ declare module 'flet-box' {
     loop?: boolean;
     muted?: boolean;
     poster?: string;
-    ref?: (video: HTMLVideoElement) => void;
+    ref?: (video: HTMLVideoElement | HTMLIFrameElement) => void;
   }
-  export function Video(props: VideoProps): HTMLVideoElement & {
+  export function Video(props: VideoProps): (HTMLVideoElement | HTMLIFrameElement) & {
     playVideo(): void;
     pauseVideo(): void;
     stop(): void;
