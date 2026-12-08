@@ -3,6 +3,8 @@
  * @description PWA install prompt button; hidden unless install is available.
  */
 import { Button } from "./Button.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
+import { applyEffects } from "../widget-factory/effects.js";
 
 export const InstallButton = (props = {}) => {
   const {
@@ -30,6 +32,8 @@ export const InstallButton = (props = {}) => {
   let deferredPrompt = null;
   let button = null;
   let isInstalled = false;
+  let clickHandler = onClick;
+  let pressOverride = null;
 
   const handleClick = async() => {
     if (deferredPrompt) {
@@ -43,7 +47,15 @@ export const InstallButton = (props = {}) => {
         hideButton();
       }
     }
-    if (onClick) onClick();
+    if (clickHandler) clickHandler();
+  };
+
+  // Button's update({onPress}) used to replace this handler outright, taking
+  // the deferred-prompt flow with it. Owned here: onClick swaps the callback
+  // the flow ends with; onPress replaces the whole press explicitly.
+  const dispatchPress = (event) => {
+    if (pressOverride) return pressOverride(event);
+    return handleClick();
   };
 
   const showButton = () => {
@@ -82,8 +94,16 @@ export const InstallButton = (props = {}) => {
     visibility: "hidden",
     display: "none",
     boxShadow: "0 4px 12px rgba(0,0,0,0.2)",
-    onPress: handleClick,
+    onPress: dispatchPress,
     ...rest,
+  });
+
+  composeUpdate(button, ["onPress", "onClick"], (next) => {
+    if (next.onClick !== undefined) clickHandler = next.onClick;
+    if (next.onPress !== undefined) pressOverride = next.onPress;
+    button.onclick = dispatchPress;
+    if (button._originalProps) button._originalProps.onPress = dispatchPress;
+    applyEffects(button);
   });
 
   // Listen to events

@@ -1001,7 +1001,13 @@ const shiftedToken = (hex, amount, direction) => {
 
 const highContrastPalette = (mode) => {
   const base = contrastSnapshots[mode] || palettes[mode];
-  if (mode === "light") {
+  // A custom palette derives in the direction its own background reads,
+  // exactly like the accent layer chooses its end.
+  const darkMode =
+    mode === "dark" ||
+    (mode !== "light" &&
+      readableInk(base?.background ?? colors.background, "#ffffff") === "#ffffff");
+  if (!darkMode) {
     return {
       text: shiftedToken(base.text, 50, "darken"),
       textSecondary: shiftedToken(base.textSecondary, 35, "darken"),
@@ -1047,7 +1053,13 @@ export const setContrast = (high) => {
   }
   applyingContrast = true;
   try {
-    for (const mode of ["light", "dark"]) {
+    // The live custom palette derives too: contrast used to appear to do
+    // nothing while a brand palette was on screen.
+    const modes = ["light", "dark"];
+    if (livePaletteName && livePaletteName !== "light" && livePaletteName !== "dark") {
+      modes.push(livePaletteName);
+    }
+    for (const mode of modes) {
       if (!contrastSnapshots[mode]) {
         contrastSnapshots[mode] = Object.fromEntries(
           CONTRAST_KEYS.map((key) => [key, palettes[mode]?.[key]]),
@@ -1163,6 +1175,10 @@ const applyThemeProp = (rawTheme) => {
       const preset = registerAccent(theme);
       if (preset) setAccent(preset.id, { surfaces: Boolean(surfaces) });
     }
+    // Flat tokens riding along ({ id, light, dark, primary }) still apply;
+    // only the preset's own id is not a token.
+    const { id: _presetId, ...restFlat } = flat;
+    if (Object.keys(restFlat).length) registerPalette(livePaletteName || getTheme(), restFlat);
     return;
   }
   if (Object.keys(flat).length) registerPalette(livePaletteName || getTheme(), flat);

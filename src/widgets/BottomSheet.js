@@ -118,16 +118,16 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
 
   // Header
   const headerChildren = [];
+  let titleElement = null;
   if (title) {
-    headerChildren.push(
-      Text({
-        text: title,
-        size: 18,
-        weight: "bold",
-        color: headerTextColor,
-        flex: 1,
-      }),
-    );
+    titleElement = Text({
+      text: title,
+      size: 18,
+      weight: "bold",
+      color: headerTextColor,
+      flex: 1,
+    });
+    headerChildren.push(titleElement);
   }
   if (showCloseButton) {
     // Both the name and the handler are props, not post-hoc assignments: `Icon`
@@ -150,7 +150,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     headerChildren.push(closeBtn);
   }
 
-  const header =
+  let header =
     title || showCloseButton
       ? Row({
           alignItems: "center",
@@ -344,7 +344,45 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     if (e.key === "Escape" && isOpen) close();
   };
 
-  const bottomSheet = { open, close, toggle, destroy };
+  // Parity with Modal: the sheet's content and title can be replaced after
+  // construction instead of only through a rebuild.
+  const updateContent = (newContent) => {
+    contentWrapper.replaceChildren();
+    if (newContent instanceof HTMLElement) {
+      contentWrapper.appendChild(newContent);
+    } else if (typeof newContent === "string") {
+      contentWrapper.appendChild(Text({ text: newContent, size: 14, color: colors.text }));
+    }
+  };
+
+  const updateTitle = (newTitle) => {
+    if (titleElement) {
+      titleElement.textContent = newTitle ?? "";
+      return;
+    }
+    if (typeof newTitle !== "string" || !newTitle) return;
+    titleElement = Text({
+      text: newTitle,
+      size: 18,
+      weight: "bold",
+      color: headerTextColor,
+      flex: 1,
+    });
+    if (header) {
+      header.insertBefore(titleElement, header.firstChild);
+    } else {
+      header = Row({
+        alignItems: "center",
+        justifyContent: "space-between",
+        padding: headerPadding,
+        borderBottom: `1px solid ${headerBorderColor}`,
+        children: [titleElement],
+      });
+      sheetBody.insertBefore(header, contentWrapper);
+    }
+  };
+
+  const bottomSheet = { open, close, toggle, destroy, updateContent, updateTitle };
   return bottomSheet;
 };
 
