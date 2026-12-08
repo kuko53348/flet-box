@@ -7,6 +7,7 @@
  */
 
 import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * Creates an Audio widget — an `<audio>` element enriched with helper methods
@@ -73,6 +74,7 @@ export const Audio = (props = {}) => {
   let currentTime = 0;
   let duration = 0;
   let durationPoll = null;
+  let currentSrc = src;
   let audioContextFallbackAttempted = false;
   // Set on unmount so deferred work (the duration fallback, in-flight fetches)
   // never touches a discarded widget.
@@ -125,8 +127,13 @@ export const Audio = (props = {}) => {
    */
   const pollDuration = () => {
     if (durationPoll) return;
+    let ticks = 0;
     durationPoll = setInterval(() => {
-      if (tryGetDurationFromAudio()) {
+      ticks += 1;
+      // Bounded like the fallback timer: ~2s of polling, then it stops
+      // instead of running for the element's whole lifetime on a source
+      // whose duration never resolves.
+      if (tryGetDurationFromAudio() || ticks >= 10) {
         clearInterval(durationPoll);
         durationPoll = null;
       }
@@ -146,7 +153,7 @@ export const Audio = (props = {}) => {
     audioContextFallbackAttempted = true;
 
     try {
-      const response = await fetch(src);
+      const response = await fetch(currentSrc);
       const arrayBuffer = await response.arrayBuffer();
       if (disposed) return;
       const audioContext = new (
@@ -195,6 +202,37 @@ export const Audio = (props = {}) => {
       if (!duration) fallbackGetDuration();
     }, 2000);
   }
+
+  // Live source/media props: swapping `src` restarts duration detection for
+  // the new track instead of keeping the old track's duration and callbacks.
+  composeUpdate(audio, ["src", "volume", "controls", "loop", "muted", "autoplay"], (next) => {
+    if (next.src !== undefined && next.src !== currentSrc) {
+      currentSrc = next.src;
+      audio.src = next.src;
+      duration = 0;
+      currentTime = 0;
+      audioContextFallbackAttempted = false;
+      if (durationPoll) {
+        clearInterval(durationPoll);
+        durationPoll = null;
+      }
+      if (!tryGetDurationFromAudio()) {
+        pollDuration();
+        if (fallbackTimer) clearTimeout(fallbackTimer);
+        fallbackTimer = setTimeout(() => {
+          fallbackTimer = null;
+          if (!duration) fallbackGetDuration();
+        }, 2000);
+      }
+    }
+    if (next.volume !== undefined) {
+      audio.volume = Math.min(1, Math.max(0, Number(next.volume) || 0));
+    }
+    if (next.controls !== undefined) audio.controls = Boolean(next.controls);
+    if (next.loop !== undefined) audio.loop = Boolean(next.loop);
+    if (next.muted !== undefined) audio.muted = Boolean(next.muted);
+    if (next.autoplay !== undefined) audio.autoplay = Boolean(next.autoplay);
+  });
 
   // Release everything the widget owns on unmount. The 2 s fallback timer was
   // never stored, so after teardown it still fetched the whole file and spun up

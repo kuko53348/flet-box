@@ -79,7 +79,8 @@ export const Carousel = (props = {}) => {
     isTransitioning = true;
 
     let newIndex = currentIndex + 1;
-    if (newIndex >= items.length) {
+    const wrapping = newIndex >= items.length;
+    if (wrapping) {
       if (infinite) newIndex = 0;
       else {
         isTransitioning = false;
@@ -88,13 +89,18 @@ export const Carousel = (props = {}) => {
     }
 
     currentIndex = newIndex;
-    updatePosition(true);
+    // Wrapping jumps without sweeping backwards through every slide.
+    updatePosition(!wrapping);
     updateDots();
 
-    transitionTimer = setTimeout(() => {
-      transitionTimer = null;
+    if (wrapping) {
       isTransitioning = false;
-    }, 350);
+    } else {
+      transitionTimer = setTimeout(() => {
+        transitionTimer = null;
+        isTransitioning = false;
+      }, 350);
+    }
     const cb = onIndexChange || onPress;
     if (cb) cb(currentIndex);
   };
@@ -104,7 +110,8 @@ export const Carousel = (props = {}) => {
     isTransitioning = true;
 
     let newIndex = currentIndex - 1;
-    if (newIndex < 0) {
+    const wrapping = newIndex < 0;
+    if (wrapping) {
       if (infinite) newIndex = items.length - 1;
       else {
         isTransitioning = false;
@@ -113,13 +120,17 @@ export const Carousel = (props = {}) => {
     }
 
     currentIndex = newIndex;
-    updatePosition(true);
+    updatePosition(!wrapping);
     updateDots();
 
-    transitionTimer = setTimeout(() => {
-      transitionTimer = null;
+    if (wrapping) {
       isTransitioning = false;
-    }, 350);
+    } else {
+      transitionTimer = setTimeout(() => {
+        transitionTimer = null;
+        isTransitioning = false;
+      }, 350);
+    }
     const cb = onIndexChange || onPress;
     if (cb) cb(currentIndex);
   };

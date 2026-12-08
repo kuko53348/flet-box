@@ -159,11 +159,16 @@ export const Scaffold = (props = {}) => {
    *
    * @param {HTMLElement|null} target
    */
-  const clearContainer = (target) => {
+  const clearContainer = (target, keep = null) => {
     if (!target) return;
     while (target.firstChild) {
       const child = target.firstChild;
-      if (typeof child._cleanup === "function") child._cleanup();
+      // A slot reinstalling the SAME element instance (theme flip, route
+      // revisit) must not _cleanup() it first: cleanup drains mount and
+      // unmount handlers for good, leaving a live-looking but dead widget
+      // (a ListView that never virtualizes again, a bottom bar that stops
+      // following routes). Genuinely replaced nodes still clean up.
+      if (child !== keep && typeof child._cleanup === "function") child._cleanup();
       target.removeChild(child);
     }
   };
@@ -234,16 +239,18 @@ export const Scaffold = (props = {}) => {
    */
   const updateAppBar = (cfg) => {
     if (!appBarContainer) return;
-    clearContainer(appBarContainer);
+    const widget =
+      cfg === false
+        ? null
+        : cfg === true || cfg === undefined
+          ? toElement(originalAppBar)
+          : toElement(cfg);
+    clearContainer(appBarContainer, widget);
     if (cfg === false) {
       appBarContainer.style.display = "none";
       return;
     }
     appBarContainer.style.display = "block";
-    const widget =
-      cfg === true || cfg === undefined
-        ? toElement(originalAppBar)
-        : toElement(cfg);
     if (widget) {
       appBarContainer.appendChild(widget);
       // Auto-wire the first Material Icons "menu" icon to open the drawer,
@@ -305,16 +312,18 @@ export const Scaffold = (props = {}) => {
    */
   const updateBottomBar = (cfg) => {
     if (!bottomBarContainer) return;
-    clearContainer(bottomBarContainer);
+    const widget =
+      cfg === false
+        ? null
+        : cfg === true || cfg === undefined
+          ? toElement(originalBottomBar)
+          : toElement(cfg);
+    clearContainer(bottomBarContainer, widget);
     if (cfg === false) {
       bottomBarContainer.style.display = "none";
       return;
     }
     bottomBarContainer.style.display = "block";
-    const widget =
-      cfg === true || cfg === undefined
-        ? toElement(originalBottomBar)
-        : toElement(cfg);
     if (widget) bottomBarContainer.appendChild(widget);
   };
 
@@ -326,16 +335,18 @@ export const Scaffold = (props = {}) => {
    */
   const updateFab = (cfg) => {
     if (!fabContainer) return;
-    clearContainer(fabContainer);
+    const widget =
+      cfg === false
+        ? null
+        : cfg === true || cfg === undefined
+          ? toElement(originalFab)
+          : toElement(cfg);
+    clearContainer(fabContainer, widget);
     if (cfg === false) {
       fabContainer.style.display = "none";
       return;
     }
     fabContainer.style.display = "block";
-    const widget =
-      cfg === true || cfg === undefined
-        ? toElement(originalFab)
-        : toElement(cfg);
     if (widget) fabContainer.appendChild(widget);
   };
 
@@ -347,7 +358,13 @@ export const Scaffold = (props = {}) => {
    */
   const updateLeftBar = (cfg) => {
     if (!leftNavBarContainer) return;
-    clearContainer(leftNavBarContainer);
+    const widget =
+      cfg === false
+        ? null
+        : cfg === true || cfg === undefined
+          ? toElement(finalLeftNavBar)
+          : toElement(cfg);
+    clearContainer(leftNavBarContainer, widget);
     if (cfg === false) {
       leftNavBarContainer.style.display = "none";
       // Restore full width to the main content area.
@@ -355,10 +372,6 @@ export const Scaffold = (props = {}) => {
       return;
     }
     leftNavBarContainer.style.display = "block";
-    const widget =
-      cfg === true || cfg === undefined
-        ? toElement(finalLeftNavBar)
-        : toElement(cfg);
     if (widget) {
       leftNavBarContainer.appendChild(widget);
       if (mainContentContainer)
@@ -373,16 +386,18 @@ export const Scaffold = (props = {}) => {
    */
   const updateRightBar = (cfg) => {
     if (!rightNavBarContainer) return;
-    clearContainer(rightNavBarContainer);
+    const widget =
+      cfg === false
+        ? null
+        : cfg === true || cfg === undefined
+          ? toElement(finalRightNavBar)
+          : toElement(cfg);
+    clearContainer(rightNavBarContainer, widget);
     if (cfg === false) {
       rightNavBarContainer.style.display = "none";
       return;
     }
     rightNavBarContainer.style.display = "block";
-    const widget =
-      cfg === true || cfg === undefined
-        ? toElement(finalRightNavBar)
-        : toElement(cfg);
     if (widget) rightNavBarContainer.appendChild(widget);
   };
 
@@ -393,7 +408,9 @@ export const Scaffold = (props = {}) => {
    */
   const updateBody = () => {
     if (!mainContentContainer) return;
-    clearContainer(mainContentContainer);
+    // No upfront clear: each branch resolves its incoming body first and
+    // clears with that element kept, so reinstalling the same instance
+    // (theme flip, route revisit) never destroys its lifecycle.
 
     if (isRouterMode) {
       const routeConfig = getCurrentRoute();
@@ -428,6 +445,7 @@ export const Scaffold = (props = {}) => {
       }
 
       const bodyWidget = makeFullSize(toElement(route));
+      clearContainer(mainContentContainer, bodyWidget);
       if (bodyWidget) mainContentContainer.appendChild(bodyWidget);
       updateDrawer(drawerCfg);
       updateAppBar(appBarCfg);
@@ -442,10 +460,9 @@ export const Scaffold = (props = {}) => {
         drawerInstance.close();
       }
     } else {
-      if (body) {
-        const bodyWidget = makeFullSize(toElement(body));
-        if (bodyWidget) mainContentContainer.appendChild(bodyWidget);
-      }
+      const bodyWidget = body ? makeFullSize(toElement(body)) : null;
+      clearContainer(mainContentContainer, bodyWidget);
+      if (bodyWidget) mainContentContainer.appendChild(bodyWidget);
       // Static mode mounts the shell zones too. They used to be router-only, so
       // the documented `Scaffold({ appBar, body })` example rendered the body
       // with no top bar, bottom bar or FAB at all.

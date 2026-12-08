@@ -11,13 +11,25 @@ import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { Button } from "./Button.js";
 import { TAP_MINIMUM } from "../tools/index.js";
+import { toREM } from "../utils/units.js";
 import { trapFocus } from "../utils/focusScope.js";
 
 /**
  * Props owned by the closure. They are routed to `update()` and never to the
  * factory: `items` is an array of records, not something the DOM can receive.
  */
-const MENU_PROP_KEYS = ["items", "disabled", "label"];
+const MENU_PROP_KEYS = [
+  "items",
+  "disabled",
+  "label",
+  "width",
+  "align",
+  "icon",
+  "portal",
+  "bgColor",
+  "borderRadius",
+  "size",
+];
 
 /** The panel is a portal on `document.body`, so the trigger points at it by id. */
 let menuIdSeed = 0;
@@ -32,7 +44,7 @@ let menuIdSeed = 0;
  * adds is released when the widget unmounts.
  */
 export const Menu = (inputProps = {}) => {
-  const {
+  let {
     items = [],
     label = "Open menu",
     icon = "more_vert",
@@ -322,6 +334,45 @@ export const Menu = (inputProps = {}) => {
       trigger.update({ disabled: currentDisabled });
       if (currentDisabled) closeMenu(false);
     }
+    // Visual keys repaint the live panel/trigger instead of landing as
+    // junk styles on the wrapper root.
+    let panelChanged = false;
+    if (newProps.width !== undefined) {
+      width = newProps.width;
+      if (panel) panel.style.width = typeof width === "number" ? toREM(width) : width;
+      panelChanged = true;
+    }
+    if (newProps.align !== undefined) {
+      align = newProps.align;
+      panelChanged = true;
+    }
+    if (newProps.bgColor !== undefined) {
+      bgColor = newProps.bgColor;
+      if (panel) panel.style.backgroundColor = bgColor;
+    }
+    if (newProps.borderRadius !== undefined) {
+      borderRadius = newProps.borderRadius;
+      if (panel)
+        panel.style.borderRadius =
+          typeof borderRadius === "number" ? toREM(borderRadius) : borderRadius;
+    }
+    if (newProps.icon !== undefined) {
+      icon = newProps.icon;
+      const glyph = trigger.querySelector(".material-icons");
+      if (glyph) glyph.textContent = String(icon);
+    }
+    if (newProps.size !== undefined) {
+      size = newProps.size;
+      trigger.update({ width: size, height: size });
+    }
+    if (newProps.portal !== undefined) {
+      portal = Boolean(newProps.portal);
+      if (isOpen) {
+        closeMenu(false);
+        openMenu();
+      }
+    }
+    if (panelChanged && panel) positionPanel();
   };
 
   composeUpdate(root, MENU_PROP_KEYS, update);
