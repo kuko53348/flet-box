@@ -14,7 +14,7 @@ import { toREM } from "../utils/units.js";
  * @param {Object} options
  * @returns {Object} { close, show, getElement }
  */
-export function SnackBar(options) {
+export function SnackBar(options = {}) {
   const {
     message,
     action,
@@ -120,15 +120,24 @@ export function SnackBar(options) {
   });
 
   let timeoutId = null;
+  let removeTimer = null;
   let rafId = null;
-  // `close()` is final: it must fire `onClose` exactly once and must win any
+  // `close()` must fire `onClose` exactly once per showing and must win any
   // race against the pending `show()` frame, otherwise closing a toast right
   // after creating it would flash it back to opacity 1 for a full animation.
+  // It is not final, though: `show()` re-arms the same toast (the removal
+  // timer is cancelled and the node re-attached) instead of staying dead.
   let closed = false;
 
   const show = () => {
-    if (closed) return;
+    closed = false;
+    if (removeTimer !== null) {
+      clearTimeout(removeTimer);
+      removeTimer = null;
+    }
     if (rafId !== null) cancelAnimationFrame(rafId);
+    if (!snackbar.parentNode) document.body.appendChild(snackbar);
+    if (!announcer.parentNode) document.body.appendChild(announcer);
     // Empty it here, fill it on the frame after: that gap is the whole reason the
     // toast is heard. A live region that arrives with its words already inside is
     // a new landmark, not a change, and a reader who is already on the page is
@@ -141,6 +150,8 @@ export function SnackBar(options) {
       snackbar.style.opacity = "1";
       snackbar.style.transform = "translateY(0)";
     });
+    if (timeoutId) clearTimeout(timeoutId);
+    if (duration > 0) timeoutId = setTimeout(close, duration);
     if (onShow) onShow();
   };
 
@@ -160,7 +171,8 @@ export function SnackBar(options) {
       position === "bottom"
         ? `translateY(calc(100% + ${toREM(margin)}))`
         : `translateY(calc(-100% - ${toREM(margin)}))`;
-    setTimeout(() => {
+    removeTimer = setTimeout(() => {
+      removeTimer = null;
       if (snackbar.parentNode) snackbar.parentNode.removeChild(snackbar);
       if (announcer.parentNode) announcer.parentNode.removeChild(announcer);
       if (onClose) onClose();
@@ -260,9 +272,6 @@ export function SnackBar(options) {
   snackbar.offsetHeight;
 
   show();
-  if (duration > 0) {
-    timeoutId = setTimeout(close, duration);
-  }
 
   return { close, show, getElement: () => snackbar };
 }

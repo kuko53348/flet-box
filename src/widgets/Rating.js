@@ -105,34 +105,61 @@ export const Rating = (props = {}) => {
     if (starsContainer) starsContainer.setAttribute("aria-label", groupLabel());
   };
 
-  // Change the actual value (persistent)
-  const setValue = (newValue) => {
-    if (readOnly) return;
+  // Change the actual value (persistent). A programmatic set (update({value})
+  // or the value setter) repaints even on a read-only rating — that is how a
+  // display rating gets its score changed — but never fires the callback.
+  const setValue = (newValue, opts = {}) => {
+    if (readOnly && !opts.force) return;
     let clamped = Math.min(Math.max(newValue, 0), max);
     if (clamped === currentValue) return;
     currentValue = clamped;
     updateStars();
+    if (readOnly) return;
     const cb = onChange || onPress;
     if (cb) cb(currentValue);
   };
 
-  // Temporary preview (hover or touchmove)
-  const previewValue = (starIndex) => {
+  // Temporary preview (hover or touchmove). Paints with the same fraction
+  // rules as updateStars, so hovering the left half of a star previews a
+  // half instead of rounding up to the whole star.
+  let lastPreviewValue = null;
+  const previewValue = (starIndex, fraction = 1) => {
+    const preview = starIndex + fraction;
+    lastPreviewValue = preview;
+    const whole = Math.floor(preview);
+    const frac = preview - whole;
     for (let i = 0; i < max; i++) {
       const span = starIcons[i];
       if (!span) continue;
-      if (i <= starIndex) {
-        span.textContent = iconActive;
-        span.style.color = activeColor;
-      } else {
-        span.textContent = iconInactive;
-        span.style.color = inactiveColor;
+      const starNumber = i + 1;
+      let iconName = iconInactive;
+      let color = inactiveColor;
+      if (starNumber <= whole) {
+        iconName = iconActive;
+        color = activeColor;
+      } else if (allowHalf && starNumber === whole + 1) {
+        if (frac >= 0.75) {
+          iconName = iconActive;
+          color = activeColor;
+        } else if (frac >= 0.25) {
+          iconName = iconHalf;
+          color = activeColor;
+        }
       }
+      span.textContent = iconName;
+      span.style.color = color;
     }
+  };
+
+  const previewFractionFor = (wrapper, clientX) => {
+    if (!allowHalf || clientX === undefined) return 1;
+    const rect = wrapper.getBoundingClientRect();
+    return rect.width > 0 && clientX - rect.left < rect.width / 2 ? 0.5 : 1;
   };
 
   // Restore the display according to the actual value
   const restoreFromPreview = () => {
+    lastPreviewValue = null;
     updateStars();
   };
 
@@ -229,10 +256,10 @@ export const Rating = (props = {}) => {
 
     if (!readOnly) {
       // ----- MOUSE EVENTS -----
-      wrapper.addEventListener("mouseenter", () => {
+      wrapper.addEventListener("mouseenter", (e) => {
         if (touchActive) return; // avoid conflict with touch
         wrapper.style.transform = "scale(1.15)";
-        previewValue(i);
+        previewValue(i, previewFractionFor(wrapper, e.clientX));
       });
       wrapper.addEventListener("mouseleave", () => {
         if (touchActive) return;
@@ -247,7 +274,7 @@ export const Rating = (props = {}) => {
         e.preventDefault();
         touchActive = true;
         wrapper.style.transform = "scale(1.15)";
-        previewValue(i);
+        previewValue(i, previewFractionFor(wrapper, e.touches?.[0]?.clientX));
       });
       wrapper.addEventListener("touchmove", (e) => {
         e.preventDefault();
@@ -263,8 +290,8 @@ export const Rating = (props = {}) => {
             break;
           }
         }
-        if (targetIndex !== -1 && targetIndex !== i) {
-          previewValue(targetIndex);
+        if (targetIndex !== -1) {
+          previewValue(targetIndex, previewFractionFor(starWrappers[targetIndex], touch.clientX));
         } else if (targetIndex === -1) {
           restoreFromPreview();
         }
@@ -272,20 +299,12 @@ export const Rating = (props = {}) => {
       wrapper.addEventListener("touchend", (e) => {
         e.preventDefault();
         wrapper.style.transform = "scale(1)";
-        // Determine which star is currently previewed (the one with iconActive)
-        let selectedIndex = -1;
-        for (let idx = 0; idx < starIcons.length; idx++) {
-          if (starIcons[idx].textContent === iconActive) {
-            selectedIndex = idx;
-            break;
-          }
-        }
-        if (selectedIndex !== -1) {
-          let newValue = selectedIndex + 1;
-          if (allowHalf) {
-            // For touch, we always consider the integer; if you want half a star, it can be adjusted
-          }
-          setValue(newValue);
+        // Commit exactly what the preview showed (half star included)
+        // instead of re-deriving a whole star from the painted glyphs.
+        if (lastPreviewValue !== null) {
+          const committed = lastPreviewValue;
+          lastPreviewValue = null;
+          setValue(committed);
         } else {
           restoreFromPreview();
         }
@@ -360,13 +379,13 @@ export const Rating = (props = {}) => {
   // no-update-overwrite rule is satisfied and `rating.update({value: 3})` works.
   const RATING_PROP_KEYS = ["value"];
   const ratingUpdate = (newProps) => {
-    if (newProps.value !== undefined) setValue(newProps.value);
+    if (newProps.value !== undefined) setValue(newProps.value, { force: true });
   };
   composeUpdate(ratingContainer, RATING_PROP_KEYS, ratingUpdate);
 
   Object.defineProperty(ratingContainer, "value", {
     get: () => currentValue,
-    set: (newValue) => setValue(newValue),
+    set: (newValue) => setValue(newValue, { force: true }),
     enumerable: true,
   });
 
