@@ -19,6 +19,7 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @property {boolean|string} [error=false] - If truthy, renders the input in error state. A string value is used as the error message.
  * @property {boolean} [disabled=false] - Disables interaction with the input.
  * @property {boolean} [readonly=false] - Makes the input read-only (focusable but not editable).
+ * @property {boolean} [readOnly=false] - Common-prop spelling of `readonly`; both names reach the native field.
  * @property {"small"|"medium"|"large"} [size="medium"] - Controls padding and font size.
  * @property {"outlined"|"filled"|"underlined"} [variant="outlined"] - Visual style of the input border.
  * @property {boolean} [fullWidth=false] - When true, the input stretches to fill its container.

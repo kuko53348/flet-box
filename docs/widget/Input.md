@@ -29,6 +29,7 @@ const name = Input({
 | `error` | `boolean \| string` | Error flag or message shown under the field. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `readonly` | `boolean` | Makes the field read-only while keeping it focusable. |
+| `readOnly` | `boolean` | Makes the control read-only. |
 | `required` | `boolean` | Marks the field as required and validates it. |
 | `size` | `'small' \| 'medium' \| 'large'` | Overall size preset or pixel value, depending on the widget. |
 | `variant` | `'outlined' \| 'filled' \| 'underlined'` | Visual variation or style preset. |
