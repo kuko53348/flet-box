@@ -6316,6 +6316,160 @@ async function run() {
     range.remove();
   });
 
+  // -------------------------------------- AdSense, Menu, groups, BlurContainer, CodeEditor
+  await t("AdSense: unconfigured shows the placeholder and requests nothing; configuring live loads the unit", async() => {
+    const ad = mount(W.AdSense({}));
+    await wait(30);
+    ok(ad.querySelector("ins") === null, "an <ins> exists before client/slot are set");
+    ok(ad.textContent.includes("ADVERTISEMENT"), `no placeholder label: "${ad.textContent}"`);
+    ok(getComputedStyle(ad).borderTopWidth === "1px", `placeholder border is ${getComputedStyle(ad).borderTopWidth}`);
+    ad.update({ client: "ca-pub-TESTEDGE1", slot: "1234567890" });
+    await wait(60);
+    const ins = ad.querySelector("ins.adsbygoogle");
+    ok(ins !== null, "configuring after mount created no <ins>");
+    ok(ins.getAttribute("data-ad-client") === "ca-pub-TESTEDGE1", `client attr is ${ins.getAttribute("data-ad-client")}`);
+    ok(ins.getAttribute("data-ad-slot") === "1234567890", `slot attr is ${ins.getAttribute("data-ad-slot")}`);
+    ok(getComputedStyle(ad).borderTopWidth === "0px", "the placeholder border survived configuration");
+    ad.update({ format: "fluid" });
+    ok(ad.style.height === "auto", `a fluid unit should size itself, height is "${ad.style.height}"`);
+    ad.remove();
+  });
+
+  await t("Menu: trigger opens, an item press fires once and closes, disabled and Escape behave", async() => {
+    const pressed = [];
+    const menu = mount(
+      W.Menu({
+        label: "More actions",
+        items: [
+          { text: "Edit", icon: "edit", onPress: () => pressed.push("edit") },
+          { text: "Off", icon: "block", disabled: true, onPress: () => pressed.push("off") },
+        ],
+      }),
+    );
+    const trigger = menu.querySelector("button");
+    ok(trigger.getAttribute("aria-expanded") === "false", `starts expanded=${trigger.getAttribute("aria-expanded")}`);
+    menu.open();
+    await wait(40);
+    ok(trigger.getAttribute("aria-expanded") === "true", "open() did not expand the trigger");
+    const panel = document.querySelector('[role="menu"]');
+    ok(panel !== null, "no menu panel in the document");
+    const rows = [...panel.querySelectorAll('[role="menuitem"]')];
+    ok(rows.length === 2, `panel rows: ${rows.length}`);
+    rows[1].click();
+    await wait(20);
+    ok(pressed.length === 0, `a disabled item fired: ${JSON.stringify(pressed)}`);
+    ok(trigger.getAttribute("aria-expanded") === "true", "a disabled press closed the menu");
+    rows[0].click();
+    await wait(20);
+    ok(pressed.join() === "edit", `presses: ${JSON.stringify(pressed)}`);
+    ok(trigger.getAttribute("aria-expanded") === "false", "the menu stayed open after a press");
+    menu.open();
+    await wait(40);
+    const reopened = document.querySelector('[role="menu"]');
+    ok(reopened !== null, "menu did not reopen");
+    reopened.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(trigger.getAttribute("aria-expanded") === "false", "Escape did not close the menu");
+    menu.remove();
+  });
+
+  await t("ButtonGroup: press reports once, programmatic value is silent, joined radii follow the mode", () => {
+    const changes = [];
+    const group = mount(
+      W.ButtonGroup({
+        items: [
+          { value: "a", label: "A" },
+          { value: "b", label: "B" },
+          { value: "c", label: "C" },
+        ],
+        value: "a",
+        onChange: (value) => changes.push(value),
+      }),
+    );
+    const buttons = () => [...group.querySelectorAll("button")];
+    ok(buttons().length === 3, `buttons: ${buttons().length}`);
+    ok(buttons()[0].getAttribute("aria-checked") === "true", "the initial value is not checked");
+    buttons()[1].click();
+    ok(changes.join() === "b", `onChange saw ${JSON.stringify(changes)}`);
+    ok(buttons()[1].getAttribute("aria-checked") === "true", "the press did not move the check");
+    const first = buttons()[0];
+    ok(getComputedStyle(first).borderTopRightRadius === "16px", `joined seam radius is ${getComputedStyle(first).borderTopRightRadius}`);
+    group.update({ value: "c" });
+    ok(changes.length === 1, `a programmatic value fired onChange: ${JSON.stringify(changes)}`);
+    ok(buttons()[2].getAttribute("aria-checked") === "true", "the programmatic value did not move the check");
+    group.update({ joined: false });
+    ok(getComputedStyle(group).gap === "8px", `unjoined gap is ${getComputedStyle(group).gap}`);
+    ok(getComputedStyle(buttons()[0]).borderTopRightRadius === "32px", `unjoined radius is ${getComputedStyle(buttons()[0]).borderTopRightRadius}`);
+    group.remove();
+  });
+
+  await t("JoinedGroup: outer/seam radii and gap follow joined, bordered draws the frame", () => {
+    const group = mount(
+      W.JoinedGroup({
+        children: [
+          W.Container({ child: W.Text({ text: "one" }) }),
+          W.Container({ child: W.Text({ text: "two" }) }),
+          W.Container({ child: W.Text({ text: "three" }) }),
+        ],
+      }),
+    );
+    ok(group.children.length === 3, `cells: ${group.children.length}`);
+    const first = group.children[0];
+    ok(
+      getComputedStyle(first).borderTopLeftRadius === "32px" && getComputedStyle(first).borderTopRightRadius === "16px",
+      `first cell radii are ${getComputedStyle(first).borderTopLeftRadius}/${getComputedStyle(first).borderTopRightRadius}`,
+    );
+    ok(getComputedStyle(group).gap === "2px", `joined gap is ${getComputedStyle(group).gap}`);
+    group.update({ joined: false });
+    ok(getComputedStyle(group).gap === "8px", `unjoined gap is ${getComputedStyle(group).gap}`);
+    group.update({ bordered: true });
+    ok(getComputedStyle(group).borderTopWidth === "1px", `bordered frame is ${getComputedStyle(group).borderTopWidth}`);
+    ok(group.children[0].style.borderRight.includes("1px"), "a bordered neighbour lost its hairline separator");
+    group.remove();
+  });
+
+  await t("BlurContainer: only the back canvas blurs, aliases keep precedence, bgOpacity is canvas-only", () => {
+    const frosted = mount(W.BlurContainer({ backdropBlur: 12, borderRadius: 16, children: [W.Text({ text: "sharp" })] }));
+    const back = frosted.children[0];
+    const front = frosted.children[1];
+    ok(getComputedStyle(back).backdropFilter.includes("blur(12px)"), `back backdrop is "${getComputedStyle(back).backdropFilter}"`);
+    ok(front.textContent.includes("sharp"), "front content is missing");
+    ok(!getComputedStyle(front).backdropFilter.includes("blur"), "the front content blurred too");
+    frosted.remove();
+
+    const precedence = mount(W.BlurContainer({ blur: 4, bgBlur: 9, backdropBlur: 20, children: [W.Text({ text: "x" })] }));
+    ok(getComputedStyle(precedence.children[0]).backdropFilter.includes("blur(4px)"),
+      `blur should win over its aliases, got "${getComputedStyle(precedence.children[0]).backdropFilter}"`);
+    precedence.remove();
+
+    const faded = mount(W.BlurContainer({ children: [W.Text({ text: "x" })], bgImage: "/hero.jpg", blur: 6 }));
+    faded.update({ bgOpacity: 0.4 });
+    ok(faded.children[0].style.opacity === "0.4", `canvas opacity is "${faded.children[0].style.opacity}"`);
+    ok(faded.children[1].style.opacity === "", "bgOpacity leaked onto the front content");
+    const layer = faded.children[0].querySelector("[data-fb-bg-layer]");
+    ok(layer !== null, "an imaged BlurContainer has no bg layer");
+    ok(layer.style.filter.includes("blur(6px)"), `bg layer filter is "${layer.style.filter}"`);
+    faded.remove();
+  });
+
+  await t("CodeEditor: edits report through onChange and value/readOnly apply live", () => {
+    const changes = [];
+    const editor = mount(W.CodeEditor({ value: "const a = 1;", height: 200, onChange: (code) => changes.push(code) }));
+    const area = editor.querySelector("textarea");
+    ok(area !== null && area.value === "const a = 1;", `initial code is "${area && area.value}"`);
+    ok(editor.getValue() === "const a = 1;", "getValue() disagrees with the textarea");
+    area.value = "const b = 2;";
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    ok(changes[changes.length - 1] === "const b = 2;", `onChange saw ${JSON.stringify(changes)}`);
+    editor.updateCode("const c = 3;");
+    ok(editor.getValue() === "const c = 3;", "updateCode() did not replace the code");
+    editor.update({ value: "const d = 4;" });
+    ok(area.value === "const d = 4;", `live value is "${area.value}"`);
+    editor.update({ readOnly: true });
+    ok(area.readOnly === true, "live readOnly did not apply");
+    editor.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
