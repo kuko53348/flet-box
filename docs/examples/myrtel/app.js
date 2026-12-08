@@ -179,7 +179,7 @@ const calendarScreen = (t) => {
                 color: active ? t.accent : isToday(day) ? t.accent : t.ink2,
               }),
               isToday(day)
-                ? Container({ width : 6, height: 6, borderRadius: 3, backgroundColor: t.accent })
+                ? Container({ width: 6, height: 6, borderRadius: 3, backgroundColor: t.accent })
                 : Container({ width: 0, height: 0 }),
             ],
           }),
@@ -260,7 +260,7 @@ const calendarScreen = (t) => {
           children: selectedEvents.length
             ? selectedEvents.map((event) =>
                 Row({
-                  gap : 10,
+                  gap: 10,
                   alignItems: "flex-start",
                   padding: 12,
                   borderRadius: 12,
@@ -289,11 +289,11 @@ const OUTSTANDING = [3.2, 2.8, 3.4, 2.6, 3.0, 2.2];
 
 const statusTone = (t, status) =>
   status === "Paid" || status === "Occupied"
-    ? { color : t.good, bg: `${t.good}1f` }
+    ? { color: t.good, bg: `${t.good}1f` }
     : status === "Late"
-      ? { color : t.bad, bg: `${t.bad}1a` }
+      ? { color: t.bad, bg: `${t.bad}1a` }
       : status === "Vacant"
-        ? { color : t.muted, bg: t.card2 }
+        ? { color: t.muted, bg: t.card2 }
         : { color: t.warn, bg: `${t.warn}26` };
 
 const StatusChip = (t, status) => {
@@ -318,7 +318,7 @@ const Section = (t, title, subtitle, extra = []) =>
         gap: 2,
         children: [
           Text({ text: title, size: 20, weight: 700, color: t.ink }),
-          subtitle ? Text({ text : subtitle, size: 13, color: t.muted }): null,
+          subtitle ? Text({ text: subtitle, size: 13, color: t.muted }) : null,
         ].filter(Boolean),
       }),
       Row({ gap: 8, children: extra }),
@@ -344,7 +344,7 @@ const Kpi = (t, { label, value, delta, chart }) =>
             Text({ text: label, size: 12.5, weight: 600, color: t.muted }),
             delta
               ? Chip({
-                  label : delta,
+                  label: delta,
                   size: 10,
                   backgroundColor: delta.startsWith("-") ? `${t.bad}1a` : `${t.good}1f`,
                   color: delta.startsWith("-") ? t.bad : t.good,

@@ -82,7 +82,7 @@ export const ButtonGroup = (props = {}) => {
         width: "100%",
         height: btnSize,
         ...(item.label ? {} : { padding: 0 }),
-        ...(labelSize !== undefined && item.label ? { fontSize : labelSize, padding: [4, 4] } : {}),
+        ...(labelSize !== undefined && item.label ? { fontSize: labelSize, padding: [4, 4] } : {}),
         borderRadius: radiusFor(index),
         color: selected ? undefined : colors.textSecondary,
         role: "radio",

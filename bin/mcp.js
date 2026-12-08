@@ -219,7 +219,7 @@ export const handleRequest = async(request, { cwd = process.cwd() } = {}) => {
     }
     return reply({
       content: [{ type: "text", text: result.text || "(no output)" }],
-      ...(result.data ? { structuredContent : result.data } : {}),
+      ...(result.data ? { structuredContent: result.data } : {}),
     });
   } catch (error) {
     return reply({ content: [{ type: "text", text: `${tool.id} failed: ${error.message}` }], isError: true });

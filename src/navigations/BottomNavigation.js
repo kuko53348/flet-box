@@ -135,7 +135,7 @@ export const BottomNavigation = (props = {}) => {
   const pill =
     indicator && items.length
       ? WidgetFactory({
-          tag : "div",
+          tag: "div",
           position: "absolute",
           top: 0,
           left: 0,
@@ -284,7 +284,7 @@ export const BottomNavigation = (props = {}) => {
     const badge =
       item.badge !== undefined && item.badge !== null
         ? WidgetFactory({
-            tag : "span",
+            tag: "span",
             text: String(item.badge),
             position: "absolute",
             top: toREM(-4),

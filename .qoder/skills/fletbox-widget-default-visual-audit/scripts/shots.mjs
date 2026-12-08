@@ -72,7 +72,7 @@ async function main() {
           if (!el) return null;
           const r = el.getBoundingClientRect();
           return {
-            x : Math.max(0, r.x - 8),
+            x: Math.max(0, r.x - 8),
             y: r.y + window.scrollY - 8,
             width: r.width + 16,
             height: r.height + 16,

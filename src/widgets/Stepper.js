@@ -110,7 +110,7 @@ export const Stepper = (props = {}) => {
           boxShadow: isActive ? `0 0 0 4px ${colors.primaryBg}` : "none",
           transition: "background-color 160ms ease, box-shadow 160ms ease",
           child: isCompleted
-            ? Icon({ name : "check", size: 16, color: colors.onSecondary })
+            ? Icon({ name: "check", size: 16, color: colors.onSecondary })
             : Text({
                 text: String(idx + 1),
                 size: 14,
@@ -148,8 +148,8 @@ export const Stepper = (props = {}) => {
       const label = showLabels
         ? vertical
           ? Column({
-              flex : 1,
-              gap : 4,
+              flex: 1,
+              gap: 4,
               children: [
                 Text({
                   text: step.label,
@@ -158,7 +158,7 @@ export const Stepper = (props = {}) => {
                   color: labelColor,
                 }),
                 step.description
-                  ? Text({ text : step.description, size: 12, color: colors.textSecondary })
+                  ? Text({ text: step.description, size: 12, color: colors.textSecondary })
                   : null,
               ].filter(Boolean),
             })
@@ -189,7 +189,7 @@ export const Stepper = (props = {}) => {
       stepsContainer.appendChild(
         vertical
           ? Row({
-              alignItems : "stretch",
+              alignItems: "stretch",
               gap: 12,
               width: "100%",
               ...press,
@@ -237,7 +237,7 @@ export const Stepper = (props = {}) => {
       if (!vertical && !isLast) {
         stepsContainer.appendChild(
           needsWrap
-            ? Container({ width : 8 })
+            ? Container({ width: 8 })
             : Container({
                 flex: 1,
                 height: "2px",
@@ -368,7 +368,7 @@ export const Stepper = (props = {}) => {
   stepsContainer =
     orientation === "horizontal"
       ? Row({
-          alignItems : "center",
+          alignItems: "center",
           display: "flex",
           flexDirection: "row",
           minWidth: "min-content",
@@ -394,7 +394,7 @@ export const Stepper = (props = {}) => {
 
   // Navigation container — only built when the stepper is allowed to drive itself.
   // `updateUI()` below skips the whole nav branch while `navContainer` is null.
-  navContainer = showNavigation ? Container({ width : "100%" }): null;
+  navContainer = showNavigation ? Container({ width: "100%" }) : null;
 
   container.appendChild(stepsWrapper);
   container.appendChild(contentContainer);

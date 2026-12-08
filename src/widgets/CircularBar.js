@@ -332,7 +332,7 @@ export const CircularBar = (props = {}) => {
       "aria-valuemin": "0",
       "aria-valuemax": String(max),
       "aria-valuenow": String(Math.min(value, max)),
-      ...(label ? { "aria-label" : label } : null),
+      ...(label ? { "aria-label": label } : null),
       display: isFixedSize ? "inline-block" : "block",
       width: isFixedSize ? `${fixedSize}px` : "100%",
       height: isFixedSize ? `${fixedSize}px` : "auto",

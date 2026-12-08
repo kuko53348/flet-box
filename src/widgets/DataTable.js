@@ -52,7 +52,7 @@ export const DataTable = (props = {}) => {
   const normalizeColumns = (list) =>
     (Array.isArray(list) ? list : []).map((col, index) =>
       typeof col === "string"
-        ? { key : col, label: col }
+        ? { key: col, label: col }
         : {
             ...col,
             key: col.key ?? String(index),

@@ -184,10 +184,10 @@ export const initRag = (root, options = {}) => {
   const created = !fs.existsSync(configPath);
   if (created) {
     const overrides = {
-      ...(options.include ? { include : [...options.include] } : {}),
-      ...(options.template ? { template : options.template } : {}),
-      ...(options.framework ? { framework : options.framework } : {}),
-      ...(options.layers ? { layers : [...options.layers] } : {}),
+      ...(options.include ? { include: [...options.include] } : {}),
+      ...(options.template ? { template: options.template } : {}),
+      ...(options.framework ? { framework: options.framework } : {}),
+      ...(options.layers ? { layers: [...options.layers] } : {}),
     };
     writeJson(configPath, defaultConfig(overrides));
   }
@@ -1180,7 +1180,7 @@ export const ragStatus = (root) => {
     config,
     lock: lock
       ? {
-          builtAt : lock.builtAt,
+          builtAt: lock.builtAt,
           chunkCount: lock.chunkCount,
           files: Object.keys(lock.sourceHashes || {}).length,
           framework: lock.framework || null,

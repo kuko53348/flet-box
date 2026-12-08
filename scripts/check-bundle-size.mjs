@@ -115,7 +115,7 @@ const measure = async(entry) => {
   const result = await esbuild.build({
     ...ESBUILD_OPTIONS,
     ...(entry.stdin
-      ? { stdin : { contents: entry.stdin, resolveDir: entry.resolveDir } }
+      ? { stdin: { contents: entry.stdin, resolveDir: entry.resolveDir } }
       : { entryPoints: entry.entryPoints }),
   });
   const output = result.outputFiles[0].contents;

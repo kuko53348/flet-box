@@ -113,7 +113,7 @@ const List = (go) => {
     [
       results.length
         ? Column({
-            gap : 8,
+            gap: 8,
             children: results.map((item, index) =>
               Card({
                 padding: 8,

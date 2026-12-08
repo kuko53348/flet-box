@@ -77,7 +77,7 @@ export const KanbanBoard = (props = {}) => {
           ? items.map((item) =>
               DraggBox({
                 group,
-                data : { item, from: column.id },
+                data: { item, from: column.id },
                 cloneOnDrag: true,
                 cursor: "grab",
                 child: WidgetFactory({

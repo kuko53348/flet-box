@@ -82,7 +82,7 @@ export const NavigationRail = (props = {}) => {
         flexShrink: 0,
         child: item.icon
           ? WidgetFactory({
-              tag : "span",
+              tag: "span",
               className: "material-icons",
               text: String(item.icon),
               fontSize: toREM(20),
@@ -142,7 +142,7 @@ export const NavigationRail = (props = {}) => {
       onPress: disabled ? undefined : () => onSelect?. (index, item),
       // Compact keeps the label off screen but not out of the accessibility tree.
       ...(current.extended ? {} : { "aria-label": String(item.label ?? item.icon ?? "") }),
-      ...(active ? { "aria-current" : "page" } : {}),
+      ...(active ? { "aria-current": "page" } : {}),
       child: children,
     });
   };

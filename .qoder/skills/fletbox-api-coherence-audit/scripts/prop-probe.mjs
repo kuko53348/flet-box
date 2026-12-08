@@ -69,12 +69,12 @@ const describe = async(source) =>
       computed: root
         ? (() => {
             const s = getComputedStyle(root);
-            return { display : s.display, visibility: s.visibility, opacity: s.opacity, flexWrap: s.flexWrap, boxShadow: s.boxShadow, pointerEvents: s.pointerEvents };
+            return { display: s.display, visibility: s.visibility, opacity: s.opacity, flexWrap: s.flexWrap, boxShadow: s.boxShadow, pointerEvents: s.pointerEvents };
           })()
         : null,
       childCounts: root
         ? {
-            buttons : root.querySelectorAll("button").length,
+            buttons: root.querySelectorAll("button").length,
             inputs: root.querySelectorAll("input").length,
             spans: root.querySelectorAll("span").length,
             total: root.querySelectorAll("*").length,

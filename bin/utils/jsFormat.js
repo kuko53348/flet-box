@@ -52,9 +52,12 @@ const SPACED_OPERATOR = new Set([
 /**
  * Whether a single space sits between `prev` and `token`.
  *
- * `ternary` is the running balance of `?` minus `:` across the file, read by
- * the caller between tokens so a property colon (`{ a: 1 }`) keeps its
- * no-space-before while a ternary colon (`a ? b : c`) keeps its space.
+ * `ternary` is the running balance of `?` minus `:` AT THE CURRENT BRACKET
+ * DEPTH, read by the caller between tokens so a property colon (`{ a: 1 }`)
+ * keeps its no-space-before while a ternary colon (`a ? b : c`) keeps its
+ * space. Counting across the whole file let the colons of an object literal
+ * inside a ternary branch spend the ternary's balance (`cond ? { a: 1 } : b`
+ * formatted the property colon with a space and the real colon without one).
  * `before` is the token before `prev`, so a unary `-`/`+` can tell `return
  * -1` (a sign in front of a value) from `a - b` (a binary operator).
  *
@@ -142,7 +145,9 @@ export const formatCode = (code) => {
   //
   // Indentation is the author's: a freshly started output line takes the
   // leading whitespace of the source line its first token came from.
-  let ternary = 0;
+  let ternaryDepth = 0;
+  const ternaryByDepth = new Map();
+  const ternaryNow = () => ternaryByDepth.get(ternaryDepth) || 0;
   let prev = null;
   let prevPrev = null;
   let cur = "";
@@ -168,10 +173,16 @@ export const formatCode = (code) => {
       prev = null;
       prevPrev = null;
     }
-    if (prev && needsSpace(prev, token, ternary, prevPrev)) cur += " ";
+    if (prev && needsSpace(prev, token, ternaryNow(), prevPrev)) cur += " ";
     cur += token.text;
-    if (token.text === "?") ternary++;
-    else if (token.text === ":" && ternary > 0) ternary--;
+    if (token.text === "(" || token.text === "[" || token.text === "{") ternaryDepth++;
+    else if (token.text === ")" || token.text === "]" || token.text === "}") {
+      ternaryDepth = Math.max(0, ternaryDepth - 1);
+    } else if (token.text === "?") {
+      ternaryByDepth.set(ternaryDepth, ternaryNow() + 1);
+    } else if (token.text === ":" && ternaryNow() > 0) {
+      ternaryByDepth.set(ternaryDepth, ternaryNow() - 1);
+    }
     prevPrev = prev;
     prev = token;
   }

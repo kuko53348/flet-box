@@ -124,7 +124,7 @@ export const GridView = (props = {}) => {
     boxSizing,
     gridTemplateColumns: templateFor(state.columns),
     gap: state.gap,
-    ...(initialRowHeight != null ? { gridAutoRows : initialRowHeight } : {}),
+    ...(initialRowHeight != null ? { gridAutoRows: initialRowHeight } : {}),
     ...rest,
     children: buildCells(),
   });

@@ -155,7 +155,7 @@ export const Rings = (props = {}) => {
         alignItems: "center",
         justifyContent: "center",
         pointerEvents: "none",
-        child: typeof centerContent === "string" ? Text({ text : centerContent }): centerContent,
+        child: typeof centerContent === "string" ? Text({ text: centerContent }) : centerContent,
       }),
     );
   }

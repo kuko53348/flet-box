@@ -113,7 +113,7 @@ export const TreeView = (props = {}) => {
       // target was added on top of the 8px vertical padding and every row
       // measured 56px, spreading the tree far more than its 8px rhythm.
       boxSizing: "border-box",
-      ...(selectable ? { minHeight : TAP_MINIMUM } : {}),
+      ...(selectable ? { minHeight: TAP_MINIMUM } : {}),
       borderRadius: toREM(borderRadius),
       marginLeft: toREM(level * indent),
       transition: `background-color ${transitionDuration} ease`,
@@ -240,7 +240,7 @@ export const TreeView = (props = {}) => {
     nodeWrapper.appendChild(
       draggable
         ? DraggBox({
-            group : dragGroup,
+            group: dragGroup,
             data: node,
             cloneOnDrag: true,
             child: nodeRow,

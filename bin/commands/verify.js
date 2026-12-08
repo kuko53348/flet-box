@@ -648,7 +648,7 @@ const asJson = (report) => ({
     findings: step.findings,
     // Present only for a gate that can accept a finding: the entries this
     // checkout has decided about, with the reason it wrote down.
-    ...(step.accepted?.length ? { accepted : step.accepted } : {}),
+    ...(step.accepted?.length ? { accepted: step.accepted } : {}),
   })),
 });
 

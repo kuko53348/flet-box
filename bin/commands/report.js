@@ -204,7 +204,7 @@ export const buildReport = async({ root = process.cwd(), tests = false, print } 
     .filter((row) => row.total > 0)
     .sort((a, b) => b.total - a.total || a.name.localeCompare(b.name));
   const widgets = ledger.length
-    ? { total : ledger.length, clean: ledger.length - withDebt.length, withDebt }
+    ? { total: ledger.length, clean: ledger.length - withDebt.length, withDebt }
     : null;
 
   let metrics = null;

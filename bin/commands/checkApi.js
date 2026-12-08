@@ -419,7 +419,7 @@ const checkFile = (file, api) => {
         const token = part.trim();
         if (!token) continue;
         const aliased = /^(\S+)\s+as\s+(\S+)$/.exec(token);
-        names.push(aliased ? { exported : aliased[1], local: aliased[2] } : { exported: token, local: token });
+        names.push(aliased ? { exported: aliased[1], local: aliased[2] } : { exported: token, local: token });
       }
     }
     const star = /\*\s+as\s+([A-Za-z_$][\w$]*)/.exec(clause);

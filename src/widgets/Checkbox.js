@@ -144,7 +144,7 @@ export const Checkbox = (props = {}) => {
       ? [
           box,
           Text({
-            text : label,
+            text: label,
             size: LABEL_TEXT,
             fontWeight: 500,
             color: disabled ? colors.textDisabled : colors.text,

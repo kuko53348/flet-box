@@ -84,7 +84,7 @@ export const CodeEditor = (props = {}) => {
   });
   const gutter = lineNumbers
     ? WidgetFactory({
-        tag : "div",
+        tag: "div",
         width: lineNumberWidth,
         flexShrink: 0,
         overflow: "hidden",

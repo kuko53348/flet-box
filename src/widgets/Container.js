@@ -26,7 +26,7 @@ export const Container = (props = {}) => {
   // still wins, which is how a stretchable body keeps working.
   const flexDefaults =
     flex === undefined && flexGrow === undefined && flexShrink === undefined
-      ? { flexShrink : 0 }
+      ? { flexShrink: 0 }
       : { flex, flexGrow, flexShrink };
 
   // FIX [CONTAINER-1]: `expand` was documented but never applied.
@@ -37,8 +37,8 @@ export const Container = (props = {}) => {
     expand === undefined || expand === false
       ? {}
       : {
-          ...(flex === undefined ? { flex : expand === true ? 1 : expand } : {}),
-          ...(flexShrink === undefined ? { flexShrink : 1 } : {}),
+          ...(flex === undefined ? { flex: expand === true ? 1 : expand } : {}),
+          ...(flexShrink === undefined ? { flexShrink: 1 } : {}),
         };
 
   return WidgetFactory({

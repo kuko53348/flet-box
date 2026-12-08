@@ -88,12 +88,12 @@ export const Image = (props = {}) => {
   const img = WidgetFactory({
     tag: "img",
     widgetName: "Image",
-    ...(circular ? { borderRadius : "50%" } : null),
+    ...(circular ? { borderRadius: "50%" } : null),
     // No image yet: paint the placeholder canvas (explicit background props
     // in `rest` still win, and a later `src` paints over it).
     ...(emptySrc
       ? {
-          backgroundColor : colors.surfaceVariant ?? colors.gray200 ?? colors.card,
+          backgroundColor: colors.surfaceVariant ?? colors.gray200 ?? colors.card,
           bgImage: PLACEHOLDER_BG,
           bgRepeat: "no-repeat",
           bgPosition: "center",

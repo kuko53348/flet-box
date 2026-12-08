@@ -85,10 +85,10 @@ export const JoinedGroup = (props = {}) => {
         const last = index === visible.length - 1;
         group.appendChild(
           Container({
-            ...(axis === "row" && growRow ? { flex : 1 } : {}),
+            ...(axis === "row" && growRow ? { flex: 1 } : {}),
             ...(!last
               ? axis === "row"
-                ? { borderRight : `1px solid ${colors.border}` }
+                ? { borderRight: `1px solid ${colors.border}` }
                 : { borderBottom: `1px solid ${colors.border}` }
               : {}),
             child,
@@ -103,7 +103,7 @@ export const JoinedGroup = (props = {}) => {
       }
       group.appendChild(
         Container({
-          ...(axis === "row" && growRow ? { flex : 1 } : {}),
+          ...(axis === "row" && growRow ? { flex: 1 } : {}),
           borderRadius: radius,
           overflow: "hidden",
           child,

@@ -1695,7 +1695,7 @@ async function run() {
       return W.Column({
         children: [
           W.Text({ text: "N=" + n }),
-          n.valueOf() > 2 ? W.Text({ text : "MUCHO" }): null,
+          n.valueOf() > 2 ? W.Text({ text: "MUCHO" }) : null,
         ],
       });
     };
@@ -1725,7 +1725,7 @@ async function run() {
       renders++;
       const [n, setN] = useState("mixedN", 0);
       setValue = setN;
-      const branch = n.valueOf() > 2 ? W.Text({ text : "MUCHO" }): null;
+      const branch = n.valueOf() > 2 ? W.Text({ text: "MUCHO" }) : null;
       return W.Column({
         children: [W.Text({ id: "mixed-direct", text: n }), branch],
       });
@@ -3000,7 +3000,7 @@ async function run() {
       return W.Column({
         children: [
           showLabel
-            ? W.Text({ text : "count=" + n }) // computed with `n` → app render
+            ? W.Text({ text: "count=" + n }) // computed with `n` → app render
             : W.Text({ id: "bound-text", text: n }), // passed as a prop → surgical
         ],
       });
@@ -4090,7 +4090,7 @@ async function run() {
       setExtra = set;
       return W.Column({
         children: [
-          extra() ? W.Text({ text : "a row appeared above" }): null,
+          extra() ? W.Text({ text: "a row appeared above" }) : null,
           W.Input({ id: "target-field", value: "", onChange: () => {} }),
         ].filter(Boolean),
       });
@@ -4881,7 +4881,7 @@ async function run() {
     // reduced-motion feature the engine reads — still goes to the real thing.
     window.matchMedia = (query) =>
       /hover:\s*hover/.test(query)
-        ? { matches : false, media: query, addEventListener() {}, removeEventListener() {} }
+        ? { matches: false, media: query, addEventListener() {}, removeEventListener() {} }
         : realMatchMedia(query);
     try {
       ok(!window.matchMedia("(hover: hover)").matches, "the shadow did not take");

@@ -115,9 +115,9 @@ export const Text = (props = {}) => {
     ...cssStyles,
     ...(flexVertical
       ? {
-          display : "flex",
+          display: "flex",
           flexDirection: "column",
-          ...(mappedVertical !== undefined ? { justifyContent : mappedVertical } : null),
+          ...(mappedVertical !== undefined ? { justifyContent: mappedVertical } : null),
         }
       : null),
     ...rest,

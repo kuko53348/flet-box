@@ -124,7 +124,7 @@ const firefoxProfile = wantFirefox ? mkdtempSync(join(tmpdir(), "fletbox-firefox
 
 const browser = wantFirefox
   ? await puppeteer.launch({
-      product : "firefox",
+      product: "firefox",
       protocol: "webDriverBiDi",
       executablePath: firefoxPath,
       headless: true,

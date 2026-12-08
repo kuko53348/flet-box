@@ -44,7 +44,7 @@ const build = () =>
       host.style.cssText =
         `position:fixed;left:40px;top:120px;z-index:9999;padding:32px;display:flex;gap:24px;` +
         `background:${colors.background};color:${colors.text};`;
-      const widget = make(withHandler ? { onPress : () => {}, ...props } : props);
+      const widget = make(withHandler ? { onPress: () => {}, ...props } : props);
       host.append(widget);
       document.body.appendChild(host);
       window.__PROBE = widget;

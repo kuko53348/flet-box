@@ -108,7 +108,7 @@ export const Radio = (props = {}) => {
       ? [
           circle,
           Text({
-            text : label,
+            text: label,
             size: LABEL_TEXT,
             fontWeight: 500,
             color: disabled ? colors.textDisabled : colors.text,

@@ -125,7 +125,7 @@ const AudiencePanel = () => {
         }),
         exploded
           ? Column({
-              gap : 6,
+              gap: 6,
               padding: 12,
               borderRadius: 12,
               backgroundColor: "#f6f5f0",
