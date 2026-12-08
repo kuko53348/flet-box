@@ -24,6 +24,20 @@ import { INITIAL_VERSION, incrementVersion, isValidVersion } from "../utils/vers
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// Canonical path even when the target itself does not exist yet: resolve the
+// nearest existing ancestor, then re-attach the missing segments. This keeps
+// a symlinked tmpdir from turning a legitimate child into a false escape.
+const real = (target) => {
+  const abs = path.resolve(target);
+  try {
+    return fs.realpathSync(abs);
+  } catch {
+    return path.dirname(abs) === abs
+      ? abs
+      : path.join(real(path.dirname(abs)), path.basename(abs));
+  }
+};
+
 /**
  * Recursively copies a directory tree from `src` to `dest`, creating any
  * missing intermediate directories.  Mirrors the behaviour of `cp -R`.
@@ -83,7 +97,25 @@ export const createBundle = async(targetArg) => {
   console.log(banner("📦 FletBox Bundle", TARGET + "/"));
 
   const projectRoot = process.cwd();
-  const targetDir = path.join(projectRoot, TARGET);
+  // The target is wiped recursively below, so it must provably stay inside
+  // the project: reject absolute paths, `..` escapes, the project root
+  // itself, flag-like names, and shell metacharacters (the name reaches the
+  // esbuild command line). Canonical paths by segment, like prune-assets,
+  // so a symlinked child cannot smuggle the wipe outside either.
+  const targetDir = path.resolve(projectRoot, TARGET);
+  const relToRoot = path.relative(real(projectRoot), real(targetDir));
+  const unsafeTarget =
+    !relToRoot ||
+    relToRoot === ".." ||
+    relToRoot.startsWith(`..${path.sep}`) ||
+    path.isAbsolute(relToRoot) ||
+    TARGET.trim().startsWith("-") ||
+    /[\s;|&$`"'\\]/.test(TARGET);
+  if (unsafeTarget) {
+    console.error(c("red", `❌ Refusing bundle target "${TARGET}": it must be a folder inside the project.`));
+    process.exit(1);
+  }
+  const targetRel = relToRoot.split(path.sep).join("/");
   const srcDir = path.join(projectRoot, "src");
   const appJs = path.join(srcDir, "app.js");
   const nodeModulesDir = path.join(projectRoot, "node_modules");
@@ -223,7 +255,7 @@ export const createBundle = async(targetArg) => {
   const bundleCmd = [
     "npx esbuild src/app.js",
     "--bundle",
-    `--outfile=${TARGET}/src/app.js`,
+    `--outfile=${targetRel}/src/app.js`,
     "--format=esm",
     "--minify",
     "--tree-shaking=true",
