@@ -38,15 +38,15 @@ const STACK_RULE = `[data-fb-stack] > :not(:first-child) {
 }`;
 
 /**
- * Grow a stack to its largest non-positioned child.
+ * Grow a stack to the far edge of its largest child.
  *
  * The first child stays in flow, so it alone sets the box — but a later
  * layer can be bigger than it (a 64px photo over a 32px icon), and then it
- * spills outside the stack's own box. Sizing the container to the largest
- * child that carries no edge of its own (positioned children keep
- * overflowing on purpose, like a badge on a corner) matches what every
- * other stack implementation does. Explicit width/height always win: the
- * minimums only grow an auto-sized axis.
+ * spills outside the stack's own box. Sizing the container to each child's
+ * far edge (its offset plus its size) makes the box follow the largest
+ * child, placed or not; only a child hung outside on a negative offset
+ * keeps overflowing on purpose, like a badge straddling a corner. Explicit
+ * width/height always win: the minimums only grow an auto-sized axis.
  *
  * @param {HTMLElement} stack - A `[data-fb-stack]` element.
  * @returns {void}
@@ -57,18 +57,16 @@ export function sizeStackToChildren(stack) {
   let maxH = 0;
   for (const child of stack.children) {
     const cs = getComputedStyle(child);
-    // "Positioned" means the author pinned it with their own edges, which
-    // land in the inline style. The computed insets cannot tell the two
-    // apart: an absolutely positioned flex child reports its resolved
-    // static position (real px) for offsets it never declared, which would
-    // wrongly exclude every floating layer from the measurement.
-    const inline = child.style || {};
-    const positioned = cs.position === "absolute"
-      && (inline.top || inline.right || inline.bottom || inline.left);
-    if (positioned) continue;
     const num = (value) => parseFloat(value) || 0;
-    maxW = Math.max(maxW, child.offsetWidth + num(cs.marginLeft) + num(cs.marginRight));
-    maxH = Math.max(maxH, child.offsetHeight + num(cs.marginTop) + num(cs.marginBottom));
+    // A child pinned with its own edges still counts when it sits inside
+    // the box (free placement in the editor, a layer dragged to a corner):
+    // its far edge is what the box must reach. One hung outside on purpose
+    // (negative offsets, a badge straddling the corner) keeps overflowing.
+    // In-flow and floating layers measure by their far edge too, which for
+    // them is just their size plus margins.
+    if (child.offsetLeft < 0 || child.offsetTop < 0) continue;
+    maxW = Math.max(maxW, child.offsetLeft + child.offsetWidth + num(cs.marginRight));
+    maxH = Math.max(maxH, child.offsetTop + child.offsetHeight + num(cs.marginBottom));
   }
   if (maxW > 0 && !stack.style.width) stack.style.minWidth = `${maxW}px`;
   if (maxH > 0 && !stack.style.height) stack.style.minHeight = `${maxH}px`;

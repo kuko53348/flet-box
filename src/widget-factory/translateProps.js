@@ -251,6 +251,7 @@ export const ALL_PROPS = [
   { prop: "webkitBoxOrient", domProp: "WebkitBoxOrient", type: "style", unit: "none", reactive: true },
   { prop: "gridTemplateColumns", domProp: "gridTemplateColumns", type: "style", unit: "none", reactive: true },
   { prop: "gridTemplateRows", domProp: "gridTemplateRows", type: "style", unit: "none", reactive: true },
+  { prop: "gridAutoRows", domProp: "gridAutoRows", type: "style", unit: "rem", reactive: true },
   { prop: "gridAutoFlow", domProp: "gridAutoFlow", type: "style", unit: "none", reactive: true },
   { prop: "gapX", domProp: "columnGap", type: "style", unit: "rem", reactive: true },
   { prop: "gapY", domProp: "rowGap", type: "style", unit: "rem", reactive: true },

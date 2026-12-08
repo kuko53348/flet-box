@@ -1,6 +1,6 @@
 # GridView
 
-Grid layout built on ListView's virtualization. It lays items out in a fixed number of columns and gives every cell the same height.
+A real CSS grid (`display: grid`): every cell is in the DOM, laid out in a fixed number of columns. Rows size themselves to their tallest cell unless `itemHeight` pins every row to the same height.
 
 ## When to use it
 
@@ -23,24 +23,17 @@ const grid = GridView({
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `expand` | `boolean \| number` | Lets a flex child grow to fill available space. |
-| `bufferSize` | `number` | How many extra items to render beyond the viewport. |
-| `showsScrollIndicator` | `boolean` | Shows the native scrollbar. |
-| `ListEmptyComponent` | `(() => Widget) \| Widget` | Widget or builder shown when there is no data. |
-| `ListFooterComponent` | `(() => Widget) \| Widget` | Widget or builder rendered below the list content. |
-| `ListHeaderComponent` | `(() => Widget) \| Widget` | Widget or builder rendered above the list content. |
-| `onRefresh` | `(done: () => void) => void` | Pull-to-refresh handler; call the provided `done()` when finished. |
-| `onEndReachedThreshold` | `number` | How close to the end (in items or px) triggers `onEndReached`. |
-| `onEndReached` | `() => void` | Fired when the list scrolls near its end, for infinite loading. |
-| `gap` | `number` | Space between children along the layout axis. |
-| `itemSize` | `number` | Height of each list item. |
-| `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
-| `height` | `number \| string` | Height of the widget. A number is pixels; a string uses any CSS unit. |
-| `renderItem` | `(item: any, index: number) => Widget` | Builds one child from an item: `(item, index) => Widget`. |
-| `data` | `any[]` | Array of values or `{ label, value }` slices. |
-| `columns` | `number` | Number of grid columns. |
+| `columns` | `number \| string` | Number of grid columns. |
+| `crossAxisCount` | `number` | Number of items per row when wrapping. |
 | `spacing` | `number` | Space between grid items. |
-| `itemHeight` | `number` | Height of each grid cell. |
+| `itemHeight` | `number \| string` | Height of each grid cell. |
+| `itemAspectRatio` | `number` | Width/height ratio of every cell: the row height is derived from the column width (`1` keeps cells square). An explicit `itemHeight` wins over it. |
+| `childAspectRatio` | `number` | Alias of `itemAspectRatio`, named like the classic grid view prop. |
+| `gridAutoRows` | `Size` | The `gridAutoRows` value for the widget. |
+| `itemSize` | `number \| string` | Height of each list item. |
+| `expand` | `boolean \| number` | Lets a flex child grow to fill available space. |
+| `data` | `any[]` | Array of values or `{ label, value }` slices. |
+| `renderItem` | `(item: any, index: number) => Widget` | Builds one child from an item: `(item, index) => Widget`. |
 | `children` | `Widget[] \| Widget` | The cells themselves, laid out `columns` per row. The same contract as `data` + `renderItem` read the other way round: pass built widgets here, or the items plus a builder. `data` wins when both are given. |
 
 ### Common props
@@ -70,6 +63,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
+| `flexBasis` | `Size` | The `flexBasis` value for the widget. |
 | `minWidth` | `Size` | Minimum width the widget may shrink to. |
 | `maxWidth` | `Size` | Maximum width the widget may grow to. |
 | `minHeight` | `Size` | Minimum height the widget may shrink to. |
@@ -86,6 +80,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `flexGrow` | `number` | Share of the leftover space this child takes, relative to its siblings. |
 | `flexShrink` | `number` | How readily the child gives space back when the row overflows; `0` keeps its size. |
 | `gap` | `number \| string` | Space between children along the layout axis. |
+| `alignItems` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'` | Aligns children across the cross axis (CSS `align-items`). |
+| `justifyContent` | `'flex-start' \| 'center' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly'` | Aligns children along the main axis (CSS `justify-content`). |
 | `fontSize` | `number` | Size of the font. |
 | `borderColor` | `Color` | Color used for the border. |
 | `borderWidth` | `number` | Width of the border. |
@@ -120,6 +116,9 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `bgSize` | `string` | How the background image fills its box (`cover`, `contain`, or a length). |
 | `bgPosition` | `string` | Where the background image is anchored (`center`, `top`, `50% 20%`). |
 | `bgRepeat` | `string` | Whether the background image tiles; `no-repeat` for a single cover. |
+| `bgBlur` | `number` | The `bgBlur` value for the widget. |
+| `blur` | `number` | The `blur` value for the widget. |
+| `backdropBlur` | `number` | The `backdropBlur` value for the widget. |
 | `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
 | `transition` | `string` | The `transition` value for the widget. |
 | `animation` | `string` | The `animation` value for the widget. |
@@ -223,11 +222,6 @@ const grid = GridView({
   columns: 2,
   spacing: 16,
   itemHeight: 180,
-  gap: 16,
-  height: 480,
-  showsScrollIndicator: true,
-  onEndReached: () => loadMore(),
-  ListEmptyComponent: () => Text({ text: "No products" }),
   renderItem: (item) => Container({
     bgColor: "#ffffff",
     borderRadius: 12,
@@ -238,8 +232,8 @@ const grid = GridView({
 
 ## Tips
 
-- `columns` sets the number of columns and `spacing` sets the gap between cells.
-- `itemHeight` fixes each cell's height, which is what makes virtualization possible.
+- `columns` sets the number of columns and `spacing` (or `gap`) sets the gutter between cells.
+- `itemHeight` pins every row to the same height; omit it for natural rows that grow to their tallest cell.
 - Give it `data` + `renderItem` when the cells are built from values, and `children` when you already have the widgets: the two are the same contract read from either end.
 
 ## Accessibility
@@ -248,10 +242,11 @@ const grid = GridView({
 
 ## Behavior
 
-- GridView is implemented as ListView with grid wrapping enabled, so it shares the same scrolling and update APIs.
-- Each cell is stretched to fill its slot: `itemHeight` tall, with half of `spacing` on every side so two neighbours meet at exactly one gutter. A cell that asks for its own height keeps it.
-- The number of columns is fixed, not a breakpoint: cells are percentages of the container, so the grid adapts to the width it is given.
-- Rows outside the viewport are removed, so keep per-tile state out of the DOM and in widget state when needed.
+- GridView is a plain CSS grid: every cell stays in the DOM, in flow, so the page (or whatever scrolls it) owns the scrolling.
+- Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.
+- A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.
+- A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.
+- `update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The virtualization props of the old ListView-backed implementation (`bufferSize`, `onEndReached`, pull-to-refresh…) no longer apply.
 
 ## Related widgets
 

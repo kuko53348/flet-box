@@ -554,10 +554,39 @@ declare module 'flet-box' {
     scrollToEnd(animated?: boolean): void;
   };
 
-  export interface GridViewProps extends Omit<ListViewProps, 'wrapItems' | 'crossAxisCount'> {
-    columns?: number;
+  export interface GridViewProps extends CommonProps {
+    /**
+     * Number of columns, or a full `grid-template-columns` value such as
+     * `repeat(auto-fill, minmax(160px, 1fr))`. Defaults to 2.
+     */
+    columns?: number | string;
+    /** @deprecated Alias of `columns` kept from the ListView-backed implementation. */
+    crossAxisCount?: number;
+    /** Gutter between cells, in framework units. `gap` (from CommonProps) wins when both are given. Defaults to 8. */
     spacing?: number;
-    itemHeight?: number;
+    /**
+     * Height of every row, in framework units (or a CSS value like `1fr`).
+     * Omit it — or pass `"auto"` — for natural rows sized by their tallest cell.
+     */
+    itemHeight?: number | string;
+    /**
+     * Width/height ratio of every cell: the row height is derived from the
+     * column width (`1` keeps cells square), like a classic grid view's
+     * `childAspectRatio`. An explicit `itemHeight` wins over it.
+     */
+    itemAspectRatio?: number;
+    /** Alias of `itemAspectRatio`, named like the classic grid view prop. */
+    childAspectRatio?: number;
+    /** Row track size (`grid-auto-rows`) that `itemHeight` feeds; set it directly for values like `1fr`. */
+    gridAutoRows?: Size;
+    /** @deprecated Alias of `itemHeight` kept from the ListView-backed implementation. */
+    itemSize?: number | string;
+    /** Lets a flex child grow to fill available space. */
+    expand?: boolean | number;
+    /** The items to lay out, built one by one with `renderItem`. */
+    data?: any[];
+    /** Builds one cell from an item: `(item, index) => Widget`. */
+    renderItem?: (item: any, index: number) => Widget;
     /**
      * The cells themselves, laid out `columns` per row. This is the same contract
      * as `data` + `renderItem` read the other way round: pass the built widgets
@@ -565,7 +594,10 @@ declare module 'flet-box' {
      */
     children?: Widget[] | Widget;
   }
-  export function GridView(props: GridViewProps): FletWidget;
+  export function GridView(props: GridViewProps): FletWidget & {
+    data: any[];
+    updateData(newData: any[]): void;
+  };
 
   // =========================================================================
   // Widgets básicos

@@ -3,7 +3,7 @@
  * @description Positioning container that paints its children in the same box.
  * The first child stays in the flow; every child after it floats over that
  * box, anchored by `alignment` or by its own edges. The box itself grows to
- * its largest non-positioned child, so a bigger layer never spills outside.
+ * the far edge of its largest child, so a bigger layer never spills outside.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { ensureStackLayout, sizeStackToChildren } from "../utils/stackLayout.js";

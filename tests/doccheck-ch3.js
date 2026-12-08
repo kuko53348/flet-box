@@ -169,32 +169,36 @@ export default function run(ctx) {
   });
 
   // ---------------- GridView ----------------
-  t("GridView: renders a DIV backed by the ListView structure", () => {
+  t("GridView: renders a real CSS grid, not a virtualized list", () => {
     const e = W.GridView({});
     eq(e.tagName, "DIV");
-    eq(e.style.flexDirection, "column");
-    eq(e.firstElementChild.style.overflowY, "auto");
+    eq(e.style.display, "grid");
+    eq(e.style.gridTemplateColumns.includes("repeat(2"), true);
+    eq(e.hasAttribute("data-fb-grid"), true);
   });
-  t("GridView: exposes the full ListView method set", () => {
+  t("GridView: update({columns}) rewrites the tracks", () => {
     const e = W.GridView({});
-    eq(typeof e.updateData, "function");
-    eq(typeof e.scrollToIndex, "function");
-    eq(typeof e.scrollToStart, "function");
-    eq(typeof e.scrollToEnd, "function");
+    e.update({ columns: 3 });
+    eq(e.style.gridTemplateColumns.includes("repeat(3"), true);
   });
-  // NOTE: updateData()/data setter are not invoked (same recursion bug as ListView).
-  t("GridView: data getter reflects the dataset (getter is safe)", () => {
+  t("GridView: data getter reflects the dataset and updateData rebuilds the cells", () => {
     const e = W.GridView({ data: ["a", "b"], renderItem: (x) => W.Text({ text: x }) });
     eq(e.data.length, 2);
     eq(W.GridView({}).data.length, 0);
+    e.updateData(["x"]);
+    eq(e.children.length, 1);
+    eq(e.textContent.includes("x"), true);
   });
-  t("GridView: inherits the ListView default viewport height of 400px", () => {
-    const e = mount(W.GridView({}));
-    eq(cs(e).height, "400px");
+  t("GridView: has no virtualization viewport — height follows the rows", () => {
+    const e = mount(W.GridView({ children: [W.Text({ text: "one" }), W.Text({ text: "two" })] }));
+    eq(cs(e).height === "400px", false);
+    eq(e.children.length, 2);
   });
   t("GridView: accepts columns/itemHeight/spacing and still renders a DIV", () => {
     const e = W.GridView({ columns: 3, itemHeight: 120, spacing: 12, data: [], renderItem: () => W.Text({ text: "x" }) });
     eq(e.tagName, "DIV");
+    eq(e.style.gridTemplateColumns.includes("repeat(3"), true);
+    eq(e.style.gridAutoRows, "7.5rem");
   });
 
   // ---------------- Avatar ----------------

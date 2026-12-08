@@ -2086,9 +2086,9 @@ async function run() {
     const grid = W.GridView(props);
     host.appendChild(grid);
     await wait(150);
-    const cells = Array.from(grid.querySelectorAll("div")).filter(
-      (d) => d.style.position === "absolute" && d.style.width.endsWith("%"),
-    );
+    // A real CSS grid: the cells are the grid's own children, laid out by
+    // the browser — no absolute slots, no virtualization window.
+    const cells = Array.from(grid.children);
     const out = read(cells);
     grid.remove();
     if (previous) root.style.fontSize = previous;
@@ -2131,12 +2131,13 @@ async function run() {
   await t("GridView: a cell fills the slot its itemHeight reserves", () =>
     measureGrid(gridProps(), (cells) => {
       ok(cells.length >= 4, "the grid rendered too few cells to measure");
-      const inner = cells.map((c) => c.firstElementChild.getBoundingClientRect());
-      // itemHeight is the cell, spacing is the gutter between two of them, and the
-      // row pitch has to be the two added together or one row eats the next.
+      const inner = cells.map((c) => c.getBoundingClientRect());
+      // itemHeight pins every row (gridAutoRows), spacing is the gutter between
+      // two cells, and the row pitch has to be the two added together or one
+      // row eats the next.
       ok(
         Math.round(inner[0].height) === 40,
-        `itemHeight: 40 gave its cell ${Math.round(inner[0].height)}px — the row was reserved but the cell only ever grew as tall as its content`,
+        `itemHeight: 40 gave its cell ${Math.round(inner[0].height)}px — the row was not pinned to the declared height`,
       );
       ok(
         Math.round(inner[1].x - (inner[0].x + inner[0].width)) === 8,
@@ -2146,17 +2147,100 @@ async function run() {
         Math.round(inner[3].y - inner[0].y) === 48,
         `a 40-cell with spacing 8 stacked its rows ${Math.round(inner[3].y - inner[0].y)}px apart, so the cell and the pitch disagree`,
       );
-      // The scroll area has to be tall enough for the last row it positions: a
-      // height that subtracts the trailing gutter paints the final row over the footer.
-      const area = cells[0].parentElement.parentElement;
+      // A real grid grows with its rows: the last cell ends inside the grid's
+      // own box, with no declared scroll area to fall short of.
+      const grid = cells[0].parentElement;
       const last = cells[cells.length - 1].getBoundingClientRect();
-      const areaBottom = area.getBoundingClientRect().top + parseFloat(area.style.height);
+      const areaBottom = grid.getBoundingClientRect().bottom;
       ok(
         last.bottom <= areaBottom + 0.5,
-        `the last cell ends at ${last.bottom} but the list declares its area ${areaBottom} — the trailing gutter was subtracted twice`,
+        `the last cell ends at ${last.bottom} but the grid's own box ends at ${areaBottom}`,
       );
       return true;
     }));
+
+  await t("GridView: rows are natural without itemHeight and gap sets the gutter", () =>
+    measureGrid(
+      {
+        columns: 2,
+        gap: 16,
+        children: [
+          W.Container({ child: W.Text({ text: "short" }) }),
+          W.Container({ child: W.Column({ children: [W.Text({ text: "tall" }), W.Text({ text: "tall" }), W.Text({ text: "tall" })] }) }),
+          W.Container({ child: W.Text({ text: "next row" }) }),
+        ],
+      },
+      (cells) => {
+        ok(cells.length === 3, `a 2-column grid of 3 cells laid out ${cells.length} cells`);
+        const box = cells.map((c) => c.getBoundingClientRect());
+        ok(
+          Math.round(box[1].x - (box[0].x + box[0].width)) === 16,
+          `gap: 16 left ${Math.round(box[1].x - (box[0].x + box[0].width))}px between two neighbours`,
+        );
+        ok(
+          Math.round(box[0].height) === Math.round(box[1].height) && box[0].height >= 40,
+          `without itemHeight the row was ${Math.round(box[0].height)}px beside a ${Math.round(box[1].height)}px cell — rows must size to their tallest cell, not to a fixed slot`,
+        );
+        ok(box[2].y > box[0].y, "the third cell did not wrap to a second row");
+        return true;
+      },
+    ));
+
+  await t("GridView: a cell larger than its area is bounded to the cell", () =>
+    measureGrid(
+      {
+        columns: 3,
+        itemHeight: 40,
+        spacing: 8,
+        children: [
+          W.Container({ width: 300, height: 80, child: W.Text({ text: "big" }) }),
+          W.Container({ child: W.Text({ text: "small" }) }),
+        ],
+      },
+      (cells) => {
+        ok(cells.length === 2, `the grid laid out ${cells.length} cells`);
+        const gridBox = cells[0].parentElement.getBoundingClientRect();
+        const first = cells[0].getBoundingClientRect();
+        ok(
+          Math.round(first.height) === 40,
+          `an 80px cell in a 40px row measured ${Math.round(first.height)}px — oversized content must be bounded to its grid area, not spill over the row below`,
+        );
+        ok(
+          first.width <= gridBox.width / 3 + 1,
+          `a 300px cell in a 3-column grid measured ${Math.round(first.width)}px wide against a ${Math.round(gridBox.width / 3)}px column — it must not spill over its neighbours`,
+        );
+        return true;
+      },
+    ));
+
+  await t("GridView: itemAspectRatio derives the row height from the column width", () =>
+    measureGrid(
+      {
+        width: 300,
+        columns: 2,
+        spacing: 0,
+        itemAspectRatio: 2,
+        children: [
+          W.Container({ child: W.Text({ text: "a" }) }),
+          W.Container({ child: W.Text({ text: "b" }) }),
+          W.Container({ child: W.Text({ text: "c" }) }),
+        ],
+      },
+      (cells) => {
+        ok(cells.length === 3, `the grid laid out ${cells.length} cells`);
+        const box = cells.map((c) => c.getBoundingClientRect());
+        // 300px in 2 columns is a 150px cell; at a 2:1 ratio the row is 75px.
+        ok(
+          Math.round(box[0].width) === 150 && Math.round(box[0].height) === 75,
+          `a 150px column at ratio 2 gave a ${Math.round(box[0].width)}x${Math.round(box[0].height)} cell — the row height must come from the column width, not the content`,
+        );
+        ok(
+          Math.round(box[2].y - box[0].y) === 75,
+          `the second row started ${Math.round(box[2].y - box[0].y)}px below the first, expected one 75px row`,
+        );
+        return true;
+      },
+    ));
 
   // ------------------------------------------------------------------ Badge
   await t("Badge: the pill anchors to its child, not to the parent's width", async() => {
