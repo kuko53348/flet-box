@@ -233,7 +233,7 @@ export const Tabs = (props = {}) => {
           color: isActive ? resolvedActiveTextColor : textColor,
           weight: isActive ? "500" : "400",
           ...(fullWidth
-            ? { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
+            ? { minWidth : 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
             : {}),
         })
       : null;
