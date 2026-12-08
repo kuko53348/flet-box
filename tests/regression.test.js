@@ -6069,6 +6069,116 @@ async function run() {
     return true;
   });
 
+  // -------------------------------------- live update(): Text, bars, charts, lists, FAB
+  await t("Text: update({text,size}) lands on the base element, not the style wrapper", () => {
+    const el = mount(W.Text({ text: "a", styles: ["bold"], size: 16 }));
+    ok(el.tagName === "STRONG", `bold text root is ${el.tagName}, expected STRONG`);
+    el.update({ text: "b", size: 20 });
+    const inner = el.querySelector("span");
+    ok(inner && inner.textContent === "b", `inner span lost the new text: "${el.textContent}"`);
+    ok(inner.style.fontSize === "1.25rem", `inner fontSize is "${inner.style.fontSize}", expected 1.25rem`);
+    el.remove();
+
+    const plain = mount(W.Text({ text: "x" }));
+    plain.update({ text: "y", styles: ["italic"] });
+    ok(plain.textContent === "y", `plain text did not follow: "${plain.textContent}"`);
+    ok(plain.style.fontStyle === "italic", `live italic not applied: "${plain.style.fontStyle}"`);
+    plain.remove();
+  });
+
+  await t("CircularBar: update({value,max}) moves the ring and clamps both ends", () => {
+    const bar = mount(W.CircularBar({ value: 10, max: 100 }));
+    bar.update({ value: 80 });
+    ok(bar.getAttribute("aria-valuenow") === "80", `valuenow is ${bar.getAttribute("aria-valuenow")}`);
+    bar.update({ max: 50 });
+    ok(bar.getAttribute("aria-valuemax") === "50", `valuemax is ${bar.getAttribute("aria-valuemax")}`);
+    ok(bar.getAttribute("aria-valuenow") === "50", `value not clamped to the new max: ${bar.getAttribute("aria-valuenow")}`);
+    bar.update({ value: -5 });
+    ok(bar.getAttribute("aria-valuenow") === "0", `negative value not clamped: ${bar.getAttribute("aria-valuenow")}`);
+    bar.remove();
+  });
+
+  await t("Chart: update({data,series,type}) redraws with the new dataset", async() => {
+    const chart = mount(W.Chart({ type: "bar", data: [1, 2, 3], labels: ["a", "b", "c"], width: 300, height: 200 }));
+    await waitFor(() => chart.querySelector("canvas")?.width > 0);
+    const canvas = chart.querySelector("canvas");
+    const before = canvas.toDataURL();
+    chart.update({ data: [3, 1, 2] });
+    ok(canvas.toDataURL() !== before, "update({data}) did not repaint the canvas");
+    chart.update({ series: [{ data: [2, 2, 2], type: "bar", color: "#ff0000" }] });
+    ok(canvas.toDataURL() !== before, "update({series}) did not repaint the canvas");
+    chart.update({ type: "line" });
+    ok(canvas.width > 0, "update({type}) broke the canvas");
+    chart.remove();
+  });
+
+  await t("ListView: update({data,renderItem}) re-renders through the new renderer", async() => {
+    const list = W.ListView({
+      data: ["A", "B"],
+      itemSize: 40,
+      height: 200,
+      renderItem: (item) => W.Text({ text: `old-${item}` }),
+    });
+    mount(list);
+    await wait(60);
+    list.update({ data: ["X", "Y"] });
+    await wait(60);
+    ok(list.textContent.includes("old-X"), `update({data}) kept stale rows: "${list.textContent}"`);
+    list.update({ renderItem: (item) => W.Text({ text: `new-${item}` }) });
+    await wait(60);
+    ok(list.textContent.includes("new-X"), `update({renderItem}) kept the old renderer: "${list.textContent}"`);
+    ok(!list.textContent.includes("old-X"), `old renderer rows survived: "${list.textContent}"`);
+    list.remove();
+  });
+
+  await t("FAB: a plain FAB is keyboard-pressable and fires exactly once per press", () => {
+    let calls = 0;
+    const fab = mount(W.FloatingActionButton({ icon: "add", onPress: () => { calls++; } }));
+    ok(fab.getAttribute("role") === "button", `no button role: "${fab.getAttribute("role")}"`);
+    ok(fab.getAttribute("tabindex") === "0", `not a tab stop: "${fab.getAttribute("tabindex")}"`);
+    fab.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    ok(calls === 1, `Enter fired ${calls} times, expected 1`);
+    fab.click();
+    ok(calls === 2, `click fired ${calls} times total, expected 2`);
+    fab.remove();
+
+    let disabledCalls = 0;
+    const off = mount(W.FloatingActionButton({ icon: "add", disabled: true, onPress: () => { disabledCalls++; } }));
+    ok(off.getAttribute("tabindex") === null, `disabled FAB is a tab stop: "${off.getAttribute("tabindex")}"`);
+    off.click();
+    ok(disabledCalls === 0, `disabled FAB fired ${disabledCalls} times`);
+    off.remove();
+  });
+
+  await t("FAB speed-dial: menu actions fire once on Enter, trigger toggles once", () => {
+    let calls = 0;
+    const dial = mount(
+      W.FloatingActionButton({
+        icon: "add",
+        actionLayout: "menu",
+        actions: [{ label: "Act", icon: "check", onPress: () => { calls++; } }],
+      }),
+    );
+    const trigger = dial.querySelector("[data-fb-speed-dial-trigger]");
+    ok(trigger, "speed-dial trigger not found");
+    trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    ok(trigger.getAttribute("aria-expanded") === "true", `one Enter toggled to "${trigger.getAttribute("aria-expanded")}", expected a single toggle to true`);
+    const actionBtn = [...dial.querySelectorAll("button")].find((b) => b.textContent.includes("Act"));
+    ok(actionBtn, "menu action button not found");
+    // A menu item is a native <button>: Enter/Space activate it natively, so
+    // there must be no extra keydown→click() shim (that fired the action
+    // twice). Synthetic keydowns don't run native activation in this
+    // harness, so pin the invariant instead: one keydown never fires more
+    // than once, and the click it converges on fires exactly once.
+    const beforeKey = calls;
+    actionBtn.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    ok(calls - beforeKey <= 1, `one Enter fired the action ${calls - beforeKey} times`);
+    const afterKey = calls;
+    actionBtn.click();
+    ok(calls - afterKey === 1, `click fired the action ${calls - afterKey} times, expected exactly 1`);
+    dial.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

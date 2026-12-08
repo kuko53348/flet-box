@@ -9,6 +9,7 @@
 
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * The step a Y axis labels in: a round number whose mantissa is 1, 2 or 5.
@@ -765,6 +766,32 @@ export const Chart = (props = {}) => {
 
   /** Triggers a full redraw without changing the data. */
   container.redraw = drawWithOverflow;
+
+  // The dataset keys are this widget's own state: update({series}) used to
+  // land as a junk attribute while the canvas kept the construction data.
+  // Routing them here makes update() and updateData() the same operation.
+  composeUpdate(container, ["data", "labels", "series", "type"], (next) => {
+    let changed = false;
+    if (next.series !== undefined) {
+      currentSeries = (Array.isArray(next.series) ? next.series : []).filter(Boolean);
+      changed = true;
+    }
+    if (next.type !== undefined && next.type !== type) {
+      type = next.type;
+      isCandle = type === "candle";
+      changed = true;
+    }
+    if (next.data !== undefined || next.labels !== undefined) {
+      container.updateData(
+        next.data !== undefined ? next.data : data,
+        next.labels,
+      );
+      changed = true;
+    }
+    if (changed && next.data === undefined && next.labels === undefined) {
+      drawWithOverflow();
+    }
+  });
 
   // Cleanup: remove all listeners, observers, and timers
   container.onUnmount(() => {

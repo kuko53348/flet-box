@@ -5,6 +5,8 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
+import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 const styleMap = {
   bold: "strong",
@@ -121,6 +123,7 @@ export const Text = (props = {}) => {
     ...rest,
   });
 
+  const baseElement = element;
   const orderedStyles = [...safeStyles].reverse();
   if (italicOn && !safeStyles.includes("italic")) orderedStyles.unshift("italic");
   for (const style of orderedStyles) {
@@ -133,6 +136,102 @@ export const Text = (props = {}) => {
         child: element,
       });
       element = wrapper;
+    }
+  }
+
+  // Live updates land on the BASE element: letting `text` reach the factory
+  // root turned it into a textContent wipe of the outermost style wrapper
+  // (the <strong>/<em> around the span), which destroyed the span that
+  // carries size/color. `type` cannot retag an existing element, so it is
+  // owned here and only its margin rhythm follows; `styles`/`italic` map to
+  // their visual equivalents on the base (weight/style/decoration), since
+  // the wrapper chain itself is a construction-time structure.
+  let currentWeight = weight;
+  let currentStyles = [...safeStyles];
+  let currentItalic = italic === true;
+  const applyDecoration = () => {
+    const deco = [];
+    if (currentStyles.includes("underline")) deco.push("underline");
+    if (currentStyles.includes("strikethrough")) deco.push("line-through");
+    baseElement.style.textDecoration = deco.join(" ");
+    baseElement.style.fontStyle = currentItalic || currentStyles.includes("italic") ? "italic" : "";
+    if (currentStyles.includes("bold")) baseElement.style.fontWeight = "700";
+    else if (currentWeight !== undefined) baseElement.style.fontWeight = String(currentWeight);
+  };
+  // `_originalProps` is also the record Inspector and AnimatedText read the
+  // widget's declared props from, so when the returned root IS the base
+  // element the owned keys composeUpdate strips are restored here and kept
+  // in sync by the handler (the factory re-applies them on update, which is
+  // harmless once they hold the current values). For a wrapped Text the
+  // record lives on the base element, untouched by the wiring.
+  const propsSnapshot =
+    element === baseElement && element._originalProps ? { ...element._originalProps } : null;
+  const syncOriginal = (key, value) => {
+    if (element === baseElement && element._originalProps) element._originalProps[key] = value;
+  };
+  composeUpdate(
+    element,
+    [
+      "text", "value", "children", "size", "color", "weight", "backgroundColor",
+      "align", "verticalAlign", "styles", "italic", "type",
+    ],
+    (next) => {
+      const nextText = next.text ?? next.value ?? next.children;
+      if (nextText !== undefined) {
+        const glyph = nextText == null ? "" : String(nextText);
+        baseElement.textContent = glyph;
+        baseElement._fbAppliedText = glyph;
+        if (baseElement._originalProps) baseElement._originalProps.text = glyph;
+      }
+      if (next.size !== undefined) {
+        baseElement.style.fontSize = next.size == null ? "" : toREM(next.size);
+        syncOriginal("fontSize", next.size);
+      }
+      if (next.color !== undefined) {
+        baseElement.style.color = next.color ?? "";
+        syncOriginal("color", next.color);
+      }
+      if (next.weight !== undefined) {
+        currentWeight = next.weight;
+        baseElement.style.fontWeight = next.weight == null ? "" : String(next.weight);
+        syncOriginal("fontWeight", next.weight);
+      }
+      if (next.backgroundColor !== undefined) {
+        baseElement.style.backgroundColor = next.backgroundColor ?? "";
+        syncOriginal("backgroundColor", next.backgroundColor);
+      }
+      if (next.align !== undefined || next.verticalAlign !== undefined) {
+        if (next.align !== undefined) {
+          baseElement.style.textAlign = next.align ?? "";
+          syncOriginal("textAlign", next.align);
+          if (next.align && !flexVertical) baseElement.style.display = "block";
+        }
+        if (next.verticalAlign !== undefined) {
+          if (next.verticalAlign == null) {
+            baseElement.style.justifyContent = "";
+          } else {
+            baseElement.style.display = "flex";
+            baseElement.style.flexDirection = "column";
+            baseElement.style.justifyContent = VERTICAL_ALIGN_MAP[next.verticalAlign] ?? next.verticalAlign;
+          }
+        }
+      }
+      if (next.styles !== undefined) {
+        currentStyles = Array.isArray(next.styles) ? [...next.styles] : [];
+        applyDecoration();
+      }
+      if (next.italic !== undefined) {
+        currentItalic = next.italic === true;
+        applyDecoration();
+      }
+      if (next.type !== undefined) {
+        baseElement.style.marginBottom = next.type === "h1" || next.type === "h2" ? "0.5em" : next.type === "p" ? "1em" : "";
+      }
+    },
+  );
+  if (propsSnapshot) {
+    for (const key of Object.keys(propsSnapshot)) {
+      if (!(key in element._originalProps)) element._originalProps[key] = propsSnapshot[key];
     }
   }
 

@@ -13,6 +13,7 @@ import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { SHADOW_LEVELS, PILL } from "../tools/index.js";
 import { stackPosition } from "../utils/stackPosition.js";
+import { applyEffects } from "../widget-factory/effects.js";
 
 export const FloatingActionButton = (props = {}) => {
   const {
@@ -96,6 +97,30 @@ export const FloatingActionButton = (props = {}) => {
   button.style.webkitUserSelect = "none";
   button.style.webkitTouchCallout = "none";
 
+  // One press path for every shape of this widget: the handler is the
+  // element's `onclick`, chained after any handler a caller's own `onclick`
+  // prop already installed, and `applyEffects` makes the <div> reachable
+  // (role/tabIndex/Enter-Space). Hand-rolled keydown→click listeners on top
+  // of that fired the action twice — once from the listener, once from the
+  // native activation of the menu <button>s — and a plain FAB had no
+  // keyboard path at all.
+  const priorOnClick = typeof button.onclick === "function" ? button.onclick : null;
+  let toggleMenu = null;
+  const armPress = () => {
+    if (disabled) {
+      button.onclick = null;
+      applyEffects(button);
+      return;
+    }
+    if (!toggleMenu && !onPress && !priorOnClick) return;
+    button.onclick = (event) => {
+      priorOnClick?. (event);
+      toggleMenu?. ();
+      onPress?. (event);
+    };
+    applyEffects(button);
+  };
+
   if (actions.length) button.setAttribute("aria-expanded", "false");
 
   if (actions.length) {
@@ -153,13 +178,9 @@ export const FloatingActionButton = (props = {}) => {
       if (action.label) actionButton.setAttribute("title", action.label);
       actionButton.setAttribute("role", "button");
       actionButton.setAttribute("tabindex", action.disabled ? "-1" : "0");
-      if (!action.disabled) {
-        actionButton.addEventListener("keydown", (event) => {
-          if (event.key !== "Enter" && event.key !== " ") return;
-          event.preventDefault();
-          actionButton.click();
-        });
-      }
+      // No hand-rolled keydown here: radial items are FABs (keyboard-ready
+      // through their own onclick) and menu items are native <button>s
+      // (Enter/Space activate natively). A keydown→click() shim fired both.
       if (isMenu) {
         actionButton.setAttribute("role", "menuitem");
       } else {
@@ -227,17 +248,7 @@ export const FloatingActionButton = (props = {}) => {
 
     if (!disabled) {
       button.setAttribute("data-fb-speed-dial-trigger", "");
-      button.setAttribute("role", "button");
-      button.setAttribute("tabindex", "0");
-      button.addEventListener("click", () => {
-        setExpanded(!expanded);
-        onPress?. ();
-      });
-      button.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        button.click();
-      });
+      toggleMenu = () => setExpanded(!expanded);
       button.addEventListener("mouseenter", () => {
         button.style.transform = "scale(1.05)";
       });
@@ -245,6 +256,7 @@ export const FloatingActionButton = (props = {}) => {
         button.style.transform = "scale(1)";
       });
     }
+    armPress();
 
     const menu = Stack({
       width: size,
@@ -266,9 +278,7 @@ export const FloatingActionButton = (props = {}) => {
     return menu;
   }
 
-  if (onPress && !disabled) {
-    button.addEventListener("click", onPress);
-  }
+  armPress();
 
   if (!disabled) {
     button.addEventListener("mouseenter", () => {

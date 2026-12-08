@@ -6,6 +6,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
 import { markMotionLoop } from "../animations/motion.js";
 import { toREM, getBaseFontSize } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * @typedef {Object} ListViewProps
@@ -57,7 +58,7 @@ import { toREM, getBaseFontSize } from "../utils/units.js";
  * @returns {HTMLElement} The list container element.
  */
 export const ListView = (props = {}) => {
-  const {
+  let {
     data = [],
     renderItem,
     height = 400,
@@ -520,6 +521,35 @@ export const ListView = (props = {}) => {
   };
 
   element.updateData = updateData;
+
+  // Dataset/layout keys are this widget's own state. update({data}) reached
+  // the `data` accessor only by accident of assignment order, and
+  // update({renderItem}) never reached the renderer at all — the cache kept
+  // serving rows built by the old function. Route them through the same
+  // invalidation updateData uses.
+  composeUpdate(element, ["data", "renderItem", "itemSize", "gap"], (next) => {
+    let layoutChanged = false;
+    if (next.renderItem !== undefined) {
+      renderItem = next.renderItem;
+      layoutChanged = true;
+    }
+    if (next.itemSize !== undefined) {
+      itemSize = next.itemSize;
+      layoutChanged = true;
+    }
+    if (next.gap !== undefined) {
+      gap = next.gap;
+      layoutChanged = true;
+    }
+    if (layoutChanged) {
+      itemCache.clear();
+      visibleStart = -1;
+      visibleEnd = -1;
+      refreshUI();
+    }
+    if (next.data !== undefined) updateData(next.data ?? []);
+  });
+
   element.scrollToIndex = scrollToIndex;
   element.scrollToStart = scrollToTop;
   element.scrollToEnd = scrollToBottom;

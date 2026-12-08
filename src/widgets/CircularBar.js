@@ -4,6 +4,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const CircularBar = (props = {}) => {
   let {
@@ -367,13 +368,22 @@ export const CircularBar = (props = {}) => {
       max = newMax;
       container.setAttribute("aria-valuemax", String(max));
     }
-    value = Math.min(newValue, max);
+    value = Math.min(Math.max(newValue, 0), max);
     // The announced value is the target of the animation, not the frame it is
     // drawing: a reader who hears the sweep would hear a different number every
     // time they asked.
     container.setAttribute("aria-valuenow", String(value));
     startAnimation();
   };
+
+  // `value`/`max` are this widget's own state: letting them reach the factory
+  // root set junk attributes while the ring kept drawing the old numbers.
+  composeUpdate(container, ["value", "max"], (next) => {
+    container.updateValue(
+      next.value !== undefined ? next.value : value,
+      next.max !== undefined ? next.max : null,
+    );
+  });
 
   return container;
 };
