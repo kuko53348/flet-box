@@ -2777,7 +2777,10 @@ declare module 'flet-box' {
   // =========================================================================
   export const colors: Record<string, string>;
   export const palettes: Record<string, Record<string, string>>;
-  export function setTheme(themeName: 'light' | 'dark'): Record<string, string>;
+  /** Persists and paints a registered palette (`"light"`, `"dark"`, or any name
+   *  passed to `registerPalette` first). Unknown names are refused with a warning
+   *  and change nothing. */
+  export function setTheme(themeName: string): Record<string, string>;
   export function applyPalette(themeName: string): Record<string, string>;
   export function getContrast(): 'standard' | 'high';
   export function setContrast(high: boolean): void;

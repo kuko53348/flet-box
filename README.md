@@ -16,7 +16,7 @@ Real DOM · No Virtual DOM · No build config to learn.
 <br><br>
 
 <a href="https://github.com/kuko53348/flet-box/blob/HEAD/LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square" alt="License: MIT"></a>
-<img src="https://img.shields.io/badge/dependencies-0-brightgreen?style=flat-square" alt="Zero dependencies">
+<img src="https://img.shields.io/badge/browser%20runtime%20dependencies-0-brightgreen?style=flat-square" alt="Zero browser runtime dependencies">
 <img src="https://img.shields.io/badge/platforms-web%20%7C%20PWA%20%7C%20android%20%7C%20ios-007acc?style=flat-square" alt="Platforms">
 <a href="https://github.com/kuko53348/flet-box"><img src="https://img.shields.io/github/stars/kuko53348/flet-box?style=social" alt="GitHub stars"></a>
 
@@ -38,7 +38,7 @@ Real DOM · No Virtual DOM · No build config to learn.
 
 ## Installation
 
-FletBox is on npm, and it drags nothing in with it — `"dependencies": {}`:
+FletBox is on npm, and the browser runtime drags nothing in with it. The package's only dependencies (`chokidar`, `ws`) serve the CLI's Node dev server; `src/` itself imports nothing external:
 
 ```bash
 npm install -g flet-box           # the CLI, once (Node >= 20.9)

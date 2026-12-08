@@ -90,7 +90,10 @@ import { animate, pulse, stopAnimation } from "../src/animations/animate.js";
 import { runApp, createApp } from "../src/core/runApp.js";
 import { useState, saveState, getState } from "../src/tools/useState.js";
 import { saveRam } from "../src/services/RamStore.js";
-import { colors, palettes, setTheme, getTheme, applySystemTheme } from "../src/utils/themes.js";
+import {
+  colors, palettes, setTheme, getTheme, applySystemTheme,
+  registerPalette, applyPalette, setContrast, isSystemTheme,
+} from "../src/utils/themes.js";
 import {
   registerAccent,
   setAccent,
@@ -6177,6 +6180,70 @@ async function run() {
     actionBtn.click();
     ok(calls - afterKey === 1, `click fired the action ${calls - afterKey} times, expected exactly 1`);
     dial.remove();
+  });
+
+  // -------------------------------------- themes: live palette, validation, contrast
+  await t("Themes: a custom palette stays live across accent and contrast repaints", () => {
+    setAccent(null);
+    registerPalette("brandtest", { primary: "#123456" });
+    applyPalette("brandtest");
+    ok(colors.primary === "#123456", `applyPalette(brand) painted ${colors.primary}`);
+    setAccent(null);
+    ok(colors.primary === "#123456", `setAccent(null) repainted over the brand: ${colors.primary}`);
+    registerPalette("brandtest", { secondary: "#654321" });
+    ok(colors.secondary === "#654321", `registering on the live palette did not repaint: ${colors.secondary}`);
+    setContrast(true);
+    setContrast(false);
+    ok(colors.primary === "#123456", `setContrast repainted over the brand: ${colors.primary}`);
+    setTheme("light");
+  });
+
+  await t("Themes: setTheme refuses an unknown palette instead of persisting it", () => {
+    const before = localStorage.getItem("fletbox-theme");
+    const wasSystem = isSystemTheme();
+    setTheme("bogus-palette-xyz");
+    ok(localStorage.getItem("fletbox-theme") === before, "the bogus name was persisted");
+    ok(isSystemTheme() === wasSystem, "the bogus name changed system-following");
+    ok(colors.primary === palettes.light.primary || colors.primary === palettes.dark.primary,
+      `the bogus name repainted: ${colors.primary}`);
+  });
+
+  await t("Themes: a registration after the contrast snapshot is the new standard", () => {
+    setTheme("light");
+    const shipped = palettes.light.text;
+    setContrast(false);
+    registerPalette("light", { text: "#010203" });
+    setContrast(true);
+    setContrast(false);
+    ok(colors.text === "#010203", `setContrast(false) restored the frozen snapshot: ${colors.text}`);
+    registerPalette("light", { text: shipped });
+    setContrast(false);
+  });
+
+  await t("Themes: registerAccent validates its ramps and ids", () => {
+    ok(registerAccent({ id: "badx", light: [], dark: ["#111111", "#222222", "#333333", "#444444", "#555555"] }) === null,
+      "an empty ramp was accepted");
+    ok(registerAccent({ id: "__proto__", light: "#111111", dark: "#eeeeee" }) === null,
+      "__proto__ was accepted as an accent id");
+    ok(registerAccent({ id: "badhex", light: "#notacolor", dark: "#eeeeee" }) === null,
+      "a garbage hex was accepted");
+    ok(!listAccents().some((a) => a.id === "badx"), "the rejected accent is listed");
+    const good = registerAccent({ id: "testbrand", light: "#112233", dark: "#aabbcc" });
+    ok(good && good.id === "testbrand", "a valid accent was refused");
+    setAccent("testbrand");
+    ok(getAccent() === "testbrand", `getAccent() is ${getAccent()}`);
+    setAccent(null);
+    ok(getAccent() === null, "setAccent(null) did not clear");
+  });
+
+  await t("Themes: palette-only tokens do not leak into the next theme", () => {
+    setTheme("light");
+    registerPalette("light", { brandOnlyToken: "#bada55" });
+    ok(colors.brandOnlyToken === "#bada55", `live token missing: ${colors.brandOnlyToken}`);
+    setTheme("dark");
+    ok(colors.brandOnlyToken === undefined, `token leaked into dark: ${colors.brandOnlyToken}`);
+    delete palettes.light.brandOnlyToken;
+    setTheme("light");
   });
 
   // ------------------------------------------------------------------ report

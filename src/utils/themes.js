@@ -280,6 +280,50 @@ const notifyThemeChange = () => {
   });
 };
 
+// A theme name (or accent id) may arrive wrapped in a Ram reactive value: a
+// `useState` handle is a function carrying `_value`, and the setters below
+// read it the way a component read would instead of treating the function
+// itself as a palette name.
+const resolveThemeValue = (theme) => {
+  if (typeof theme === "function") {
+    try {
+      return theme();
+    } catch {
+      return theme.valueOf?. () ?? theme;
+    }
+  }
+  if (theme && typeof theme === "object" && theme._isReactive) {
+    return theme._value ?? theme.valueOf?. () ?? theme;
+  }
+  return theme;
+};
+
+/**
+ * The palette actually painted right now, or `null` before the first apply.
+ * `getTheme()` only ever answers the light/dark *preference* (storage/OS), so
+ * after `applyPalette("brand")` the two disagree — and every repaint helper
+ * that asked `getTheme()` quietly repainted light/dark over the brand.
+ */
+let livePaletteName = null;
+
+/** Repaints whichever palette is on screen (or the preference, before any apply). */
+const repaintLive = () => applyPalette(livePaletteName || getTheme());
+
+/** The stored theme pin, when it names a palette that exists. A stale or
+ *  bogus stored value is not a pin: it must not stop the OS from being followed. */
+const savedThemeName = () => {
+  try {
+    const saved = localStorage.getItem("fletbox-theme");
+    return saved && Object.hasOwn(palettes, saved) ? saved : null;
+  } catch {
+    return null;
+  }
+};
+
+/** True while `setContrast` itself is registering the derived palettes, so
+ *  those writes do not feed back into the standard snapshot. */
+let applyingContrast = false;
+
 // ========== THEME FUNCTIONS ==========
 /**
  * Moves the browser's own chrome — the PWA status bar and navigation bar, the
@@ -324,9 +368,16 @@ const syncBrowserChrome = () => {
  * @param {string} themeName
  * @returns {Object} the updated `colors` object
  */
+/** Keys the shipped palettes own. Anything else on `colors` arrived from an
+ *  app palette and leaves with it, instead of leaking into every later theme. */
+const BASELINE_KEYS = new Set(Object.keys(DEFAULT_COLORS));
+const liveExtraTokens = new Set();
+
 export const applyPalette = (themeName) => {
-  const palette = palettes[themeName];
+  const name = resolveThemeValue(themeName);
+  const palette = typeof name === "string" && Object.hasOwn(palettes, name) ? palettes[name] : null;
   if (palette) {
+    livePaletteName = name;
     // The accent sits on top of the neutral scale and owns three tokens by
     // default — `primary`, the ink that reads on it and its tint — so switching
     // theme keeps every surface and moves only the brand. Worn as a *theme*
@@ -348,10 +399,18 @@ export const applyPalette = (themeName) => {
         }
       : null;
     const merged = layer ? { ...palette, ...layer } : palette;
-    Object.keys(merged).forEach((key) => {
-      if (colors.hasOwnProperty(key)) {
-        colors[key] = merged[key];
+    // Extra tokens an earlier palette seeded leave with it; the shipped keys
+    // always carry over, so a partial palette (custom brand tokens only)
+    // still paints over the current scale instead of blanking what it omits.
+    for (const key of [...liveExtraTokens]) {
+      if (!(key in merged)) {
+        delete colors[key];
+        liveExtraTokens.delete (key);
       }
+    }
+    Object.keys(merged).forEach((key) => {
+      colors[key] = merged[key];
+      if (!BASELINE_KEYS.has(key)) liveExtraTokens.add(key);
     });
   }
 
@@ -379,6 +438,16 @@ export const applyPalette = (themeName) => {
  * @returns {Object} The updated `colors` object after the theme is applied.
  */
 export const setTheme = (themeName) => {
+  const name = resolveThemeValue(themeName);
+  // An unknown name used to be persisted *before* the no-op paint, poisoning
+  // every later system-following check with a pin nothing could paint. Refuse
+  // it up front: nothing is stored, nothing is painted, nobody is notified.
+  if (typeof name !== "string" || !Object.hasOwn(palettes, name)) {
+    console.warn(
+      `[flet-box] setTheme: unknown palette "${String(name)}" — register it with registerPalette first. Known palettes: ${Object.keys(palettes).join(", ")}.`,
+    );
+    return colors;
+  }
   // Persist before repainting: applyPalette notifies subscribers synchronously,
   // and a subscriber that reads `getTheme()` while it rebuilds (a toggle button
   // labelling itself, a theme-aware screen) has to see the theme it is being
@@ -389,13 +458,13 @@ export const setTheme = (themeName) => {
   // an import-time theme would print an ExperimentalWarning on every server run.
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem("fletbox-theme", themeName);
+      localStorage.setItem("fletbox-theme", name);
     } catch (e) {
       // Silently fail
     }
   }
 
-  applyPalette(themeName);
+  applyPalette(name);
   return colors;
 };
 
@@ -409,20 +478,29 @@ export const setTheme = (themeName) => {
  * its brand colors is not the user choosing light or dark.
  *
  * @param {string} themeName - Palette to extend, usually `"light"` or `"dark"`.
- * @param {Object} palette - Token names to override; unknown keys are ignored.
+ * @param {Object} palette - Token names to override. Keys the framework never
+ *   heard of are kept as extra tokens on `colors` while this palette is the
+ *   one painted; they leave with it when another palette takes over.
  * @returns {Object} The registered palette.
  */
 export const registerPalette = (themeName, palette) => {
-  if (!themeName || !palette || typeof palette !== "object") return palettes;
-  // A token the framework never heard of is seeded onto `colors` first:
-  // applyPalette only copies keys that already exist — that filter is what stops
-  // a palette which leaves one out (both built-ins do) from blanking it.
-  Object.keys(palette).forEach((key) => {
-    if (!colors.hasOwnProperty(key)) colors[key] = palette[key];
-  });
-  palettes[themeName] = { ...(palettes[themeName] || {}), ...palette };
-  if (getTheme() === themeName) applyPalette(themeName);
-  return palettes[themeName];
+  const name = resolveThemeValue(themeName);
+  if (typeof name !== "string" || !name || !palette || typeof palette !== "object") return palettes;
+  palettes[name] = { ...(Object.hasOwn(palettes, name) ? palettes[name] : {}), ...palette };
+  // A contrast snapshot holds the standard values of the contrast keys: a
+  // registration that writes one of them is the new standard, so the snapshot
+  // follows it instead of restoring the first-call values forever. Writes
+  // made by setContrast itself are exempt (see applyingContrast there).
+  if (!applyingContrast && contrastSnapshots[name]) {
+    for (const key of CONTRAST_KEYS) {
+      if (key in palette) contrastSnapshots[name][key] = palette[key];
+    }
+  }
+  // Repaint only when THIS palette is the one on screen — getTheme() answers
+  // the light/dark preference, which disagrees with the screen after an
+  // applyPalette("brand").
+  if (livePaletteName === name) applyPalette(name);
+  return palettes[name];
 };
 
 // ========== ACCENTS ==========
@@ -476,9 +554,34 @@ const accentLayer = (spec, theme) =>
 const accentSurfaceLayer = (spec, theme) =>
   Array.isArray(spec) ? accentSurfaces(spec, theme) : null;
 
+const ACCENT_SPEC_RE =
+  /^(#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})|rgba?\([^)]+\)|hsla?\([^)]+\)|var\(--[\w-]+\)|transparent|currentColor|[a-z]+)$/i;
+
+/** One accent end: a single color, or a ramp with at least the five stops the
+ *  token derivation reads (indices 0–4). Anything else used to paint
+ *  `undefined`/garbage straight into `colors.primary`. */
+const validAccentSpec = (spec) =>
+  Array.isArray(spec)
+    ? spec.length >= 5 &&
+      spec.every((v) => typeof v === "string" && ACCENT_SPEC_RE.test(v.trim()))
+    : typeof spec === "string" && ACCENT_SPEC_RE.test(spec.trim());
+
 const putAccent = (preset) => {
   const { id, label, light, dark } = preset || {};
   if (!id || !light || !dark) return null;
+  if (
+    typeof id !== "string" ||
+    id === "__proto__" ||
+    id === "constructor" ||
+    id === "prototype" ||
+    !validAccentSpec(light) ||
+    !validAccentSpec(dark)
+  ) {
+    console.warn(
+      `[flet-box] registerAccent: rejected accent "${String(id)}" — the id must be a plain string and each end a hex/rgb/hsl/var() color or a ramp of at least five stops.`,
+    );
+    return null;
+  }
   accents[id] = {
     id,
     label: label || id,
@@ -563,7 +666,7 @@ const readStoredAccent = () => {
 export const registerAccent = (preset) => {
   const accent = putAccent(preset);
   if (!accent) return null;
-  if (activeAccent === accent.id) applyPalette(getTheme());
+  if (activeAccent === accent.id) repaintLive();
   return accent;
 };
 
@@ -587,14 +690,16 @@ export const registerAccent = (preset) => {
  * @returns {Object} The updated `colors` object.
  */
 export const setAccent = (id, options) => {
+  const resolvedId = resolveThemeValue(id);
   // An unknown id takes the accent back off, exactly like null: leaving the
   // previous accent in place made a documented clear call a silent no-op.
-  activeAccent = id && accents[id] ? id : null;
+  activeAccent =
+    typeof resolvedId === "string" && Object.hasOwn(accents, resolvedId) ? resolvedId : null;
   accentSurfacesOn = Boolean(
     activeAccent && options?.surfaces && accents[activeAccent].lightSurfaces,
   );
   persistAccent(activeAccent, accentSurfacesOn);
-  applyPalette(getTheme());
+  repaintLive();
   return colors;
 };
 
@@ -611,12 +716,15 @@ export const setAccent = (id, options) => {
  * @returns {string|null} The accent now active.
  */
 export const applyAccentPreference = (id, options) => {
-  if (readStoredAccent() || !accents[id]) return activeAccent;
-  activeAccent = id;
+  const resolvedId = resolveThemeValue(id);
+  if (readStoredAccent() || typeof resolvedId !== "string" || !Object.hasOwn(accents, resolvedId)) {
+    return activeAccent;
+  }
+  activeAccent = resolvedId;
   accentSurfacesOn = Boolean(
-    options?.surfaces && accents[id].lightSurfaces,
+    options?.surfaces && accents[resolvedId].lightSurfaces,
   );
-  applyPalette(getTheme());
+  repaintLive();
   return activeAccent;
 };
 
@@ -688,7 +796,8 @@ export const getTheme = () => {
  * @returns {"light"|"dark"} The new theme name after toggling.
  */
 export const toggleTheme = () => {
-  const currentTheme = getTheme();
+  const currentTheme =
+    livePaletteName === "light" || livePaletteName === "dark" ? livePaletteName : getTheme();
   const newTheme = currentTheme === "light" ? "dark" : "light";
   setTheme(newTheme);
   return newTheme;
@@ -701,7 +810,7 @@ export const toggleTheme = () => {
  */
 export const applySystemTheme = () => {
   try {
-    const savedTheme = localStorage.getItem("fletbox-theme");
+    const savedTheme = savedThemeName();
     if (!savedTheme) {
       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
         .matches
@@ -721,16 +830,16 @@ export const applySystemTheme = () => {
 
 /**
  * Registers a listener on the OS `prefers-color-scheme` media query and
- * automatically calls {@link setTheme} whenever the system preference changes,
- * but only when no theme has been explicitly saved to `localStorage`.
+ * repaints with the new system palette whenever it changes — via
+ * `applyPalette`, never `setTheme`, so following the OS is not persisted as a
+ * reader's own choice — but only while no valid theme is pinned in storage.
  * @returns {function(): void} Cleanup function that removes the media-query listener.
  */
 export const watchSystemTheme = () => {
   try {
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handler = (e) => {
-      const savedTheme = localStorage.getItem("fletbox-theme");
-      if (!savedTheme) {
+      if (!savedThemeName()) {
         // Same rule as applySystemTheme: the OS changing its mind is not the
         // reader choosing a theme, so it must not be written down as one.
         applyPalette(e.matches ? "dark" : "light");
@@ -750,8 +859,8 @@ export const watchSystemTheme = () => {
  * @param {number} [opacity=1] - Alpha value between 0 and 1. Ignored for non-hex values.
  * @returns {string} CSS color string (hex or `rgba(...)`).
  * @example
- * getColor("primary")       // "#6366f1"
- * getColor("primary", 0.5)  // "rgba(99, 102, 241, 0.5)"
+ * getColor("#6366f1")        // "#6366f1"
+ * getColor("#6366f1", 0.5)   // "rgba(99, 102, 241, 0.5)"
  */
 const CONTRAST_STORAGE_KEY = "fletbox-contrast";
 const CONTRAST_KEYS = [
@@ -812,8 +921,10 @@ const highContrastPalette = (mode) => {
 
 /**
  * Applies (or removes) the high-contrast derivation on both base palettes and
- * repaints the live one. The original tokens are snapshotted on first use, so
- * standard always restores the shipped palettes untouched.
+ * repaints the live one. The standard contrast tokens are snapshotted on first
+ * use and kept in step by `registerPalette` afterwards, so turning contrast
+ * off restores the palette as it stands — including registrations made after
+ * the snapshot — rather than the values frozen at the first call.
  *
  * @param {boolean} high
  * @returns {void}
@@ -826,15 +937,20 @@ export const setContrast = (high) => {
   } catch {
     // Sin almacenamiento la elección dura lo que dura la sesión.
   }
-  for (const mode of ["light", "dark"]) {
-    if (!contrastSnapshots[mode]) {
-      contrastSnapshots[mode] = Object.fromEntries(
-        CONTRAST_KEYS.map((key) => [key, palettes[mode]?.[key]]),
-      );
+  applyingContrast = true;
+  try {
+    for (const mode of ["light", "dark"]) {
+      if (!contrastSnapshots[mode]) {
+        contrastSnapshots[mode] = Object.fromEntries(
+          CONTRAST_KEYS.map((key) => [key, palettes[mode]?.[key]]),
+        );
+      }
+      registerPalette(mode, high ? highContrastPalette(mode) : contrastSnapshots[mode]);
     }
-    registerPalette(mode, high ? highContrastPalette(mode) : contrastSnapshots[mode]);
+  } finally {
+    applyingContrast = false;
   }
-  applyPalette(getTheme());
+  repaintLive();
 };
 
 /**
@@ -846,7 +962,7 @@ export const setContrast = (high) => {
  */
 export const isSystemTheme = () => {
   try {
-    return typeof window !== "undefined" && !window.localStorage.getItem("fletbox-theme");
+    return typeof window !== "undefined" && !savedThemeName();
   } catch {
     return false;
   }
@@ -869,7 +985,9 @@ export const useSystemTheme = (on) => {
     }
     applySystemTheme();
   } else {
-    setTheme(getTheme() === "dark" ? "dark" : "light");
+    // Pin what is actually on screen (a custom live palette included), not
+    // the light/dark preference getTheme() answers from storage/OS.
+    setTheme(livePaletteName || (getTheme() === "dark" ? "dark" : "light"));
   }
 };
 
@@ -897,20 +1015,6 @@ export const getColor = (colorName, opacity = 1) => {
 // map, a flat token object merged into the active palette, an accent preset
 // ({ id, light, dark } stops), or { accent, surfaces }. Unknown shapes are
 // ignored instead of being persisted as a bogus theme name.
-const resolveThemeValue = (theme) => {
-  if (typeof theme === "function") {
-    try {
-      return theme();
-    } catch {
-      return theme.valueOf?. () ?? theme;
-    }
-  }
-  if (theme && typeof theme === "object" && theme._isReactive) {
-    return theme._value ?? theme.valueOf?. () ?? theme;
-  }
-  return theme;
-};
-
 const applyThemeProp = (rawTheme) => {
   const theme = resolveThemeValue(rawTheme);
   if (theme == null) return;
@@ -942,7 +1046,7 @@ const applyThemeProp = (rawTheme) => {
     }
     return;
   }
-  if (Object.keys(flat).length) registerPalette(getTheme(), flat);
+  if (Object.keys(flat).length) registerPalette(livePaletteName || getTheme(), flat);
 };
 
 /**
@@ -996,8 +1100,8 @@ const initTheme = () => {
     const stored = readStoredAccent();
     activeAccent = stored?.id ?? null;
     accentSurfacesOn = Boolean(stored?.surfaces);
-    const savedTheme = localStorage.getItem("fletbox-theme");
-    if (savedTheme && (savedTheme === "light" || savedTheme === "dark")) {
+    const savedTheme = savedThemeName();
+    if (savedTheme) {
       applyPalette(savedTheme);
     } else {
       const systemTheme = window.matchMedia("(prefers-color-scheme: dark)")
@@ -1025,6 +1129,8 @@ export default {
   colors,
   palettes,
   setTheme,
+  applyPalette,
+  registerPalette,
   getTheme,
   toggleTheme,
   getColor,
@@ -1035,7 +1141,13 @@ export default {
   setAccent,
   applyAccentPreference,
   getAccent,
+  getAccentSurfaces,
   listAccents,
+  listAccentRamps,
+  getContrast,
+  setContrast,
+  isSystemTheme,
+  useSystemTheme,
   ThemeProvider,
   useTheme,
 };
