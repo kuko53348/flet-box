@@ -12,6 +12,7 @@ import { Icon } from "./Icon.js";
 import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 import { PILL, TAP_MINIMUM } from "../tools/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * Creates a Chip widget — a small interactive label commonly used for tags,
@@ -109,16 +110,16 @@ export const Chip = (props = {}) => {
     );
   }
 
-  children.push(
-    Text({
-      text: label,
-      size: size,
-      color: txtColor,
-      weight: "500",
-    }),
-  );
+  const labelText = Text({
+    text: label,
+    size: size,
+    color: txtColor,
+    weight: "500",
+  });
+  children.push(labelText);
 
   // Optional trailing delete button — stopPropagation prevents triggering onPress
+  let closeIconEl = null;
   if (onDelete) {
     const closeIcon = Icon({
       name: "close",
@@ -137,6 +138,7 @@ export const Chip = (props = {}) => {
         onDelete();
       },
     });
+    closeIconEl = closeIcon;
     children.push(closeIcon);
   }
 
@@ -193,6 +195,20 @@ export const Chip = (props = {}) => {
       }
     });
   }
+
+  // `label` is owned here: routed to the factory it would become a
+  // textContent assignment that wipes the pill's icon and delete button.
+  composeUpdate(chip, ["label"], (next) => {
+    if (next.label === undefined) return;
+    labelText.textContent = next.label == null ? "" : String(next.label);
+    if (closeIconEl) {
+      closeIconEl.setAttribute(
+        "aria-label",
+        next.label ? `Remove ${next.label}` : "Remove",
+      );
+    }
+    delete chip._originalProps.label;
+  });
 
   return chip;
 };

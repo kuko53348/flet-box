@@ -7,6 +7,7 @@ import { SHADOW_LEVELS, TAP_MINIMUM } from "../tools/index.js";
 import { readableInk } from "../utils/readableInk.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 // ============================================================
 // CONFIGURATION
@@ -178,7 +179,7 @@ function applySpacingToProps(buttonProps, padding, margin, fallbackPadding) {
 // ============================================================
 
 export const Button = (props = {}) => {
-  const {
+  let {
     text,
     iconLeft,
     iconRight,
@@ -294,6 +295,44 @@ export const Button = (props = {}) => {
 
   const button = WidgetFactory(buttonProps);
   button.setAttribute("type", "button");
+
+  // `text`/`disabled`/`onPress` are owned here: letting them reach the factory
+  // root turned update({text}) into a textContent wipe of the whole pill.
+  let labelEl = button.querySelector("span:not(.material-icons)");
+  const ensureLabel = () => {
+    if (labelEl) return labelEl;
+    const span = Text({
+      text: "",
+      color: textColor,
+      size: fontSize ?? sizePreset.fontSize,
+      weight: "bold",
+    });
+    span.style.whiteSpace = "nowrap";
+    span.style.overflow = "hidden";
+    span.style.textOverflow = "ellipsis";
+    span.style.minWidth = "0";
+    (button.querySelector("div") || button).appendChild(span);
+    labelEl = span;
+    return span;
+  };
+  composeUpdate(button, ["text", "disabled", "onPress"], (next) => {
+    if (next.text !== undefined) {
+      ensureLabel().textContent = next.text == null ? "" : String(next.text);
+      delete button._originalProps.text;
+    }
+    if (next.disabled !== undefined) {
+      disabled = Boolean(next.disabled);
+      button.style.opacity = disabled ? "0.6" : "1";
+      button.style.cursor = disabled ? "not-allowed" : "pointer";
+      button.onclick = disabled ? null : onPress || null;
+      delete button._originalProps.disabled;
+    }
+    if (next.onPress !== undefined) {
+      onPress = next.onPress;
+      if (!disabled) button.onclick = onPress || null;
+      delete button._originalProps.onPress;
+    }
+  });
 
   return button;
 };

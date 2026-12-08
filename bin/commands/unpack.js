@@ -1105,7 +1105,7 @@ export const unpack = async(argv = [], io = {}) => {
     utilities,
   });
 
-  const name = argv.find((a) => !a.startsWith("--"));
+  const name = argv.find((a, i) => !a.startsWith("--") && argv[i - 1] !== "--root");
 
   if (argv.includes("--all")) {
     const all = widgets.map((n) => unpackWidget(api, n, definitions)).filter(Boolean);

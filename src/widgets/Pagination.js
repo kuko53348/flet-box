@@ -9,9 +9,10 @@ import { Icon } from "./Icon.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { TAP_MINIMUM } from "../tools/scale.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const Pagination = (props = {}) => {
-  const {
+  let {
     totalItems = 0,
     pageSize = 10,
     currentPage = 1,
@@ -31,12 +32,18 @@ export const Pagination = (props = {}) => {
   // FIX [PAGINATION-1]: pageSize:0 → division by zero → totalPages=Infinity.
   // maxButtons:0 → getPageNumbers returns [] but the ellipsis logic still adds
   // boundary buttons. Guard both.
-  const safePageSize = pageSize > 0 ? pageSize : 1;
+  let safePageSize = pageSize > 0 ? pageSize : 1;
   const safeMaxButtons = maxButtons > 0 ? maxButtons : 1;
-  const totalPages = Math.ceil(totalItems / safePageSize);
+  let totalPages = Math.ceil(totalItems / safePageSize);
   if (totalPages <= 1) return null;
 
   let current = Math.min(Math.max(currentPage, 1), totalPages);
+
+  const recomputePages = () => {
+    safePageSize = pageSize > 0 ? pageSize : 1;
+    totalPages = Math.ceil(totalItems / safePageSize);
+    current = Math.min(Math.max(current, 1), Math.max(1, totalPages));
+  };
 
   const handlePageChange = (page) => {
     if (disabled) return;
@@ -246,6 +253,31 @@ export const Pagination = (props = {}) => {
   };
 
   render();
+
+  // Controlled page: update({currentPage}) moves the strip without firing
+  // onPageChange (the caller drove it), and totalItems/pageSize re-derive
+  // the page count instead of landing as junk styles on the root.
+  composeUpdate(
+    container,
+    ["currentPage", "totalItems", "pageSize", "onPageChange", "disabled", "size"],
+    (next) => {
+      let changed = false;
+      if (next.totalItems !== undefined) { totalItems = next.totalItems; changed = true; }
+      if (next.pageSize !== undefined) { pageSize = next.pageSize; changed = true; }
+      if (changed) recomputePages();
+      if (next.currentPage !== undefined) {
+        current = Math.min(Math.max(next.currentPage, 1), Math.max(1, totalPages));
+        changed = true;
+      }
+      if (next.disabled !== undefined) { disabled = Boolean(next.disabled); changed = true; }
+      if (next.size !== undefined) { size = next.size; changed = true; }
+      if (next.onPageChange !== undefined) onPageChange = next.onPageChange;
+      if (changed) render();
+    },
+  );
+  container.setPage = handlePageChange;
+  container.getPage = () => current;
+
   return container;
 };
 
