@@ -269,26 +269,34 @@ async function main() {
 
     switch (command) {
       case "create":
-      case "new":
+      case "new": {
         // `flet-box create --help` must print the help, not scaffold a folder
         // named `--help`: that stray clone lands inside the project and the
         // structure gate starts reporting SOURCE_OUTSIDE_ROOT for every module
         // in it.
-        if (projectName && projectName.startsWith("-")) {
-          if (projectName === "--help" || projectName === "-h") {
-            showHelp();
-            break;
-          }
-          console.error(c("red", `❌ Unknown option: ${projectName}`));
-          console.log(
-            c(
-              "gray",
-              "Usage: flet-box create <project-name> [--adaptive|--blank|--full|--sidebar|--template <name>|--repo user/repo]",
-            ),
-          );
-          process.exit(1);
+        const rest = args.slice(1);
+        if (rest[0] === "--help" || rest[0] === "-h") {
+          showHelp();
+          break;
         }
-        if (!projectName) {
+        // The name is the first positional wherever it appears: flags may
+        // come first (`create --blank myapp`), and --template/--repo consume
+        // the token after them, which is never the name.
+        let createName = null;
+        let createNameAt = -1;
+        for (let i = 0; i < rest.length; i++) {
+          const arg = rest[i];
+          if (arg === "--template" || arg === "--repo") {
+            i++;
+            continue;
+          }
+          if (arg.startsWith("-")) continue;
+          if (createName === null) {
+            createName = arg;
+            createNameAt = i;
+          }
+        }
+        if (!createName) {
           console.error(c("red", "❌ Error: Project name required"));
           console.log(
             c(
@@ -298,7 +306,7 @@ async function main() {
           );
           process.exit(1);
         }
-        if (!/^[a-z0-9-]+$/i.test(projectName)) {
+        if (!/^[a-z0-9-]+$/i.test(createName)) {
           console.error(
             c(
               "red",
@@ -307,9 +315,11 @@ async function main() {
           );
           process.exit(1);
         }
-        // Forward all remaining args (template flags like --adaptive) to createProject.
-        await createProject(projectName, args.slice(2));
+        // Forward the flags to createProject without the name itself (it is
+        // passed separately; forwarding it again reads as a second positional).
+        await createProject(createName, rest.filter((_, i) => i !== createNameAt));
         break;
+      }
 
       case "screen":
       case "screens": {
@@ -320,6 +330,9 @@ async function main() {
           console.log(c("gray", "Usage: flet-box screen <name>"));
           console.log(c("gray", "       flet-box screen <number> (1-10)"));
           process.exit(1);
+        }
+        if (args.length > 2) {
+          console.warn(c("yellow", `⚠️ Unknown arguments ignored: ${args.slice(2).join(" ")}`));
         }
         await createScreen(screenInput);
         break;
@@ -336,6 +349,9 @@ async function main() {
           console.log(c("gray", "Usage: flet-box component <name>"));
           console.log(c("gray", "       flet-box component <number> (1-10)"));
           process.exit(1);
+        }
+        if (args.length > 2) {
+          console.warn(c("yellow", `⚠️ Unknown arguments ignored: ${args.slice(2).join(" ")}`));
         }
         await createComponent(componentInput);
         break;

@@ -75,6 +75,8 @@ const parseCreateArgs = (args) => {
       template = "full";
     } else if (arg === "--sidebar") {
       template = "sidebar";
+    } else if (arg === "--basic") {
+      template = "basic";
     } else if (arg === "--template" || arg.startsWith("--template=")) {
       // `--template blank` was read as a bare positional, so the value became the
       // project name and `flet-box create myapp --template blank` built a folder
@@ -82,21 +84,30 @@ const parseCreateArgs = (args) => {
       const inline = arg.startsWith("--template=");
       const value = inline ? arg.slice("--template=".length) : args[++i];
       if (TEMPLATES.includes(value)) template = value;
-      else if (value !== undefined)
+      else if (value !== undefined && value !== "")
         console.warn(c("yellow", `⚠️ Unknown template "${value}", using ${template}`));
-    } else if (arg === "--repo") {
-      if (i + 1 < args.length && !args[i + 1].startsWith("--")) {
-        repo = args[i + 1];
-        i++;
+      else console.warn(c("yellow", `⚠️ --template needs a value (one of: ${TEMPLATES.join(", ")}), using ${template}`));
+    } else if (arg === "--repo" || arg.startsWith("--repo=")) {
+      const inline = arg.startsWith("--repo=");
+      const value = inline ? arg.slice("--repo=".length) : args[i + 1];
+      if (value && !value.startsWith("--")) {
+        repo = value;
+        if (!inline) i++;
+      } else {
+        console.warn(c("yellow", "⚠️ --repo needs a value (user/repo), leaving the placeholder OTA URL."));
       }
     } else if (arg.startsWith("--")) {
-      // An unclaimed flag (a typo, or --repo=value) used to vanish silently:
-      // the project was created with defaults the user never asked for.
+      // An unclaimed flag (a typo) used to vanish silently: the project was
+      // created with defaults the user never asked for.
       console.warn(c("yellow", `⚠️ Unknown option "${arg}", ignoring it.`));
-    } else if (!arg.startsWith("--") && projectName === null) {
+    } else if (arg.startsWith("-") && arg !== "-") {
+      console.warn(c("yellow", `⚠️ Unknown option "${arg}", ignoring it.`));
+    } else if (projectName === null) {
       // The FIRST positional is the name. A later one is an unclaimed flag value
       // and must not silently rename the project.
       projectName = arg;
+    } else {
+      console.warn(c("yellow", `⚠️ Unexpected argument "${arg}", ignoring it.`));
     }
   }
   return { template, projectName, repo };
@@ -383,13 +394,16 @@ export const createProject = async(projectName, rawArgs = []) => {
         );
       }
       // Use the simpler, non-parameterised DrawerMenu for the basic template;
-      // all other templates get the modular version that accepts a custom items array.
+      // the other drawer templates get the modular version that accepts a
+      // custom items array. The sidebar template has no drawer at all, so it
+      // gets no DrawerMenu file either — an unimported component is dead code
+      // the user has to explain to themselves.
       if (template === "basic") {
         createFile(
           path.join(projectPath, "src/components/layouts/DrawerMenu.js"),
           templates.drawerMenuJs(),
         );
-      } else {
+      } else if (template !== "sidebar") {
         createFile(
           path.join(projectPath, "src/components/layouts/DrawerMenu.js"),
           templates.drawerMenuModularJs(),

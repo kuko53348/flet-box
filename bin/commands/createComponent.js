@@ -79,7 +79,6 @@ export const createComponent = async(input) => {
     );
     process.exit(1);
   }
-  fs.mkdirSync(componentsDir, { recursive: true });
 
   const componentNames = [];
 
@@ -98,13 +97,19 @@ export const createComponent = async(input) => {
     }
   }
 
+  // Created only after the names are known good (see createScreen).
+  fs.mkdirSync(componentsDir, { recursive: true });
+
   let created = 0;
   const createdFiles = [];
   for (const name of componentNames) {
     const fileName = `${name}.js`;
     const filePath = path.join(componentsDir, fileName);
 
-    if (fs.existsSync(filePath)) {
+    const alreadyThere =
+      fs.existsSync(filePath) ||
+      fs.readdirSync(componentsDir).some((f) => f.toLowerCase() === fileName.toLowerCase());
+    if (alreadyThere) {
       // Skip silently with a warning — never overwrite existing components.
       console.log(c("yellow", `  ⚠️ ${gradient(fileName, "#fbbf24", "#fb923c")} already exists, skipping ...`));
     } else {

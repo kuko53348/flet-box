@@ -22,5 +22,8 @@ export const parseBatchCount = (input, kind) => {
   if (!Number.isSafeInteger(count) || count < 1) {
     throw new Error(`${kind} count must be a positive whole number.`);
   }
+  if (count > 10) {
+    console.warn(`⚠️ ${kind} count ${count} capped at 10.`);
+  }
   return Math.min(count, 10);
 };

@@ -791,7 +791,7 @@ export const jsconfig = () => `{
 }`;
 
 export const packageJson = (name) => `{
-  "name": ${JSON.stringify(name)},
+  "name": ${JSON.stringify(String(name).toLowerCase())},
   "version": "1.0.0",
   "type": "module",
   "scripts": {
@@ -1879,10 +1879,9 @@ https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdSense.md).
    npm run android:sync && npm run ios:sync
    \`\`\`
 
-4. Uncomment the \`AdMob\` import and the \`AdMob({...})\` widget in
-   \`src/screens/HomeScreen.js\` (they are marked with ADMOB comments). Full
-   props in
-   https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdMob.md.
+${kind === "blank"
+    ? "4. Add an \`AdMob({...})\` widget from \`flet-box\` wherever you need a banner. Full\n   props in\n   https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdMob.md."
+    : "4. Uncomment the \`AdMob\` import and the \`AdMob({...})\` widget in\n   \`src/screens/HomeScreen.js\` (they are marked with ADMOB comments). Full\n   props in\n   https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdMob.md."}
 
 ## Over-the-air updates (OTA)
 
@@ -1928,7 +1927,9 @@ ${kind === "blank"
     ? "- A single starter screen in `src/app.js` — grow it with `flet-box screen <Name>` and `flet-box component <Name>`\n- PWA icons and Capacitor Android launcher/splash assets\n- Capacitor iOS project, icon and launch screen assets\n- Dark/Light theme support"
     : "- Root screen: one filled action, one quiet one\n- Home screen: the spacing rhythm, the type scale and the three color roles,\n  drawn from the framework's own scale\n- About screen: `useState`, an `Input`, a `Dropdown`, a labelled `Switch`,\n  a `Slider` that moves the base font size, a `SnackBar` reply and an\n  `AlertDialog` before the destructive action" +
       (kind === "adaptive" ? "\n- Profile screen: session data from storage, linked from the menu" : "") +
-      "\n- Neutral app bar with a theme toggle that carries a `Tooltip` name\n- Drawer menu for navigation\n- PWA icons and Capacitor Android launcher/splash assets\n- Capacitor iOS project, icon and launch screen assets\n- Dark/Light theme support"}
+      "\n- Neutral app bar with a theme toggle that carries a `Tooltip` name" +
+      (kind === "sidebar" ? "" : "\n- Drawer menu for navigation") +
+      "\n- PWA icons and Capacitor Android launcher/splash assets\n- Capacitor iOS project, icon and launch screen assets\n- Dark/Light theme support"}
 
 ## Project Structure
 
@@ -2061,7 +2062,7 @@ import { AppBar, Icon, Tooltip, colors, openDrawer, toggleTheme, getTheme } from
 // It reads the theme instead of subscribing to it: setTheme() re-renders the app,
 // so a component that subscribed would add a listener on every render and never
 // remove it.
-export const AppBarComponent = ({ title, isMobile = false, showBack = false, onBack = () => {} }) => {
+export const AppBarComponent = ({ title, isMobile = false, showBack = false, onBack = () => {} } = {}) => {
     const isDark = getTheme() === 'dark';
     let menuButton = null;
     if (isMobile) {
@@ -2597,7 +2598,7 @@ export const agentsMd = (appName, template, version) =>
     '  idempotent `onUnmount` disposer. Never monkey-patch `_cleanup`.',
     '- State is key-based: `useState("key", 0)` plus subscribers. There is no',
     '  component re-render tree to reason about.',
-    '- The package exports 133 helpers next to the widgets and they are the short',
+    '- The package exports hundreds of helpers next to the widgets and they are the short',
     '  form of the code you would otherwise write: `mapList` (an array, a number or',
     "  an object), `createList`, `range`, `repeat`, `sort`, `unique`, `chunk`,",
     '  `shadow`, `gradient`, `rgba`, `transform`, `transition`, `filter` (a CSS',
@@ -2643,11 +2644,11 @@ export const agentsMd = (appName, template, version) =>
     '',
     '- A screen uses **one** brand color. Two accent colors competing on one view',
     '  means one of them is wrong.',
-    '- The brand is an **accent**, not a value on the screen: this app opens on the',
-    '  \`neutral\` family (\`applyAccentPreference\` at the bottom of',
-    '  \`src/database/themes.js\`) and the reader can move it on the Preferences',
-    '  screen, where \`ThemePicker\` lives. To ship a hue, change that id or register',
-    '  a family with \`registerAccent\` — never write the hex into a screen.',
+    '- The brand is an **accent**, not a value on the screen: this app opens with',
+    '  no accent applied (the palette\'s own brand) and the reader can move it',
+    '  on the Preferences screen, where \`ThemePicker\` lives. To ship a hue, call',
+    '  \`applyAccentPreference("<id>")\` at boot or register a family with',
+    '  \`registerAccent\` — never write the hex into a screen.',
     '- Never type a hex or `rgb()` literal. If a token is missing, add it to a',
     '  `theme.js` in this app that re-exports `colors` — do not scatter the value.',
     '- A frosted surface is `colors.glass` with `colors.glassBorder` plus a',
@@ -2812,7 +2813,7 @@ export const agentsMd = (appName, template, version) =>
     '| `flet-box unpack Button --example` | a paste-ready call using only live props |',
     '| `flet-box unpack Button --diff` | doc vs code gaps: dead, invented, undocumented |',
     '| `npm run api` | rebuild `.fletbox/api/api.json` + `api.md` for the whole surface |',
-    '| `npm run build` | esbuild bundle into `dist/` |',
+    '| `npm run build` | `flet-box createBundle www` — the static bundle into `www/` |',
     '| `flet-box build android` / `ios` | Capacitor native build |',
     '| `flet-box run-native android` | compile and launch on device/emulator |',
     '',
@@ -2843,7 +2844,7 @@ export const claudeMd = () =>
     '  `npm run ui` proves the part a checker can prove (tokens,',
     '  the scale, 40px targets, labels, contrast) and cites the rule number it',
     '  broke; AGENTS.md §4 has the tables. Scale: 4 · 8 · 12 · 16 · 18 · 24 · 32 ·',
-    '  40 · 48 · 64 · 96 spacing, radii 4/8/12/16/999, type 12 · 14 · 16 · 18 · 24',
+    '  40 · 48 · 64 · 96 spacing, radii 4/8/12/16/20/24/999, type 12 · 14 · 16 · 18 · 24',
     '  · 32 · 40 · 48.',
     '',
     'After every edit: `npm run check` (does it exist), `npm run ui` (is it clean),',
@@ -2876,7 +2877,7 @@ export const cursorRules = () =>
     '  folder — the numbered design rules the agent is expected to follow. One',
     '  brand color per screen, taken from the `colors` tokens — never a hex literal.',
     '  Sizes come from the scale only: 4 · 8 · 12 · 16 · 18 · 24 · 32 · 40 · 48 · 64',
-    '  · 96 spacing, radii 4/8/12/16/999, type 12 · 14 · 16 · 18 · 24 · 32 · 40 · 48.',
+    '  · 96 spacing, radii 4/8/12/16/20/24/999, type 12 · 14 · 16 · 18 · 24 · 32 · 40 · 48.',
     '  See AGENTS.md §4.',
     '- Run `npm run check` after every change (does this API exist) and `npm run ui`',
     '  (is this screen clean: tokens, scale, 40px targets, labels, contrast). Fix',

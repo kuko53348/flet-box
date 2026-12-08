@@ -112,7 +112,6 @@ export const createScreen = async(input) => {
     );
     process.exit(1);
   }
-  fs.mkdirSync(screensDir, { recursive: true });
 
   const screenNames = [];
 
@@ -129,13 +128,22 @@ export const createScreen = async(input) => {
     }
   }
 
+  // Created only after the names are known good: a rejected name must not
+  // leave an empty folder behind in a project that never had one.
+  fs.mkdirSync(screensDir, { recursive: true });
+
   let created = 0;
   const createdFiles = [];
   for (const name of screenNames) {
     const fileName = `${name}Screen.js`;
     const filePath = path.join(screensDir, fileName);
 
-    if (fs.existsSync(filePath)) {
+    // Case-insensitive too: on a case-sensitive filesystem `settings` and
+    // `Settings` are different files sharing one lowercase route.
+    const alreadyThere =
+      fs.existsSync(filePath) ||
+      fs.readdirSync(screensDir).some((f) => f.toLowerCase() === fileName.toLowerCase());
+    if (alreadyThere) {
       // Skip with a warning — never overwrite existing screens.
       console.log(c("yellow", `  ⚠️ ${gradient(fileName, "#fbbf24", "#fb923c")} already exists, skipping ...`));
     } else {
@@ -154,7 +162,15 @@ export const createScreen = async(input) => {
   // skipped name would duplicate an import the user already pasted.
   if (created > 0) {
     const createdNames = createdFiles.map((f) => f.replace(/Screen\.js$/, ""));
+    const appPath = path.join(projectRoot, "src", "app.js");
+    const appText = fs.existsSync(appPath) ? fs.readFileSync(appPath, "utf8") : "";
+    const hasRoutes = /\broutes\b/.test(appText);
     console.log(`\n${section("🔌", "WIRE THEM UP in src/app.js")}`);
+    if (!hasRoutes) {
+      console.log(
+        c("gray", "  (src/app.js has no routes object yet — give Scaffold a routes map like the one below.)"),
+      );
+    }
     createdNames.forEach((name) => {
       console.log(`  ${c("brightCyan", "import")} { ${rainbow(`${name}Screen`)} } ${c("brightCyan", "from")} '${c("gray", `./screens/${name}Screen.js`)}';`);
     });

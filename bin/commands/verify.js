@@ -430,6 +430,16 @@ const typesGate = async(root) => {
   if (!config) return skipped("no jsconfig.json — the editor has nothing to check");
   const tsc = resolveTsc();
   if (!tsc) return skipped("typescript is not installed — the editor brings its own");
+  // The compiler resolves `flet-box` through the project's own node_modules:
+  // before `npm install` every import is TS2307, which says nothing about the
+  // app. The framework repo itself resolves through its own package entry.
+  const installedHere = fs.existsSync(path.join(root, "node_modules", "flet-box", "package.json"));
+  const isFrameworkRepo =
+    fs.existsSync(path.join(root, "src", "widget-factory", "translateProps.js")) &&
+    fs.existsSync(path.join(root, "src", "index.d.ts"));
+  if (!installedHere && !isFrameworkRepo) {
+    return skipped("flet-box is not installed in this project — run npm install");
+  }
 
   const output = await new Promise((resolve) => {
     execFile(
