@@ -89,6 +89,10 @@ const parseCreateArgs = (args) => {
         repo = args[i + 1];
         i++;
       }
+    } else if (arg.startsWith("--")) {
+      // An unclaimed flag (a typo, or --repo=value) used to vanish silently:
+      // the project was created with defaults the user never asked for.
+      console.warn(c("yellow", `⚠️ Unknown option "${arg}", ignoring it.`));
     } else if (!arg.startsWith("--") && projectName === null) {
       // The FIRST positional is the name. A later one is an unclaimed flag value
       // and must not silently rename the project.
