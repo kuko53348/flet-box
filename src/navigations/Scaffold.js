@@ -163,6 +163,7 @@ export const Scaffold = (props = {}) => {
     if (!target) return;
     while (target.firstChild) {
       const child = target.firstChild;
+      if (child !== keep) child._fbSlotObserver?.disconnect();
       // A slot reinstalling the SAME element instance (theme flip, route
       // revisit) must not _cleanup() it first: cleanup drains mount and
       // unmount handlers for good, leaving a live-looking but dead widget
@@ -356,6 +357,24 @@ export const Scaffold = (props = {}) => {
    *
    * @param {boolean|HTMLElement|Function|undefined} cfg
    */
+  // A collapsible sidebar changes its own width on toggle; the fixed slot
+  // around it used to keep the expanded width, leaving a blank gutter and
+  // never giving the space back. Follow the widget's real width instead.
+  const syncSlotWidth = (slot, widget, isLeft) => {
+    if (!widget || typeof ResizeObserver === "undefined") return;
+    widget._fbSlotObserver?.disconnect();
+    const observer = new ResizeObserver(() => {
+      const w = widget.offsetWidth;
+      if (!w) return;
+      slot.style.width = `${w}px`;
+      if (isLeft && mainContentContainer) {
+        mainContentContainer.style.width = `calc(100% - ${w}px)`;
+      }
+    });
+    widget._fbSlotObserver = observer;
+    observer.observe(widget);
+  };
+
   const updateLeftBar = (cfg) => {
     if (!leftNavBarContainer) return;
     const widget =
@@ -376,6 +395,7 @@ export const Scaffold = (props = {}) => {
       leftNavBarContainer.appendChild(widget);
       if (mainContentContainer)
         mainContentContainer.style.width = `calc(100% - ${toREM(finalLeftWidth)})`;
+      syncSlotWidth(leftNavBarContainer, widget, true);
     }
   };
 
@@ -398,7 +418,10 @@ export const Scaffold = (props = {}) => {
       return;
     }
     rightNavBarContainer.style.display = "block";
-    if (widget) rightNavBarContainer.appendChild(widget);
+    if (widget) {
+      rightNavBarContainer.appendChild(widget);
+      syncSlotWidth(rightNavBarContainer, widget, false);
+    }
   };
 
   /**

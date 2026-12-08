@@ -176,7 +176,10 @@ export const Tabs = (props = {}) => {
     gap: variant === "pills" ? 4 : 0,
     position: "relative",
     flexWrap: "nowrap",
-    width: fullWidth ? "100%" : "auto",
+    // Not full width means the bar itself scrolls sideways when the tabs
+    // outgrow it, instead of squeezing labels or spilling past the edge.
+    width: "100%",
+    ...(fullWidth ? {} : { overflowX: "auto" }),
     backgroundColor: variant === "slider" ? bgColor : "transparent",
     borderRadius: variant === "slider" ? 24 : 0,
     padding: variant === "slider" ? "4px" : 0,
@@ -229,6 +232,9 @@ export const Tabs = (props = {}) => {
           size: sz.f,
           color: isActive ? resolvedActiveTextColor : textColor,
           weight: isActive ? "500" : "400",
+          ...(fullWidth
+            ? { minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }
+            : {}),
         })
       : null;
     const badgeWidget = badge
@@ -422,7 +428,9 @@ export const Tabs = (props = {}) => {
     const btn = tabButtonsRef[currentIndex];
     const wrapperRect = tabsWrapperRef.getBoundingClientRect();
     const btnRect = btn.getBoundingClientRect();
-    const left = btnRect.left - wrapperRect.left;
+    // Content coordinates: a scrolled (non-full-width) bar shifts the
+    // button's rect by the scroll amount, which the thumb must add back.
+    const left = btnRect.left - wrapperRect.left + (tabsWrapperRef.scrollLeft || 0);
     activeIndicator.style.width = `${btnRect.width}px`;
     activeIndicator.style.transform = `translateX(${left}px)`;
   };
