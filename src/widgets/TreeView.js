@@ -8,10 +8,12 @@ import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
 import { PILL, TAP_MINIMUM } from "../tools/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const TreeView = (props = {}) => {
-  const {
-    nodes: nodesProp = [],
+  let {
+    data: dataProp,
+    nodes: nodesProp = dataProp ?? [],
     onSelect,
     onToggle,
     // The tree's own name for the selection callback. `onPress` is the
@@ -64,6 +66,8 @@ export const TreeView = (props = {}) => {
   } = props;
 
   let currentNodes = nodesProp;
+  let selectHandler = onSelect;
+  let toggleHandler = onToggle;
   let expandedSet = new Set(expandedNodes);
   let currentSelectedId = selectedNodeId;
   let containerRef = null;
@@ -134,7 +138,7 @@ export const TreeView = (props = {}) => {
       nodeRow.addEventListener("click", (e) => {
         e.stopPropagation();
         currentSelectedId = node.id;
-        const selectCb = onSelect || onPressProp;
+        const selectCb = selectHandler || onPressProp;
         if (selectCb) selectCb(node);
         rerender();
       });
@@ -168,7 +172,7 @@ export const TreeView = (props = {}) => {
         } else {
           expandedSet.add(node.id);
         }
-        if (onToggle) onToggle(node.id, expandedSet.has(node.id));
+        if (toggleHandler) toggleHandler(node.id, expandedSet.has(node.id));
         rerender();
       });
 
@@ -371,7 +375,7 @@ export const TreeView = (props = {}) => {
   container.setSelected = (nodeId) => {
     currentSelectedId = nodeId;
     rerender();
-    const selectCb = onSelect || onPressProp;
+    const selectCb = selectHandler || onPressProp;
     if (selectCb) {
       const findNode = (nodeList, targetId) => {
         for (const node of nodeList) {
@@ -387,6 +391,31 @@ export const TreeView = (props = {}) => {
       if (node) selectCb(node);
     }
   };
+
+  composeUpdate(
+    container,
+    ["nodes", "data", "selectedNodeId", "expandedNodes", "onSelect", "onToggle", "onPress"],
+    (next) => {
+      let dirty = false;
+      if (next.nodes !== undefined || next.data !== undefined) {
+        const incoming = next.nodes ?? next.data;
+        currentNodes = Array.isArray(incoming) ? incoming : [];
+        dirty = true;
+      }
+      if (next.selectedNodeId !== undefined) {
+        currentSelectedId = next.selectedNodeId;
+        dirty = true;
+      }
+      if (next.expandedNodes !== undefined) {
+        expandedSet = new Set(Array.isArray(next.expandedNodes) ? next.expandedNodes : []);
+        dirty = true;
+      }
+      if (next.onSelect !== undefined) selectHandler = next.onSelect;
+      if (next.onToggle !== undefined) toggleHandler = next.onToggle;
+      if (next.onPress !== undefined) onPressProp = next.onPress;
+      if (dirty) rerender();
+    },
+  );
 
   // No explicit ref call here: `ref` rides `...rest` into the factory,
   // which already invokes it once with the container.

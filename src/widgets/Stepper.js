@@ -13,6 +13,7 @@ import { JoinedGroup } from "./JoinedGroup.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 // Nodes already reported by the shared-content warning below. A screen that
 // reuses one `steps` array steals it once per stepper per render, and a wall of
@@ -20,7 +21,7 @@ import { toREM } from "../utils/units.js";
 const warnedContent = new WeakSet();
 
 export const Stepper = (props = {}) => {
-  const {
+  let {
     steps = [],
     activeStep = 0,
     onStepChange,
@@ -46,7 +47,11 @@ export const Stepper = (props = {}) => {
     ...rest
   } = props;
 
-  let currentStep = Math.min(Math.max(activeStep, 0), steps.length - 1);
+  let currentSteps = Array.isArray(steps) ? [...steps] : [];
+  let stepChangeHandler = onStepChange;
+  let finishHandler = onFinish;
+  let labels = { next: nextLabel, back: backLabel, finish: finishLabel };
+  let currentStep = Math.min(Math.max(activeStep, 0), Math.max(0, currentSteps.length - 1));
   // The two orientations share the marker, the state and the press, and disagree
   // about everything else — so the branch is decided once, here.
   const vertical = orientation !== "horizontal";
@@ -55,15 +60,15 @@ export const Stepper = (props = {}) => {
   let navContainer = null;
 
   const goToStep = (index) => {
-    if (index < 0 || index >= steps.length) return;
+    if (index < 0 || index >= currentSteps.length) return;
     currentStep = index;
-    if (onStepChange) onStepChange(currentStep);
+    if (stepChangeHandler) stepChangeHandler(currentStep);
     updateUI();
   };
 
   const next = () => goToStep(currentStep + 1);
   const back = () => goToStep(currentStep - 1);
-  const finish = () => onFinish?. ();
+  const finish = () => finishHandler?. ();
 
   const updateUI = () => {
     if (!stepsContainer) return;
@@ -75,16 +80,16 @@ export const Stepper = (props = {}) => {
 
     // Calculatesteste if we need to wrap or scroll
     const stepWidth = 80;
-    const totalSteps = steps.length;
+    const totalSteps = currentSteps.length;
     const availableWidth = stepsContainer.parentElement?.offsetWidth || 800;
     const needsWrap =
       orientation === "horizontal" && totalSteps * stepWidth > availableWidth;
 
     // Draw each step
-    steps.forEach((step, idx) => {
+    currentSteps.forEach((step, idx) => {
       const isActive = idx === currentStep;
       const isCompleted = idx < currentStep;
-      const isLast = idx === steps.length - 1;
+      const isLast = idx === currentSteps.length - 1;
 
       // Step indicator
       let indicator;
@@ -256,7 +261,7 @@ export const Stepper = (props = {}) => {
     // node on each step drained its mount lifecycle (a ListView pane came
     // back frozen) and threw away layout, caret and transitions.
     if (contentContainer) {
-      steps.forEach((step, idx) => {
+      currentSteps.forEach((step, idx) => {
         const stepContent = step?.content;
         if (!(stepContent instanceof HTMLElement)) return;
         if (stepContent.parentElement !== contentContainer) {
@@ -293,7 +298,7 @@ export const Stepper = (props = {}) => {
       if (currentStep > 0) {
         buttons.push(
           Button({
-            text: backLabel,
+            text: labels.back,
             variant: "outlined",
             borderRadius: 0,
             onPress: back,
@@ -302,10 +307,10 @@ export const Stepper = (props = {}) => {
       }
       // One filled call, not a filled call per branch: the last step swaps the
       // label, the plate and the handler, and never paints two primaries.
-      const isLast = currentStep === steps.length - 1;
+      const isLast = currentStep === currentSteps.length - 1;
       buttons.push(
         Button({
-          text: isLast ? finishLabel : nextLabel,
+          text: isLast ? labels.finish : labels.next,
           variant: "filled",
           borderRadius: 0,
           bgColor: isLast ? colors.successPlate : colors.primary,
@@ -409,6 +414,51 @@ export const Stepper = (props = {}) => {
   if (typeof container.onMount === "function") {
     container.onMount(() => updateUI());
   }
+
+  composeUpdate(
+    container,
+    ["steps", "activeStep", "onStepChange", "onFinish", "nextLabel", "backLabel", "finishLabel", "showNavigation", "variant", "showLabels"],
+    (nextProps) => {
+      if (nextProps.onStepChange !== undefined) stepChangeHandler = nextProps.onStepChange;
+      if (nextProps.onFinish !== undefined) finishHandler = nextProps.onFinish;
+      if (nextProps.nextLabel !== undefined) labels.next = nextProps.nextLabel;
+      if (nextProps.backLabel !== undefined) labels.back = nextProps.backLabel;
+      if (nextProps.finishLabel !== undefined) labels.finish = nextProps.finishLabel;
+      if (nextProps.variant !== undefined) variant = nextProps.variant;
+      if (nextProps.showLabels !== undefined) showLabels = Boolean(nextProps.showLabels);
+      if (nextProps.steps !== undefined) {
+        // Detach the previous steps' contents first: updateUI only toggles
+        // the new steps' nodes, so a replaced step's content would stay
+        // mounted (and visible) forever.
+        for (const step of currentSteps) {
+          const oldContent = step?.content;
+          if (oldContent instanceof HTMLElement && oldContent.parentElement === contentContainer) {
+            oldContent.remove();
+          }
+        }
+        currentSteps = Array.isArray(nextProps.steps) ? [...nextProps.steps] : [];
+      }
+      if (nextProps.activeStep !== undefined) {
+        currentStep = Math.min(
+          Math.max(Number(nextProps.activeStep) || 0, 0),
+          Math.max(0, currentSteps.length - 1),
+        );
+      } else {
+        currentStep = Math.min(currentStep, Math.max(0, currentSteps.length - 1));
+      }
+      if (nextProps.showNavigation !== undefined) {
+        showNavigation = Boolean(nextProps.showNavigation);
+        if (showNavigation && !navContainer) {
+          navContainer = Container({ width: "100%" });
+          container.appendChild(navContainer);
+        } else if (!showNavigation && navContainer) {
+          navContainer.remove();
+          navContainer = null;
+        }
+      }
+      updateUI();
+    },
+  );
 
   // Public methods
   container.goTo = goToStep;

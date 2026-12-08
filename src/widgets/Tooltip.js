@@ -6,6 +6,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { resolveReactive } from "../widget-factory/reactiveValue.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
@@ -82,7 +83,7 @@ export const Tooltip = (props = {}) => {
 
   // The wait before the tooltip appears. A live `useState` value is a function,
   // and `setTimeout` would coerce it to NaN — resolve it before using it.
-  const showDelay = Number(resolveReactive(delay ?? tooltipDelay) ?? 300);
+  let showDelay = Number(resolveReactive(delay ?? tooltipDelay) ?? 300);
 
   let tooltipElement = null;
   let timeoutId = null;
@@ -363,6 +364,56 @@ export const Tooltip = (props = {}) => {
       positionTooltip(childRect, tooltipRect);
     }
   };
+
+  // The returned element is the caller's child: update({text, disabled, …})
+  // on it must reach this closure instead of landing as attributes on the
+  // trigger while the bubble kept the construction props. Visual changes
+  // drop the built bubble so the next show recreates it with the new props.
+  composeUpdate(
+    wrappedChild,
+    [
+      "text", "position", "delay", "tooltipDelay", "bgColor", "textColor",
+      "fontSize", "padding", "borderRadius", "offset", "showArrow", "disabled",
+      "maxWidth", "textAlign", "zIndex", "animationDuration", "arrowSize",
+      "borderColor", "borderWidth", "shadow",
+    ],
+    (next) => {
+      let visualChanged = false;
+      if (next.text !== undefined) wrappedChild.updateContent(next.text);
+      if (next.position !== undefined) { position = next.position; visualChanged = true; }
+      if (next.delay !== undefined || next.tooltipDelay !== undefined) {
+        if (next.delay !== undefined) delay = next.delay;
+        if (next.tooltipDelay !== undefined) tooltipDelay = next.tooltipDelay;
+        showDelay = Number(resolveReactive(delay ?? tooltipDelay) ?? 300);
+      }
+      if (next.bgColor !== undefined) { bgColor = next.bgColor; visualChanged = true; }
+      if (next.textColor !== undefined) { textColor = next.textColor; visualChanged = true; }
+      if (next.fontSize !== undefined) { fontSize = next.fontSize; visualChanged = true; }
+      if (next.padding !== undefined) { padding = next.padding; visualChanged = true; }
+      if (next.borderRadius !== undefined) { borderRadius = next.borderRadius; visualChanged = true; }
+      if (next.offset !== undefined) { offset = next.offset; visualChanged = true; }
+      if (next.showArrow !== undefined) { showArrow = next.showArrow; visualChanged = true; }
+      if (next.maxWidth !== undefined) { maxWidth = next.maxWidth; visualChanged = true; }
+      if (next.textAlign !== undefined) { textAlign = next.textAlign; visualChanged = true; }
+      if (next.zIndex !== undefined) { zIndex = next.zIndex; visualChanged = true; }
+      if (next.animationDuration !== undefined) { animationDuration = next.animationDuration; visualChanged = true; }
+      if (next.arrowSize !== undefined) { arrowSize = next.arrowSize; visualChanged = true; }
+      if (next.borderColor !== undefined) { borderColor = next.borderColor; visualChanged = true; }
+      if (next.borderWidth !== undefined) { borderWidth = next.borderWidth; visualChanged = true; }
+      if (next.shadow !== undefined) { shadow = next.shadow; visualChanged = true; }
+      if (next.disabled !== undefined) {
+        disabled = Boolean(next.disabled);
+        if (disabled) hideTooltip();
+      }
+      if (visualChanged && tooltipElement) {
+        if (isVisible) hideTooltip();
+        tooltipElement.remove();
+        tooltipElement = null;
+      } else if (visualChanged && isVisible && tooltipElement) {
+        wrappedChild.updatePosition();
+      }
+    },
+  );
 
   return wrappedChild;
 };

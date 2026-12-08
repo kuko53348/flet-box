@@ -7,6 +7,8 @@
  * Returns the child element directly when the badge should not be displayed
  * (value is zero and `showZero` is false, or value is absent). Otherwise
  * wraps the child in a Stack container with the badge positioned absolutely.
+ * A later `update({ value })` that makes the badge appear wraps the mounted
+ * child in place, so a hidden badge is not stuck hidden forever.
  */
 
 import { WidgetFactory } from "../widget-factory/index.js";
@@ -14,6 +16,7 @@ import { Stack } from "./Stack.js";
 import { Text } from "./Text.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * Creates a Badge widget that overlays a small count or status indicator on
@@ -43,7 +46,7 @@ export const Badge = (props = {}) => {
   const callerPassedBgColor = props.bgColor !== undefined;
   const callerPassedColor = props.color !== undefined;
 
-  const {
+  let {
     value,
     child,
     bgColor = colors.secondary,
@@ -58,129 +61,196 @@ export const Badge = (props = {}) => {
     ...rest
   } = props;
 
-  // Use the supplied bgColor; fall back to danger red if neither bgColor nor color is set
-  const finalBgColor = bgColor || color || colors.danger;
+  let currentValue = value;
+  let currentBg = bgColor;
+  let currentColor = color;
+  let currentSize = size;
+  let currentPosition = position;
+  let currentBorderWidth = borderWidth;
+  let currentBorderColor = borderColor;
+  let currentShowZero = Boolean(showZero);
+  let currentMax = max;
+  let currentOffset = offset;
 
   let unsubscribeTheme = null;
+  let badgeElement = null;
+  let badgeTextEl = null;
+  let badgeStack = null;
 
-  // Decide whether to show the badge at all
-  const hasValue = value !== undefined && value !== null && value !== "";
-  const showBadge =
-    hasValue &&
-    (showZero || (typeof value === "number" ? value > 0 : value !== ""));
+  const hasValue = (v) => v !== undefined && v !== null && v !== "";
+  const shouldShow = (v) =>
+    hasValue(v) && (currentShowZero || (typeof v === "number" ? v > 0 : v !== ""));
+  const displayFor = (v) =>
+    typeof v === "number" && currentMax && v > currentMax ? `${currentMax}+` : v;
 
-  // Return the child unwrapped to avoid unnecessary DOM nesting
-  if (!showBadge) {
-    return child || null;
-  }
-
-  // Truncate numbers that exceed the `max` cap
-  let displayValue = value;
-  if (typeof value === "number" && max && value > max) {
-    displayValue = `${max}+`;
-  }
-
-  // Pixel offsets for each anchor position — the transform handles the corner alignment
   const positions = {
-    "top-right": {
-      top: - offset,
-      right: - offset,
-      transform: "translate(25%, -25%)",
-    },
-    "top-left": {
-      top: - offset,
-      left: - offset,
-      transform: "translate(-25%, -25%)",
-    },
-    "bottom-right": {
-      bottom: - offset,
-      right: - offset,
-      transform: "translate(25%, 25%)",
-    },
-    "bottom-left": {
-      bottom: - offset,
-      left: - offset,
-      transform: "translate(-25%, 25%)",
-    },
+    "top-right": (o) => ({ top: - o, right: - o, transform: "translate(25%, -25%)" }),
+    "top-left": (o) => ({ top: - o, left: - o, transform: "translate(-25%, -25%)" }),
+    "bottom-right": (o) => ({ bottom: - o, right: - o, transform: "translate(25%, 25%)" }),
+    "bottom-left": (o) => ({ bottom: - o, left: - o, transform: "translate(-25%, 25%)" }),
   };
 
-  const pos = positions[position] || positions["top-right"];
+  const applyPosition = () => {
+    if (!badgeElement) return;
+    const pos = (positions[currentPosition] || positions["top-right"])(currentOffset);
+    badgeElement.style.top = pos.top !== undefined ? toREM(pos.top) : "";
+    badgeElement.style.right = pos.right !== undefined ? toREM(pos.right) : "";
+    badgeElement.style.bottom = pos.bottom !== undefined ? toREM(pos.bottom) : "";
+    badgeElement.style.left = pos.left !== undefined ? toREM(pos.left) : "";
+    badgeElement.style.transform = pos.transform;
+  };
 
-  // The badge pill element itself
-  const badgeElement = WidgetFactory({
-    widgetName: "Badge",
-    position: "absolute",
-    top: pos.top,
-    right: pos.right,
-    bottom: pos.bottom,
-    left: pos.left,
-    transform: pos.transform,
-    backgroundColor: finalBgColor,
-    borderRadius: size,
-    minWidth: size,
-    height: size,
-    // Extra horizontal padding for two-digit numbers so they don't clip
-    padding: size > 20 ? `0 ${toREM(size / 3)}` : 0,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: borderWidth,
-    borderColor: borderColor,
-    zIndex: 1,
-    boxSizing: "border-box",
-    boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-    child: Text({
-      text: String(displayValue),
-      size: size * 0.55,
-      color: color,
+  const buildPill = () => {
+    const finalBgColor = currentBg || currentColor || colors.danger;
+    badgeTextEl = Text({
+      text: String(displayFor(currentValue) ?? ""),
+      size: currentSize * 0.55,
+      color: currentColor,
       weight: "bold",
       align: "center",
       lineHeight: 1,
-    }),
-  });
-
-  // Subscribe to theme changes to keep the badge color in sync when no explicit
-  // bgColor/color was provided by the caller.
-  // FIX [BODY-1]: compare against the caller's original intent, not the
-  // post-default values — `bgColor` and `color` both have defaults, so
-  // `!bgColor && !color` was always false and the subscription never ran.
-  if (!callerPassedBgColor && !callerPassedColor) {
-    unsubscribeTheme = subscribeTheme(() => {
-      // Repaint with the badge's own default plate, not the danger signal:
-      // a theme flip turned every default badge red, disconnected from its
-      // text token.
-      badgeElement.style.backgroundColor = colors.secondary;
-      const textElement = badgeElement.querySelector("span:not(.material-icons)");
-      if (textElement) textElement.style.color = colors.onSecondary;
     });
-  }
+    badgeElement = WidgetFactory({
+      widgetName: "Badge",
+      position: "absolute",
+      backgroundColor: finalBgColor,
+      borderRadius: currentSize,
+      minWidth: currentSize,
+      height: currentSize,
+      // Extra horizontal padding for two-digit numbers so they don't clip
+      padding: currentSize > 20 ? `0 ${toREM(currentSize / 3)}` : 0,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      borderWidth: currentBorderWidth,
+      borderColor: currentBorderColor,
+      zIndex: 1,
+      boxSizing: "border-box",
+      boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
+      child: badgeTextEl,
+    });
+    applyPosition();
+
+    // Subscribe to theme changes to keep the badge color in sync when no
+    // explicit bgColor/color was provided by the caller. (Repaint with the
+    // badge's own default plate, not the danger signal.)
+    if (!callerPassedBgColor && !callerPassedColor && !unsubscribeTheme) {
+      unsubscribeTheme = subscribeTheme(() => {
+        if (!badgeElement) return;
+        badgeElement.style.backgroundColor = colors.secondary;
+        if (badgeTextEl) badgeTextEl.style.color = colors.onSecondary;
+      });
+    }
+  };
 
   const validChild = child instanceof HTMLElement ? child : null;
 
+  const buildStack = () => {
+    buildPill();
+    badgeStack = Stack({
+      position: "relative",
+      display: "inline-block",
+      alignSelf: "flex-start",
+      children: [validChild, badgeElement],
+      ...rest,
+    });
+    badgeStack.onUnmount(() => {
+      if (unsubscribeTheme) unsubscribeTheme();
+    });
+    return badgeStack;
+  };
+
+  // Paint the current value: text, visibility, and (when first shown while
+  // mounted) the wrapper itself.
+  const syncBadge = () => {
+    if (validChild && shouldShow(currentValue)) {
+      if (!badgeStack) buildStack();
+      if (
+        badgeStack &&
+        !badgeStack.isConnected &&
+        validChild.parentNode &&
+        validChild.parentNode !== badgeStack
+      ) {
+        validChild.parentNode.replaceChild(badgeStack, validChild);
+      }
+      if (badgeTextEl) badgeTextEl.update({ text: String(displayFor(currentValue) ?? "") });
+      if (badgeElement) badgeElement.style.display = "flex";
+      return;
+    }
+    if (badgeElement) {
+      if (badgeTextEl) badgeTextEl.update({ text: String(displayFor(currentValue) ?? "") });
+      badgeElement.style.display = "none";
+    }
+  };
+
+  const applyBadgeProps = (next) => {
+    if (next.value !== undefined) currentValue = next.value;
+    if (next.bgColor !== undefined) {
+      currentBg = next.bgColor;
+      if (badgeElement) badgeElement.style.backgroundColor = currentBg || currentColor || colors.danger;
+    }
+    if (next.color !== undefined) {
+      currentColor = next.color;
+      if (badgeTextEl) badgeTextEl.style.color = currentColor;
+    }
+    if (next.size !== undefined) {
+      currentSize = next.size;
+      if (badgeElement) {
+        badgeElement.style.minWidth = toREM(currentSize);
+        badgeElement.style.height = toREM(currentSize);
+        badgeElement.style.borderRadius = toREM(currentSize);
+      }
+      if (badgeTextEl) badgeTextEl.update({ size: currentSize * 0.55 });
+    }
+    if (next.position !== undefined || next.offset !== undefined) {
+      if (next.position !== undefined) currentPosition = next.position;
+      if (next.offset !== undefined) currentOffset = next.offset;
+      applyPosition();
+    }
+    if (next.borderWidth !== undefined) {
+      currentBorderWidth = next.borderWidth;
+      if (badgeElement) badgeElement.style.borderWidth = toREM(currentBorderWidth);
+    }
+    if (next.borderColor !== undefined) {
+      currentBorderColor = next.borderColor;
+      if (badgeElement) badgeElement.style.borderColor = currentBorderColor;
+    }
+    if (next.max !== undefined) currentMax = next.max;
+    if (next.showZero !== undefined) currentShowZero = Boolean(next.showZero);
+    syncBadge();
+  };
+  const BADGE_PROP_KEYS = [
+    "value", "bgColor", "color", "position", "size", "max", "offset",
+    "showZero", "borderWidth", "borderColor",
+  ];
+
   if (!validChild) {
     console.warn("Badge: child must be an HTMLElement");
-    if (unsubscribeTheme) unsubscribeTheme();
+    buildPill();
+    composeUpdate(badgeElement, BADGE_PROP_KEYS, applyBadgeProps);
+    badgeElement.updateValue = (newValue) => applyBadgeProps({ value: newValue });
     return badgeElement;
   }
 
-  // Wrap the child and the badge in a Stack so the badge is positioned relative to
-  // the child. The wrapper has to BE the child's box: `display: inline-block` only
-  // shrinks to fit inside a block parent, and the common parent here is a flex
-  // Column, whose default `align-items: stretch` pulled the anchor to the full row
-  // width — so a badge on a 28px icon landed 250px away from it, on the far edge of
-  // the card. `alignSelf` is what resists that stretch.
-  const badgeStack = Stack({
-    position: "relative",
-    display: "inline-block",
-    alignSelf: "flex-start",
-    children: [validChild, badgeElement],
-    ...rest,
-  });
+  if (!shouldShow(currentValue)) {
+    // Hidden at construction: return the child unwrapped (no DOM overhead),
+    // but keep an owned update path so the badge can appear later instead of
+    // being stuck hidden behind a junk attribute.
+    composeUpdate(validChild, BADGE_PROP_KEYS, applyBadgeProps);
+    validChild.updateValue = (newValue) => applyBadgeProps({ value: newValue });
+    return validChild;
+  }
 
-  // Unsubscribe from theme updates when the component is removed from the DOM
-  badgeStack.onUnmount(() => {
-    if (unsubscribeTheme) unsubscribeTheme();
-  });
+  // Wrap the child and the badge in a Stack so the badge is positioned
+  // relative to the child. The wrapper has to BE the child's box:
+  // `display: inline-block` only shrinks to fit inside a block parent, and
+  // the common parent here is a flex Column, whose default `align-items:
+  // stretch` pulled the anchor to the full row width — so a badge on a 28px
+  // icon landed 250px away from it, on the far edge of the card. `alignSelf`
+  // is what resists that stretch.
+  const stack = buildStack();
+  composeUpdate(stack, BADGE_PROP_KEYS, applyBadgeProps);
+  composeUpdate(validChild, BADGE_PROP_KEYS, applyBadgeProps);
 
   /**
    * Updates the displayed badge value without re-rendering the component.
@@ -188,23 +258,10 @@ export const Badge = (props = {}) => {
    *
    * @param {number|string} newValue - The new badge value.
    */
-  badgeStack.updateValue = (newValue) => {
-    let newDisplayValue = newValue;
-    if (typeof newValue === "number" && max && newValue > max) {
-      newDisplayValue = `${max}+`;
-    }
-    const textElement = badgeElement.querySelector("span:not(.material-icons)");
-    if (textElement) {
-      textElement.textContent = String(newDisplayValue);
-    }
-    const shouldShow =
-      newValue &&
-      (showZero ||
-        (typeof newValue === "number" ? newValue > 0 : newValue !== ""));
-    badgeElement.style.display = shouldShow ? "flex" : "none";
-  };
+  stack.updateValue = (newValue) => applyBadgeProps({ value: newValue });
+  validChild.updateValue = (newValue) => applyBadgeProps({ value: newValue });
 
-  return badgeStack;
+  return stack;
 };
 
 export default Badge;

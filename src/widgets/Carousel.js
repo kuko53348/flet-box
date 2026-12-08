@@ -7,9 +7,10 @@ import { Icon } from "./Icon.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const Carousel = (props = {}) => {
-  const {
+  let {
     items = [],
     autoPlay = false,
     interval = 3000,
@@ -42,6 +43,15 @@ export const Carousel = (props = {}) => {
   // not an invisible box that still takes layout space.
   if (!items.length) return null;
 
+  let currentItems = [...items];
+  let autoPlayOn = Boolean(autoPlay);
+  let intervalMs = interval;
+  let arrowsOn = Boolean(showArrows);
+  let dotsOn = Boolean(showDots);
+  let infiniteOn = Boolean(infinite);
+  let indexChangeHandler = onIndexChange;
+  let pressHandler = onPress;
+
   let currentIndex = 0;
   let autoPlayInterval = null;
   let transitionTimer = null;
@@ -52,7 +62,7 @@ export const Carousel = (props = {}) => {
   const updatePosition = (animate = true) => {
     if (!trackRef) return;
     trackRef.style.transition = animate ? "transform 0.3s ease-in-out" : "none";
-    trackRef.style.transform = `translateX(-${currentIndex * (100 / items.length)}%)`;
+    trackRef.style.transform = `translateX(-${currentIndex * (100 / currentItems.length)}%)`;
   };
 
   const updateDots = () => {
@@ -74,14 +84,19 @@ export const Carousel = (props = {}) => {
     }
   };
 
+  const fireIndexChange = () => {
+    const cb = indexChangeHandler || pressHandler;
+    if (cb) cb(currentIndex);
+  };
+
   const next = () => {
     if (isTransitioning) return;
     isTransitioning = true;
 
     let newIndex = currentIndex + 1;
-    const wrapping = newIndex >= items.length;
+    const wrapping = newIndex >= currentItems.length;
     if (wrapping) {
-      if (infinite) newIndex = 0;
+      if (infiniteOn) newIndex = 0;
       else {
         isTransitioning = false;
         return;
@@ -101,8 +116,7 @@ export const Carousel = (props = {}) => {
         isTransitioning = false;
       }, 350);
     }
-    const cb = onIndexChange || onPress;
-    if (cb) cb(currentIndex);
+    fireIndexChange();
   };
 
   const prev = () => {
@@ -112,7 +126,7 @@ export const Carousel = (props = {}) => {
     let newIndex = currentIndex - 1;
     const wrapping = newIndex < 0;
     if (wrapping) {
-      if (infinite) newIndex = items.length - 1;
+      if (infiniteOn) newIndex = currentItems.length - 1;
       else {
         isTransitioning = false;
         return;
@@ -131,13 +145,12 @@ export const Carousel = (props = {}) => {
         isTransitioning = false;
       }, 350);
     }
-    const cb = onIndexChange || onPress;
-    if (cb) cb(currentIndex);
+    fireIndexChange();
   };
 
   const goTo = (index) => {
     if (isTransitioning) return;
-    if (index < 0 || index >= items.length) return;
+    if (index < 0 || index >= currentItems.length) return;
     isTransitioning = true;
     currentIndex = index;
     updatePosition(true);
@@ -146,14 +159,13 @@ export const Carousel = (props = {}) => {
       transitionTimer = null;
       isTransitioning = false;
     }, 350);
-    const cb = onIndexChange || onPress;
-    if (cb) cb(currentIndex);
+    fireIndexChange();
   };
 
   const startAutoPlay = () => {
-    if (!autoPlay || items.length <= 1) return;
+    if (!autoPlayOn || currentItems.length <= 1) return;
     if (autoPlayInterval) clearInterval(autoPlayInterval);
-    autoPlayInterval = setInterval(next, interval);
+    autoPlayInterval = setInterval(next, intervalMs);
   };
 
   const stopAutoPlay = () => {
@@ -200,113 +212,143 @@ export const Carousel = (props = {}) => {
     ...rest,
   });
 
-  // Track container
-  const track = WidgetFactory({
-    display: "flex",
-    transition: "transform 0.3s ease-in-out",
-    height: "100%",
-    width: `${items.length * 100}%`,
-  });
-  trackRef = track;
+  // Track, arrows and dots are rebuilt as one piece whenever the items or
+  // the chrome visibility change live.
+  const rebuildSlides = () => {
+    container.replaceChildren();
+    dotsContainerRef = null;
 
-  // Createste slides
-  items.forEach((item) => {
-    const slide = WidgetFactory({
-      width: `${100 / items.length}%`,
-      height: "100%",
-      flexShrink: 0,
+    const track = WidgetFactory({
       display: "flex",
-      justifyContent: "center",
-      alignItems: "center",
-      overflow: "hidden",
+      transition: "transform 0.3s ease-in-out",
+      height: "100%",
+      width: `${currentItems.length * 100}%`,
+    });
+    trackRef = track;
+
+    currentItems.forEach((item) => {
+      const slide = WidgetFactory({
+        width: `${100 / currentItems.length}%`,
+        height: "100%",
+        flexShrink: 0,
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        overflow: "hidden",
+      });
+
+      if (item instanceof HTMLElement) {
+        slide.appendChild(item);
+      } else if (typeof item === "string") {
+        const img = document.createElement("img");
+        img.src = item;
+        img.style.width = "100%";
+        img.style.height = "100%";
+        img.style.objectFit = "cover";
+        img.onerror = () => {
+          console.error("Image not loaded:", item);
+        };
+        slide.appendChild(img);
+      } else if (item && typeof item === "object" && item.src) {
+        const img = document.createElement("img");
+        img.src = item.src;
+        img.alt = item.alt || "";
+        img.style.width = "100%";
+        img.style.height = "100%";
+        img.style.objectFit = "cover";
+        slide.appendChild(img);
+      }
+
+      track.appendChild(slide);
     });
 
-    if (item instanceof HTMLElement) {
-      slide.appendChild(item);
-    } else if (typeof item === "string") {
-      const img = document.createElement("img");
-      img.src = item;
-      img.style.width = "100%";
-      img.style.height = "100%";
-      img.style.objectFit = "cover";
-      img.onerror = () => {
-        console.error("Image not loaded:", item);
-      };
-      slide.appendChild(img);
-    } else if (item && typeof item === "object" && item.src) {
-      const img = document.createElement("img");
-      img.src = item.src;
-      img.alt = item.alt || "";
-      img.style.width = "100%";
-      img.style.height = "100%";
-      img.style.objectFit = "cover";
-      slide.appendChild(img);
+    container.appendChild(track);
+
+    if (arrowsOn && currentItems.length > 1) {
+      container.appendChild(createArrow("left", "chevron_left", prev));
+      container.appendChild(createArrow("right", "chevron_right", next));
     }
 
-    track.appendChild(slide);
-  });
-
-  container.appendChild(track);
-
-  // Navigation arrows
-  if (showArrows && items.length > 1) {
-    const prevArrow = createArrow("left", "chevron_left", prev);
-    const nextArrow = createArrow("right", "chevron_right", next);
-    container.appendChild(prevArrow);
-    container.appendChild(nextArrow);
-  }
-
-  // Dots indicators
-  if (showDots && items.length > 1) {
-    const dotsContainer = WidgetFactory({
-      position: "absolute",
-      bottom: "15px",
-      left: "50%",
-      transform: "translateX(-50%)",
-      display: "flex",
-      gap: "8px",
-      zIndex: 10,
-    });
-    dotsContainerRef = dotsContainer;
-
-    items.forEach((_, index) => {
-      const dot = WidgetFactory({
-        width:
-          index === currentIndex
-            ? typeof dotActiveSize === "number"
-              ? toREM(dotActiveSize)
-              : dotActiveSize
-            : typeof dotSize === "number"
-              ? toREM(dotSize)
-              : dotSize,
-        height: toREM(dotSize),
-        borderRadius: "4px",
-        backgroundColor: index === currentIndex ? dotActiveColor : dotColor,
-        cursor: "pointer",
-        transition: "all 0.2s",
-        onclick: () => goTo(index),
+    if (dotsOn && currentItems.length > 1) {
+      const dotsContainer = WidgetFactory({
+        position: "absolute",
+        bottom: "15px",
+        left: "50%",
+        transform: "translateX(-50%)",
+        display: "flex",
+        gap: "8px",
+        zIndex: 10,
       });
-      dotsContainer.appendChild(dot);
-    });
+      dotsContainerRef = dotsContainer;
 
-    container.appendChild(dotsContainer);
-  }
+      currentItems.forEach((_, index) => {
+        const dot = WidgetFactory({
+          width:
+            index === currentIndex
+              ? typeof dotActiveSize === "number"
+                ? toREM(dotActiveSize)
+                : dotActiveSize
+              : typeof dotSize === "number"
+                ? toREM(dotSize)
+                : dotSize,
+          height: toREM(dotSize),
+          borderRadius: "4px",
+          backgroundColor: index === currentIndex ? dotActiveColor : dotColor,
+          cursor: "pointer",
+          transition: "all 0.2s",
+          onclick: () => goTo(index),
+        });
+        dotsContainer.appendChild(dot);
+      });
 
-  // Initialize position
-  updatePosition(false);
-  updateDots();
+      container.appendChild(dotsContainer);
+    }
+
+    updatePosition(false);
+    updateDots();
+  };
+  rebuildSlides();
+
+  composeUpdate(
+    container,
+    ["items", "onIndexChange", "onPress", "autoPlay", "interval", "infinite", "showArrows", "showDots"],
+    (nextProps) => {
+      if (nextProps.onIndexChange !== undefined) indexChangeHandler = nextProps.onIndexChange;
+      if (nextProps.onPress !== undefined) pressHandler = nextProps.onPress;
+      if (nextProps.infinite !== undefined) infiniteOn = Boolean(nextProps.infinite);
+      let rebuild = false;
+      if (nextProps.items !== undefined) {
+        currentItems = Array.isArray(nextProps.items) ? [...nextProps.items] : [];
+        currentIndex = Math.min(currentIndex, Math.max(0, currentItems.length - 1));
+        rebuild = true;
+      }
+      if (nextProps.showArrows !== undefined) {
+        arrowsOn = Boolean(nextProps.showArrows);
+        rebuild = true;
+      }
+      if (nextProps.showDots !== undefined) {
+        dotsOn = Boolean(nextProps.showDots);
+        rebuild = true;
+      }
+      if (rebuild) rebuildSlides();
+      if (nextProps.autoPlay !== undefined) autoPlayOn = Boolean(nextProps.autoPlay);
+      if (nextProps.interval !== undefined) intervalMs = nextProps.interval;
+      if (nextProps.autoPlay !== undefined || nextProps.interval !== undefined || rebuild) {
+        stopAutoPlay();
+        if (container.isConnected) startAutoPlay();
+      }
+    },
+  );
 
   // Autoplay setup — start from onMount, not from construction.
   // If the widget is built but never inserted into the DOM, setInterval would
   // run forever because lifecycle's orphan-prune never fires unmount on a node
   // that was never mounted. Hover listeners must follow the same path.
-  if (autoPlay) {
-    container.onMount(() => {
-      startAutoPlay();
-      container.addEventListener("mouseenter", stopAutoPlay);
-      container.addEventListener("mouseleave", startAutoPlay);
-    });
-  }
+  container.onMount(() => {
+    startAutoPlay();
+    container.addEventListener("mouseenter", stopAutoPlay);
+    container.addEventListener("mouseleave", startAutoPlay);
+  });
 
   // Public methods
   container.next = next;

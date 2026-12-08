@@ -141,7 +141,7 @@ export const Chart = (props = {}) => {
     return { top: 20, right: 50, bottom: 50, left: 50, ...padding };
   };
 
-  const pad = normalizePadding();
+  let pad = normalizePadding();
 
   /**
    * Normalises the candle data so that every entry is a `{open, high, low, close}` object,
@@ -664,8 +664,16 @@ export const Chart = (props = {}) => {
   container.appendChild(scrollContainer);
 
   // A named series without a legend is a color the reader has to guess.
-  const named = currentSeries.filter((entry) => entry && entry.label);
-  if (named.length) {
+  // Rebuilt on series/type/color changes: a stale construction legend used
+  // to survive a series replacement.
+  let legendEl = null;
+  const buildLegend = () => {
+    if (legendEl) {
+      legendEl.remove();
+      legendEl = null;
+    }
+    const named = currentSeries.filter((entry) => entry && entry.label);
+    if (!named.length) return;
     const legend = WidgetFactory({
       tag: "div",
       display: "flex",
@@ -698,8 +706,10 @@ export const Chart = (props = {}) => {
         }),
       );
     });
+    legendEl = legend;
     container.insertBefore(legend, scrollContainer);
-  }
+  };
+  buildLegend();
 
   // Throttle scroll redraws to ~60 fps
   let drawTimeout;
@@ -721,9 +731,12 @@ export const Chart = (props = {}) => {
    * `useFixedWidth` may have changed during the draw call.
    */
   const updateOverflow = () => {
-    if (isCandle && scrollContainerRef) {
+    if (scrollContainerRef && isCandle) {
       const shouldScroll = useFixedWidth;
       scrollContainerRef.style.overflow = shouldScroll ? "auto" : "hidden";
+    } else if (scrollContainerRef) {
+      // Switching away from candle must not leave the scrollable overflow.
+      scrollContainerRef.style.overflow = "hidden";
     }
   };
 
@@ -754,9 +767,10 @@ export const Chart = (props = {}) => {
   container.updateData = (newData, newLabels) => {
     // Reassign our own copies: writing into the caller's arrays threw on
     // frozen arrays and silently emptied arrays shared with other holders.
-    data = [...newData];
+    // Nullish data clears the chart instead of throwing out of update().
+    data = [...(newData ?? [])];
     if (currentSeries.length === 1) {
-      currentSeries = [{ ...currentSeries[0], data: [...newData] }];
+      currentSeries = [{ ...currentSeries[0], data: [...(newData ?? [])] }];
     }
     if (newLabels) {
       labels = [...newLabels];
@@ -770,17 +784,56 @@ export const Chart = (props = {}) => {
   // The dataset keys are this widget's own state: update({series}) used to
   // land as a junk attribute while the canvas kept the construction data.
   // Routing them here makes update() and updateData() the same operation.
-  composeUpdate(container, ["data", "labels", "series", "type"], (next) => {
+  const CHART_VISUAL_KEYS = [
+    "barColor", "lineColor", "areaColor", "candleWidth", "candleSpacing",
+    "candleUpColor", "candleDownColor", "axisColor", "textColor", "yAxisColor",
+    "showGrid", "showLabels", "showValues", "smooth", "areaGradient",
+    "areaGradientColors", "padding",
+  ];
+  composeUpdate(container, ["data", "labels", "series", "type", ...CHART_VISUAL_KEYS], (next) => {
     let changed = false;
+    let legendDirty = false;
+    const visualSetters = {
+      barColor: (v) => { barColor = v; },
+      lineColor: (v) => { lineColor = v; },
+      areaColor: (v) => { areaColor = v; },
+      candleWidth: (v) => { candleWidth = v; },
+      candleSpacing: (v) => { candleSpacing = v; },
+      candleUpColor: (v) => { candleUpColor = v; },
+      candleDownColor: (v) => { candleDownColor = v; },
+      axisColor: (v) => { axisColor = v; },
+      textColor: (v) => { textColor = v; },
+      yAxisColor: (v) => { yAxisColor = v; },
+      showGrid: (v) => { showGrid = v; },
+      showLabels: (v) => { showLabels = v; },
+      showValues: (v) => { showValues = v; },
+      smooth: (v) => { smooth = v; },
+      areaGradient: (v) => { areaGradient = v; },
+      areaGradientColors: (v) => { areaGradientColors = v; },
+    };
+    for (const key of CHART_VISUAL_KEYS) {
+      if (next[key] === undefined) continue;
+      changed = true;
+      if (key === "padding") {
+        padding = next.padding;
+        pad = normalizePadding();
+      } else {
+        if (key === "barColor" || key === "lineColor" || key === "textColor") legendDirty = true;
+        visualSetters[key](next[key]);
+      }
+    }
     if (next.series !== undefined) {
       currentSeries = (Array.isArray(next.series) ? next.series : []).filter(Boolean);
       changed = true;
+      legendDirty = true;
     }
     if (next.type !== undefined && next.type !== type) {
       type = next.type;
       isCandle = type === "candle";
       changed = true;
+      legendDirty = true;
     }
+    if (legendDirty) buildLegend();
     if (next.data !== undefined || next.labels !== undefined) {
       container.updateData(
         next.data !== undefined ? next.data : data,

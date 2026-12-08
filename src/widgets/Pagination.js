@@ -33,7 +33,7 @@ export const Pagination = (props = {}) => {
   // maxButtons:0 → getPageNumbers returns [] but the ellipsis logic still adds
   // boundary buttons. Guard both.
   let safePageSize = pageSize > 0 ? pageSize : 1;
-  const safeMaxButtons = maxButtons > 0 ? maxButtons : 1;
+  let safeMaxButtons = maxButtons > 0 ? maxButtons : 1;
   let totalPages = Math.ceil(totalItems / safePageSize);
   if (totalPages <= 1) return null;
 
@@ -79,9 +79,9 @@ export const Pagination = (props = {}) => {
     medium: { buttonSize: TAP_MINIMUM, fontSize: 14, iconSize: 20, gap: 6 },
     large: { buttonSize: 48, fontSize: 16, iconSize: 24, gap: 8 },
   };
-  const sz = sizes[size] || sizes.medium;
+  let sz = sizes[size] || sizes.medium;
 
-  const buttonBase = {
+  let buttonBase = {
     minWidth: toREM(sz.buttonSize),
     height: toREM(sz.buttonSize),
     padding: "0",
@@ -259,18 +259,39 @@ export const Pagination = (props = {}) => {
   // the page count instead of landing as junk styles on the root.
   composeUpdate(
     container,
-    ["currentPage", "totalItems", "pageSize", "onPageChange", "disabled", "size"],
+    ["currentPage", "totalItems", "pageSize", "onPageChange", "disabled", "size", "showFirstLast", "showPrevNext", "maxButtons", "showTotal", "label", "variant", "color"],
     (next) => {
       let changed = false;
       if (next.totalItems !== undefined) { totalItems = next.totalItems; changed = true; }
       if (next.pageSize !== undefined) { pageSize = next.pageSize; changed = true; }
       if (changed) recomputePages();
+      if (next.maxButtons !== undefined) {
+        maxButtons = next.maxButtons;
+        safeMaxButtons = maxButtons > 0 ? maxButtons : 1;
+        changed = true;
+      }
       if (next.currentPage !== undefined) {
         current = Math.min(Math.max(next.currentPage, 1), Math.max(1, totalPages));
         changed = true;
       }
       if (next.disabled !== undefined) { disabled = Boolean(next.disabled); changed = true; }
-      if (next.size !== undefined) { size = next.size; changed = true; }
+      if (next.size !== undefined) {
+        size = next.size;
+        sz = sizes[size] || sizes.medium;
+        buttonBase = {
+          minWidth: toREM(sz.buttonSize),
+          height: toREM(sz.buttonSize),
+          padding: "0",
+          fontSize: toREM(sz.fontSize),
+        };
+        changed = true;
+      }
+      if (next.showFirstLast !== undefined) { showFirstLast = Boolean(next.showFirstLast); changed = true; }
+      if (next.showPrevNext !== undefined) { showPrevNext = Boolean(next.showPrevNext); changed = true; }
+      if (next.showTotal !== undefined) { showTotal = Boolean(next.showTotal); changed = true; }
+      if (next.label !== undefined) { label = next.label; changed = true; }
+      if (next.variant !== undefined) { variant = next.variant; changed = true; }
+      if (next.color !== undefined) { color = next.color; changed = true; }
       if (next.onPageChange !== undefined) onPageChange = next.onPageChange;
       if (changed) render();
     },

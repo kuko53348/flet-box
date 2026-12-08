@@ -6,9 +6,10 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { trapFocus } from "../utils/focusScope.js";
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const DraggBox = (props = {}) => {
-  const {
+  let {
     child,
     data,
     group = "default",
@@ -371,6 +372,29 @@ export const DraggBox = (props = {}) => {
     window.removeEventListener("pointerup", onPointerUp);
     window.removeEventListener("pointercancel", onPointerCancel);
   });
+
+  // The drag state is closure state every handler above reads at drag time,
+  // so live props just reassign it (and re-sync the draggable surface).
+  composeUpdate(
+    wrapper,
+    ["data", "group", "disabled", "onDragStart", "onDragEnd", "dragImage", "cloneOnDrag", "opacity", "longPressMs"],
+    (next) => {
+      if (next.data !== undefined) data = next.data;
+      if (next.group !== undefined) group = next.group;
+      if (next.onDragStart !== undefined) onDragStart = next.onDragStart;
+      if (next.onDragEnd !== undefined) onDragEnd = next.onDragEnd;
+      if (next.dragImage !== undefined) dragImage = next.dragImage;
+      if (next.cloneOnDrag !== undefined) cloneOnDrag = next.cloneOnDrag;
+      if (next.opacity !== undefined) opacity = next.opacity;
+      if (next.longPressMs !== undefined) longPressMs = next.longPressMs;
+      if (next.disabled !== undefined) {
+        disabled = Boolean(next.disabled);
+        wrapper.draggable = !disabled;
+        wrapper.tabIndex = disabled ? -1 : 0;
+        wrapper.style.cursor = disabled ? "default" : "grab";
+      }
+    },
+  );
 
   return wrapper;
 };

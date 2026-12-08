@@ -97,11 +97,17 @@ export const ListView = (props = {}) => {
   scrollContainer.style.flex = "1";
   scrollContainer.style.overflowY = "auto";
   scrollContainer.style.overflowX = "hidden";
-  if (!showsScrollIndicator) {
-    // Hide the scrollbar while keeping scroll functionality
-    scrollContainer.style.scrollbarWidth = "none";
-    scrollContainer.style.msOverflowStyle = "none";
-  }
+  const applyScrollIndicator = () => {
+    if (!showsScrollIndicator) {
+      // Hide the scrollbar while keeping scroll functionality
+      scrollContainer.style.scrollbarWidth = "none";
+      scrollContainer.style.msOverflowStyle = "none";
+    } else {
+      scrollContainer.style.scrollbarWidth = "";
+      scrollContainer.style.msOverflowStyle = "";
+    }
+  };
+  applyScrollIndicator();
 
   // innerContainer has the full logical height so the scrollbar is proportionally sized
   const innerContainer = document.createElement("div");
@@ -527,28 +533,74 @@ export const ListView = (props = {}) => {
   // update({renderItem}) never reached the renderer at all — the cache kept
   // serving rows built by the old function. Route them through the same
   // invalidation updateData uses.
-  composeUpdate(element, ["data", "renderItem", "itemSize", "gap"], (next) => {
-    let layoutChanged = false;
-    if (next.renderItem !== undefined) {
-      renderItem = next.renderItem;
-      layoutChanged = true;
-    }
-    if (next.itemSize !== undefined) {
-      itemSize = next.itemSize;
-      layoutChanged = true;
-    }
-    if (next.gap !== undefined) {
-      gap = next.gap;
-      layoutChanged = true;
-    }
-    if (layoutChanged) {
-      itemCache.clear();
-      visibleStart = -1;
-      visibleEnd = -1;
-      refreshUI();
-    }
-    if (next.data !== undefined) updateData(next.data ?? []);
-  });
+  composeUpdate(
+    element,
+    [
+      "data", "renderItem", "itemSize", "gap", "bufferSize", "wrapItems",
+      "crossAxisCount", "showsScrollIndicator", "onEndReached",
+      "onEndReachedThreshold", "onRefresh", "ListHeaderComponent",
+      "ListFooterComponent", "ListEmptyComponent",
+    ],
+    (next) => {
+      let layoutChanged = false;
+      if (next.renderItem !== undefined) {
+        renderItem = next.renderItem;
+        layoutChanged = true;
+      }
+      // Nullish/non-finite sizes keep the current value: slotHeight() with a
+      // null itemSize collapsed the whole list to nothing.
+      if (next.itemSize !== undefined && next.itemSize !== null && Number.isFinite(Number(next.itemSize))) {
+        itemSize = Number(next.itemSize);
+        layoutChanged = true;
+      }
+      if (next.gap !== undefined && next.gap !== null && Number.isFinite(Number(next.gap))) {
+        gap = Number(next.gap);
+        layoutChanged = true;
+      }
+      if (next.bufferSize !== undefined && next.bufferSize !== null && Number.isFinite(Number(next.bufferSize))) {
+        bufferSize = Math.max(0, Math.floor(Number(next.bufferSize)));
+        layoutChanged = true;
+      }
+      if (next.wrapItems !== undefined || next.crossAxisCount !== undefined) {
+        if (next.wrapItems !== undefined) isGridMode = Boolean(next.wrapItems);
+        if (next.crossAxisCount !== undefined) {
+          crossAxisCount = Math.max(1, Math.floor(Number(next.crossAxisCount)) || 1);
+        }
+        cols = isGridMode ? Math.max(1, crossAxisCount) : 1;
+        layoutChanged = true;
+      }
+      if (next.showsScrollIndicator !== undefined) {
+        showsScrollIndicator = Boolean(next.showsScrollIndicator);
+        applyScrollIndicator();
+      }
+      if (next.onEndReached !== undefined) onEndReached = next.onEndReached;
+      if (next.onEndReachedThreshold !== undefined) onEndReachedThreshold = next.onEndReachedThreshold;
+      if (next.onRefresh !== undefined) {
+        const hadRefresh = Boolean(onRefresh);
+        onRefresh = next.onRefresh;
+        if (!hadRefresh && onRefresh) setupPullToRefresh();
+      }
+      if (next.ListHeaderComponent !== undefined) {
+        ListHeaderComponent = next.ListHeaderComponent;
+        renderHeader();
+      }
+      if (next.ListFooterComponent !== undefined) {
+        ListFooterComponent = next.ListFooterComponent;
+        renderFooter();
+      }
+      if (next.ListEmptyComponent !== undefined) {
+        ListEmptyComponent = next.ListEmptyComponent;
+        renderEmpty();
+      }
+      if (layoutChanged) {
+        itemCache.clear();
+        visibleStart = -1;
+        visibleEnd = -1;
+        refreshUI();
+      }
+      if (next.data !== undefined) updateData(next.data ?? []);
+    },
+  );
 
   element.scrollToIndex = scrollToIndex;
   element.scrollToStart = scrollToTop;

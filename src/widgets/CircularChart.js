@@ -7,6 +7,7 @@ import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const CircularChart = (props = {}) => {
   let {
@@ -54,58 +55,43 @@ export const CircularChart = (props = {}) => {
 
   if (!Array.isArray(data)) data = [];
 
-  // Configure angles for semi-circle
-  if (semiCircle) {
-    switch (semiCircle) {
-      case "top":
-        startAngle = - Math.PI;
-        endAngle = 0;
-        break;
-      case "bottom":
-        startAngle = 0;
-        endAngle = Math.PI;
-        break;
-      case "left":
-        startAngle = - Math.PI / 2;
-        endAngle = Math.PI / 2;
-        break;
-      case "right":
-        startAngle = Math.PI / 2;
-        endAngle = (3 * Math.PI) / 2;
-        break;
-    }
-  }
-
+  // Derived geometry, recomputed by syncDerived() at construction and on
+  // every live update of the props it derives from.
   let finalStartAngle = startAngle;
-  let finalEndAngle = endAngle !== null ? endAngle : startAngle + Math.PI * 2;
-
+  let finalEndAngle = endAngle;
   let finalInnerRadius = innerRadius;
-  if (finalInnerRadius === null && strokeWidth > 0) {
-    const defaultRadius = size ? size / 2 : 100;
-    finalInnerRadius = defaultRadius - strokeWidth;
-  }
-
-  const isSemi = semiCircle !== null;
-  const diameter = size || 200;
-  const radius = diameter / 2;
-  let canvasWidth = diameter;
-  let canvasHeight = diameter;
-  if (isSemi) {
-    switch (semiCircle) {
-      case "top":
-        canvasHeight = radius;
-        break;
-      case "bottom":
-        canvasHeight = radius;
-        break;
-      case "left":
-        canvasWidth = radius;
-        break;
-      case "right":
-        canvasWidth = radius;
-        break;
+  let isSemi = semiCircle !== null;
+  let canvasWidth;
+  let canvasHeight;
+  const syncDerived = () => {
+    let start = startAngle;
+    let end = endAngle;
+    if (semiCircle) {
+      switch (semiCircle) {
+        case "top": start = - Math.PI; end = 0; break;
+        case "bottom": start = 0; end = Math.PI; break;
+        case "left": start = - Math.PI / 2; end = Math.PI / 2; break;
+        case "right": start = Math.PI / 2; end = (3 * Math.PI) / 2; break;
+      }
     }
-  }
+    finalStartAngle = start;
+    finalEndAngle = end !== null && end !== undefined ? end : start + Math.PI * 2;
+    finalInnerRadius = innerRadius;
+    if (finalInnerRadius === null && strokeWidth > 0) {
+      const defaultRadius = size ? size / 2 : 100;
+      finalInnerRadius = defaultRadius - strokeWidth;
+    }
+    isSemi = semiCircle !== null;
+    const diameter = size || 200;
+    const radius = diameter / 2;
+    canvasWidth = diameter;
+    canvasHeight = diameter;
+    if (isSemi) {
+      if (semiCircle === "top" || semiCircle === "bottom") canvasHeight = radius;
+      if (semiCircle === "left" || semiCircle === "right") canvasWidth = radius;
+    }
+  };
+  syncDerived();
 
   let canvas = null;
   let ctx = null;
@@ -601,6 +587,91 @@ export const CircularChart = (props = {}) => {
   container.updateData = updateData;
   container.redraw = redraw;
   container.setCornerRadius = setCornerRadius;
+
+  // Every visual prop is closure state the draw reads; without this path
+  // update({data}) kept the construction drawing (only the imperative
+  // updateData worked) and every other prop landed as a junk attribute.
+  const CIRCULAR_CHART_KEYS = [
+    "data", "size", "strokeWidth", "innerRadius", "rounded", "cornerRadius",
+    "startAngle", "endAngle", "semiCircle", "animate", "animationDuration",
+    "onComplete", "centerContent", "showLabels", "labelSize", "labelColor",
+    "onClick", "onHover", "defaultColors", "shadowBlur", "shadowColor",
+    "glow", "glowColor", "borderRadius", "borderColor", "borderWidth",
+    "sliceBorderWidth", "sliceBorderColor",
+  ];
+  composeUpdate(container, CIRCULAR_CHART_KEYS, (next) => {
+    if (next.strokeWidth !== undefined) strokeWidth = next.strokeWidth;
+    if (next.innerRadius !== undefined) innerRadius = next.innerRadius;
+    if (next.rounded !== undefined) rounded = next.rounded;
+    if (next.cornerRadius !== undefined) cornerRadius = next.cornerRadius;
+    if (next.startAngle !== undefined) startAngle = next.startAngle;
+    if (next.endAngle !== undefined) endAngle = next.endAngle;
+    if (next.semiCircle !== undefined) semiCircle = next.semiCircle;
+    if (next.animate !== undefined) animate = next.animate;
+    if (next.animationDuration !== undefined) animationDuration = next.animationDuration;
+    if (next.onComplete !== undefined) onComplete = next.onComplete;
+    if (next.showLabels !== undefined) showLabels = next.showLabels;
+    if (next.labelSize !== undefined) labelSize = next.labelSize;
+    if (next.labelColor !== undefined) labelColor = next.labelColor;
+    if (next.onClick !== undefined) onClick = next.onClick;
+    if (next.onHover !== undefined) onHover = next.onHover;
+    if (next.defaultColors !== undefined) defaultColors = next.defaultColors;
+    if (next.shadowBlur !== undefined) shadowBlur = next.shadowBlur;
+    if (next.shadowColor !== undefined) shadowColor = next.shadowColor;
+    if (next.glow !== undefined) glow = next.glow;
+    if (next.glowColor !== undefined) glowColor = next.glowColor;
+    if (next.sliceBorderWidth !== undefined) sliceBorderWidth = next.sliceBorderWidth;
+    if (next.sliceBorderColor !== undefined) sliceBorderColor = next.sliceBorderColor;
+    if (next.borderRadius !== undefined) {
+      borderRadius = next.borderRadius;
+      container.style.borderRadius = toREM(borderRadius);
+    }
+    if (next.borderWidth !== undefined) borderWidth = next.borderWidth;
+    if (next.borderColor !== undefined) borderColor = next.borderColor;
+    if (next.borderWidth !== undefined || next.borderColor !== undefined) {
+      container.style.border =
+        borderWidth > 0 && borderColor ? `${borderWidth}px solid ${borderColor}` : "none";
+    }
+    if (next.centerContent !== undefined) {
+      centerContent = next.centerContent;
+      const oldCenterNow = container.querySelector("[data-fb-center]");
+      if (oldCenterNow) oldCenterNow.remove();
+      if (centerContent && centerContent.nodeType === 1) {
+        container.appendChild(
+          WidgetFactory({
+            tag: "div",
+            "data-fb-center": "",
+            position: "absolute",
+            inset: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            pointerEvents: "none",
+            child: centerContent,
+          }),
+        );
+      }
+    }
+    if (next.size !== undefined) {
+      size = next.size;
+      syncDerived();
+      if (size !== null && size !== undefined) {
+        container.style.width = `${canvasWidth}px`;
+        container.style.height = `${canvasHeight}px`;
+      } else {
+        container.style.width = "100%";
+        container.style.height = "auto";
+      }
+      updateCanvasSize();
+    } else {
+      syncDerived();
+    }
+    if (next.data !== undefined) {
+      updateData(next.data, animate);
+    } else {
+      redraw();
+    }
+  });
 
   container.onUnmount(() => {
     if (animationId) cancelAnimationFrame(animationId);
