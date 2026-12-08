@@ -26,41 +26,8 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { releaseGridLayout, retainGridLayout } from "../utils/gridLayout.js";
 import { toREM } from "../utils/units.js";
-
-/** `id` of the injected tag, so a guard can count it after HMR. */
-const GRID_STYLE_ID = "fletbox-grid";
-
-/**
- * One rule, no lengths: nothing here scales with the root font size. Every
- * direct child is a cell and fits it exactly: the cell size wins over the
- * child's own (`width`/`height: 100% !important` — the important is what
- * lets the grid override the inline size a widget declares for itself), it
- * may shrink below its content (`min-*: 0`), and anything still sticking
- * out is clipped to the cell. A 300px image in a 160px column fills the
- * column instead of spilling over its neighbours, and a small widget
- * stretches to the whole cell instead of sitting at its own size.
- */
-const GRID_RULE = `[data-fb-grid] > * {
-  min-width: 0;
-  min-height: 0;
-  max-width: 100%;
-  max-height: 100%;
-  width: 100% !important;
-  height: 100% !important;
-  overflow: hidden;
-  aspect-ratio: var(--fb-grid-cell-aspect, auto);
-}`;
-
-/** Inject the cell-bounding rule, once per document. */
-const ensureGridLayout = () => {
-  if (typeof document === "undefined") return;
-  if (document.getElementById(GRID_STYLE_ID)) return;
-  const style = document.createElement("style");
-  style.id = GRID_STYLE_ID;
-  style.textContent = GRID_RULE;
-  document.head.appendChild(style);
-};
 
 /**
  * Number of columns → `grid-template-columns`. A string is used verbatim, so
@@ -157,9 +124,10 @@ export const GridView = (props = {}) => {
     ...rest,
     children: buildCells(),
   });
-  ensureGridLayout();
+  retainGridLayout();
   grid.setAttribute("data-fb-grid", "");
   applyAspect();
+  if (typeof grid.onUnmount === "function") grid.onUnmount(releaseGridLayout);
 
   const applyGrid = (patch = {}) => {
     if ("columns" in patch) state.columns = patch.columns;

@@ -15,6 +15,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { Container } from "./Container.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
+import { toREM } from "../utils/units.js";
 
 const OUTER_RADIUS = 32;
 const SEAM_RADIUS = 16;
@@ -73,7 +74,7 @@ export const JoinedGroup = (props = {}) => {
   const rebuild = () => {
     group.replaceChildren();
     group.style.flexDirection = axis;
-    group.style.gap = isBordered ? "0px" : isJoined ? "0.125rem" : `${seamGap / 16}rem`;
+    group.style.gap = toREM(isBordered ? 0 : isJoined ? 2 : seamGap);
     group.style.border = isBordered ? `1px solid ${colors.gray500}` : "";
     group.style.borderRadius = isBordered ? (axis === "row" ? "999px" : `${outer}px`) : "";
     group.style.overflow = isBordered ? "hidden" : "";
@@ -84,10 +85,10 @@ export const JoinedGroup = (props = {}) => {
         const last = index === visible.length - 1;
         group.appendChild(
           Container({
-            ...(axis === "row" && growRow ? { flex: 1 } : {}),
+            ...(axis === "row" && growRow ? { flex : 1 } : {}),
             ...(!last
               ? axis === "row"
-                ? { borderRight: `1px solid ${colors.border}` }
+                ? { borderRight : `1px solid ${colors.border}` }
                 : { borderBottom: `1px solid ${colors.border}` }
               : {}),
             child,
@@ -102,7 +103,7 @@ export const JoinedGroup = (props = {}) => {
       }
       group.appendChild(
         Container({
-          ...(axis === "row" && growRow ? { flex: 1 } : {}),
+          ...(axis === "row" && growRow ? { flex : 1 } : {}),
           borderRadius: radius,
           overflow: "hidden",
           child,

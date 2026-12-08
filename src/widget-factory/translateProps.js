@@ -652,6 +652,11 @@ export const ALL_PROPS = [
   { prop: "striped", domProp: "striped", type: "special" },
   { prop: "hoverable", domProp: "hoverable", type: "special" },
   { prop: "bordered", domProp: "bordered", type: "special" },
+  // ---- JoinedGroup ----
+  { prop: "joined", domProp: "joined", type: "special" },
+  { prop: "grow", domProp: "grow", type: "special" },
+  { prop: "outerRadius", domProp: "outerRadius", type: "special" },
+  { prop: "seamRadius", domProp: "seamRadius", type: "special" },
   { prop: "onRowClick", domProp: "onRowClick", type: "special" },
   { prop: "headerFontWeight", domProp: "headerFontWeight", type: "special" },
   { prop: "headerFontSize", domProp: "headerFontSize", type: "special" },

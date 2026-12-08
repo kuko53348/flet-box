@@ -4,6 +4,7 @@
 // src/index.js
 import { installErrorBoundary } from "./utils/errorBoundary.js";
 import { ensureErrorReporter } from "./services/errorReporter.js";
+import { registerErrorReportModal } from "./services/errorModal.js";
 
 export {
   App,
@@ -421,3 +422,6 @@ export {
 // leaving a blank page. Both installs are idempotent.
 installErrorBoundary();
 ensureErrorReporter();
+// The modal renderer registers itself from its own module: the reporter
+// (loaded by createWidget) stays widget-free, so no import cycle closes.
+registerErrorReportModal();

@@ -47,8 +47,8 @@ export const ProgressBar = (props) => {
     position: "relative",
     ...(striped || indeterminate
       ? {
-        backgroundImage : `repeating-linear-gradient(45deg, rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 10px, transparent 10px, transparent 20px)`,
-        backgroundSize: "28px 28px",
+        bgImage : `repeating-linear-gradient(45deg, rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 10px, transparent 10px, transparent 20px)`,
+        bgSize: "28px 28px",
       }
       : {}),
   });

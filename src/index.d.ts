@@ -974,6 +974,8 @@ declare module 'flet-box' {
     borderRadius?: number;
     validation?: 'none' | 'letters' | 'numbers' | 'email' | 'alphanumeric' | 'safe' | 'custom';
     maxLength?: number;
+    /** Native `autocomplete` attribute (`"off"` by default; pass `"on"`, `"email"`, … for autofill). */
+    autocomplete?: string;
     iconLeft?: string;
     iconRight?: string;
     iconColor?: Color;

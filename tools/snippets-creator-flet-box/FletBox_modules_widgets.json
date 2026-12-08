@@ -360,7 +360,7 @@
     "prefix": "createModule.theme",
     "description": "Make a FletBox modules widgets createModule.theme widget",
     "body": [
-      "import { ThemeProvider, useTheme, setTheme, registerPalette, getTheme, toggleTheme, subscribeTheme, applySystemTheme, watchSystemTheme, palettes, colors, Container, Text } from 'flet-box';",
+      "import { ThemeProvider, useTheme, setTheme, registerPalette, getTheme, toggleTheme, subscribeTheme, applySystemTheme, watchSystemTheme, applyPalette, getContrast, setContrast, isSystemTheme, useSystemTheme, palettes, colors, Container, Text } from 'flet-box';",
       "",
       "export const ThemedApp = () => ThemeProvider({",
       "    theme: 'dark',",
@@ -379,8 +379,33 @@
       "applySystemTheme();",
       "watchSystemTheme();",
       "",
+      "// applyPalette() repaints from a named palette without storing a preference;",
+      "// contrast and following-the-system are preferences of their own.",
+      "applyPalette('dark');",
+      "setContrast(true);",
+      "console.log(getContrast(), isSystemTheme());",
+      "useSystemTheme(true);",
+      "",
       "export const accent = palettes.light.primary;",
       "export const surface = colors.surface;"
+    ]
+  },
+  "FletBox modules widgets createModule.errors": {
+    "prefix": "createModule.errors",
+    "description": "Make a FletBox modules widgets createModule.errors widget",
+    "body": [
+      "import { ensureErrorReporter, langEntry } from 'flet-box';",
+      "",
+      "// The error-report modal installs itself on first widget creation; call",
+      "// this only to give the report a GitHub home for its issue button.",
+      "ensureErrorReporter({ githubRepo: 'owner/repo' });",
+      "",
+      "// Pick the entry for the reader's language out of a language-tagged list:",
+      "// exact match, then a regional variant, then English, then the first entry.",
+      "const entry = langEntry([",
+      "  { language: 'en', flavor_text: 'Seed Pok\u00e9mon' },",
+      "  { language: 'es', flavor_text: 'Pok\u00e9mon semilla' },",
+      "], 'es');"
     ]
   },
   "FletBox modules widgets createModule.http": {

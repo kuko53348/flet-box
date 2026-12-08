@@ -790,7 +790,7 @@ ListView({
 // The cells are already widgets, so there is nothing to render them from: `children`
 // is the same contract as `data` + `renderItem` read from the other end.
 GridView({ children: tiles, columns: 2, spacing: 12, itemHeight: 96 })''',
-'GridView.normal': 'const images = ["/a.png", "/b.png", "/c.png"];\nGridView({ data: images, renderItem: (img) => Image({ src: img }), columns: 3, spacing: 8 })',
+'GridView.normal': 'const images = ["/a.png", "/b.png", "/c.png"];\nGridView({ data: images, renderItem: (img) => Image({ src: img }), columns: 3, spacing: 8, gridAutoRows: 120 })',
 'GridView.full': '''const gallery = [{ url: "/a.png" }, { url: "/b.png" }];
 
 GridView({
@@ -798,11 +798,20 @@ GridView({
     renderItem: (item) => Card({ child: Image({ src: item.url, fit: "cover" }) }),
     columns: 4,
     spacing: 12,
-    itemHeight: 180,
-    onEndReached: () => console.log("load more"),
-    onRefresh: (done) => { console.log("refresh"); done(); },
-    ListHeaderComponent: () => Text({ text: "Gallery" })
+    itemHeight: 180
 })''',
+
+'BlurContainer.basic': 'BlurContainer({ bgBlur: 8, bgImage: "/hero.jpg", borderRadius: 16, child: Text({ text: "Sharp over a blurred photo" }) })',
+'BlurContainer.frosted': 'BlurContainer({ backdropBlur: 12, borderRadius: 16, child: Text({ text: "Frosted glass, no image needed" }) })',
+'ButtonGroup.basic': 'ButtonGroup({ items: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }], value: "week" })',
+'JoinedGroup.basic': '''JoinedGroup({
+    joined: true,
+    grow: false,
+    outerRadius: 32,
+    seamRadius: 16,
+    children: [Button({ text: "One" }), Button({ text: "Two" })]
+})''',
+'ThemeSystem.basic': 'ThemeSystem({})',
 
 'DataTable.basic': 'DataTable({ columns: ["Name", "Age"], rows: [{ Name: "John", Age: 30 }] })',
 'DataTable.normal': 'const users = [{ id: 1, name: "Ada" }, { id: 2, name: "Linus" }];\nDataTable({ columns: [{ key: "id", label: "ID" }, { key: "name", label: "Name" }], rows: users, onRowClick: (row) => console.log(row) })',
@@ -935,7 +944,7 @@ map.locate({ setCenter: false });
 map.setFollowUser(true);''',
 
 'CodeViewer.basic': 'CodeViewer({ code: "console.log(\'hello\')" })',
-'CodeViewer.normal': 'const jsCode = "const a = 1;\\nconsole.log(a);";\nCodeViewer({ code: jsCode, title: "app.js", showLineNumbers: true })',
+'CodeViewer.normal': 'const jsCode = "const a = 1;\\nconsole.log(a);";\nCodeViewer({ code: jsCode, title: "app.js", language: "javascript", showLineNumbers: true })',
 'CodeViewer.full': '''CodeViewer({
     code: `function hello() { return "world"; }`,
     title: "example.js",

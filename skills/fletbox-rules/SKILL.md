@@ -207,7 +207,7 @@ screen, and the checker wins about a value.
 
 ## R12 The tools are the short form — use one before you hand-write it
 
-`flet-box` exports 132 helpers alongside the widgets. They exist because the code
+`flet-box` exports 133 helpers alongside the widgets. They exist because the code
 they replace is longer, and because the longer version is the one every model
 writes from memory. The rule is not "wrap everything in a helper": it is that a
 hand-written replacement has to be **shorter or clearer** than the tool, and for
@@ -338,7 +338,7 @@ wrong because nothing uses it yet.
   the function it forwards to.
 - Prefer removing a branch to adding a flag that selects between two branches.
 - Before writing a helper, look for the one that already does it: `flet-box`
-  ships 132 (R12), and the framework's own three are `escapeHtml`, `boxEdges`
+  ships 133 (R12), and the framework's own three are `escapeHtml`, `boxEdges`
   and `injectKeyframes`.
 
 

@@ -35,6 +35,8 @@ export const DEPRECATED_PROPS = [
   { widget: "Slider", from: "onChanged", to: "onPress", since: "1.2.0" },
   { widget: "Switch", from: "onToggle", to: "onPress", since: "1.2.0" },
   { widget: "Tooltip", from: "tooltipDelay", to: "delay", since: "1.2.0" },
+  { widget: "GridView", from: "crossAxisCount", to: "columns", since: "1.2.0" },
+  { widget: "GridView", from: "itemSize", to: "itemHeight", since: "1.2.0" },
   {
     widget: "Scaffold",
     from: "navSideBar",

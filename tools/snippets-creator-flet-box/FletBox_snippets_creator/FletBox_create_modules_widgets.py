@@ -302,7 +302,7 @@ export const usage = () => ({
     ram: RamStore.getRamItemCount()
 });''',
 
-    'createModule.theme': '''import { ThemeProvider, useTheme, setTheme, registerPalette, getTheme, toggleTheme, subscribeTheme, applySystemTheme, watchSystemTheme, palettes, colors, Container, Text } from 'flet-box';
+    'createModule.theme': '''import { ThemeProvider, useTheme, setTheme, registerPalette, getTheme, toggleTheme, subscribeTheme, applySystemTheme, watchSystemTheme, applyPalette, getContrast, setContrast, isSystemTheme, useSystemTheme, palettes, colors, Container, Text } from 'flet-box';
 
 export const ThemedApp = () => ThemeProvider({
     theme: 'dark',
@@ -321,8 +321,28 @@ setTheme(getTheme() === 'light' ? 'dark' : 'light');
 applySystemTheme();
 watchSystemTheme();
 
+// applyPalette() repaints from a named palette without storing a preference;
+// contrast and following-the-system are preferences of their own.
+applyPalette('dark');
+setContrast(true);
+console.log(getContrast(), isSystemTheme());
+useSystemTheme(true);
+
 export const accent = palettes.light.primary;
 export const surface = colors.surface;''',
+
+    'createModule.errors': '''import { ensureErrorReporter, langEntry } from 'flet-box';
+
+// The error-report modal installs itself on first widget creation; call
+// this only to give the report a GitHub home for its issue button.
+ensureErrorReporter({ githubRepo: 'owner/repo' });
+
+// Pick the entry for the reader's language out of a language-tagged list:
+// exact match, then a regional variant, then English, then the first entry.
+const entry = langEntry([
+  { language: 'en', flavor_text: 'Seed Pokémon' },
+  { language: 'es', flavor_text: 'Pokémon semilla' },
+], 'es');''',
 
     'createModule.http': '''import { httpRequest, httpGet, httpPost, httpPut, httpPatch, httpDelete, buildUrl, retry, withMinDelay } from 'flet-box';
 

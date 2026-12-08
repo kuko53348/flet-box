@@ -21,6 +21,7 @@ import { Button } from "./Button.js";
 import { Container } from "./Container.js";
 import { colors } from "../utils/themes.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { toREM } from "../utils/units.js";
 import { TAP_MINIMUM } from "../tools/scale.js";
 
 const OUTER_RADIUS = 32;
@@ -71,7 +72,7 @@ export const ButtonGroup = (props = {}) => {
 
   const rebuild = () => {
     group.replaceChildren();
-    group.style.gap = isJoined ? "0px" : "0.5rem";
+    group.style.gap = toREM(isJoined ? 0 : 8);
     choices.forEach((item, index) => {
       const selected = item.value === current;
       const button = Button({
@@ -81,7 +82,7 @@ export const ButtonGroup = (props = {}) => {
         width: "100%",
         height: btnSize,
         ...(item.label ? {} : { padding: 0 }),
-        ...(labelSize !== undefined && item.label ? { fontSize: labelSize, padding: [4, 4] } : {}),
+        ...(labelSize !== undefined && item.label ? { fontSize : labelSize, padding: [4, 4] } : {}),
         borderRadius: radiusFor(index),
         color: selected ? undefined : colors.textSecondary,
         role: "radio",

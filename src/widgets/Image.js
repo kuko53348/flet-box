@@ -93,11 +93,11 @@ export const Image = (props) => {
     // in `rest` still win, and a later `src` paints over it).
     ...(emptySrc
       ? {
-          backgroundColor: colors.surfaceVariant ?? colors.gray200 ?? colors.card,
-          backgroundImage: PLACEHOLDER_BG,
-          backgroundRepeat: "no-repeat",
-          backgroundPosition: "center",
-          backgroundSize: PLACEHOLDER_SIZE,
+          backgroundColor : colors.surfaceVariant ?? colors.gray200 ?? colors.card,
+          bgImage: PLACEHOLDER_BG,
+          bgRepeat: "no-repeat",
+          bgPosition: "center",
+          bgSize: PLACEHOLDER_SIZE,
         }
       : null),
     ...rest,

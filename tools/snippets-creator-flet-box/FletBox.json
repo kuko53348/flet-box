@@ -8517,7 +8517,7 @@
     "description": "Make a FletBox widgets GridView.normal widget",
     "body": [
       "const images = [\"/a.png\", \"/b.png\", \"/c.png\"];",
-      "GridView({ data: images, renderItem: (img) => Image({ src: img }), columns: 3, spacing: 8 })"
+      "GridView({ data: images, renderItem: (img) => Image({ src: img }), columns: 3, spacing: 8, gridAutoRows: 120 })"
     ]
   },
   "FletBox widgets GridView.full": {
@@ -8531,11 +8531,49 @@
       "    renderItem: (item) => Card({ child: Image({ src: item.url, fit: \"cover\" }) }),",
       "    columns: 4,",
       "    spacing: 12,",
-      "    itemHeight: 180,",
-      "    onEndReached: () => console.log(\"load more\"),",
-      "    onRefresh: (done) => { console.log(\"refresh\"); done(); },",
-      "    ListHeaderComponent: () => Text({ text: \"Gallery\" })",
+      "    itemHeight: 180",
       "})"
+    ]
+  },
+  "FletBox widgets BlurContainer.basic": {
+    "prefix": "BlurContainer.basic",
+    "description": "Make a FletBox widgets BlurContainer.basic widget",
+    "body": [
+      "BlurContainer({ bgBlur: 8, bgImage: \"/hero.jpg\", borderRadius: 16, child: Text({ text: \"Sharp over a blurred photo\" }) })"
+    ]
+  },
+  "FletBox widgets BlurContainer.frosted": {
+    "prefix": "BlurContainer.frosted",
+    "description": "Make a FletBox widgets BlurContainer.frosted widget",
+    "body": [
+      "BlurContainer({ backdropBlur: 12, borderRadius: 16, child: Text({ text: \"Frosted glass, no image needed\" }) })"
+    ]
+  },
+  "FletBox widgets ButtonGroup.basic": {
+    "prefix": "ButtonGroup.basic",
+    "description": "Make a FletBox widgets ButtonGroup.basic widget",
+    "body": [
+      "ButtonGroup({ items: [{ value: \"day\", label: \"Day\" }, { value: \"week\", label: \"Week\" }], value: \"week\" })"
+    ]
+  },
+  "FletBox widgets JoinedGroup.basic": {
+    "prefix": "JoinedGroup.basic",
+    "description": "Make a FletBox widgets JoinedGroup.basic widget",
+    "body": [
+      "JoinedGroup({",
+      "    joined: true,",
+      "    grow: false,",
+      "    outerRadius: 32,",
+      "    seamRadius: 16,",
+      "    children: [Button({ text: \"One\" }), Button({ text: \"Two\" })]",
+      "})"
+    ]
+  },
+  "FletBox widgets ThemeSystem.basic": {
+    "prefix": "ThemeSystem.basic",
+    "description": "Make a FletBox widgets ThemeSystem.basic widget",
+    "body": [
+      "ThemeSystem({})"
     ]
   },
   "FletBox widgets DataTable.basic": {
@@ -8749,7 +8787,7 @@
     "description": "Make a FletBox widgets CodeViewer.normal widget",
     "body": [
       "const jsCode = \"const a = 1;\\nconsole.log(a);\";",
-      "CodeViewer({ code: jsCode, title: \"app.js\", showLineNumbers: true })"
+      "CodeViewer({ code: jsCode, title: \"app.js\", language: \"javascript\", showLineNumbers: true })"
     ]
   },
   "FletBox widgets CodeViewer.full": {
@@ -10785,7 +10823,7 @@
     "prefix": "createModule.theme",
     "description": "Make a FletBox modules widgets createModule.theme widget",
     "body": [
-      "import { ThemeProvider, useTheme, setTheme, registerPalette, getTheme, toggleTheme, subscribeTheme, applySystemTheme, watchSystemTheme, palettes, colors, Container, Text } from 'flet-box';",
+      "import { ThemeProvider, useTheme, setTheme, registerPalette, getTheme, toggleTheme, subscribeTheme, applySystemTheme, watchSystemTheme, applyPalette, getContrast, setContrast, isSystemTheme, useSystemTheme, palettes, colors, Container, Text } from 'flet-box';",
       "",
       "export const ThemedApp = () => ThemeProvider({",
       "    theme: 'dark',",
@@ -10804,8 +10842,33 @@
       "applySystemTheme();",
       "watchSystemTheme();",
       "",
+      "// applyPalette() repaints from a named palette without storing a preference;",
+      "// contrast and following-the-system are preferences of their own.",
+      "applyPalette('dark');",
+      "setContrast(true);",
+      "console.log(getContrast(), isSystemTheme());",
+      "useSystemTheme(true);",
+      "",
       "export const accent = palettes.light.primary;",
       "export const surface = colors.surface;"
+    ]
+  },
+  "FletBox modules widgets createModule.errors": {
+    "prefix": "createModule.errors",
+    "description": "Make a FletBox modules widgets createModule.errors widget",
+    "body": [
+      "import { ensureErrorReporter, langEntry } from 'flet-box';",
+      "",
+      "// The error-report modal installs itself on first widget creation; call",
+      "// this only to give the report a GitHub home for its issue button.",
+      "ensureErrorReporter({ githubRepo: 'owner/repo' });",
+      "",
+      "// Pick the entry for the reader's language out of a language-tagged list:",
+      "// exact match, then a regional variant, then English, then the first entry.",
+      "const entry = langEntry([",
+      "  { language: 'en', flavor_text: 'Seed Pok\u00e9mon' },",
+      "  { language: 'es', flavor_text: 'Pok\u00e9mon semilla' },",
+      "], 'es');"
     ]
   },
   "FletBox modules widgets createModule.http": {
