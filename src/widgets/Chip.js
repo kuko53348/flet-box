@@ -12,6 +12,7 @@ import { Icon } from "./Icon.js";
 import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 import { PILL, TAP_MINIMUM } from "../tools/index.js";
+import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
@@ -260,8 +261,8 @@ export const Chip = (props = {}) => {
           closeIconEl = null;
         }
         if (padding === undefined) {
-          chipContent.style.paddingTop = deleteHandler ? "0px" : "0.25rem";
-          chipContent.style.paddingBottom = deleteHandler ? "0px" : "0.25rem";
+          chipContent.style.paddingTop = deleteHandler ? toREM(0) : toREM(4);
+          chipContent.style.paddingBottom = deleteHandler ? toREM(0) : toREM(4);
         }
       }
       let recolor = false;

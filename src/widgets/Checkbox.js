@@ -217,7 +217,7 @@ export const Checkbox = (props = {}) => {
       checkbox.appendChild(labelEl);
       checkbox.style.justifyContent = "flex-start";
       checkbox.style.gap = toREM(12);
-      checkbox.style.margin = "0px";
+      checkbox.style.margin = toREM(0);
       checkbox.style.minWidth = "";
     } else if (hasLabel && labelEl) {
       labelEl.update({ text: String(nextLabel) });

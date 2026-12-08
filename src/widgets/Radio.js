@@ -189,7 +189,7 @@ export const Radio = (props = {}) => {
       radio.appendChild(labelEl);
       radio.style.justifyContent = "flex-start";
       radio.style.gap = toREM(12);
-      radio.style.margin = "0px";
+      radio.style.margin = toREM(0);
       radio.style.minWidth = "";
     } else if (hasLabel && labelEl) {
       labelEl.update({ text: String(nextLabel) });
