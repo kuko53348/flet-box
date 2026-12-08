@@ -28,6 +28,7 @@ const editor = CodeEditor({
 | `onSave` | `(value: string) => void` | Called with the source when the user presses Ctrl+S or Command+S. |
 | `onRestore` | `() => void` | Called when the user chooses the editor's Restore action. |
 | `readOnly` | `boolean` | Makes the control read-only. |
+| `readonly` | `boolean` | Makes the field read-only while keeping it focusable. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `lineNumbers` | `boolean` | The `lineNumbers` value for the widget. |
 | `startingLineNumber` | `number` | The `startingLineNumber` value for the widget. |

@@ -25,6 +25,7 @@ const tree = TreeView({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `nodes` | `TreeViewNode[]` | Tree nodes, each with `id`, `label`, and optional `children`. |
+| `data` | `TreeViewNode[]` | Array of values or `{ label, value }` slices. |
 | `onSelect` | `(node: TreeViewNode) => void` | Fired when the widget or an option is selected. |
 | `onPress` | `(node: TreeViewNode) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
 | `onToggle` | `(nodeId: string, expanded: boolean) => void` | Fired with the new toggled state. |

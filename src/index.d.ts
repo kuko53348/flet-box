@@ -1876,6 +1876,8 @@ declare module 'flet-box' {
     onSave?: (value: string) => void;
     onRestore?: () => void;
     readOnly?: boolean;
+    /** Common-prop spelling of `readOnly`; both names reach the editor. */
+    readonly?: boolean;
     disabled?: boolean;
     lineNumbers?: boolean;
     startingLineNumber?: number;
@@ -2095,6 +2097,8 @@ declare module 'flet-box' {
   }
   export interface TreeViewProps extends Omit<CommonProps, 'onPress'> {
     nodes: TreeViewNode[];
+    /** Alias of `nodes` (the data-shaped spelling other list widgets use). */
+    data?: TreeViewNode[];
     /** Fired with the node the reader selected. */
     onSelect?: (node: TreeViewNode) => void;
     /** The framework's spelling of `onSelect`, fired with the same node; `onSelect` wins when both are given. */
