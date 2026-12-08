@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 452280,
-    "gzip": 141551,
-    "brotli": 118733,
+    "raw": 454529,
+    "gzip": 142259,
+    "brotli": 119420,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 22885,
@@ -13,23 +13,23 @@
       "src/widgets/Dropdown.js": 8432,
       "src/widgets/Input.js": 8062,
       "src/animations/AnimatedBox.js": 7977,
-      "src/widgets/Chart.js": 7335,
+      "src/widgets/Chart.js": 7670,
       "src/index.js": 6874,
       "src/widgets/CircularChart.js": 6794,
       "src/widgets/Accordion.js": 6521,
       "src/widgets/Modal.js": 6372,
       "src/widgets/QRCode.js": 6311,
       "src/navigations/Scaffold.js": 5604,
-      "src/widgets/ListView.js": 5186,
+      "src/widgets/ListView.js": 5429,
       "src/widgets/DraggBox.js": 5141,
       "src/navigations/Tabs.js": 5124,
       "src/widgets/Tooltip.js": 4854,
       "src/widget-factory/assignProps.js": 4851,
       "src/widgets/Menu.js": 4408,
-      "src/widgets/FloatingActionButton.js": 4356,
       "src/tools/time.js": 4200,
+      "src/widgets/CircularBar.js": 4192,
+      "src/widgets/FloatingActionButton.js": 4180,
       "src/widgets/Stepper.js": 4100,
-      "src/widgets/CircularBar.js": 4080,
       "src/widgets/BottomSheet.js": 4079,
       "src/widgets/TreeView.js": 3921,
       "src/core/runApp.js": 3914,
@@ -51,6 +51,7 @@
       "src/animations/animate.js": 3152,
       "src/widgets/Skeleton.js": 3136,
       "src/navigations/AppBar.js": 3107,
+      "src/widgets/Text.js": 3081,
       "src/widgets/DroppBox.js": 2966,
       "src/animations/easings.js": 2930,
       "src/utils/markdownParser.js": 2927,
@@ -96,7 +97,6 @@
       "src/widgets/ButtonGroup.js": 1436,
       "src/widgets/Image.js": 1412,
       "src/widgets/Switch.js": 1394,
-      "src/widgets/Text.js": 1346,
       "src/services/RamStore.js": 1305,
       "src/widget-factory/stackPosition.js": 1276,
       "src/tools/dict.js": 1269,
@@ -177,8 +177,8 @@
     }
   },
   "demo": {
-    "raw": 121804,
-    "gzip": 33402,
-    "brotli": 28857
+    "raw": 123572,
+    "gzip": 33934,
+    "brotli": 29401
   }
 }
