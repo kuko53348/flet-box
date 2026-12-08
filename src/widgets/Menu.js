@@ -364,6 +364,9 @@ export const Menu = (inputProps = {}) => {
     if (newProps.size !== undefined) {
       size = newProps.size;
       trigger.update({ width: size, height: size });
+      // The glyph follows the trigger, as construction promised.
+      const glyph = trigger.querySelector(".material-icons");
+      if (glyph) glyph.style.fontSize = toREM(Math.round(size / 2));
     }
     if (newProps.portal !== undefined) {
       portal = Boolean(newProps.portal);

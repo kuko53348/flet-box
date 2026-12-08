@@ -44,10 +44,12 @@ export const Canvas = (props = {}) => {
   applySize();
 
   composeUpdate(canvas, ["width", "height", "bufferWidth", "bufferHeight"], (next) => {
-    if (next.width !== undefined) width = next.width;
-    if (next.height !== undefined) height = next.height;
-    if (next.bufferWidth !== undefined) bufferWidth = next.bufferWidth;
-    if (next.bufferHeight !== undefined) bufferHeight = next.bufferHeight;
+    // Null removes the prop (factory convention): assigning it as the buffer
+    // size reset canvas.width to 0 and erased the drawing.
+    if (next.width !== undefined) width = next.width ?? undefined;
+    if (next.height !== undefined) height = next.height ?? undefined;
+    if (next.bufferWidth !== undefined) bufferWidth = next.bufferWidth ?? undefined;
+    if (next.bufferHeight !== undefined) bufferHeight = next.bufferHeight ?? undefined;
     applySize();
   });
 

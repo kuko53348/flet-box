@@ -56,24 +56,28 @@ export const JoinedGroup = (props = {}) => {
   let growRow = grow;
   let isBordered = bordered;
 
-  const radiusFor = (index) => {
+  const radiusFor = (index, count) => {
     if (!isJoined) return undefined;
-    if (items.length === 1) return outer;
+    if (count === 1) return outer;
     const o = outer;
     const s = seam;
     if (axis === "column") {
       if (index === 0) return `${o}px ${o}px ${s}px ${s}px`;
-      if (index === items.length - 1) return `${s}px ${s}px ${o}px ${o}px`;
+      if (index === count - 1) return `${s}px ${s}px ${o}px ${o}px`;
       return s;
     }
     if (index === 0) return `${o}px ${s}px ${s}px ${o}px`;
-    if (index === items.length - 1) return `${s}px ${o}px ${o}px ${s}px`;
+    if (index === count - 1) return `${s}px ${o}px ${o}px ${s}px`;
     return s;
   };
 
   const rebuild = () => {
     group.replaceChildren();
     group.style.flexDirection = axis;
+    // The construction-time flexDirection lives in _originalProps and the
+    // factory re-applies it on the next unrelated update, reverting a live
+    // direction change back to row. Keep the record honest.
+    if (group._originalProps) group._originalProps.flexDirection = axis;
     group.style.gap = toREM(isBordered ? 0 : isJoined ? 2 : seamGap);
     group.style.border = isBordered ? `1px solid ${colors.gray500}` : "";
     group.style.borderRadius = isBordered ? (axis === "row" ? "999px" : `${outer}px`) : "";
@@ -96,7 +100,7 @@ export const JoinedGroup = (props = {}) => {
         );
         return;
       }
-      const radius = radiusFor(index);
+      const radius = radiusFor(index, visible.length);
       if (!isJoined || !radius) {
         group.appendChild(child);
         return;

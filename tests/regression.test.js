@@ -6601,6 +6601,49 @@ async function run() {
     bar.remove();
   });
 
+  // -------------------------------------- widgets re-audit: JoinedGroup, Badge, Text
+  await t("JoinedGroup: a live direction change survives later factory updates", () => {
+    const group = mount(
+      W.JoinedGroup({
+        direction: "row",
+        children: [W.Container({ child: W.Text({ text: "a" }) }), W.Container({ child: W.Text({ text: "b" }) })],
+      }),
+    );
+    group.update({ direction: "column" });
+    ok(group.style.flexDirection === "column", `direction is ${group.style.flexDirection}`);
+    group.update({ opacity: 0.5 });
+    ok(group.style.flexDirection === "column", `a later update reverted direction to ${group.style.flexDirection}`);
+    group.remove();
+  });
+
+  await t("Badge: a hidden badge appears on update, and showZero counts via updateValue", () => {
+    const icon = W.Icon({ name: "notifications", size: 28 });
+    const host2 = W.Container({ children: [W.Badge({ value: 0, child: icon })] });
+    mount(host2);
+    ok(icon.parentElement === host2, "a hidden badge wrapped the child at construction");
+    icon.update({ value: 5 });
+    ok(icon.parentElement !== host2, "the badge never wrapped the mounted child");
+    const pill = icon.parentElement?.lastElementChild;
+    ok(pill && pill.textContent === "5", `pill text is "${pill?.textContent}"`);
+    host2.remove();
+
+    const zero = mount(W.Badge({ value: 3, showZero: true, child: W.Icon({ name: "mail", size: 24 }) }));
+    const pill2 = zero.lastElementChild;
+    zero.updateValue(0);
+    ok(pill2.style.display === "flex", `updateValue(0) hid a showZero badge: display=${pill2.style.display}`);
+    zero.remove();
+  });
+
+  await t("Text: update({fontSize}) reaches the base span and update({text:null}) clears", () => {
+    const el = mount(W.Text({ text: "x", styles: ["bold"] }));
+    el.update({ fontSize: 40 });
+    const inner = el.querySelector("span");
+    ok(inner.style.fontSize === "2.5rem", `inner fontSize is "${inner.style.fontSize}"`);
+    el.update({ text: null });
+    ok(el.textContent === "", `text after null clear is "${el.textContent}"`);
+    el.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

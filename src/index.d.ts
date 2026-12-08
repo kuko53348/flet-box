@@ -910,7 +910,7 @@ declare module 'flet-box' {
     update(props: Partial<SliderProps>): void;
   };
 
-  export interface RangeInputProps extends Omit<CommonProps, 'width' | 'height' | 'size'> {
+  export interface RangeInputProps extends Omit<CommonProps, 'size'> {
     /** Current value of the native range. */
     value?: number | string;
     min?: number | string;

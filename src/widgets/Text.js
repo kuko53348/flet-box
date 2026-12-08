@@ -172,20 +172,23 @@ export const Text = (props = {}) => {
   composeUpdate(
     element,
     [
-      "text", "value", "children", "size", "color", "weight", "backgroundColor",
+      "text", "value", "children", "size", "fontSize", "color", "weight", "backgroundColor",
       "align", "verticalAlign", "styles", "italic", "type",
     ],
     (next) => {
-      const nextText = next.text ?? next.value ?? next.children;
-      if (nextText !== undefined) {
+      // Presence, not ?? chaining: update({text: null}) clears the text
+      // instead of falling through to the construction value.
+      if ("text" in next || "value" in next || "children" in next) {
+        const nextText = next.text ?? next.value ?? next.children;
         const glyph = nextText == null ? "" : String(nextText);
         baseElement.textContent = glyph;
         baseElement._fbAppliedText = glyph;
         if (baseElement._originalProps) baseElement._originalProps.text = glyph;
       }
-      if (next.size !== undefined) {
-        baseElement.style.fontSize = next.size == null ? "" : toREM(next.size);
-        syncOriginal("fontSize", next.size);
+      if (next.size !== undefined || next.fontSize !== undefined) {
+        const nextSize = next.size ?? next.fontSize;
+        baseElement.style.fontSize = nextSize == null ? "" : toREM(nextSize);
+        syncOriginal("fontSize", nextSize);
       }
       if (next.color !== undefined) {
         baseElement.style.color = next.color ?? "";

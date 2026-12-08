@@ -15,7 +15,7 @@ const ADSENSE_SRC =
   "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js";
 
 // Widget-owned props: routed to the widget's own updater, never to the factory.
-const WIDGET_PROP_KEYS = ["client", "slot", "format", "responsive", "label", "placeholder", "test", "height"];
+const WIDGET_PROP_KEYS = ["client", "slot", "format", "responsive", "label", "placeholder", "test", "height", "color", "onLoad", "onError"];
 
 // Formats that size themselves from content (Google grows the slot after fill).
 const SELF_SIZING_FORMATS = new Set(["autorelaxed", "fluid"]);
@@ -87,6 +87,9 @@ export const AdSense = (props = {}) => {
 
   let currentClient = client;
   let currentSlot = slot;
+  let loadHandler = onLoad;
+  let errorHandler = onError;
+  let currentColor = color;
   let currentFormat = format;
   let currentResponsive = responsive;
   let currentTest = test;
@@ -170,12 +173,13 @@ export const AdSense = (props = {}) => {
       if (labelElement) labelElement.style.display = "none";
       return;
     }
+    const labelText = String(label ?? "").toUpperCase();
     if (!labelElement) {
       labelElement = WidgetFactory({
         widgetName: "Text",
         tag: "span",
-        text: label.toUpperCase(),
-        color,
+        text: labelText,
+        color: currentColor,
         fontSize: 12,
         fontWeight: 600,
         letterSpacing: 2,
@@ -186,7 +190,8 @@ export const AdSense = (props = {}) => {
       container.appendChild(labelElement);
     }
     labelElement.style.display = "";
-    labelElement.textContent = label.toUpperCase();
+    labelElement.textContent = labelText;
+    labelElement.style.color = currentColor;
   };
 
   const load = () => {
@@ -204,12 +209,12 @@ export const AdSense = (props = {}) => {
       .then(() => {
         if (disposed) return;
         pushAd();
-        if (typeof onLoad === "function") onLoad(container);
+        if (typeof loadHandler === "function") loadHandler(container);
       })
       .catch ((error) => {
         if (disposed) return;
         console.warn("[FletBox AdSense] SDK failed to load:", error);
-        if (typeof onError === "function") onError(error, container);
+        if (typeof errorHandler === "function") errorHandler(error, container);
       });
   };
 
@@ -229,6 +234,9 @@ export const AdSense = (props = {}) => {
   container.getElement = () => insElement || container;
 
   composeUpdate(container, WIDGET_PROP_KEYS, (widgetProps) => {
+    const identityChanged =
+      ("client" in widgetProps && widgetProps.client !== currentClient) ||
+      ("slot" in widgetProps && widgetProps.slot !== currentSlot);
     if ("client" in widgetProps) currentClient = widgetProps.client;
     if ("slot" in widgetProps) currentSlot = widgetProps.slot;
     if ("format" in widgetProps) currentFormat = widgetProps.format;
@@ -237,14 +245,22 @@ export const AdSense = (props = {}) => {
     if ("height" in widgetProps) height = widgetProps.height;
     if ("label" in widgetProps) label = widgetProps.label;
     if ("placeholder" in widgetProps) placeholder = widgetProps.placeholder;
+    if ("color" in widgetProps) {
+      currentColor = widgetProps.color;
+      if (labelElement) labelElement.style.color = currentColor;
+    }
+    if ("onLoad" in widgetProps) loadHandler = widgetProps.onLoad;
+    if ("onError" in widgetProps) errorHandler = widgetProps.onError;
     applyAttrs();
     syncSizing();
     syncPlaceholder();
 
     // Going from unconfigured to configured after mount should actually start
-    // serving; before mount the `onMount` hook handles it.
+    // serving; before mount the `onMount` hook handles it. Swapping the
+    // publisher/slot while already serving is a new unit: load it too
+    // instead of only rewriting attributes on the old fill.
     const nowConfigured = isConfigured();
-    if (nowConfigured && !configured && mounted) load();
+    if (nowConfigured && mounted && (!configured || identityChanged)) load();
     configured = nowConfigured;
   });
 
