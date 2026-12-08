@@ -90,6 +90,9 @@ const needsSpace = (prev, token, ternary, before = null) => {
   }
 
   if (token.kind === "comment") return true;
+  // A member dot after a number needs its space (`1 .toString()`): glued, the
+  // number scan eats the dot and the output no longer parses the same way.
+  if (t === "." && prev.kind === "number") return true;
   if (t === ")" || t === "]" || t === "," || t === ";" || t === "." || t === "?.") return false;
   if (t === "}") return p !== "{";
   if (p === "(" || p === "[") return false;

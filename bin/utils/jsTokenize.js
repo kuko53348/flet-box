@@ -17,14 +17,15 @@
  * Node core only: `bin/` may not import a devDependency at module scope.
  */
 
-/** Characters after which a `/` opens a regex rather than dividing. */
+/** Characters after which a `/` opens a regex rather than dividing. `/`
+ *  itself is in the set: `a / /re/` divides first, then opens a regex. */
 const REGEX_AFTER = new Set([
-  "(", ",", "=", ":", "[", "!", "&", "|", "?", "{", "}", ";", "+", "-", "*", "%", "^", "~", "<", ">",
+  "(", ",", "=", ":", "[", "!", "&", "|", "?", "{", "}", ";", "+", "-", "*", "%", "^", "~", "<", ">", "/",
 ]);
 
 /** Keywords after which a `/` opens a regex rather than dividing. */
 const KEYWORD_BEFORE = new Set([
-  "return", "typeof", "instanceof", "in", "of", "new", "case", "do", "delete", "void", "else", "yield", "await",
+  "return", "typeof", "instanceof", "in", "of", "new", "case", "do", "delete", "void", "else", "yield", "await", "throw",
 ]);
 
 /**
@@ -107,8 +108,9 @@ export const tokenize = (code) => {
     const consumeRegex = () => {
       const p = prevChar();
       const w = prevWord();
-      const isKw = ["return", "typeof", "in", "of", "new", "case", "do", "delete", "void", "else", "yield", "await", "instanceof"].includes(w);
-      const looksRegex = REGEX_AFTER.has(p) || KEYWORD_BEFORE.has(w) || isKw || p === "";
+      const isKw = ["return", "typeof", "in", "of", "new", "case", "do", "delete", "void", "else", "yield", "await", "instanceof", "throw"].includes(w);
+      const spreadBefore = code.slice(0, i).replace(/[ \t\r\n]+$/, "").endsWith("...");
+      const looksRegex = REGEX_AFTER.has(p) || KEYWORD_BEFORE.has(w) || isKw || p === "" || spreadBefore;
       if (!looksRegex) return false;
       const ch = code[i + 1];
       if (ch === "/" || ch === "*" || ch === "=" || ch === "\n" || ch === undefined) return false;
@@ -199,6 +201,21 @@ export const tokenize = (code) => {
         if (c === "}") {
           expected.pop();
           i++;
+          continue;
+        }
+        if (c === "/" && code[i + 1] === "*") {
+          // A block comment inside a hole is code text: consume it whole so
+          // a backtick or brace inside it cannot close the hole early.
+          i += 2;
+          while (i < n && !(code[i] === "*" && code[i + 1] === "/")) {
+            if (code[i] === "\n") line++;
+            i++;
+          }
+          i += 2;
+          continue;
+        }
+        if (c === "/" && code[i + 1] === "/") {
+          while (i < n && code[i] !== "\n") i++;
           continue;
         }
         if (c === "/") {
@@ -300,13 +317,13 @@ export const tokenize = (code) => {
       const prev = tokens.length ? tokens[tokens.length - 1] : null;
       const prevText = prev ? prev.text : "";
       const last = prevText[prevText.length - 1];
-      const isValue = prevText && (isIdentPart(last) || last === ")" || last === "]" || last === "++" || last === "--");
+      const isValue = prevText && (isIdentPart(last) || last === ")" || last === "]" || prevText === "++" || prevText === "--");
       const asRegex = !prev
         ? true
         : isValue
           ? (KEYWORD_BEFORE.has(prevText) || ["this", "super"].includes(prevText))
           : true;
-      if (asRegex && (REGEX_AFTER.has(last) || !prev || KEYWORD_BEFORE.has(prevText))) {
+      if (asRegex && (REGEX_AFTER.has(last) || !prev || KEYWORD_BEFORE.has(prevText) || prevText === "...")) {
         let j = i + 1;
         let inClass = false;
         let closed = false;
