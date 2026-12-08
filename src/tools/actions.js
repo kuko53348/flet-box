@@ -228,6 +228,9 @@ const parseMaybeJson = (value) => {
  *   that array, which is what a repeat wants to loop over.
  * - `navigate`  `{ screenId }` hands the path to `onNavigate`.
  * - `snackbar`  `{ message, type }` hands the text to `onSnack`.
+ * - `openOverlay` / `closeOverlay` `{ target }` hand the overlay id to
+ *   `onOpenOverlay` / `onCloseOverlay`: overlays stay hidden until an
+ *   action like this one shows them, never by default.
  * - `custom`    `{ code }` hands the code to `onCustom`.
  *
  * A failing action stops the chain unless its `config.stopOnError` is `false`,
@@ -237,6 +240,8 @@ const parseMaybeJson = (value) => {
  * @param {{
  *   onNavigate?: function(string): void,
  *   onSnack?: function(string, string): void,
+ *   onOpenOverlay?: function(string): void,
+ *   onCloseOverlay?: function(string): void,
  *   onCustom?: function(string, object): void,
  *   context?: object
  * }} [options]
@@ -281,6 +286,10 @@ export const runActions = async(actions, options = {}) => {
         if (target) options.onNavigate?. (String(target));
       } else if (type === "snackbar") {
         options.onSnack?. (String(interpolate(config.message, scope) ?? ""), config.type || "info");
+      } else if (type === "openOverlay") {
+        options.onOpenOverlay?. (String(interpolate(config.target, scope) || ""));
+      } else if (type === "closeOverlay") {
+        options.onCloseOverlay?. (String(interpolate(config.target, scope) || ""));
       } else if (type === "custom") {
         await options.onCustom?. (String(config.code || ""), scope);
       }

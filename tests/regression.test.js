@@ -4166,6 +4166,26 @@ async function run() {
     ok(Object.keys(getVars()).length === 0, "the store is not empty");
   });
 
+  await t("runActions dispatches openOverlay/closeOverlay with the resolved target", async() => {
+    clearVars();
+    setVar("which", "confirmModal");
+    const seen = [];
+    const { results } = await runActions(
+      [
+        { type: "openOverlay", config: { target: "{{vars.which}}" } },
+        { type: "closeOverlay", config: { target: "helpSheet" } },
+      ],
+      {
+        onOpenOverlay: (target) => seen.push(`open:${target}`),
+        onCloseOverlay: (target) => seen.push(`close:${target}`),
+      },
+    );
+    ok(results.every((r) => r.ok), JSON.stringify(results.map((r) => r.error?.message)));
+    ok(seen[0] === "open:confirmModal", `openOverlay target resolved to ${seen[0]}`);
+    ok(seen[1] === "close:helpSheet", `closeOverlay target was ${seen[1]}`);
+    clearVars();
+  });
+
   await t("tokens pick a language entry and bgImage accepts a bare URL", async() => {
     clearVars();
     setVar("especie", {

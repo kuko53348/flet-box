@@ -3333,6 +3333,10 @@ declare module 'flet-box' {
     onNavigate?: (path: string) => void;
     /** Receives a `snackbar` action's message and type. */
     onSnack?: (message: string, type: SnackBarOptions['type']) => void;
+    /** Receives an `openOverlay` action's target id (shows a hidden Modal/BottomSheet). */
+    onOpenOverlay?: (target: string) => void;
+    /** Receives a `closeOverlay` action's target id. */
+    onCloseOverlay?: (target: string) => void;
     /** Receives a `custom` action's code and the run scope. */
     onCustom?: (code: string, scope: Record<string, any>) => void | Promise<void>;
     /** Extra names available to `{{placeholders}}`. */
