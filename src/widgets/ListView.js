@@ -56,7 +56,7 @@ import { toREM, getBaseFontSize } from "../utils/units.js";
  * @param {ListViewProps} props
  * @returns {HTMLElement} The list container element.
  */
-export const ListView = (props) => {
+export const ListView = (props = {}) => {
   const {
     data = [],
     renderItem,

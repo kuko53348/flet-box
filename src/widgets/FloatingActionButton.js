@@ -14,7 +14,7 @@ import { toREM } from "../utils/units.js";
 import { SHADOW_LEVELS, PILL } from "../tools/index.js";
 import { stackPosition } from "../utils/stackPosition.js";
 
-export const FloatingActionButton = (props) => {
+export const FloatingActionButton = (props = {}) => {
   const {
     icon = "add",
     label,

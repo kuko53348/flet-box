@@ -58,7 +58,7 @@ import { getCurrentPath, subscribe, goTo } from "./Router.js";
 import { toREM } from "../utils/units.js";
 import { SHADOW_LEVELS } from "../tools/shadow.js";
 
-export const BottomNavigation = (props) => {
+export const BottomNavigation = (props = {}) => {
   const {
     items = [],
     currentIndex = 0,

@@ -9,7 +9,7 @@ import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { PILL, TAP_MINIMUM } from "../tools/index.js";
 
-export const TreeView = (props) => {
+export const TreeView = (props = {}) => {
   const {
     nodes: nodesProp = [],
     onSelect,

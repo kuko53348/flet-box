@@ -8,7 +8,7 @@ import { injectKeyframes } from "../utils/styleInjector.js";
 
 import { toREM } from "../utils/units.js";
 
-export const Skeleton = (props) => {
+export const Skeleton = (props = {}) => {
   const {
     variant = "text", // 'text', 'circular', 'avatar', 'image', 'card', 'listTile', 'button'
     width,

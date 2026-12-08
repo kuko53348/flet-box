@@ -8,7 +8,7 @@ import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
 
-export const Carousel = (props) => {
+export const Carousel = (props = {}) => {
   const {
     items = [],
     autoPlay = false,

@@ -39,7 +39,7 @@ const dialog = Modal({
 | `borderColor` | `Color` | Color used for the border. |
 | `borderWidth` | `number` | Width of the border. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
-| `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
+| `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
 | `padding` | `Padding` | Space inside the widget, between its content and its border. |
 | `contentBgColor` | `Color` | Background color for the content. |
 | `contentElevation` | `number` | Elevation (shadow depth) of the content. |

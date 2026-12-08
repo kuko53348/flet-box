@@ -5,7 +5,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 
-export const CircularBar = (props) => {
+export const CircularBar = (props = {}) => {
   let {
     // === Core (existing) ===
     value = 0,

@@ -31,7 +31,7 @@ const SLIDER_PROP_KEYS = [
 // the whole drag chasing the thumb instead of moving with it.
 const FILL_EASE = "width 0.1s ease, height 0.1s ease";
 
-export const Slider = (props) => {
+export const Slider = (props = {}) => {
   let {
     // Basic values
     value = 0,

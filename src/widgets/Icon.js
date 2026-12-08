@@ -7,7 +7,7 @@ import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
 
-export const Icon = (props) => {
+export const Icon = (props = {}) => {
   const {
     icon,
     name,

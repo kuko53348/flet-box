@@ -73,7 +73,7 @@ DESC = {
     "bgColor": "Background color. Alias: `backgroundColor`.",
     "color": "Foreground color, usually the text or icon color.",
     "borderRadius": "Rounds the corners of the widget.",
-    "elevation": "Shadow depth. Higher values lift the widget off the page.",
+    "elevation": "Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string.",
     "shadow": "Raw CSS `box-shadow` value, for a custom shadow.",
     "filter": "Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`.",
     "backdropFilter": "Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass.",

@@ -42,7 +42,7 @@ import { colors } from "../utils/themes.js";
  * @param {AdaptiveScaffoldProps} props
  * @returns {HTMLElement} The Scaffold element configured for the detected layout.
  */
-export const AdaptiveScaffold = (props) => {
+export const AdaptiveScaffold = (props = {}) => {
   const {
     appBar,
     body,

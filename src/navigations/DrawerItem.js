@@ -68,7 +68,7 @@ subscribe(() => {
  * @param {DrawerItemProps} props
  * @returns {HTMLElement} The item container element.
  */
-export const DrawerItem = (props) => {
+export const DrawerItem = (props = {}) => {
   const {
     icon,
     label,

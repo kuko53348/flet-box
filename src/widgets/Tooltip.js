@@ -44,7 +44,7 @@ const readInsets = (probe) => {
   };
 };
 
-export const Tooltip = (props) => {
+export const Tooltip = (props = {}) => {
   let {
     text,
     child,

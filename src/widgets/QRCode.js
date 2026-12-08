@@ -379,7 +379,7 @@ function buildQRMatrix(text, ecLevel = "M") {
  * @returns {HTMLElement|null} The canvas container element, or `null` when
  *   `value` is empty (nothing to render).
  */
-export const QRCode = (props) => {
+export const QRCode = (props = {}) => {
   const {
     value = "",
     size = 200,

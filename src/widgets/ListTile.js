@@ -44,7 +44,7 @@ import { toREM } from "../utils/units.js";
  * @param {ListTileProps} props
  * @returns {HTMLElement} The tile element (or a wrapper `<div>` when `divider` is true).
  */
-export const ListTile = (props) => {
+export const ListTile = (props = {}) => {
   const {
     leftItem,
     rightItem,

@@ -32,7 +32,7 @@ const save = Button({
 | `size` | `'small' \| 'medium' \| 'large'` | Overall size preset or pixel value, depending on the widget. |
 | `fullWidth` | `boolean` | Stretches the widget to the full width of its parent. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
-| `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
+| `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
 | `icon` | `string` | Name of the icon to render. |
 | `iconLeft` | `string` | Icon shown to the left of the label. |
 | `iconRight` | `string` | Icon shown to the right of the label. |
@@ -113,7 +113,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
-| `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
+| `elevation` | `number \| string` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
 | `filter` | `string` | Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`. |
 | `backdropFilter` | `string` | Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass. |

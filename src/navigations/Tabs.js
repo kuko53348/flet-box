@@ -65,7 +65,7 @@ import { PILL } from "../tools/index.js";
  */
 let tabsIdSeed = 0;
 
-export const Tabs = (props) => {
+export const Tabs = (props = {}) => {
   const {
     tabs = [],
     children = [],

@@ -8,7 +8,7 @@ import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 import { TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
 
-export const Checkbox = (props) => {
+export const Checkbox = (props = {}) => {
   const {
     checked = false,
     /** @deprecated Use `onPress` instead — it receives the same boolean. */

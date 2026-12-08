@@ -33,7 +33,7 @@ import { colors } from "../utils/themes.js";
  * @param {string} [props.cancelText='Cancel'] - Label for the cancel button.
  * @returns {{ open: Function, close: Function, modal: HTMLElement }} Controller object for the dialog.
  */
-export const AlertDialog = (props) => {
+export const AlertDialog = (props = {}) => {
   let {
     title,
     message,

@@ -19,7 +19,7 @@ import { toREM } from "../utils/units.js";
 // identical warnings is a warning nobody reads.
 const warnedContent = new WeakSet();
 
-export const Stepper = (props) => {
+export const Stepper = (props = {}) => {
   const {
     steps = [],
     activeStep = 0,

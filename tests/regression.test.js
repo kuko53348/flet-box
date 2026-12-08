@@ -6026,6 +6026,45 @@ async function run() {
   });
 
 
+  await t("Scaffold: the body keeps its own display (grid stays grid, row stays row)", async() => {
+    const gridShell = Scaffold({
+      body: W.GridView({ columns: 2, children: [W.Text({ text: "a" }), W.Text({ text: "b" })] }),
+    });
+    host.appendChild(gridShell);
+    await wait(150);
+    const gridEl = gridShell.querySelector("[data-fb-grid]");
+    ok(
+      !!gridEl && getComputedStyle(gridEl).display === "grid",
+      `a GridView body painted as ${gridEl ? getComputedStyle(gridEl).display : "nothing"} — makeFullSize must size the body, never rewrite its layout`,
+    );
+    gridShell.remove();
+
+    const rowShell = Scaffold({
+      body: W.Row({ children: [W.Text({ text: "x" }), W.Text({ text: "y" })] }),
+    });
+    host.appendChild(rowShell);
+    await wait(150);
+    const leaf = [...rowShell.querySelectorAll("*")].find((e) => e.children.length === 0 && e.textContent === "x");
+    let rowEl = leaf;
+    while (
+      rowEl &&
+      !(getComputedStyle(rowEl).display === "flex" && getComputedStyle(rowEl).flexDirection === "row")
+    )
+      rowEl = rowEl.parentElement;
+    ok(!!rowEl, "a Row body was flattened into a column by the shell");
+    if (rowEl) {
+      const boxes = [...rowEl.querySelectorAll("*")].filter((e) => e.children.length === 0 && (e.textContent === "x" || e.textContent === "y"));
+      const first = boxes[0]?.getBoundingClientRect();
+      const second = boxes[1]?.getBoundingClientRect();
+      ok(
+        boxes.length === 2 && second && second.left >= first.left + first.width - 1,
+        "the Row body's children no longer sit side by side",
+      );
+    }
+    rowShell.remove();
+    return true;
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

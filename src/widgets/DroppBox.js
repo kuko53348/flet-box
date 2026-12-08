@@ -7,7 +7,7 @@ import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
 
-export const DroppBox = (props) => {
+export const DroppBox = (props = {}) => {
   const {
     child,
     onDrop,

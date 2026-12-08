@@ -4,11 +4,12 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 import { toREM } from "../utils/units.js";
 
-export const DataTable = (props) => {
-  const {
+export const DataTable = (props = {}) => {
+  let {
     columns,
     rows,
     striped = true,
@@ -224,7 +225,7 @@ export const DataTable = (props) => {
 
         td.textContent = value !== undefined ? String(value) : "";
         td.style.padding = toREM(cellPadding);
-        td.style.borderBottom = `${borderWidth}px solid ${borderColor}`;
+        td.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
         td.style.color = rowTextColor;
         td.style.fontSize =
           toREM(rowFontSize);
@@ -265,7 +266,7 @@ export const DataTable = (props) => {
       th.textContent = typeof col === "string" ? col : col.label;
       th.style.padding = toREM(headerCellPadding);
       th.style.textAlign = "left";
-      th.style.borderBottom = `2px solid ${borderColor}`;
+      th.style.borderBottom = bordered ? `2px solid ${borderColor}` : "none";
       th.style.backgroundColor = headerBgColor;
       th.style.color = headerTextColor;
       th.style.fontWeight = headerFontWeight;
@@ -289,6 +290,23 @@ export const DataTable = (props) => {
     // Rebuild body with existing rows
     container.updateData(rowList);
   };
+
+  // `update({rows})` / `update({columns})` route to the same rebuild paths as
+  // the imperative methods instead of landing as junk styles on the root.
+  composeUpdate(container, ["rows", "columns", "onRowClick"], (next) => {
+    const handlerChanged = next.onRowClick !== undefined;
+    if (handlerChanged) onRowClick = next.onRowClick;
+    let rebuilt = false;
+    if (next.columns !== undefined) {
+      container.updateColumns(next.columns);
+      rebuilt = true;
+    }
+    if (next.rows !== undefined) {
+      container.updateData(next.rows);
+      rebuilt = true;
+    }
+    if (handlerChanged && !rebuilt) container.updateData(rowList);
+  });
 
   return container;
 };

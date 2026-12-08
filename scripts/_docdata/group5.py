@@ -65,7 +65,7 @@ WIDGET_DOCS = {
         ],
         "behavior": [
             "The panel is measured against the viewport: it aligns to the trigger's start or end edge and flips above the trigger when it does not fit below.",
-            "Escape, a click outside the trigger and the panel, or scrolling with the menu open closes it; every listener is released on unmount.",
+            "Escape or a click outside the trigger and the panel closes it; scrolling or resizing while it is open repositions the panel next to its trigger; every listener is released on unmount.",
             "Changing items through update() rebuilds the open panel; setting disabled closes it and disables the trigger.",
         ],
         "basic": '''const actions = Menu({

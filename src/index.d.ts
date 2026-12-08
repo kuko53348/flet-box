@@ -154,7 +154,7 @@ declare module 'flet-box' {
     backgroundColor?: Color;
     color?: Color;
     borderRadius?: number | string;
-    elevation?: number;
+    elevation?: number | string;
     shadow?: string;
     // Glass and filters. A CSS value string, not an object: `backdropFilter` is
     // what makes a translucent card frosted rather than merely see-through, and
@@ -1869,8 +1869,8 @@ declare module 'flet-box' {
   };
 
   export interface InspectorProps {
-    /** The widget whose call is reconstructed and painted. */
-    widget: Widget;
+    /** The widget whose call is reconstructed and painted. Omit it to paint the empty view. */
+    widget?: Widget;
     /** Starting indentation depth of the printout. */
     indent?: number;
   }

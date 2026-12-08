@@ -4,7 +4,7 @@
  */
 import { Button } from "./Button.js";
 
-export const InstallButton = (props) => {
+export const InstallButton = (props = {}) => {
   const {
     // The glyph used to be the 📲 emoji inside the text. An emoji is a picture the
     // operating system draws, so the button rendered as a tofu box wherever that

@@ -10,7 +10,7 @@ import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { TAP_MINIMUM } from "../tools/scale.js";
 
-export const Pagination = (props) => {
+export const Pagination = (props = {}) => {
   const {
     totalItems = 0,
     pageSize = 10,

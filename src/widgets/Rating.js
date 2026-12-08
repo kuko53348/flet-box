@@ -10,7 +10,7 @@ import { colors, subscribeTheme } from "../utils/themes.js";
 import { TAP_MINIMUM } from "../tools/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
-export const Rating = (props) => {
+export const Rating = (props = {}) => {
   const {
     value = 0,
     max = 5,

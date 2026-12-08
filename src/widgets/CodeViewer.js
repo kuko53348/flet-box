@@ -11,7 +11,7 @@ import { TAP_MINIMUM } from "../tools/index.js";
 
 import { toREM } from "../utils/units.js";
 
-export const CodeViewer = (props) => {
+export const CodeViewer = (props = {}) => {
   const {
 code = "",
     title,

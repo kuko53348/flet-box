@@ -831,7 +831,7 @@ const parseMarkdown = (text, syntax) => {
  * @param {MarkdownProps} props
  * @returns {HTMLElement} The container element with rendered Markdown inside.
  */
-export const Markdown = (props) => {
+export const Markdown = (props = {}) => {
   const {
     text,
     source, // alias for text

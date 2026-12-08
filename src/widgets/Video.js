@@ -4,7 +4,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 
-export const Video = (props) => {
+export const Video = (props = {}) => {
   const {
     src,
     width = "100%",

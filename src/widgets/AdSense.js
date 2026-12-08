@@ -66,7 +66,7 @@ const pushAd = () => {
  * @param {Widget[]} [props.children] - Extra host markup placed inside the slot.
  * @returns {HTMLElement} The slot container, stamped `widgetName: "AdSense"`.
  */
-export const AdSense = (props) => {
+export const AdSense = (props = {}) => {
   let {
     client = "",
     slot = "",

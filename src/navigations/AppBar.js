@@ -63,7 +63,7 @@ import { applyEffects } from "../widget-factory/effects.js";
 import { toREM } from "../utils/units.js";
 import { SHADOW_LEVELS } from "../tools/shadow.js";
 
-export const AppBar = (props) => {
+export const AppBar = (props = {}) => {
   const {
     title,
     leading = null,

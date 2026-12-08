@@ -65,7 +65,7 @@ const ACCORDION_PROP_KEYS = [
  */
 let accordionIdSeed = 0;
 
-export const Accordion = (props) => {
+export const Accordion = (props = {}) => {
   const {
     title,
     children,

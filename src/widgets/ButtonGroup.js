@@ -6,7 +6,7 @@
  *
  * With `joined: true` (the default) the radii are computed from each
  * button's position — first `32px 16px 16px 32px`, middles `16px`, last
- * `16px 32px 32px 16px` — with a 2-unit gap and their own borders, so the seam
+ * `16px 32px 32px 16px` — flush with no gap and their own borders, so the seam
  * reads as a single hairline. With `joined: false` every button is a
  * standalone pill of radius 32 with a gap between them. The group stretches
  * to its parent's width and shares it equally, so wrap it in a sized

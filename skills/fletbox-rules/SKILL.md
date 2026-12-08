@@ -316,7 +316,8 @@ appended twice and neither dedupe set knew about the other.
   widget can import it without dragging a theme, the parser or another widget
   into its graph. If the helper needs another module it is a service, not a
   helper, and it belongs in `src/utils/`. Anything that returns widgets goes in
-  `src/components/`. Name it for the behaviour, not for its first caller.
+  `src/widgets/` (or `src/navigations/` / `src/animations/` for those kinds).
+  Name it for the behaviour, not for its first caller.
 - Import it from its own path. Re-exporting through a barrel is fine; copying the
   body "to avoid a dependency" is not — if the import drags in too much, move the
   helper down into a leaf module instead, which is exactly why the framework's
@@ -338,8 +339,8 @@ wrong because nothing uses it yet.
   the function it forwards to.
 - Prefer removing a branch to adding a flag that selects between two branches.
 - Before writing a helper, look for the one that already does it: `flet-box`
-  ships 133 (R12), and the framework's own three are `escapeHtml`, `boxEdges`
-  and `injectKeyframes`.
+  ships 133 (R12), and the framework's own three are `escapeHtml` and `boxEdges`
+  (both in `src/helpers/`) and `injectKeyframes` (in `src/utils/styleInjector.js`).
 
 
 

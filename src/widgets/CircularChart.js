@@ -8,7 +8,7 @@ import { readableInk } from "../utils/readableInk.js";
 
 import { toREM } from "../utils/units.js";
 
-export const CircularChart = (props) => {
+export const CircularChart = (props = {}) => {
   let {
     data = [],
     size = null,

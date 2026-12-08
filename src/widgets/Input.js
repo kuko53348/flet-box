@@ -65,7 +65,7 @@ let inputIdSeed = 0;
  *   - `focus()` / `blur()` → delegate to the native `<input>`
  *   - `_input` → reference to the underlying native `<input>` element
  */
-export const Input = (props) => {
+export const Input = (props = {}) => {
   // ========== PROPS ==========
   let {
     value = "",

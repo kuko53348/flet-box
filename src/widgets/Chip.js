@@ -33,7 +33,7 @@ import { PILL, TAP_MINIMUM } from "../tools/index.js";
  * @param {number} [props.elevation=0] - Box-shadow depth. 0 means no shadow.
  * @returns {HTMLElement} The chip container element.
  */
-export const Chip = (props) => {
+export const Chip = (props = {}) => {
   const {
     label,
     icon,

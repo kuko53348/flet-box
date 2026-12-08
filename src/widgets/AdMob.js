@@ -104,7 +104,7 @@ const ensureInitialized = (plugin) => {
  * @param {() => void} [props.onDismissed] - Called after a full-screen ad is dismissed.
  * @returns {HTMLElement} The placeholder container, stamped `widgetName: "AdMob"`.
  */
-export const AdMob = (props) => {
+export const AdMob = (props = {}) => {
   const {
     adId = "",
     isTesting = false,

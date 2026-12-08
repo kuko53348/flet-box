@@ -44,7 +44,7 @@ import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
  */
 import { toREM } from "../utils/units.js";
 
-export const Scaffold = (props) => {
+export const Scaffold = (props = {}) => {
   const {
     appBar: originalAppBar,
     body,
@@ -177,10 +177,12 @@ export const Scaffold = (props) => {
    */
   const makeFullSize = (widget) => {
     if (widget && widget.style) {
+      // Size only, never layout: forcing display:flex/column here turned a
+      // GridView body into a single column and a Row body vertical. The
+      // body's own display (grid, row, flex column…) is its contract.
       widget.style.flex = "1";
       widget.style.width = "100%";
-      widget.style.display = "flex";
-      widget.style.flexDirection = "column";
+      widget.style.minWidth = "0";
       widget.style.minHeight = "0";
     }
     return widget;

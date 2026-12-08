@@ -24,7 +24,7 @@ const card = Card({
 | --- | --- | --- |
 | `child` | `Widget` | A single child widget. Alias: `children` for a list. |
 | `children` | `Widget[]` | An array of child widgets. Alias: `child` for a single child. |
-| `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
+| `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
 | `padding` | `Padding` | Space inside the widget, between its content and its border. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
 | `showBorder` | `boolean` | Controls whether the border is shown. |
@@ -104,7 +104,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
-| `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
+| `elevation` | `number \| string` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
 | `filter` | `string` | Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`. |
 | `backdropFilter` | `string` | Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass. |

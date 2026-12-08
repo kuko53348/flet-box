@@ -1,6 +1,6 @@
 # ButtonGroup
 
-A row of toggle buttons that act as one control: with `joined` on, the outer ends are round (32) and the seams between neighbours stay tight (16) with a 2-unit gap, so the group reads as one container.
+A row of toggle buttons that act as one control: with `joined` on, the outer ends are round (32), the seams between neighbours stay tight (16) and neighbours sit flush with no gap, so the group reads as one container.
 
 ## When to use it
 
@@ -105,7 +105,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
-| `elevation` | `number` | Shadow depth. Higher values lift the widget off the page. |
+| `elevation` | `number \| string` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
 | `filter` | `string` | Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`. |
 | `backdropFilter` | `string` | Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass. |
@@ -235,7 +235,7 @@ const preferences = BottomSheet({
 
 ## Tips
 
-- `joined: true` computes every radius from position — first `32px 12px 12px 32px`, middles `12px`, last mirrored — and overlaps the shared border by one unit so the seam reads as a single hairline.
+- `joined: true` computes every radius from position — first `32px 16px 16px 32px`, middles `16px`, last mirrored — and neighbours sit flush with no gap, so the shared border reads as a single hairline.
 - `joined: false` renders standalone pills of radius 32 with a gap, for groups that should not touch.
 - Selection is controlled: pass `value`, hear the change in `onChange`, and the group repaints itself when `update({ value })` lands.
 

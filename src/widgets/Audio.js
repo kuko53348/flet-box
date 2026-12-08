@@ -33,7 +33,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
  * @param {Function} [props.ref] - Callback that receives the `<audio>` element after creation.
  * @returns {HTMLAudioElement} The audio element, extended with playback control methods.
  */
-export const Audio = (props) => {
+export const Audio = (props = {}) => {
   const {
     src,
     autoplay = false,

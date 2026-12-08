@@ -7,7 +7,7 @@ import { Text } from "./Text.js";
 import { colors } from "../utils/themes.js";
 import { TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
 
-export const Radio = (props) => {
+export const Radio = (props = {}) => {
   const {
     selected = false,
     /** @deprecated Use `onPress` instead — it receives the same boolean. */

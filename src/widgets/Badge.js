@@ -36,7 +36,7 @@ import { toREM } from "../utils/units.js";
  * @param {number} [props.offset=0] - Additional pixel offset applied to the badge position for fine-tuning.
  * @returns {HTMLElement} The wrapped Stack element, or the child element directly if the badge is hidden.
  */
-export const Badge = (props) => {
+export const Badge = (props = {}) => {
   // Track whether the caller explicitly passed these color props, BEFORE
   // defaults are applied — the theme subscription should only fire when the
   // caller left the colors to the theme.
@@ -146,7 +146,12 @@ export const Badge = (props) => {
   // `!bgColor && !color` was always false and the subscription never ran.
   if (!callerPassedBgColor && !callerPassedColor) {
     unsubscribeTheme = subscribeTheme(() => {
-      badgeElement.style.backgroundColor = colors.danger;
+      // Repaint with the badge's own default plate, not the danger signal:
+      // a theme flip turned every default badge red, disconnected from its
+      // text token.
+      badgeElement.style.backgroundColor = colors.secondary;
+      const textElement = badgeElement.querySelector("span:not(.material-icons)");
+      if (textElement) textElement.style.color = colors.onSecondary;
     });
   }
 

@@ -8,7 +8,7 @@ import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { PILL, TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
 
-export const Switch = (props) => {
+export const Switch = (props = {}) => {
   const {
     value = false,
     /** @deprecated Use `onPress` instead — it receives the same boolean. */

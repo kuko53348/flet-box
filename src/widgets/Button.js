@@ -177,7 +177,7 @@ function applySpacingToProps(buttonProps, padding, margin, fallbackPadding) {
 // MAIN COMPONENT
 // ============================================================
 
-export const Button = (props) => {
+export const Button = (props = {}) => {
   const {
     text,
     iconLeft,

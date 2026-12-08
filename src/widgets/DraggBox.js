@@ -7,7 +7,7 @@ import { colors } from "../utils/themes.js";
 import { trapFocus } from "../utils/focusScope.js";
 import { toREM } from "../utils/units.js";
 
-export const DraggBox = (props) => {
+export const DraggBox = (props = {}) => {
   const {
     child,
     data,

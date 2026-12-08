@@ -13,7 +13,7 @@ import { toREM } from "../utils/units.js";
 import { PILL } from "../tools/index.js";
 import { trapFocus } from "../utils/focusScope.js";
 
-export const BottomSheet = (props) => {
+export const BottomSheet = (props = {}) => {
   const {
     content,
     title,

@@ -28,7 +28,7 @@ const VERTICAL_ALIGN_MAP = {
   bottom: "flex-end",
 };
 
-export const Text = (props) => {
+export const Text = (props = {}) => {
   let {
     text,
     value,

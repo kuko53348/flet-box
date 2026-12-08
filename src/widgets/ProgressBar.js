@@ -9,7 +9,7 @@ import { markMotionLoop } from "../animations/motion.js";
 
 import { toREM } from "../utils/units.js";
 
-export const ProgressBar = (props) => {
+export const ProgressBar = (props = {}) => {
   const {
     value = 0,
     max = 100,

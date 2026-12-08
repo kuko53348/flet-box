@@ -55,7 +55,7 @@ const saveImage = (img, name) => {
   link.click();
 };
 
-export const Image = (props) => {
+export const Image = (props = {}) => {
   const inputProps = props || {};
   // `fit` is now a proper style prop in translateProps (→ object-fit), so it
   // flows through the factory like any other CSS property. Only `circular`

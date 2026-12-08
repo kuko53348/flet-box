@@ -115,15 +115,15 @@ WIDGET_DOCS = {
     },
     "ButtonGroup": {
         "summary": "A row of toggle buttons that act as one control: with `joined` on, the "
-                   "outer ends are round (32) and the seams between neighbours stay tight (16) with a 2-unit gap, so the group reads as one container.",
+                   "outer ends are round (32), the seams between neighbours stay tight (16) and neighbours sit flush with no gap, so the group reads as one container.",
         "when": "Use it for a small either/or choice — a tool switch, a view mode, a "
                 "Palettes/Custom segment. The group stretches to its parent width and shares "
                 "it equally; wrap it in a sized container for an inline group.",
         "related": ["JoinedGroup", "ThemeSystem", "Button"],
         "tips": [
-            "`joined: true` computes every radius from position — first `32px 12px 12px 32px`, "
-            "middles `12px`, last mirrored — and overlaps the shared border by one unit so the "
-            "seam reads as a single hairline.",
+            "`joined: true` computes every radius from position — first `32px 16px 16px 32px`, "
+            "middles `16px`, last mirrored — and neighbours sit flush with no gap, so the shared "
+            "border reads as a single hairline.",
             "`joined: false` renders standalone pills of radius 32 with a gap, for groups that "
             "should not touch.",
             "Selection is controlled: pass `value`, hear the change in `onChange`, and the "
@@ -171,7 +171,7 @@ const tools = ButtonGroup({
     },
     "JoinedGroup": {
         "summary": "A container that joins any children into one surface: outer corners round "
-                   "(32), seams tight (12), whenever `joined` is on.",
+                   "(32), seams tight (16), whenever `joined` is on.",
         "when": "Use it wherever siblings sit flush — action rows, card stacks, list rows — "
                 "and let the position decide each corner instead of hand-tuning four radii.",
         "related": ["ButtonGroup", "Row", "Column"],
@@ -822,7 +822,7 @@ const rail = NavigationRail({
             "Each board owns its drag group, so two boards on one screen never swap cards.",
         ],
         "accessibility": [
-            "The board is a named region (label) and the drop zones are real targets, but dragging is a mouse gesture: mirror the same move with a button in your card when it has to be keyboard-reachable.",
+            "The board is a named region (label) and the drop zones are real targets; cards ride DraggBox, so a card can be picked up with Space, moved with the arrow keys and dropped with Enter (Escape cancels) — dragging is not mouse-only.",
         ],
         "behavior": [
             "A drop inside the same column is ignored; onMove only fires for a real column change.",
