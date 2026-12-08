@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 482052,
-    "gzip": 150349,
-    "brotli": 126125,
+    "raw": 482497,
+    "gzip": 150513,
+    "brotli": 126379,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 22874,
@@ -30,8 +30,8 @@
       "src/widget-factory/assignProps.js": 4851,
       "src/widgets/Button.js": 4850,
       "src/widgets/Rating.js": 4614,
+      "src/widgets/Menu.js": 4491,
       "src/widgets/TreeView.js": 4417,
-      "src/widgets/Menu.js": 4408,
       "src/widgets/CircularBar.js": 4339,
       "src/widgets/BottomSheet.js": 4054,
       "src/widgets/Carousel.js": 3936,
@@ -50,8 +50,8 @@
       "src/widgets/ListTile.js": 3193,
       "src/animations/animate.js": 3152,
       "src/widgets/Pagination.js": 3150,
+      "src/widgets/Text.js": 3149,
       "src/widgets/Skeleton.js": 3136,
-      "src/widgets/Text.js": 3081,
       "src/navigations/AppBar.js": 3077,
       "src/widgets/DroppBox.js": 2966,
       "src/animations/easings.js": 2930,
@@ -59,12 +59,12 @@
       "src/widgets/Inspector.js": 2893,
       "src/widgets/Badge.js": 2878,
       "src/animations/ParallaxBox.js": 2858,
-      "src/widgets/Chip.js": 2770,
-      "src/widgets/Radio.js": 2762,
+      "src/widgets/AdSense.js": 2815,
+      "src/widgets/Chip.js": 2764,
+      "src/widgets/Radio.js": 2761,
       "src/widgets/ProgressBar.js": 2721,
-      "src/widgets/Checkbox.js": 2668,
+      "src/widgets/Checkbox.js": 2667,
       "src/tools/random.js": 2632,
-      "src/widgets/AdSense.js": 2590,
       "src/services/Session.js": 2560,
       "src/widgets/Audio.js": 2540,
       "src/utils/navigation.js": 2529,
@@ -93,7 +93,7 @@
       "src/core/hmr-client.js": 1675,
       "src/widgets/KanbanBoard.js": 1635,
       "src/animations/transitions.js": 1561,
-      "src/widgets/JoinedGroup.js": 1505,
+      "src/widgets/JoinedGroup.js": 1550,
       "src/services/errorModal.js": 1500,
       "src/widgets/ButtonGroup.js": 1487,
       "src/widget-factory/reactivity.js": 1476,
@@ -124,9 +124,9 @@
       "src/utils/focusScope.js": 838,
       "src/tools/string.js": 826,
       "src/tools/array.js": 802,
+      "src/widgets/Canvas.js": 780,
       "src/tools/device.js": 763,
       "src/tools/clipboard.js": 760,
-      "src/widgets/Canvas.js": 748,
       "src/tools/os.js": 742,
       "src/tools/mapList.js": 733,
       "src/utils/stopWebRefresh.js": 698,
@@ -179,8 +179,8 @@
     }
   },
   "demo": {
-    "raw": 127584,
-    "gzip": 35269,
-    "brotli": 30497
+    "raw": 127643,
+    "gzip": 35292,
+    "brotli": 30482
   }
 }
