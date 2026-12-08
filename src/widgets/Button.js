@@ -8,6 +8,7 @@ import { readableInk } from "../utils/readableInk.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { applyEffects } from "../widget-factory/effects.js";
 
 // ============================================================
 // CONFIGURATION
@@ -325,11 +326,16 @@ export const Button = (props = {}) => {
       button.style.opacity = disabled ? "0.6" : "1";
       button.style.cursor = disabled ? "not-allowed" : "pointer";
       button.onclick = disabled ? null : onPress || null;
+      // A live handler change goes through the engine's own pass, so the
+      // pressable state (cursor, effect listeners) stays in sync instead of
+      // being a mouse-only assignment the factory never sees.
+      applyEffects(button);
       delete button._originalProps.disabled;
     }
     if (next.onPress !== undefined) {
       onPress = next.onPress;
       if (!disabled) button.onclick = onPress || null;
+      applyEffects(button);
       delete button._originalProps.onPress;
     }
   });

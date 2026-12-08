@@ -9,6 +9,7 @@ import { Text } from "./Text.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { applyEffects } from "../widget-factory/effects.js";
 
 /**
  * @typedef {Object} ListTileProps
@@ -275,11 +276,15 @@ export const ListTile = (props = {}) => {
       tile.style.opacity = disabled ? "0.6" : "1";
       tile.style.cursor = disabled || !onPress ? "default" : "pointer";
       tile.onclick = disabled || !onPress ? null : onPress;
+      // Re-run the engine's pressable pass: gaining a handler must add
+      // role/tabIndex/Enter-Space, and losing it must take them away.
+      applyEffects(tile);
       delete tile._originalProps.disabled;
     }
     if (next.onPress !== undefined) {
       onPress = next.onPress;
       tile.onclick = disabled || !onPress ? null : onPress;
+      applyEffects(tile);
       delete tile._originalProps.onPress;
     }
   };
