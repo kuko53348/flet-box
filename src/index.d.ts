@@ -967,6 +967,8 @@ declare module 'flet-box' {
     error?: boolean | string;
     disabled?: boolean;
     readonly?: boolean;
+    /** Common-prop spelling of `readonly`; both names reach the native field. */
+    readOnly?: boolean;
     required?: boolean;
     size?: 'small' | 'medium' | 'large';
     variant?: 'outlined' | 'filled' | 'underlined';

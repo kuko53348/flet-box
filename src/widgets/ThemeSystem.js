@@ -246,11 +246,12 @@ export const ThemeSystem = (props = {}) => {
         }),
         row({
           icon: "brightness_auto",
-          label: L.both,
+          label: "",
           children: [
             Container({
               flex: 1,
               child: Switch({
+                label: L.both,
                 width: "100%",
                 value: isSystemTheme(),
                 onPress: (next) => {
