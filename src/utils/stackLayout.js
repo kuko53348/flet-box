@@ -68,8 +68,13 @@ export function sizeStackToChildren(stack) {
     maxW = Math.max(maxW, child.offsetLeft + child.offsetWidth + num(cs.marginRight));
     maxH = Math.max(maxH, child.offsetTop + child.offsetHeight + num(cs.marginBottom));
   }
-  if (maxW > 0 && !stack.style.width) stack.style.minWidth = `${maxW}px`;
-  if (maxH > 0 && !stack.style.height) stack.style.minHeight = `${maxH}px`;
+  // An explicit size wins over a minimum measured for the auto-sized past:
+  // without clearing it, min-width keeps the old box alive after an update
+  // sets width/height directly.
+  if (stack.style.width) stack.style.minWidth = "";
+  else if (maxW > 0) stack.style.minWidth = `${maxW}px`;
+  if (stack.style.height) stack.style.minHeight = "";
+  else if (maxH > 0) stack.style.minHeight = `${maxH}px`;
 }
 
 /**

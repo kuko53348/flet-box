@@ -5,11 +5,12 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 import { toREM } from "../utils/units.js";
 
 export const Skeleton = (props = {}) => {
-  const {
+  let {
     variant = "text", // 'text', 'circular', 'avatar', 'image', 'card', 'listTile', 'button'
     width,
     height,
@@ -58,11 +59,17 @@ export const Skeleton = (props = {}) => {
     }
   };
 
-  const defaults = getDefaultDimensions();
-  const finalWidth = width !== undefined ? width : defaults.width;
-  const finalHeight = height !== undefined ? height : defaults.height;
-  const finalBorderRadius =
-    borderRadius !== undefined ? borderRadius : defaults.borderRadius;
+  let finalWidth;
+  let finalHeight;
+  let finalBorderRadius;
+  const syncDimensions = () => {
+    const defaults = getDefaultDimensions();
+    finalWidth = width !== undefined ? width : defaults.width;
+    finalHeight = height !== undefined ? height : defaults.height;
+    finalBorderRadius =
+      borderRadius !== undefined ? borderRadius : defaults.borderRadius;
+  };
+  syncDimensions();
 
   // Animation styles
   const getAnimationStyle = () => {
@@ -232,9 +239,48 @@ export const Skeleton = (props = {}) => {
     ...rest,
   });
 
-  for (let i = 0; i < count; i++) {
-    container.appendChild(buildVariant());
-  }
+  const rebuild = () => {
+    syncDimensions();
+    container.replaceChildren();
+    for (let i = 0; i < count; i++) {
+      container.appendChild(buildVariant());
+    }
+  };
+  rebuild();
+
+  // Variant/dims/colors/count/gap through update() rebuild the placeholders
+  // instead of landing as junk styles on the container (docs promise
+  // variant switching via the reactive setter path).
+  composeUpdate(
+    container,
+    [
+      "variant", "width", "height", "borderRadius", "animation", "count",
+      "gap", "bgColor", "highlightColor", "shimmerColor", "pulseDuration",
+      "waveDuration",
+    ],
+    (next) => {
+      let changed = false;
+      const assign = (key, apply) => {
+        if (next[key] !== undefined) {
+          apply(next[key]);
+          changed = true;
+        }
+      };
+      assign("variant", (v) => { variant = v; });
+      assign("width", (v) => { width = v; });
+      assign("height", (v) => { height = v; });
+      assign("borderRadius", (v) => { borderRadius = v; });
+      assign("animation", (v) => { animation = v; });
+      assign("count", (v) => { count = v; });
+      assign("gap", (v) => { gap = v; container.style.gap = toREM(gap); });
+      assign("bgColor", (v) => { bgColor = v; });
+      assign("highlightColor", (v) => { highlightColor = v; });
+      assign("shimmerColor", (v) => { shimmerColor = v; });
+      assign("pulseDuration", (v) => { pulseDuration = v; });
+      assign("waveDuration", (v) => { waveDuration = v; });
+      if (changed) rebuild();
+    },
+  );
 
   injectKeyframes(
     "skeleton-pulse",

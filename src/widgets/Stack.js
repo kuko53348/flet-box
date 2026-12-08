@@ -82,7 +82,17 @@ export const Stack = (props = {}) => {
     }
   };
   scheduleSize();
-  composeUpdate(stack, [], () => scheduleSize());
+  // Re-measure on mount too: a stack built detached (async mount) measured
+  // nothing on its first frame and stayed collapsed without another update.
+  if (typeof stack.onMount === "function") stack.onMount(() => scheduleSize());
+  composeUpdate(stack, ["alignment"], (next) => {
+    if (next.alignment !== undefined) {
+      const nextPreset = ALIGNMENTS[next.alignment] ?? ALIGNMENTS["top-left"];
+      stack.style.justifyContent = nextPreset[0];
+      stack.style.alignItems = nextPreset[1];
+    }
+    scheduleSize();
+  });
 
   return stack;
 };

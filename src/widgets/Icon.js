@@ -3,6 +3,7 @@
  * @description Material icon glyph rendered as a `<span class="material-icons">`.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
@@ -36,7 +37,7 @@ export const Icon = (props = {}) => {
     typeof rest.onClick === "function" ||
     typeof rest.onPress === "function";
 
-  return WidgetFactory({
+  const iconEl = WidgetFactory({
     tag: "span",
     widgetName: "Icon",
     className: extraClassName ? `material-icons ${extraClassName}` : "material-icons",
@@ -55,6 +56,24 @@ export const Icon = (props = {}) => {
         rest["aria-hidden"] === undefined ? { "aria-hidden" : "true" } : null),
     ...rest,
   });
+
+  // The glyph is its text: a name change rewrites the ligature (and the
+  // stored text, so a later factory update cannot resurrect the old name).
+  composeUpdate(iconEl, ["icon", "name", "size", "color"], (next) => {
+    const nextName = next.icon ?? next.name;
+    if (nextName !== undefined) {
+      const glyph = String(nextName ?? "");
+      iconEl.textContent = glyph;
+      iconEl._fbAppliedText = glyph;
+      if (iconEl._originalProps) iconEl._originalProps.text = glyph;
+      delete iconEl._originalProps.icon;
+      delete iconEl._originalProps.name;
+    }
+    if (next.size !== undefined) iconEl.style.fontSize = toREM(next.size);
+    if (next.color !== undefined) iconEl.style.color = next.color;
+  });
+
+  return iconEl;
 };
 
 export default Icon;

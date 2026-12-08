@@ -781,11 +781,11 @@ export const ALL_PROPS = [
   // `onLoad`/`onError` before the factory sees them, so they never double-bind.
   { prop: "onLoad", domProp: "load", type: "event" },
   { prop: "onError", domProp: "error", type: "event" },
-  { prop: "onPlay", domProp: "onPlay", type: "special" },
-  { prop: "onPause", domProp: "onPause", type: "special" },
-  { prop: "onEnd", domProp: "onEnd", type: "special" },
-  { prop: "onTimeUpdate", domProp: "onTimeUpdate", type: "special" },
-  { prop: "onProgress", domProp: "onProgress", type: "special" },
+  { prop: "onPlay", domProp: "play", type: "event" },
+  { prop: "onPause", domProp: "pause", type: "event" },
+  { prop: "onEnd", domProp: "ended", type: "event" },
+  { prop: "onTimeUpdate", domProp: "timeupdate", type: "event" },
+  { prop: "onProgress", domProp: "progress", type: "event" },
 
   // ---- DraggBox / DroppBox ----
   { prop: "acceptGroups", domProp: "acceptGroups", type: "special" },
