@@ -172,7 +172,7 @@ export const AppBar = (props) => {
   // Gradient takes priority over a solid background color.
   let backgroundStyle = {};
   if (gradient) {
-    backgroundStyle = { backgroundImage: gradient };
+    backgroundStyle = { bgImage: gradient };
   } else if (backgroundColor) {
     backgroundStyle = { backgroundColor: backgroundColor };
   }

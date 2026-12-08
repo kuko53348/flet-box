@@ -42,8 +42,14 @@ const makeKeyboardPressable = (widget, listeners) => {
     return;
   }
 
-  if (!widget.hasAttribute("role")) widget.setAttribute("role", "button");
-  if (!widget.hasAttribute("tabindex")) widget.tabIndex = 0;
+  if (!widget.hasAttribute("role")) {
+    widget.setAttribute("role", "button");
+    widget._fbEffectRole = true;
+  }
+  if (!widget.hasAttribute("tabindex")) {
+    widget.tabIndex = 0;
+    widget._fbEffectTabIndex = true;
+  }
 
   /**
    * Enter and Space are what a press is for someone with no pointer.
@@ -122,6 +128,16 @@ export const applyEffects = (widget) => {
 
   widget.style.webkitTapHighlightColor = "transparent";
 
+  // Everything a previous pass marked pressable is unmarked first: losing
+  // the click handler (or becoming disabled) must not leave a Tab stop with
+  // a button role and a pointer cursor on an inert element.
+  if (widget._fbEffectRole && widget.getAttribute("role") === "button") widget.removeAttribute("role");
+  if (widget._fbEffectTabIndex && widget.tabIndex === 0) widget.removeAttribute("tabindex");
+  if (widget._fbEffectCursor && widget.style.cursor === "pointer") widget.style.cursor = "";
+  widget._fbEffectRole = false;
+  widget._fbEffectTabIndex = false;
+  widget._fbEffectCursor = false;
+
   const hasClick = widget.onclick && typeof widget.onclick === "function";
   if (!hasClick) return widget;
 
@@ -178,6 +194,7 @@ export const applyEffects = (widget) => {
     }
 
     widget.style.cursor = "pointer";
+    widget._fbEffectCursor = true;
   }
 
   widget._effectListeners = listeners;

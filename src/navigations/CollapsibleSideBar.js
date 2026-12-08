@@ -79,6 +79,9 @@ export const CollapsibleSideBar = ({
     chevron.textContent = isExpanded ? "chevron_left" : "chevron_right";
     contentWrapper.style.opacity = isExpanded ? "1" : "0";
     contentWrapper.style.pointerEvents = isExpanded ? "auto" : "none";
+    // Opacity alone leaves collapsed content on the Tab path: inert takes
+    // it (and its focus) out of the tab order while collapsed.
+    contentWrapper.inert = !isExpanded;
   };
 
   /**
@@ -141,6 +144,7 @@ export const CollapsibleSideBar = ({
     child: children,
   });
   container.appendChild(contentWrapper);
+  contentWrapper.inert = !expandedState;
 
   /**
    * Resize the sidebar to a new width without triggering a toggle.

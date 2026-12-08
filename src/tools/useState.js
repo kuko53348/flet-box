@@ -112,7 +112,10 @@ export const registerWidget = (key, widget, propName) => {
     perWidget.set(widget, propNames);
   }
   // Idempotent: rebuilding the same widget position must not stack duplicates.
-  const already = propNames.has(propName);
+  // The dedupe comes FIRST: pushing the current value on every re-registration
+  // nested a second update and overwrote the live reactive function stored in
+  // `_originalProps` with a plain value, silently unbinding the prop.
+  if (propNames.has(propName)) return;
   propNames.add(propName);
 
   // Push the current value straight away when the widget can already take it.
@@ -122,8 +125,6 @@ export const registerWidget = (key, widget, propName) => {
   if (currentValue !== undefined && widget && widget.update) {
     widget.update({ [propName]: currentValue });
   }
-
-  if (already) return;
 
   // Release the binding through `onUnmount`, which the framework fires on BOTH
   // teardown paths. Patching `_cleanup` (the previous approach) leaked: the

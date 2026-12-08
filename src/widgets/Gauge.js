@@ -45,7 +45,14 @@ export const Gauge = (props = {}) => {
     ...rest
   } = props;
 
-  const clamp = (next) => Math.min(Math.max(Number(next) || 0, min), max);
+  // Owned keys are live state: update({min/max/color/trackColor/suffix})
+  // repaints with the new values instead of being stripped and dropped.
+  let currentMin = min;
+  let currentMax = max;
+  let currentColor = color;
+  let currentTrackColor = trackColor;
+  let currentSuffix = suffix;
+  const clamp = (next) => Math.min(Math.max(Number(next) || 0, currentMin), currentMax);
   let currentValue = clamp(value);
 
   const root = WidgetFactory({
@@ -81,9 +88,9 @@ export const Gauge = (props = {}) => {
     return circle;
   };
 
-  const track = arc(trackColor);
+  const track = arc(currentTrackColor);
   track.setAttribute("stroke-dasharray", `${circumference * ARC} ${circumference}`);
-  const progress = arc(color);
+  const progress = arc(currentColor);
   progress.style.transition = "stroke-dasharray 400ms ease, stroke 200ms ease";
   svg.append(track, progress);
   root.appendChild(svg);
@@ -106,34 +113,45 @@ export const Gauge = (props = {}) => {
         color: colors.text,
         lineHeight: 1,
       }),
-      label
-        ? WidgetFactory({
-            tag : "span",
-            text: String(label),
-            fontSize: toREM(Math.max(9, Math.round(size * 0.08))),
-            color: colors.textSecondary,
-            marginTop: toREM(4),
-          })
-        : null,
+      WidgetFactory({
+        tag : "span",
+        text: label == null ? "" : String(label),
+        fontSize: toREM(Math.max(9, Math.round(size * 0.08))),
+        color: colors.textSecondary,
+        marginTop: toREM(4),
+        display: label ? undefined : "none",
+      }),
     ].filter(Boolean),
   });
   const readoutValue = readout.firstElementChild;
+  const labelSpan = readout.children[1] || null;
   root.appendChild(readout);
 
   const paint = () => {
-    const fraction = (currentValue - min) / (max - min || 1);
+    const fraction = (currentValue - currentMin) / (currentMax - currentMin || 1);
     progress.setAttribute(
       "stroke-dasharray",
       `${circumference * ARC * Math.min(Math.max(fraction, 0), 1)} ${circumference}`,
     );
-    progress.setAttribute("stroke", color);
-    track.setAttribute("stroke", trackColor);
-    readoutValue.textContent = `${Math.round(currentValue)}${suffix}`;
+    progress.setAttribute("stroke", currentColor);
+    track.setAttribute("stroke", currentTrackColor);
+    readoutValue.textContent = `${Math.round(currentValue)}${currentSuffix}`;
   };
   paint();
 
-  composeUpdate(root, ["value", "min", "max", "color", "trackColor"], (next) => {
+  composeUpdate(root, ["value", "min", "max", "color", "trackColor", "suffix", "label"], (next) => {
+    if (next.min !== undefined) currentMin = Number(next.min) || 0;
+    if (next.max !== undefined) currentMax = Number(next.max) || 0;
+    if (next.color !== undefined) currentColor = next.color;
+    if (next.trackColor !== undefined) currentTrackColor = next.trackColor;
+    if (next.suffix !== undefined) currentSuffix = next.suffix;
     if (next.value !== undefined) currentValue = clamp(next.value);
+    else currentValue = clamp(currentValue);
+    if (next.label !== undefined && labelSpan) {
+      labelSpan.textContent = next.label == null ? "" : String(next.label);
+      labelSpan.style.display = next.label ? "" : "none";
+      readout.style.display = showValue || next.label ? "flex" : "none";
+    }
     paint();
   });
 

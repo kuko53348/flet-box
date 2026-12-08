@@ -2242,6 +2242,33 @@ async function run() {
       },
     ));
 
+  await t("GridView: update({children}) sticks and undefined does not collapse columns", () =>
+    measureGrid(
+      {
+        columns: 2,
+        children: [W.Text({ text: "old" })],
+      },
+      (cells) => {
+        const grid = cells[0].parentElement;
+        grid.update({ children: [W.Text({ text: "new-one" }), W.Text({ text: "new-two" })] });
+        ok(
+          grid.children.length === 2 && grid.textContent.includes("new-one"),
+          `update({children}) laid out ${grid.children.length} cells (${grid.textContent.trim()}) — the owned-children patch was forgotten by the grid state`,
+        );
+        grid.update({ columns: undefined });
+        ok(
+          getComputedStyle(grid).gridTemplateColumns.split(" ").length === 2,
+          `update({columns: undefined}) collapsed the tracks to ${getComputedStyle(grid).gridTemplateColumns} — undefined must mean "not in this update"`,
+        );
+        grid.update({ spacing: 16 });
+        ok(
+          grid.textContent.includes("new-one") && grid.children.length === 2,
+          "a later spacing update resurrected the construction-time children over the patched ones",
+        );
+        return true;
+      },
+    ));
+
   // ------------------------------------------------------------------ Badge
   await t("Badge: the pill anchors to its child, not to the parent's width", async() => {
     // The panel is what every app writes: a full-width Column. Its default
@@ -5958,6 +5985,44 @@ async function run() {
     ok(!("page" in useQueryParams()), "mutating the snapshot changed router query state");
     clearRouter();
   });
+
+  await t("ThemeSystem: renders brightness, both, contrast and a working custom color", async() => {
+    const accentBefore = W.getAccent?.();
+    const surfacesBefore = W.getAccentSurfaces?.();
+    const root = W.ThemeSystem({});
+    host.appendChild(root);
+    await wait(150);
+    ok(root.textContent.includes("Brightness"), "the brightness row is missing");
+    ok(root.textContent.includes("Both"), "the follow-the-OS row is missing");
+    ok(root.textContent.includes("Contrast"), "the contrast row is missing");
+    ok(root.textContent.includes("Palettes"), "the palette rows are missing");
+    const customTab = [...root.querySelectorAll("button")].find((b) => b.textContent.trim().includes("Custom"));
+    ok(!!customTab, "the Custom tab segment is missing");
+    customTab?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await wait(150);
+    const input = root.querySelector("input");
+    ok(!!input, "switching to Custom did not render the color input");
+    if (input) {
+      input.value = "#112233";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    const apply = [...root.querySelectorAll("button")].find((b) => b.textContent.includes("Apply color"));
+    ok(!!apply, "the Apply color button is missing");
+    apply?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await wait(150);
+    const after = root.querySelector("input");
+    ok(
+      !!after && after.value === "#112233",
+      `applying a custom color lost it (input now reads ${after?.value ?? "nothing"})`,
+    );
+    // Applying a custom accent changes the page for every later test in
+    // this harness: put the accent back before removing the panel.
+    W.setAccent?.(accentBefore ?? null, { surfaces: surfacesBefore });
+    await wait(100);
+    root.remove();
+    return true;
+  });
+
 
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };

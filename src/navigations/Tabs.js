@@ -95,7 +95,7 @@ export const Tabs = (props) => {
     ...rest
   } = props;
 
-  let currentIndex = activeIndex;
+  let currentIndex = Math.min(Math.max(0, activeIndex | 0), Math.max(0, tabs.length - 1));
   let activeIndicator = null;
   let tabsWrapperRef = null;
   let tabButtonsRef = [];
@@ -382,6 +382,10 @@ export const Tabs = (props) => {
     display: "flex",
     padding: `${toREM(sz.cp)} 0`,
     width: "100%",
+    // Shrinkable scroll slot: without this the pane grows to full content
+    // height inside the bounded column and the bar above it is what clips.
+    flex: 1,
+    minHeight: 0,
     overflow: "auto",
   });
   container.appendChild(contentContainer);

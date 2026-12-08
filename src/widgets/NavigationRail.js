@@ -168,6 +168,9 @@ export const NavigationRail = (props = {}) => {
     if (next.items !== undefined) current.items = Array.isArray(next.items) ? next.items : [];
     if (next.selectedIndex !== undefined) current.selectedIndex = Number(next.selectedIndex) || 0;
     if (next.extended !== undefined) current.extended = Boolean(next.extended);
+    if (next.extended !== undefined && width === undefined) {
+      root.style.width = toREM(current.extended ? 232 : 72);
+    }
     paint();
   });
 

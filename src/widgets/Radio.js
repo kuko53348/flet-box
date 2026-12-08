@@ -128,6 +128,21 @@ export const Radio = (props) => {
   radio.style.verticalAlign = "middle";
   if (disabled) radio.setAttribute("aria-disabled", "true");
 
+  // One group, one selected: every path that selects this radio (click or
+  // the public select()) clears the siblings first-class, so the group
+  // invariant the docs promise holds however selection happens.
+  const clearSiblings = () => {
+    if (!name) return;
+    const selectorName = window.CSS?.escape ? CSS.escape(name) : name;
+    document
+      .querySelectorAll(`[data-radio-group="${selectorName}"]`)
+      .forEach((otherRadio) => {
+        if (otherRadio !== radio && otherRadio.unselect) {
+          otherRadio.unselect();
+        }
+      });
+  };
+
   // Handle click
   if (!disabled) {
     const handleClick = (e) => {
@@ -138,16 +153,7 @@ export const Radio = (props) => {
       internalSelected = newSelected;
       updateUI(newSelected);
 
-      if (name) {
-        const allRadios = document.querySelectorAll(
-          `[data-radio-group="${name}"]`,
-        );
-        allRadios.forEach((otherRadio) => {
-          if (otherRadio !== radio && otherRadio.unselect) {
-            otherRadio.unselect();
-          }
-        });
-      }
+      clearSiblings();
 
       if (onPress) onPress(true);
     };
@@ -175,6 +181,7 @@ export const Radio = (props) => {
     if (!disabled && !internalSelected) {
       internalSelected = true;
       updateUI(true);
+      clearSiblings();
       if (onPress) onPress(true);
     }
   };

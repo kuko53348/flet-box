@@ -97,6 +97,8 @@ export const ALL_PROPS = [
   { prop: "textColor", domProp: "color", type: "style", unit: "none", reactive: true },
   { prop: "color", domProp: "color", type: "style", unit: "none", reactive: true },
   { prop: "opacity", domProp: "opacity", type: "style", unit: "none", reactive: true },
+  { prop: "animationIterationCount", domProp: "animationIterationCount", type: "style", unit: "none", reactive: true },
+  { prop: "columnCount", domProp: "columnCount", type: "style", unit: "none", reactive: true },
 
   // ============================================================
   // TEXT & TYPOGRAPHY
@@ -221,7 +223,7 @@ export const ALL_PROPS = [
   // ============================================================
   { prop: "shadow", domProp: "boxShadow", type: "style", unit: "none", reactive: true },
   { prop: "boxShadow", domProp: "boxShadow", type: "style", unit: "none", reactive: true },
-  { prop: "elevation", domProp: "boxShadow", type: "style", unit: "none", reactive: true },
+  { prop: "elevation", domProp: "elevation", type: "special", reactive: true },
 
   // ============================================================
   // GLASS & FILTERS
@@ -251,7 +253,7 @@ export const ALL_PROPS = [
   { prop: "webkitBoxOrient", domProp: "WebkitBoxOrient", type: "style", unit: "none", reactive: true },
   { prop: "gridTemplateColumns", domProp: "gridTemplateColumns", type: "style", unit: "none", reactive: true },
   { prop: "gridTemplateRows", domProp: "gridTemplateRows", type: "style", unit: "none", reactive: true },
-  { prop: "gridAutoRows", domProp: "gridAutoRows", type: "style", unit: "rem", reactive: true },
+  { prop: "gridAutoRows", domProp: "gridAutoRows", type: "style", unit: "none", reactive: true },
   { prop: "gridAutoFlow", domProp: "gridAutoFlow", type: "style", unit: "none", reactive: true },
   { prop: "gapX", domProp: "columnGap", type: "style", unit: "rem", reactive: true },
   { prop: "gapY", domProp: "rowGap", type: "style", unit: "rem", reactive: true },
@@ -1018,9 +1020,18 @@ export const ALL_PROPS = [
 // ============================================================
 export const PROP_MAP = Object.fromEntries(ALL_PROPS.map((p) => [p.prop, p]));
 
-export const DOM_PROP_MAP = Object.fromEntries(
-  ALL_PROPS.map((p) => [p.domProp, p]),
-);
+// First registration wins per domProp: later aliases sharing a domProp
+// (flex vs expand, backdropFilter vs backdropBlur) must not shadow the
+// canonical entry the reverse/Unit lookups expect.
+const firstByDomProp = (entries) => {
+  const map = {};
+  for (const entry of entries) {
+    if (!(entry.domProp in map)) map[entry.domProp] = entry;
+  }
+  return map;
+};
+
+export const DOM_PROP_MAP = firstByDomProp(ALL_PROPS);
 
 export const STYLE_PROPS = ALL_PROPS.filter((p) => p.type === "style").map((p) => p.prop);
 export const ATTRIBUTE_PROPS = ALL_PROPS.filter((p) => p.type === "attribute").map((p) => p.prop);
@@ -1028,9 +1039,10 @@ export const EVENT_PROPS = ALL_PROPS.filter((p) => p.type === "event").map((p) =
 export const TEXT_PROPS = ALL_PROPS.filter((p) => p.type === "text").map((p) => p.prop);
 export const REACTIVE_PROPS = ALL_PROPS.filter((p) => p.reactive).map((p) => p.prop);
 
-export const UNIT_MAP = Object.fromEntries(
-  ALL_PROPS.filter((p) => p.type === "style" && p.unit).map((p) => [p.domProp, p.unit]),
-);
+export const UNIT_MAP = {};
+for (const p of ALL_PROPS) {
+  if (p.type === "style" && p.unit && !(p.domProp in UNIT_MAP)) UNIT_MAP[p.domProp] = p.unit;
+}
 
 export const ATTRIBUTE_DOM_SET = new Set(
   ALL_PROPS.filter((p) => p.type === "attribute").map((p) => p.domProp),

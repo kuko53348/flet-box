@@ -11,7 +11,7 @@ import { PILL, TAP_MINIMUM } from "../tools/index.js";
 
 export const TreeView = (props) => {
   const {
-    nodes = [],
+    nodes: nodesProp = [],
     onSelect,
     onToggle,
     // The tree's own name for the selection callback. `onPress` is the
@@ -63,22 +63,18 @@ export const TreeView = (props) => {
     ...rest
   } = props;
 
+  let currentNodes = nodesProp;
   let expandedSet = new Set(expandedNodes);
   let currentSelectedId = selectedNodeId;
   let containerRef = null;
   let isRendering = false;
 
-  // Initialize with default expanded if needed
+  // Initialize with default expanded if needed: top-level nodes only, as
+  // documented — deeper groups stay closed until the reader opens them.
   if (defaultExpanded && expandedNodes.length === 0) {
-    const collectAllIds = (nodeList) => {
-      for (const node of nodeList) {
-        expandedSet.add(node.id);
-        if (node.children && node.children.length) {
-          collectAllIds(node.children);
-        }
-      }
-    };
-    collectAllIds(nodes);
+    for (const node of currentNodes) {
+      expandedSet.add(node.id);
+    }
   }
 
   const collectAllIds = (nodeList) => {
@@ -137,12 +133,10 @@ export const TreeView = (props) => {
     if (selectable) {
       nodeRow.addEventListener("click", (e) => {
         e.stopPropagation();
+        currentSelectedId = node.id;
         const selectCb = onSelect || onPressProp;
-        if (selectCb) {
-          currentSelectedId = node.id;
-          selectCb(node);
-          rerender();
-        }
+        if (selectCb) selectCb(node);
+        rerender();
       });
     }
 
@@ -212,6 +206,10 @@ export const TreeView = (props) => {
     const labelSpan = WidgetFactory({
       tag: "span",
       flex: 1,
+      minWidth: 0,
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
       fontSize: toREM(fontSize),
       fontWeight: isSelected ? "bold" : "normal",
       color: isSelected ? selectedTextColor : textColor,
@@ -285,7 +283,7 @@ export const TreeView = (props) => {
       gap: toREM(childrenGap),
     });
 
-    nodes.forEach((node) => {
+    currentNodes.forEach((node) => {
       wrapper.appendChild(renderNode(node, 0));
     });
 
@@ -310,14 +308,15 @@ export const TreeView = (props) => {
   // NOTE: no `selectedId = null` default. The guard below tests `!== undefined`,
   // so a `null` default made it always true and every call wiped the selection.
   container.updateNodes = (newNodes, selectedId) => {
-    nodes.length = 0;
-    nodes.push(...newNodes);
+    // Reassign our own reference: mutating the caller's array in place
+    // throws on frozen arrays and empties it for every other holder.
+    currentNodes = newNodes;
     if (selectedId !== undefined) currentSelectedId = selectedId;
     rerender();
   };
 
   container.expandAll = () => {
-    const allIds = collectAllIds(nodes);
+    const allIds = collectAllIds(currentNodes);
     allIds.forEach((id) => expandedSet.add(id));
     rerender();
   };
@@ -338,7 +337,7 @@ export const TreeView = (props) => {
       }
       return null;
     };
-    const path = findPath(nodes, nodeId);
+    const path = findPath(currentNodes, nodeId);
     if (path) {
       path.forEach((id) => expandedSet.add(id));
       rerender();
@@ -356,7 +355,7 @@ export const TreeView = (props) => {
       }
       return null;
     };
-    const path = findPath(nodes, nodeId);
+    const path = findPath(currentNodes, nodeId);
     if (path) {
       // Keep only the path to target, remove deeper expansions
       const toKeep = new Set(path);
@@ -384,15 +383,13 @@ export const TreeView = (props) => {
         }
         return null;
       };
-      const node = findNode(nodes, nodeId);
+      const node = findNode(currentNodes, nodeId);
       if (node) selectCb(node);
     }
   };
 
-  if (typeof rest.ref === "function") {
-    rest.ref(container);
-  }
-
+  // No explicit ref call here: `ref` rides `...rest` into the factory,
+  // which already invokes it once with the container.
   return container;
 };
 

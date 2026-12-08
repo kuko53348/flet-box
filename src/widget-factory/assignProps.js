@@ -2,6 +2,7 @@
 import { setStyles } from "./tools.js";
 import { resolveReactive } from "./reactiveValue.js";
 import { guardHandler } from "../utils/errorBoundary.js";
+import { SHADOW_LEVELS } from "../tools/shadow.js";
 
 /**
  * Extracts the real value from a prop that may be a reactive accessor or a
@@ -63,12 +64,24 @@ const applyBgBlur = (widget, blur) => {
   let layer = widget.querySelector(":scope > [data-fb-bg-layer]");
   if (amount <= 0) {
     if (layer) {
+      // Restore each moved style only when nothing newer replaced it: an
+      // update that changes bgImage in the same breath as removing the blur
+      // must keep the new image, not resurrect the stored old one.
       const stored = layer._fbBg || {};
-      if (stored.image) widget.style.backgroundImage = stored.image;
-      if (stored.size) widget.style.backgroundSize = stored.size;
-      if (stored.position) widget.style.backgroundPosition = stored.position;
-      if (stored.repeat) widget.style.backgroundRepeat = stored.repeat;
+      const restore = (styleProp, storedValue) => {
+        if (!storedValue) return;
+        const current = widget.style.getPropertyValue(styleProp);
+        if (!current || current === storedValue) widget.style.setProperty(styleProp, storedValue);
+      };
+      restore("background-image", stored.image);
+      restore("background-size", stored.size);
+      restore("background-position", stored.position);
+      restore("background-repeat", stored.repeat);
       layer.remove();
+    }
+    if (widget._fbBgPrevPosition !== undefined) {
+      if (widget.style.position === "relative") widget.style.position = widget._fbBgPrevPosition;
+      delete widget._fbBgPrevPosition;
     }
     if (widget._fbBgIsolated && widget.style.isolation === "isolate") {
       widget.style.isolation = "";
@@ -106,7 +119,10 @@ const applyBgBlur = (widget, blur) => {
     layer.style.zIndex = "-1";
     layer.style.pointerEvents = "none";
     layer.style.borderRadius = "inherit";
-    if (getComputedStyle(widget).position === "static") widget.style.position = "relative";
+    if (getComputedStyle(widget).position === "static") {
+      widget._fbBgPrevPosition = widget.style.position || "";
+      widget.style.position = "relative";
+    }
     widget.style.isolation = "isolate";
     widget._fbBgIsolated = true;
     widget.style.overflow = "hidden";
@@ -133,9 +149,44 @@ const applySpecial = (widget, key, value) => {
   const val = getValue(value);
 
   switch (key) {
-    case "value":
-      if (widget.tagName === "INPUT" || widget.tagName === "TEXTAREA") {
-        if (widget.value !== val) widget.value = val;
+    case "value": {
+      const tag = widget.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || tag === "OPTION") {
+        const next = val == null ? "" : String(val);
+        const applied = widget._fbAppliedValue;
+        const domValue = widget.value == null ? "" : String(widget.value);
+        // The DOM value moved without the prop moving (programmatic write or
+        // typing into a controlled field): adopt it instead of clobbering it
+        // with the stale stored value on this unrelated update.
+        if (applied !== undefined && next === applied && domValue !== applied) {
+          if (widget._originalProps) widget._originalProps.value = domValue;
+          break;
+        }
+        if (domValue !== next) widget.value = next;
+        widget._fbAppliedValue = next;
+      }
+      break;
+    }
+    case "elevation": {
+      // A bare number is a depth level, never a box-shadow: the registry used
+      // to route it raw and the browser dropped the invalid declaration.
+      widget.style.boxShadow =
+        typeof val === "string" && !Number.isFinite(Number(val))
+          ? val
+          : (SHADOW_LEVELS[Number(val)] ?? SHADOW_LEVELS[2]);
+      break;
+    }
+    case "controls":
+    case "autoplay":
+    case "muted":
+    case "poster":
+    case "volume":
+      try {
+        widget[key] =
+          key === "volume" ? Math.min(1, Math.max(0, Number(val) || 0)) : val;
+      } catch {
+        // Not a media element (or an out-of-range volume): the property
+        // assignment is refused by the element, and that is fine.
       }
       break;
     case "variant":
@@ -219,7 +270,13 @@ export const assignProps = (widget, props) => {
       if (widget.tagName === "INPUT" || widget.tagName === "TEXTAREA") {
         if (widget.value !== textValue) widget.value = textValue;
       } else {
-        if (widget.textContent !== textValue) widget.textContent = textValue;
+        // Only touch textContent when the text itself changed since we last
+        // applied it: merged updates re-process the same text on every call,
+        // and re-assigning it would wipe prop-children appended after it.
+        if (widget._fbAppliedText !== textValue) {
+          widget.textContent = textValue;
+          widget._fbAppliedText = textValue;
+        }
       }
     }
 

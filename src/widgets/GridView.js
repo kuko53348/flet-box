@@ -66,6 +66,8 @@ export const GridView = (props = {}) => {
     data,
     renderItem,
     children,
+    child,
+    gridAutoRows,
     display = "grid",
     width = "100%",
     height = "auto",
@@ -80,9 +82,10 @@ export const GridView = (props = {}) => {
     gap: gapProp ?? spacing ?? 8,
     itemHeight: itemHeight ?? itemSize,
     itemAspectRatio: itemAspectRatio ?? childAspectRatio,
+    gridAutoRows: gridAutoRows ?? null,
     data: data ?? null,
     renderItem: renderItem ?? null,
-    children,
+    children: children ?? child,
   };
 
   const buildCells = () => {
@@ -100,7 +103,8 @@ export const GridView = (props = {}) => {
   // `grid-auto-rows` would resolve against the container's indefinite
   // height and collapse to auto, so the proportion has to live on the
   // items.) Neither means natural rows.
-  const rowHeightValue = () => (hasRowHeight(state.itemHeight) ? state.itemHeight : undefined);
+  const rowHeightValue = () =>
+    hasRowHeight(state.itemHeight) ? state.itemHeight : (state.gridAutoRows ?? undefined);
   const applyAspect = () => {
     const ratio = Number(state.itemAspectRatio);
     if (ratio > 0) grid.style.setProperty("--fb-grid-cell-aspect", String(ratio));
@@ -129,23 +133,41 @@ export const GridView = (props = {}) => {
   applyAspect();
   if (typeof grid.onUnmount === "function") grid.onUnmount(releaseGridLayout);
 
+  const rebuildCells = () => {
+    grid.replaceChildren(...buildCells());
+  };
+
   const applyGrid = (patch = {}) => {
-    if ("columns" in patch) state.columns = patch.columns;
-    else if ("crossAxisCount" in patch) state.columns = patch.crossAxisCount;
-    if ("gap" in patch) state.gap = patch.gap;
-    else if ("spacing" in patch) state.gap = patch.spacing;
-    if ("itemHeight" in patch) state.itemHeight = patch.itemHeight;
-    else if ("itemSize" in patch) state.itemHeight = patch.itemSize;
-    if ("itemAspectRatio" in patch) state.itemAspectRatio = patch.itemAspectRatio;
-    else if ("childAspectRatio" in patch) state.itemAspectRatio = patch.childAspectRatio;
+    // `undefined` means "not in this update" for every owned key: a partial
+    // update must never collapse columns/gap back to a fallback.
+    if (patch.columns !== undefined) state.columns = patch.columns;
+    else if (patch.crossAxisCount !== undefined) state.columns = patch.crossAxisCount;
+    if (patch.gap !== undefined) state.gap = patch.gap;
+    else if (patch.spacing !== undefined) state.gap = patch.spacing;
+    if (patch.itemHeight !== undefined) state.itemHeight = patch.itemHeight;
+    else if (patch.itemSize !== undefined) state.itemHeight = patch.itemSize;
+    if (patch.itemAspectRatio !== undefined) state.itemAspectRatio = patch.itemAspectRatio;
+    else if (patch.childAspectRatio !== undefined) state.itemAspectRatio = patch.childAspectRatio;
+    if (patch.gridAutoRows !== undefined) state.gridAutoRows = patch.gridAutoRows;
 
     let cellsChanged = false;
-    if ("data" in patch) {
+    if ("data" in patch && patch.data !== undefined) {
       state.data = patch.data;
       cellsChanged = true;
     }
-    if ("renderItem" in patch) {
+    if ("renderItem" in patch && patch.renderItem !== undefined) {
       state.renderItem = patch.renderItem;
+      cellsChanged = true;
+    }
+    if ("children" in patch && patch.children !== undefined) {
+      // Explicit cells win from now on: forget the dataset so a later
+      // renderItem/data update cannot resurrect construction-time cells.
+      state.children = patch.children;
+      state.data = null;
+      cellsChanged = true;
+    } else if ("child" in patch && patch.child !== undefined) {
+      state.children = patch.child;
+      state.data = null;
       cellsChanged = true;
     }
 
@@ -156,7 +178,7 @@ export const GridView = (props = {}) => {
       rowHeight == null ? "" : typeof rowHeight === "number" ? toREM(rowHeight) : String(rowHeight);
     applyAspect();
 
-    if (cellsChanged) grid.update({ children: buildCells() });
+    if (cellsChanged) rebuildCells();
   };
 
   composeUpdate(
@@ -170,8 +192,11 @@ export const GridView = (props = {}) => {
       "itemSize",
       "itemAspectRatio",
       "childAspectRatio",
+      "gridAutoRows",
       "data",
       "renderItem",
+      "children",
+      "child",
     ],
     applyGrid,
   );
@@ -184,12 +209,12 @@ export const GridView = (props = {}) => {
     get: () => state.data ?? [],
     set: (value) => {
       state.data = value;
-      grid.update({ children: buildCells() });
+      rebuildCells();
     },
   });
   grid.updateData = (nextData) => {
     state.data = nextData;
-    grid.update({ children: buildCells() });
+    rebuildCells();
   };
 
   return grid;

@@ -30,8 +30,16 @@ export const Container = (props = {}) => {
       : { flex, flexGrow, flexShrink };
 
   // FIX [CONTAINER-1]: `expand` was documented but never applied.
-  // It maps to `flex: 1` so the container fills available space in its parent.
-  const expandProps = expand ? { flex : 1, flexShrink: 1 } : {};
+  // `true` maps to `flex: 1`; a number is the flex grow itself, so
+  // `expand: 2` really grows twice as fast as `expand: 1`. Either way it
+  // only fills fields the caller did not set explicitly.
+  const expandProps =
+    expand === undefined || expand === false
+      ? {}
+      : {
+          ...(flex === undefined ? { flex : expand === true ? 1 : expand } : {}),
+          ...(flexShrink === undefined ? { flexShrink: 1 } : {}),
+        };
 
   return WidgetFactory({
     tag: "div",

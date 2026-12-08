@@ -386,6 +386,11 @@ export const Stepper = (props) => {
   // to mount the same node again.
   contentContainer = Container({
     width: "100%",
+    // The scroll slot must be able to shrink inside the bounded column:
+    // Container defaults flexShrink to 0, which gave the slot its full
+    // content height and clipped the navigation row instead of scrolling.
+    flex: 1,
+    minHeight: 0,
     overflow: "auto",
   });
 
@@ -399,6 +404,13 @@ export const Stepper = (props) => {
 
   // Initial render
   updateUI();
+
+  // The first paint reads the parent width before insertion (falling back
+  // to a fictional 800px), so the wrap-or-scroll decision can flip on mount
+  // in a narrow body. Re-run once mounted, when the real width is known.
+  if (typeof container.onMount === "function") {
+    container.onMount(() => updateUI());
+  }
 
   // Public methods
   container.goTo = goToStep;

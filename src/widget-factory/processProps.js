@@ -48,7 +48,7 @@ export const processProps = (props, tag = "div", widgetName = null) => {
     // `blur` collides with the Drawer's legacy special entry (boolean):
     // a numeric blur on any other widget is a filter, applied here.
     if (key === "blur" && name !== "Drawer") {
-      const amount = typeof value === "number" ? value : typeof value === "string" && /^\d+(\.\d+)?$/.test(value.trim()) ? Number(value) : NaN;
+      const amount = blurAmountOf(value);
       if (Number.isFinite(amount)) {
         style.filter = `blur(${amount}px)`;
         continue;
@@ -140,6 +140,22 @@ const normalizeBgImage = (value) => {
 };
 
 /**
+ * A blur amount from a number or a numeric string (`"6"`, `"6px"`, `".5"`),
+ * clamped to the non-negative range CSS accepts.
+ *
+ * @param {*} value - The raw blur value.
+ * @returns {number} The amount in px, or NaN when it is not numeric.
+ */
+const blurAmountOf = (value) => {
+  if (typeof value === "number") return Math.max(0, value);
+  if (typeof value === "string") {
+    const match = value.trim().match(/^(-?(?:\d+(?:\.\d+)?|\.\d+))(px)?$/);
+    if (match) return Math.max(0, Number(match[1]));
+  }
+  return NaN;
+};
+
+/**
  * Applies the correct CSS unit to a numeric value based on the prop definition:
  * `boolValues` mappings, `true`/`false` coerced to `1`/`0`, non-numeric values
  * unchanged, `unit: "none"` raw, `unit: "rem"` via the centralized `toREM`
@@ -153,10 +169,19 @@ const normalizeBgImage = (value) => {
 function applyUnit(def, value) {
   if (def.domProp === "backgroundImage") return normalizeBgImage(value);
   if (def.prop === "blur" || def.prop === "backdropBlur") {
-    if (typeof value === "number") return `blur(${value}px)`;
-    if (typeof value === "string" && /^\d+(\.\d+)?$/.test(value.trim())) return `blur(${value.trim()}px)`;
-    return value;
+    const amount = blurAmountOf(value);
+    return Number.isFinite(amount) ? `blur(${amount}px)` : value;
   }
+  if (def.prop === "rotate" && typeof value === "number") return `${value}deg`;
+  if (def.prop === "translate" && typeof value === "number") return toREM(value);
+  if (def.prop === "textUnderlineOffset" && typeof value === "number") return toREM(value);
+  // Track sizes are CSS lists ("120px 1fr"): strings pass through untouched,
+  // but a bare number is a framework unit like anywhere else.
+  if (
+    (def.prop === "gridAutoRows" || def.prop === "gridAutoColumns") &&
+    typeof value === "number"
+  )
+    return toREM(value);
   if (def.boolValues && typeof value === "boolean") {
     return def.boolValues[String(value)];
   }

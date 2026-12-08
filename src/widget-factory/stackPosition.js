@@ -1,5 +1,6 @@
 // core/stackPosition.js
 import { toREM } from "./remTool.js";
+import { resolveReactive } from "./reactiveValue.js";
 
 /**
  * Applies positioning for Stack layout
@@ -18,8 +19,18 @@ export const stackPosition = (widget, props) => {
   // 16px base, emitted as rem so they scale with the root font size.
   const offset = (value) => (typeof value === "number" ? toREM(value) : value);
 
-  // Only apply if position is 'stack'
-  if (props.position !== "stack") {
+  // Only apply if position is 'stack'. A live reactive position resolves
+  // here like everywhere else; leaving the stack mode strips the centering
+  // transform this pass added earlier instead of leaving it behind.
+  const stripCentering = () => {
+    const appliedTransform = widget._fbStackTransform || "";
+    if (appliedTransform && widget.style.transform?.endsWith(appliedTransform)) {
+      widget.style.transform = widget.style.transform.slice(0, -appliedTransform.length).trim();
+    }
+    widget._fbStackTransform = "";
+  };
+  if (resolveReactive(props.position) !== "stack") {
+    stripCentering();
     return widget;
   }
 
@@ -31,11 +42,12 @@ export const stackPosition = (widget, props) => {
   const transforms = [];
 
   // Process each position prop
-  for (const [key, value] of Object.entries(props)) {
+  for (const [key, rawValue] of Object.entries(props)) {
     if (key === "position") continue;
+    const value = resolveReactive(rawValue);
     // The placement shorthands are booleans: a present `false` means "do not
     // apply", not "the key exists".
-    if (value === false) continue;
+    if (value === false || value === undefined) continue;
 
     switch (key) {
       case "top":
@@ -88,12 +100,17 @@ export const stackPosition = (widget, props) => {
     }
   }
 
+  // Compose with any transform the caller set instead of overwriting it,
+  // and strip the centering a previous pass added so it never stacks twice.
+  stripCentering();
   if (transforms.length) {
     // `center` already covers both axes; mixing it with a single-axis shorthand
     // must not shift the widget twice.
-    widget.style.transform = transforms.includes("translate(-50%, -50%)")
+    const joined = transforms.includes("translate(-50%, -50%)")
       ? "translate(-50%, -50%)"
       : transforms.join(" ");
+    widget.style.transform = [widget.style.transform, joined].filter(Boolean).join(" ");
+    widget._fbStackTransform = joined;
   }
 
   return widget;

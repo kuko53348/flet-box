@@ -207,7 +207,7 @@ export default function run(ctx) {
     eq(sel, "b");
   });
 
-  t("TreeView: clicking a row selects it, and ref is invoked twice", () => {
+  t("TreeView: clicking a row selects it, and ref is invoked once", () => {
     let sel = null;
     const e = mount(W.TreeView({ nodes: [{ id: "a", label: "A" }], onSelect: (n) => (sel = n.id) }));
     e.children[0].children[0].children[0].click();
@@ -216,7 +216,7 @@ export default function run(ctx) {
 
     let refCalls = 0;
     W.TreeView({ nodes: [], ref: () => refCalls++ });
-    eq(refCalls, 2);
+    eq(refCalls, 1);
   });
 
   // ---------------- Carousel ----------------

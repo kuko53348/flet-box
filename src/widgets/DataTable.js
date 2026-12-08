@@ -93,7 +93,7 @@ export const DataTable = (props) => {
     th.textContent = typeof col === "string" ? col : col.label;
     th.style.padding = toREM(headerCellPadding);
     th.style.textAlign = "left";
-    th.style.borderBottom = `2px solid ${borderColor}`;
+    th.style.borderBottom = bordered ? `2px solid ${borderColor}` : "none";
     th.style.backgroundColor = headerBgColor;
     th.style.color = headerTextColor;
     th.style.fontWeight = headerFontWeight;
@@ -156,7 +156,7 @@ export const DataTable = (props) => {
 
       td.textContent = value !== undefined ? String(value) : "";
       td.style.padding = toREM(cellPadding);
-      td.style.borderBottom = `${borderWidth}px solid ${borderColor}`;
+      td.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
       td.style.color = rowTextColor;
       td.style.fontSize =
         toREM(rowFontSize);

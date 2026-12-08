@@ -277,6 +277,14 @@ export const ListView = (props) => {
         wrapper.style.left = "0";
         wrapper.style.right = "0";
         wrapper.style.padding = `0 ${toREM(gap)}`;
+        // List rows are bounded like grid cells: the slot is `itemSize`
+        // tall on the fixed pitch, and taller content clips to it instead
+        // of painting over the following rows.
+        wrapper.style.height = toREM(itemSize);
+        wrapper.style.boxSizing = "border-box";
+        wrapper.style.overflow = "hidden";
+        wrapper.style.display = "grid";
+        wrapper.style.gridTemplateRows = "minmax(0, 1fr)";
       }
       wrapper.appendChild(itemEl);
       fragment.appendChild(wrapper);

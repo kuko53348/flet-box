@@ -86,6 +86,7 @@ export const Drawer = (props = {}) => {
 
   const element = document.createElement("div");
   let isOpen = false;
+  let isDestroyed = false;
   let closeTimer = null;
   // What `trapFocus` hands back while the drawer is open: with a backdrop over
   // the page, Tab must not walk into that page (see Modal.js for the argument).
@@ -213,6 +214,9 @@ export const Drawer = (props = {}) => {
       footer &&
         Container({
           flexShrink: 0,
+          // With a body, its flex:1 already pins the footer to the bottom;
+          // without one the footer would sit right under the header.
+          ...(body.length === 0 ? { marginTop: "auto" } : {}),
           borderBottomLeftRadius:
             position === "right" ? toREM(borderRadius) : "0",
           borderBottomRightRadius:
@@ -272,7 +276,7 @@ export const Drawer = (props = {}) => {
    * Re-entrant calls are ignored.
    */
   const open = () => {
-    if (isOpen) return;
+    if (isOpen || isDestroyed) return;
     isOpen = true;
     if (closeTimer) {
       clearTimeout(closeTimer);
@@ -302,6 +306,9 @@ export const Drawer = (props = {}) => {
    * After destroy() the instance is no longer usable.
    */
   const destroy = () => {
+    isDestroyed = true;
+    isOpen = false;
+    if (drawerInstance === instance) drawerInstance = null;
     if (closeTimer) clearTimeout(closeTimer);
     releaseFocusScope();
     if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);

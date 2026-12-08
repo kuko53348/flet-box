@@ -187,7 +187,21 @@ export const ThemeSystem = (props = {}) => {
             notify();
           },
         }),
-        ...(tab === "custom" ? [customSection] : ramps.map(paletteRow)),
+        ...(tab === "custom"
+          ? [
+              Input({
+                value: customHex,
+                placeholder: "#6750a4",
+                iconLeft: "colorize",
+                fullWidth: true,
+                ref: (instance) => {
+                  customInput = instance;
+                },
+              }),
+              Button({ text: L.applyColor, iconLeft: "check", onPress: applyCustom }),
+              Text({ text: L.customHint, size: 12, color: colors.textSecondary }),
+            ]
+          : ramps.map(paletteRow)),
         row({
           icon: "wallpaper",
           label: "",
@@ -205,6 +219,71 @@ export const ThemeSystem = (props = {}) => {
         }),
       ],
     });
+
+    return Column({
+      gap: 8,
+      alignItems: "stretch",
+      children: [
+        row({
+          icon: "brightness_6",
+          label: L.brightness,
+          children: [
+            Container({
+              flex: 1,
+              child: ButtonGroup({
+                value: dark ? "dark" : "light",
+                items: [
+                  { value: "light", icon: "wb_sunny", label: L.light },
+                  { value: "dark", icon: "dark_mode", label: L.dark },
+                ],
+                onChange: (next) => {
+                  setTheme(next);
+                  notify();
+                },
+              }),
+            }),
+          ],
+        }),
+        row({
+          icon: "brightness_auto",
+          label: L.both,
+          children: [
+            Container({
+              flex: 1,
+              child: Switch({
+                width: "100%",
+                value: isSystemTheme(),
+                onPress: (next) => {
+                  useSystemTheme(next);
+                  notify();
+                },
+              }),
+            }),
+          ],
+        }),
+        row({
+          icon: "contrast",
+          label: L.contrast,
+          children: [
+            Container({
+              flex: 1,
+              child: ButtonGroup({
+                value: highContrast ? "high" : "standard",
+                items: [
+                  { value: "standard", label: L.standard },
+                  { value: "high", label: L.high },
+                ],
+                onChange: (next) => {
+                  setContrast(next === "high");
+                  notify();
+                },
+              }),
+            }),
+          ],
+        }),
+        customSection,
+      ],
+    });
   };
 
   const render = () => {
@@ -214,10 +293,14 @@ export const ThemeSystem = (props = {}) => {
   const unsubscribe = subscribeTheme(() => render());
   const stopWatching = watchSystemTheme();
 
-  root.onUnmount = () => {
-    if (typeof unsubscribe === "function") unsubscribe();
-    if (typeof stopWatching === "function") stopWatching();
-  };
+  // Register (never overwrite): the factory's registrar pushes onto its own
+  // list, so widgets that registered mount cleanup keep theirs too.
+  if (typeof root.onUnmount === "function") {
+    root.onUnmount(() => {
+      if (typeof unsubscribe === "function") unsubscribe();
+      if (typeof stopWatching === "function") stopWatching();
+    });
+  }
 
   render();
   return root;

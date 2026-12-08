@@ -115,9 +115,10 @@ t("Radio: group deselects others on click", () => {
   r1.click(); eq(r1.isSelected(), true);
   r2.click(); eq(r2.isSelected(), true); eq(r1.isSelected(), false);
 });
-t("Radio: select() does not deselect siblings", () => {
+t("Radio: select() deselects siblings like a click does", () => {
   const r1 = mount(W.Radio({ name: "grp2" })); const r2 = mount(W.Radio({ name: "grp2" }));
-  r1.select(); r2.select(); eq(r1.isSelected(), true); eq(r2.isSelected(), true);
+  r1.select(); eq(r1.isSelected(), true);
+  r2.select(); eq(r2.isSelected(), true); eq(r1.isSelected(), false);
 });
 
 // ---------------- Switch ----------------
