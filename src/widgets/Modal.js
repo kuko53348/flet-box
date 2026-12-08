@@ -80,6 +80,7 @@ const ModalHeader = ({
     children.push(
       Text({
         text: title,
+        className: "modal-title",
         size: 18,
         // `80%` is not a font weight — the browser drops the declaration and the
         // dialog title rendered at the body weight. The sibling overlay header
@@ -393,7 +394,7 @@ export const Modal = (props = {}) => {
   };
 
   // Build modal UI
-  const headerElement = ModalHeader({
+  let headerElement = ModalHeader({
     title,
     showCloseButton,
     onClose: handleClose,
@@ -511,10 +512,38 @@ export const Modal = (props = {}) => {
     },
 
     updateTitle: (newTitle) => {
-      const titleText =
-        modalBody?.querySelector(".modal-title") ||
-        headerElement?.querySelector("span:first-child");
-      if (titleText) titleText.textContent = newTitle;
+      // The title element specifically: the old fallback (`span:first-child`)
+      // matched the close glyph when the dialog was built without a title and
+      // overwrote the "close" icon with the title text.
+      let titleText = headerElement?.querySelector(".modal-title") || null;
+      if (!titleText && typeof newTitle === "string" && newTitle) {
+        titleText = Text({
+          text: newTitle,
+          className: "modal-title",
+          size: 18,
+          weight: "bold",
+          color: headerTextColor || colors.text,
+          flex: 1,
+        });
+        if (headerElement) {
+          headerElement.insertBefore(titleText, headerElement.firstChild);
+        } else if (modalBody) {
+          const lateHeader = Row({
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: headerPadding || "16px 20px",
+            backgroundColor: headerBgColor || "transparent",
+            borderBottom: headerBorder === false ? "none" : headerBorder || `1px solid ${colors.border}`,
+            flexShrink: 0,
+            children: [titleText],
+          });
+          modalBody.insertBefore(lateHeader, modalBody.firstChild);
+          // Keep the closure honest for later title updates.
+          headerElement = lateHeader;
+        }
+      } else if (titleText) {
+        titleText.textContent = newTitle ?? "";
+      }
       if (!ariaLabel) {
         if (typeof newTitle === "string" && newTitle) {
           modalBody.setAttribute("aria-label", newTitle);

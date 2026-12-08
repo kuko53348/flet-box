@@ -7,9 +7,11 @@ import { Text } from "./Text.js";
 import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 import { TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
+import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const Checkbox = (props = {}) => {
-  const {
+  let {
     checked = false,
     /** @deprecated Use `onPress` instead — it receives the same boolean. */
     onCheck,
@@ -23,7 +25,8 @@ export const Checkbox = (props = {}) => {
     ...rest
   } = props;
 
-  const onPress = onPressProp || onCheck;
+  let pressHandler = onPressProp || onCheck;
+  let isDisabled = Boolean(disabled);
 
   let internalChecked = checked;
   let checkboxRef = null;
@@ -33,7 +36,7 @@ export const Checkbox = (props = {}) => {
   // measured 1.2:1 on the dark card and 1.3:1 on white, so an unchecked box was
   // invisible in both themes. `gray500` is the same #71717A in both palettes and
   // clears the 3:1 non-text minimum on each surface.
-  const offColor = disabled ? colors.border : colors.gray500;
+  let offColor = isDisabled ? colors.border : colors.gray500;
 
   // `variant: "filled"` is the same word the rest of the API already uses for a solid
   // plate (`Button`, `Chip`, `Input`, `Dropdown`), and it changes the *checked* state
@@ -61,7 +64,7 @@ export const Checkbox = (props = {}) => {
   const rimFor = (on) => (on ? activeColor : offColor);
   const fillFor = (on) => (on && isFilled ? activeColor : "transparent");
   const tickFor = (on) =>
-    on && isFilled ? plateInk : disabled ? colors.textDisabled : activeColor;
+    on && isFilled ? plateInk : isDisabled ? colors.textDisabled : activeColor;
 
   const updateUI = (newChecked) => {
     // The state an assistive technology reads is this attribute, not the tick it
@@ -121,6 +124,14 @@ export const Checkbox = (props = {}) => {
   // pressable. It also cannot reach the factory as a flat prop, which would set
   // the root's `textContent` and wipe the box it is supposed to describe.
   const isLabelled = label !== null && label !== undefined && label !== "";
+  let labelEl = isLabelled
+    ? Text({
+        text: label,
+        size: LABEL_TEXT,
+        fontWeight: 500,
+        color: isDisabled ? colors.textDisabled : colors.text,
+      })
+    : null;
 
   const rootProps = {
     widgetName: "Checkbox",
@@ -138,19 +149,9 @@ export const Checkbox = (props = {}) => {
     minHeight: TAP_MINIMUM,
     margin: isLabelled ? 0 : - overhang,
     flexShrink: 0,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.5 : 1,
-    child: isLabelled
-      ? [
-          box,
-          Text({
-            text: label,
-            size: LABEL_TEXT,
-            fontWeight: 500,
-            color: disabled ? colors.textDisabled : colors.text,
-          }),
-        ]
-      : box,
+    cursor: isDisabled ? "not-allowed" : "pointer",
+    opacity: isDisabled ? 0.5 : 1,
+    child: isLabelled ? [box, labelEl] : box,
   };
 
   // Pressing the words must not scale the words. The box on its own keeps the
@@ -169,47 +170,98 @@ export const Checkbox = (props = {}) => {
   // Inline usage (a checkbox dropped mid-paragraph) would otherwise
   // baseline-align the box's bottom edge and lift the square above the text.
   checkbox.style.verticalAlign = "middle";
-  if (disabled) checkbox.setAttribute("aria-disabled", "true");
+  if (isDisabled) checkbox.setAttribute("aria-disabled", "true");
 
-  // Handle click
-  if (!disabled) {
-    const handleClick = (e) => {
-      e.stopPropagation();
-      const newChecked = !internalChecked;
-      internalChecked = newChecked;
-      updateUI(newChecked);
-      if (onPress) onPress(newChecked);
-    };
-    // Route the handler through the factory's props instead of assigning
-    // `onclick` directly. `assignProps` clears `onclick` on every update and only
-    // re-applies handlers it can see in the merged props, so a direct assignment
-    // died on the first `update()` — and every reactive setter (opacity, bgColor,
-    // padding…) calls update — leaving the control unable to toggle ever again.
-    checkbox.update({ onPress: handleClick });
+  // Handle click — always attached and guarded at press time, so `disabled`
+  // can change live. Routed through the factory's props instead of assigning
+  // `onclick` directly: `assignProps` clears `onclick` on every update and
+  // only re-applies handlers it can see in the merged props, so a direct
+  // assignment died on the first `update()` — and every reactive setter
+  // (opacity, bgColor, padding…) calls update — leaving the control unable
+  // to toggle ever again.
+  const handleClick = (e) => {
+    if (isDisabled) return;
+    e.stopPropagation();
+    const newChecked = !internalChecked;
+    internalChecked = newChecked;
+    updateUI(newChecked);
+    if (pressHandler) pressHandler(newChecked);
+  };
+  checkbox.update({ onPress: handleClick });
 
-    // Hover effect — on the drawn square, not the whole labelled row.
-    checkbox.addEventListener("mouseenter", () => {
-      if (!disabled && !internalChecked) {
-        // `color-mix` rather than `activeColor + "20"`: that string concat only
-        // produced a valid color for `#rrggbb` hexes and silently broke on
-        // `rgba()`, named colors and 3-digit hex `activeColor` values.
-        box.style.backgroundColor = `color-mix(in srgb, ${activeColor} 12%, transparent)`;
-      }
-    });
+  // Hover effect — on the drawn square, not the whole labelled row.
+  checkbox.addEventListener("mouseenter", () => {
+    if (!isDisabled && !internalChecked) {
+      // `color-mix` rather than `activeColor + "20"`: that string concat only
+      // produced a valid color for `#rrggbb` hexes and silently broke on
+      // `rgba()`, named colors and 3-digit hex `activeColor` values.
+      box.style.backgroundColor = `color-mix(in srgb, ${activeColor} 12%, transparent)`;
+    }
+  });
 
-    checkbox.addEventListener("mouseleave", () => {
-      if (!disabled && !internalChecked) {
-        box.style.backgroundColor = "transparent";
-      }
-    });
-  }
+  checkbox.addEventListener("mouseleave", () => {
+    if (!isDisabled && !internalChecked) {
+      box.style.backgroundColor = "transparent";
+    }
+  });
+
+  const syncLabel = (nextLabel) => {
+    const hasLabel = nextLabel !== null && nextLabel !== undefined && nextLabel !== "";
+    if (hasLabel && !labelEl) {
+      labelEl = Text({
+        text: String(nextLabel),
+        size: LABEL_TEXT,
+        fontWeight: 500,
+        color: isDisabled ? colors.textDisabled : colors.text,
+      });
+      checkbox.appendChild(labelEl);
+      checkbox.style.justifyContent = "flex-start";
+      checkbox.style.gap = toREM(12);
+      checkbox.style.margin = "0px";
+      checkbox.style.minWidth = "";
+    } else if (hasLabel && labelEl) {
+      labelEl.update({ text: String(nextLabel) });
+    } else if (!hasLabel && labelEl) {
+      labelEl.remove();
+      labelEl = null;
+      checkbox.style.justifyContent = "center";
+      checkbox.style.gap = "";
+      checkbox.style.margin = toREM(- overhang);
+      checkbox.style.minWidth = toREM(TAP_MINIMUM);
+    }
+  };
+
+  // State props are this widget's own: letting `checked`/`disabled`/`label`
+  // reach the factory root set junk attributes (label wiped the row to bare
+  // text) while the box kept its construction state.
+  composeUpdate(checkbox, ["checked", "disabled", "onPress", "onCheck", "label"], (next) => {
+    if (next.checked !== undefined) {
+      internalChecked = Boolean(next.checked);
+      updateUI(internalChecked);
+    }
+    if (next.disabled !== undefined) {
+      isDisabled = Boolean(next.disabled);
+      offColor = isDisabled ? colors.border : colors.gray500;
+      checkbox.style.cursor = isDisabled ? "not-allowed" : "pointer";
+      checkbox.style.opacity = isDisabled ? "0.5" : "1";
+      if (isDisabled) checkbox.setAttribute("aria-disabled", "true");
+      else checkbox.removeAttribute("aria-disabled");
+      updateUI(internalChecked);
+    }
+    if (next.onCheck !== undefined) pressHandler = next.onCheck;
+    if (next.onPress !== undefined) pressHandler = next.onPress;
+    if (next.label !== undefined) syncLabel(next.label);
+    // composeUpdate strips owned keys from _originalProps; keep the internal
+    // toggle handler there so factory updates keep re-applying it.
+    if (checkbox._originalProps) checkbox._originalProps.onPress = handleClick;
+  });
 
   // Public methods
   checkbox.setChecked = (newChecked, triggerCallback = true) => {
     if (internalChecked !== newChecked) {
       internalChecked = newChecked;
       updateUI(newChecked);
-      if (triggerCallback && onPress) onPress(newChecked);
+      if (triggerCallback && pressHandler) pressHandler(newChecked);
     }
   };
 

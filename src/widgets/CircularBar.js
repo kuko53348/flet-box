@@ -378,11 +378,17 @@ export const CircularBar = (props = {}) => {
 
   // `value`/`max` are this widget's own state: letting them reach the factory
   // root set junk attributes while the ring kept drawing the old numbers.
-  composeUpdate(container, ["value", "max"], (next) => {
-    container.updateValue(
-      next.value !== undefined ? next.value : value,
-      next.max !== undefined ? next.max : null,
-    );
+  composeUpdate(container, ["value", "max", "label"], (next) => {
+    if (next.label !== undefined) {
+      if (next.label) container.setAttribute("aria-label", String(next.label));
+      else container.removeAttribute("aria-label");
+    }
+    if (next.value !== undefined || next.max !== undefined) {
+      container.updateValue(
+        next.value !== undefined ? next.value : value,
+        next.max !== undefined ? next.max : null,
+      );
+    }
   });
 
   return container;

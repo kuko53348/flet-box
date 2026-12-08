@@ -8,6 +8,7 @@ import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * SnackBar - Temporary notification
@@ -266,6 +267,15 @@ export function SnackBar(options = {}) {
   }
 
   // Add to DOM
+  // `message` is a text prop at the factory: update({message}) on the bar
+  // used to wipe it to bare text (action/close buttons included). Owned here
+  // so it only ever rewrites the message span and its announced twin.
+  composeUpdate(snackbar, ["message"], (next) => {
+    const text = next.message == null ? "" : String(next.message);
+    messageEl.textContent = text;
+    announcer.textContent = text;
+  });
+
   document.body.appendChild(snackbar);
   document.body.appendChild(announcer);
   // Force reflow

@@ -7,9 +7,10 @@ import { Text } from "./Text.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { PILL, TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const Switch = (props = {}) => {
-  const {
+  let {
     value = false,
     /** @deprecated Use `onPress` instead — it receives the same boolean. */
     onToggle,
@@ -21,7 +22,8 @@ export const Switch = (props = {}) => {
     ...rest
   } = props;
 
-  const onPress = onPressProp || onToggle;
+  let pressHandler = onPressProp || onToggle;
+  let isDisabled = Boolean(disabled);
 
   // Sizes. Track height is knob + 2 x pad, so the knob can never be asked to sit
   // outside the pill it lives in.
@@ -90,6 +92,14 @@ export const Switch = (props = {}) => {
   // aiming at the words must still land on the toggle: the label is part of the
   // control, not a caption beside it.
   const isLabelled = label !== null && label !== undefined && label !== "";
+  let labelEl = isLabelled
+    ? Text({
+        text: label,
+        size: LABEL_TEXT,
+        fontWeight: 500,
+        color: isDisabled ? colors.textDisabled : colors.text,
+      })
+    : null;
 
   const switchContainer = WidgetFactory({
     widgetName: "Switch",
@@ -104,41 +114,69 @@ export const Switch = (props = {}) => {
     gap: 12,
     width: isLabelled ? "100%" : undefined,
     minHeight: TAP_MINIMUM,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.5 : 1,
+    cursor: isDisabled ? "not-allowed" : "pointer",
+    opacity: isDisabled ? 0.5 : 1,
     // The root carries the click, so the default press effect scaled whatever
     // the root happens to be — with a label that is the whole row, and the words
     // shrank with the switch. The knob's slide is this control's feedback; the
     // row must not behave like a button.
     disableTransform: true,
-    child: isLabelled
-      ? [
-          Text({
-            text: label,
-            size: LABEL_TEXT,
-            fontWeight: 500,
-            color: disabled ? colors.textDisabled : colors.text,
-          }),
-          track,
-        ]
-      : track,
+    child: isLabelled ? [labelEl, track] : track,
     ...rest,
   });
 
-  // Handle click
-  if (!disabled) {
-    const handleClick = (e) => {
-      e.stopPropagation();
-      const newValue = !internalValue;
-      internalValue = newValue;
-      updateUI(newValue);
-      if (onPress) onPress(newValue);
-    };
-    // Routed through the factory props: `assignProps` clears `onclick` on every
-    // update and only re-applies handlers present in the merged props, so a
-    // direct assignment died on the first `update()` or reactive setter.
-    switchContainer.update({ onPress: handleClick });
-  }
+  // Handle click — always attached, guarded at press time so `disabled` can
+  // change live. Routed through the factory props: `assignProps` clears
+  // `onclick` on every update and only re-applies handlers present in the
+  // merged props, so a direct assignment died on the first `update()` or
+  // reactive setter.
+  const handleClick = (e) => {
+    if (isDisabled) return;
+    e.stopPropagation();
+    const newValue = !internalValue;
+    internalValue = newValue;
+    updateUI(newValue);
+    if (pressHandler) pressHandler(newValue);
+  };
+  switchContainer.update({ onPress: handleClick });
+
+  const syncLabel = (nextLabel) => {
+    const hasLabel = nextLabel !== null && nextLabel !== undefined && nextLabel !== "";
+    if (hasLabel && !labelEl) {
+      labelEl = Text({
+        text: String(nextLabel),
+        size: LABEL_TEXT,
+        fontWeight: 500,
+        color: isDisabled ? colors.textDisabled : colors.text,
+      });
+      switchContainer.insertBefore(labelEl, track);
+      switchContainer.style.justifyContent = "space-between";
+      switchContainer.style.width = "100%";
+    } else if (hasLabel && labelEl) {
+      labelEl.update({ text: String(nextLabel) });
+    } else if (!hasLabel && labelEl) {
+      labelEl.remove();
+      labelEl = null;
+      switchContainer.style.justifyContent = "center";
+      switchContainer.style.width = "";
+    }
+  };
+
+  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label"], (next) => {
+    if (next.value !== undefined) {
+      internalValue = Boolean(next.value);
+      updateUI(internalValue);
+    }
+    if (next.disabled !== undefined) {
+      isDisabled = Boolean(next.disabled);
+      switchContainer.style.cursor = isDisabled ? "not-allowed" : "pointer";
+      switchContainer.style.opacity = isDisabled ? "0.5" : "1";
+    }
+    if (next.onToggle !== undefined) pressHandler = next.onToggle;
+    if (next.onPress !== undefined) pressHandler = next.onPress;
+    if (next.label !== undefined) syncLabel(next.label);
+    if (switchContainer._originalProps) switchContainer._originalProps.onPress = handleClick;
+  });
 
   // Public methods
   switchContainer.updateValue = (newValue) => {

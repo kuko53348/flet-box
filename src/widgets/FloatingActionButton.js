@@ -14,9 +14,10 @@ import { toREM } from "../utils/units.js";
 import { SHADOW_LEVELS, PILL } from "../tools/index.js";
 import { stackPosition } from "../utils/stackPosition.js";
 import { applyEffects } from "../widget-factory/effects.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const FloatingActionButton = (props = {}) => {
-  const {
+  let {
     icon = "add",
     label,
     onPress,
@@ -36,33 +37,42 @@ export const FloatingActionButton = (props = {}) => {
     ...rest
   } = props;
   const actions = Array.isArray(rawActions) ? rawActions : [];
+  let fabIcon = icon;
+  let fabLabel = label;
+  let fabOnPress = onPress;
+  let fabDisabled = Boolean(disabled);
+  let menuExpanded = false;
 
   // 48 and 40 are both scale steps, and both clear the Fitts floor: the mini FAB
   // sits exactly on it, which is as small as a floating target may get.
   const size = mini ? 40 : 48;
   const iconSize = mini ? 20 : 24;
 
-  const children = [
-    Icon({
-      padding,
-      borderRadius,
-      name: icon,
-      size: iconSize,
-      color: foregroundColor,
-    }),
-  ];
+  const makeIconNode = (value) =>
+    value && typeof value === "object" && "nodeType" in value
+      ? value
+      : Icon({
+          padding,
+          borderRadius,
+          name: typeof value === "string" ? value : "add",
+          size: iconSize,
+          color: foregroundColor,
+        });
+  let iconNode = makeIconNode(fabIcon);
 
+  const children = [iconNode];
+
+  let labelEl = null;
   if (extended && label) {
-    children.push(
-      Text({
-        // FIX: `value` es special y `applySpecial` solo lo aplica en inputs
-        // a span did nothing and the label stayed empty.
-        text: label,
-        size: 14,
-        fontWeight: "500",
-        color: foregroundColor,
-      }),
-    );
+    labelEl = Text({
+      // FIX: `value` es special y `applySpecial` solo lo aplica en inputs
+      // a span did nothing and the label stayed empty.
+      text: label,
+      size: 14,
+      fontWeight: "500",
+      color: foregroundColor,
+    });
+    children.push(labelEl);
   }
 
   const button = Container({
@@ -76,8 +86,8 @@ export const FloatingActionButton = (props = {}) => {
     borderRadius: extended ? borderRadius : "50%",
     backgroundColor: backgroundColor,
     color: foregroundColor,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.6 : 1,
+    cursor: fabDisabled ? "not-allowed" : "pointer",
+    opacity: fabDisabled ? 0.6 : 1,
     boxShadow: SHADOW_LEVELS[elevation] ?? SHADOW_LEVELS[4],
     transition: "all 0.2s ease",
     padding: extended ? `0 ${toREM(16)}` : 0,
@@ -107,19 +117,62 @@ export const FloatingActionButton = (props = {}) => {
   const priorOnClick = typeof button.onclick === "function" ? button.onclick : null;
   let toggleMenu = null;
   const armPress = () => {
-    if (disabled) {
+    if (fabDisabled) {
       button.onclick = null;
       applyEffects(button);
       return;
     }
-    if (!toggleMenu && !onPress && !priorOnClick) return;
+    if (!toggleMenu && !fabOnPress && !priorOnClick) return;
     button.onclick = (event) => {
       priorOnClick?. (event);
       toggleMenu?. ();
-      onPress?. (event);
+      fabOnPress?. (event);
     };
     applyEffects(button);
   };
+
+  const syncIcon = () => {
+    if (fabIcon && typeof fabIcon === "object" && "nodeType" in fabIcon) {
+      if (iconNode !== fabIcon && iconNode.parentNode) {
+        iconNode.parentNode.replaceChild(fabIcon, iconNode);
+        iconNode = fabIcon;
+      }
+      return;
+    }
+    if (iconNode.classList?.contains("material-icons")) {
+      if (!menuExpanded) iconNode.update({ name: String(fabIcon ?? "add") });
+    } else {
+      const replacement = makeIconNode(fabIcon);
+      if (iconNode.parentNode) iconNode.parentNode.replaceChild(replacement, iconNode);
+      iconNode = replacement;
+    }
+  };
+
+  // The FAB's own state: without this, any factory update cleared the press
+  // handler (assignProps re-applies _originalProps, which never held it) and
+  // `label` wiped the button to bare text through the text-prop route.
+  const FAB_PROP_KEYS = ["icon", "label", "onPress", "disabled", "actions"];
+  const applyFabProps = (next) => {
+    if (next.icon !== undefined) {
+      fabIcon = next.icon;
+      syncIcon();
+    }
+    if (next.label !== undefined) {
+      fabLabel = next.label;
+      if (labelEl) labelEl.update({ text: next.label == null ? "" : String(next.label) });
+    }
+    if (next.onPress !== undefined) fabOnPress = next.onPress;
+    if (next.disabled !== undefined) {
+      fabDisabled = Boolean(next.disabled);
+      button.style.cursor = fabDisabled ? "not-allowed" : "pointer";
+      button.style.opacity = fabDisabled ? "0.6" : "1";
+    }
+    // `actions` is a construction-time structure (the speed dial is built
+    // once); owning the key keeps it from landing as a junk attribute.
+    armPress();
+    if (button._originalProps) button._originalProps.onclick = button.onclick;
+  };
+  composeUpdate(button, FAB_PROP_KEYS, applyFabProps);
 
   if (actions.length) button.setAttribute("aria-expanded", "false");
 
@@ -202,14 +255,15 @@ export const FloatingActionButton = (props = {}) => {
 
     const setExpanded = (next) => {
       expanded = next;
+      menuExpanded = next;
       button.setAttribute("aria-expanded", String(expanded));
       if (typeof document !== "undefined") {
         if (expanded) document.addEventListener("pointerdown", closeOnOutsidePointer, true);
         else document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
       }
       const iconElement = button.querySelector(".material-icons");
-      if (iconElement && typeof icon === "string") {
-        iconElement.textContent = expanded ? "close" : icon;
+      if (iconElement && typeof fabIcon === "string") {
+        iconElement.textContent = expanded ? "close" : fabIcon;
       }
       for (const actionButton of actionButtons) {
         actionButton.style.opacity = expanded ? "1" : "0";
@@ -246,7 +300,7 @@ export const FloatingActionButton = (props = {}) => {
       stackPosition(menuPanel, { position: "stack", right: 0, bottom: size + 12 });
     }
 
-    if (!disabled) {
+    if (!fabDisabled) {
       button.setAttribute("data-fb-speed-dial-trigger", "");
       toggleMenu = () => setExpanded(!expanded);
       button.addEventListener("mouseenter", () => {
@@ -265,6 +319,9 @@ export const FloatingActionButton = (props = {}) => {
       children: isMenu ? [menuPanel, button] : [button, ...actionButtons],
     });
     menuRoot = menu;
+    // The returned root is this Stack: updates land here, so it owns the same
+    // keys the button does (an update({label}) must not empty the dial).
+    composeUpdate(menu, FAB_PROP_KEYS, applyFabProps);
     menu.setAttribute("data-fb-speed-dial", "");
     // Unmounting while expanded must not leave the document listener (and
     // the detached tree it closes over) behind for the page's lifetime.
@@ -280,7 +337,7 @@ export const FloatingActionButton = (props = {}) => {
 
   armPress();
 
-  if (!disabled) {
+  if (!fabDisabled) {
     button.addEventListener("mouseenter", () => {
       button.style.transform = "scale(1.05)";
     });

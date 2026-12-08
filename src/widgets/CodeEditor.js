@@ -24,6 +24,7 @@ export const CodeEditor = (props = {}) => {
     onSave,
     onRestore,
     readOnly = false,
+    readonly: readonlyAlias = false,
     disabled = false,
     lineNumbers = true,
     startingLineNumber = 1,
@@ -46,7 +47,7 @@ export const CodeEditor = (props = {}) => {
   } = props;
 
   let currentCode = String(value ?? code ?? "");
-  let currentReadOnly = Boolean(readOnly);
+  let currentReadOnly = Boolean(readOnly || readonlyAlias);
   let currentDisabled = Boolean(disabled);
   let currentAutoCompletePairs = Boolean(autoCompletePairs);
   let currentSyntaxHighlight = Boolean(syntaxHighlight);
@@ -620,7 +621,9 @@ export const CodeEditor = (props = {}) => {
     textarea.setSelectionRange(Math.min(nextStart, formatted.length), Math.min(nextEnd, formatted.length));
     currentCode = formatted;
     paint();
-    onChangeHandler?. (currentCode);
+    // Formatting that changed nothing is not a change: Ctrl+S on already
+    // formatted source used to report a spurious onChange.
+    if (formatted !== source) onChangeHandler?. (currentCode);
   }
 
   function saveCurrentCode() {
@@ -792,14 +795,19 @@ export const CodeEditor = (props = {}) => {
     currentReadOnly = Boolean(next);
     textarea.readOnly = currentReadOnly;
   };
-  composeUpdate(root, ["value", "code", "onChange", "onSave", "onRestore", "readOnly", "disabled", "showSnippets", "autoCompletePairs", "syntaxHighlight", "indentSize", "formatOnSave"], (nextProps) => {
+  composeUpdate(root, ["value", "code", "onChange", "onSave", "onRestore", "readOnly", "readonly", "label", "disabled", "showSnippets", "autoCompletePairs", "syntaxHighlight", "indentSize", "formatOnSave"], (nextProps) => {
     if ("value" in nextProps || "code" in nextProps) {
       updateCode(nextProps.value ?? nextProps.code ?? "");
     }
     if ("onChange" in nextProps) onChangeHandler = nextProps.onChange;
     if ("onSave" in nextProps) onSaveHandler = nextProps.onSave;
     if ("onRestore" in nextProps) onRestoreHandler = nextProps.onRestore;
-    if ("readOnly" in nextProps) root.setReadOnly(nextProps.readOnly);
+    if ("readOnly" in nextProps || "readonly" in nextProps) {
+      root.setReadOnly(nextProps.readOnly ?? nextProps.readonly);
+    }
+    if ("label" in nextProps) {
+      textarea.setAttribute("aria-label", String(nextProps.label ?? "Code editor"));
+    }
     if ("disabled" in nextProps) {
       currentDisabled = Boolean(nextProps.disabled);
       textarea.disabled = currentDisabled;

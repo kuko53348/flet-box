@@ -6,9 +6,11 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { Text } from "./Text.js";
 import { colors } from "../utils/themes.js";
 import { TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
+import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const Radio = (props = {}) => {
-  const {
+  let {
     selected = false,
     /** @deprecated Use `onPress` instead — it receives the same boolean. */
     onSelect,
@@ -21,7 +23,8 @@ export const Radio = (props = {}) => {
     ...rest
   } = props;
 
-  const onPress = onPressProp || onSelect;
+  let pressHandler = onPressProp || onSelect;
+  let isDisabled = Boolean(disabled);
 
   let internalSelected = selected;
   let radioRef = null;
@@ -31,7 +34,7 @@ export const Radio = (props = {}) => {
   // measured 1.2:1 on the dark card and 1.3:1 on white, so an unselected radio
   // was invisible in both themes. `gray500` is the same #71717A in both
   // palettes and clears the 3:1 non-text minimum on each surface.
-  const offColor = disabled ? colors.border : colors.gray500;
+  let offColor = isDisabled ? colors.border : colors.gray500;
 
   const updateUI = (newSelected) => {
     if (radio) radio.setAttribute("aria-checked", String(Boolean(newSelected)));
@@ -58,7 +61,7 @@ export const Radio = (props = {}) => {
   const circle = WidgetFactory({
     width: size,
     height: size,
-    border: `2px solid ${disabled ? colors.border : internalSelected ? activeColor : offColor}`,
+    border: `2px solid ${isDisabled ? colors.border : internalSelected ? activeColor : offColor}`,
     borderRadius: "50%",
     backgroundColor: internalSelected ? activeColor : "transparent",
     display: "flex",
@@ -86,6 +89,14 @@ export const Radio = (props = {}) => {
   // the root's `textContent` and render the words *before* the ring it describes,
   // outside the hit box, while leaving the requested `gap` unused.
   const isLabelled = label !== null && label !== undefined && label !== "";
+  let labelEl = isLabelled
+    ? Text({
+        text: label,
+        size: LABEL_TEXT,
+        fontWeight: 500,
+        color: isDisabled ? colors.textDisabled : colors.text,
+      })
+    : null;
 
   const rootProps = {
     widgetName: "Radio",
@@ -102,19 +113,9 @@ export const Radio = (props = {}) => {
     minHeight: TAP_MINIMUM,
     margin: isLabelled ? 0 : - overhang,
     flexShrink: 0,
-    cursor: disabled ? "not-allowed" : "pointer",
-    opacity: disabled ? 0.5 : 1,
-    child: isLabelled
-      ? [
-          circle,
-          Text({
-            text: label,
-            size: LABEL_TEXT,
-            fontWeight: 500,
-            color: disabled ? colors.textDisabled : colors.text,
-          }),
-        ]
-      : circle,
+    cursor: isDisabled ? "not-allowed" : "pointer",
+    opacity: isDisabled ? 0.5 : 1,
+    child: isLabelled ? [circle, labelEl] : circle,
   };
 
   // Pressing the words must not scale the words. The ring on its own keeps the
@@ -126,7 +127,7 @@ export const Radio = (props = {}) => {
   // Inline usage (a radio dropped mid-paragraph) would otherwise baseline-align
   // the box's bottom edge and lift the ring above the text.
   radio.style.verticalAlign = "middle";
-  if (disabled) radio.setAttribute("aria-disabled", "true");
+  if (isDisabled) radio.setAttribute("aria-disabled", "true");
 
   // One group, one selected: every path that selects this radio (click or
   // the public select()) clears the siblings first-class, so the group
@@ -143,54 +144,101 @@ export const Radio = (props = {}) => {
       });
   };
 
-  // Handle click
-  if (!disabled) {
-    const handleClick = (e) => {
-      e.stopPropagation();
-      if (internalSelected) return;
+  // Handle click — always attached, guarded at press time so `disabled` can
+  // change live. Routed through the factory props: `assignProps` clears
+  // `onclick` on every update and only re-applies handlers present in the
+  // merged props, so a direct assignment died on the first `update()` or
+  // reactive setter.
+  const handleClick = (e) => {
+    if (isDisabled) return;
+    e.stopPropagation();
+    if (internalSelected) return;
 
-      const newSelected = true;
-      internalSelected = newSelected;
-      updateUI(newSelected);
+    const newSelected = true;
+    internalSelected = newSelected;
+    updateUI(newSelected);
 
-      clearSiblings();
+    clearSiblings();
 
-      if (onPress) onPress(true);
-    };
-    // Routed through the factory props: `assignProps` clears `onclick` on every
-    // update and only re-applies handlers present in the merged props, so a
-    // direct assignment died on the first `update()` or reactive setter.
-    radio.update({ onPress: handleClick });
+    if (pressHandler) pressHandler(true);
+  };
+  radio.update({ onPress: handleClick });
 
-    // Hover effect — on the drawn ring, not the hit box around it.
-    radio.addEventListener("mouseenter", () => {
-      if (!disabled && !internalSelected) {
-        circle.style.backgroundColor = `color-mix(in srgb, ${activeColor} 12%, transparent)`;
-      }
-    });
+  // Hover effect — on the drawn ring, not the hit box around it.
+  radio.addEventListener("mouseenter", () => {
+    if (!isDisabled && !internalSelected) {
+      circle.style.backgroundColor = `color-mix(in srgb, ${activeColor} 12%, transparent)`;
+    }
+  });
 
-    radio.addEventListener("mouseleave", () => {
-      if (!disabled && !internalSelected) {
-        circle.style.backgroundColor = "transparent";
-      }
-    });
-  }
+  radio.addEventListener("mouseleave", () => {
+    if (!isDisabled && !internalSelected) {
+      circle.style.backgroundColor = "transparent";
+    }
+  });
+
+  const syncLabel = (nextLabel) => {
+    const hasLabel = nextLabel !== null && nextLabel !== undefined && nextLabel !== "";
+    if (hasLabel && !labelEl) {
+      labelEl = Text({
+        text: String(nextLabel),
+        size: LABEL_TEXT,
+        fontWeight: 500,
+        color: isDisabled ? colors.textDisabled : colors.text,
+      });
+      radio.appendChild(labelEl);
+      radio.style.justifyContent = "flex-start";
+      radio.style.gap = toREM(12);
+      radio.style.margin = "0px";
+      radio.style.minWidth = "";
+    } else if (hasLabel && labelEl) {
+      labelEl.update({ text: String(nextLabel) });
+    } else if (!hasLabel && labelEl) {
+      labelEl.remove();
+      labelEl = null;
+      radio.style.justifyContent = "center";
+      radio.style.gap = "";
+      radio.style.margin = toREM(- overhang);
+      radio.style.minWidth = toREM(TAP_MINIMUM);
+    }
+  };
+
+  composeUpdate(radio, ["selected", "disabled", "onPress", "onSelect", "label"], (next) => {
+    if (next.selected !== undefined) {
+      internalSelected = Boolean(next.selected);
+      updateUI(internalSelected);
+      if (internalSelected) clearSiblings();
+    }
+    if (next.disabled !== undefined) {
+      isDisabled = Boolean(next.disabled);
+      offColor = isDisabled ? colors.border : colors.gray500;
+      radio.style.cursor = isDisabled ? "not-allowed" : "pointer";
+      radio.style.opacity = isDisabled ? "0.5" : "1";
+      if (isDisabled) radio.setAttribute("aria-disabled", "true");
+      else radio.removeAttribute("aria-disabled");
+      updateUI(internalSelected);
+    }
+    if (next.onSelect !== undefined) pressHandler = next.onSelect;
+    if (next.onPress !== undefined) pressHandler = next.onPress;
+    if (next.label !== undefined) syncLabel(next.label);
+    if (radio._originalProps) radio._originalProps.onPress = handleClick;
+  });
 
   // Public methods
   radio.select = () => {
-    if (!disabled && !internalSelected) {
+    if (!isDisabled && !internalSelected) {
       internalSelected = true;
       updateUI(true);
       clearSiblings();
-      if (onPress) onPress(true);
+      if (pressHandler) pressHandler(true);
     }
   };
 
   radio.unselect = () => {
-    if (!disabled && internalSelected) {
+    if (!isDisabled && internalSelected) {
       internalSelected = false;
       updateUI(false);
-      if (onPress) onPress(false);
+      if (pressHandler) pressHandler(false);
     }
   };
 

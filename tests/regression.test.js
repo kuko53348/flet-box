@@ -6521,6 +6521,86 @@ async function run() {
       "an explicit random.date range shifted by a year");
   });
 
+  // -------------------------------------- live update(): form controls, FAB, Modal, SnackBar
+  await t("Checkbox/Switch/Radio: checked/value/selected, disabled and label apply live without wiping the control", () => {
+    const seen = [];
+    const box = mount(W.Checkbox({ label: "Accept", onPress: (v) => seen.push(v) }));
+    box.update({ label: "Reject" });
+    ok(box.textContent.includes("Reject") && box.querySelector('[role="checkbox"]') === null, "label update kept the box");
+    ok(box.getAttribute("aria-checked") === "false", "aria-checked broke on label update");
+    box.update({ checked: true });
+    ok(box.getChecked() === true && box.getAttribute("aria-checked") === "true", "checked did not apply live");
+    ok(seen.length === 0, "a programmatic checked fired onPress");
+    box.update({ disabled: true });
+    box.click();
+    ok(box.getChecked() === true, "a live-disabled checkbox still toggled");
+    box.update({ disabled: false, onPress: (v) => seen.push(`new:${v}`) });
+    box.click();
+    ok(seen.join() === "new:false", `the replaced handler did not take over: ${JSON.stringify(seen)}`);
+    box.remove();
+
+    const sw = mount(W.Switch({ label: "Wi-Fi", value: false }));
+    sw.update({ value: true });
+    ok(sw.getValue() === true && sw.getAttribute("aria-checked") === "true", "switch value did not apply live");
+    sw.update({ label: "Bluetooth" });
+    ok(sw.textContent.includes("Bluetooth") && sw.getValue() === true, "switch label update broke the track");
+    sw.remove();
+
+    const radio = mount(W.Radio({ label: "One", selected: false }));
+    radio.update({ selected: true });
+    ok(radio.isSelected() === true && radio.getAttribute("aria-checked") === "true", "radio selected did not apply live");
+    radio.update({ label: "Two" });
+    ok(radio.textContent.includes("Two") && radio.isSelected() === true, "radio label update broke the ring");
+    radio.remove();
+  });
+
+  await t("FAB: update() keeps the press alive and applies icon/label/disabled/onPress", () => {
+    let calls = 0;
+    const fab = mount(W.FloatingActionButton({ icon: "add", onPress: () => { calls++; } }));
+    fab.update({ opacity: 0.5 });
+    fab.click();
+    ok(calls === 1, `a factory update killed the press (calls=${calls})`);
+    fab.update({ onPress: () => { calls += 10; } });
+    fab.click();
+    ok(calls === 11, `the replaced onPress did not fire alone (calls=${calls})`);
+    fab.update({ icon: "check" });
+    ok(fab.querySelector(".material-icons")?.textContent === "check", `icon is "${fab.querySelector(".material-icons")?.textContent}"`);
+    fab.update({ disabled: true });
+    fab.click();
+    ok(calls === 11, "a live-disabled FAB still fired");
+    fab.remove();
+
+    const ext = mount(W.FloatingActionButton({ icon: "publish", extended: true, label: "Publish", onPress: () => {} }));
+    ext.update({ label: "Send" });
+    ok(ext.textContent.includes("Send") && ext.querySelector(".material-icons") !== null,
+      `extended label update broke the FAB: "${ext.textContent}"`);
+    ext.remove();
+  });
+
+  await t("Modal: updateTitle on a title-less dialog creates the title instead of overwriting the close icon", async() => {
+    const dialog = W.Modal({ content: W.Text({ text: "body" }) });
+    await wait(20);
+    const dialogEl = [...document.querySelectorAll('[role="dialog"]')].pop();
+    ok(dialogEl, "no dialog element in the document");
+    dialog.updateTitle("Late title");
+    const created = dialogEl.querySelector(".modal-title");
+    ok(created !== null && created.textContent === "Late title", `no .modal-title was created: ${dialogEl.innerHTML.slice(0, 400)}`);
+    const closeIcon = dialogEl.querySelector(".material-icons");
+    ok(!closeIcon || closeIcon.textContent === "close", `the close glyph became "${closeIcon?.textContent}"`);
+    dialog.destroy?. ();
+  });
+
+  await t("SnackBar: update({message}) rewrites the message without wiping the bar", () => {
+    const toast = W.SnackBar({ message: "Saved", duration: 0, action: "Undo", onAction: () => {} });
+    const bar = toast.getElement();
+    const before = bar.children.length;
+    bar.update({ message: "Deleted" });
+    ok(bar.textContent.includes("Deleted"), `message is "${bar.textContent}"`);
+    ok(bar.children.length === before, `children went ${before} -> ${bar.children.length}`);
+    toast.close();
+    bar.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
