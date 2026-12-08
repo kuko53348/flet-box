@@ -6,9 +6,10 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const DroppBox = (props = {}) => {
-  const {
+  let {
     child,
     onDrop,
     onDragEnter,
@@ -230,6 +231,32 @@ export const DroppBox = (props = {}) => {
 
     window.__dragData = null;
   });
+
+  // Disabled/groups/handlers are live state: update({disabled:true}) used to
+  // set a junk attribute on the div while drops kept firing on the closure.
+  composeUpdate(
+    wrapper,
+    [
+      "disabled",
+      "acceptGroups",
+      "onDrop",
+      "onDragEnter",
+      "onDragLeave",
+      "onDragOver",
+      "showFeedback",
+      "stopPropagation",
+    ],
+    (next) => {
+      if (next.disabled !== undefined) disabled = Boolean(next.disabled);
+      if (next.acceptGroups !== undefined) acceptGroups = next.acceptGroups;
+      if (next.onDrop !== undefined) onDrop = next.onDrop;
+      if (next.onDragEnter !== undefined) onDragEnter = next.onDragEnter;
+      if (next.onDragLeave !== undefined) onDragLeave = next.onDragLeave;
+      if (next.onDragOver !== undefined) onDragOver = next.onDragOver;
+      if (next.showFeedback !== undefined) showFeedback = next.showFeedback;
+      if (next.stopPropagation !== undefined) stopPropagation = next.stopPropagation;
+    },
+  );
 
   return wrapper;
 };

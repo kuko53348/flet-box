@@ -8,6 +8,7 @@ import { Column } from "./Column.js";
 import { Text } from "./Text.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
  * @typedef {Object} ListTileProps
@@ -45,7 +46,7 @@ import { toREM } from "../utils/units.js";
  * @returns {HTMLElement} The tile element (or a wrapper `<div>` when `divider` is true).
  */
 export const ListTile = (props = {}) => {
-  const {
+  let {
     leftItem,
     rightItem,
     title,
@@ -73,48 +74,50 @@ export const ListTile = (props = {}) => {
   // and the tile is not disabled.
   const isInteractive = onPress && !disabled;
 
-  // Build text column — only include lines that were actually provided
+  // Build text column — only include lines that were actually provided.
+  // Live references are kept so update({title/subtitle/description}) rewrites
+  // the line in place instead of wiping the tile through textContent.
   const textChildren = [];
+  let titleEl = null;
+  let subtitleEl = null;
+  let descriptionEl = null;
 
   if (title) {
-    textChildren.push(
-      Text({
-        text: title,
-        size: 16,
-        weight: selected ? "600" : "500",
-        color: selected ? colors.primary : colors.text,
-        ...titleProps,
-      }),
-    );
+    titleEl = Text({
+      text: title,
+      size: 16,
+      weight: selected ? "600" : "500",
+      color: selected ? colors.primary : colors.text,
+      ...titleProps,
+    });
+    textChildren.push(titleEl);
   }
 
   if (subtitle) {
-    textChildren.push(
-      Text({
-        text: subtitle,
-        size: 14,
-        color: colors.textSecondary,
-        ...subtitleProps,
-      }),
-    );
+    subtitleEl = Text({
+      text: subtitle,
+      size: 14,
+      color: colors.textSecondary,
+      ...subtitleProps,
+    });
+    textChildren.push(subtitleEl);
   }
 
   if (description) {
-    textChildren.push(
-      Text({
-        text: description,
-        size: 12,
-        // `textDisabled` is the ink of a control that cannot be used, and the
-        // dark palette answers it with #52525B — 2.57:1 on the page. A
-        // description is content, so it takes the muted-but-readable token.
-        color: colors.textSecondary,
-        ...descriptionProps,
-      }),
-    );
+    descriptionEl = Text({
+      text: description,
+      size: 12,
+      // `textDisabled` is the ink of a control that cannot be used, and the
+      // dark palette answers it with #52525B — 2.57:1 on the page. A
+      // description is content, so it takes the muted-but-readable token.
+      color: colors.textSecondary,
+      ...descriptionProps,
+    });
+    textChildren.push(descriptionEl);
   }
 
   // Wrap text lines in a Column only when at least one line was provided
-  const centerColumn =
+  let centerColumn =
     textChildren.length > 0
       ? Column({
           gap : 4,
@@ -196,6 +199,93 @@ export const ListTile = (props = {}) => {
     if (unsubscribeTheme) unsubscribeTheme();
   });
 
+  // Live text/state keys: update({title}) rewrites the line element instead
+  // of reaching the factory root as textContent and wiping the tile.
+  const applyTileProps = (next) => {
+    const ensureCenterColumn = () => {
+      if (centerColumn) return centerColumn;
+      centerColumn = Column({
+        gap: 4,
+        alignItems: "flex-start",
+        flex: 1,
+        minWidth: 0,
+        children: [],
+      });
+      const at = leftItem ? 1 : 0;
+      contentRow.insertBefore(centerColumn, contentRow.children[at] ?? null);
+      return centerColumn;
+    };
+    if (next.title !== undefined) {
+      title = next.title;
+      if (!titleEl && next.title) {
+        titleEl = Text({
+          text: next.title,
+          size: 16,
+          weight: selected ? "600" : "500",
+          color: selected ? colors.primary : colors.text,
+          ...titleProps,
+        });
+        ensureCenterColumn().appendChild(titleEl);
+      } else if (titleEl) {
+        titleEl.textContent = next.title == null ? "" : String(next.title);
+      }
+      delete tile._originalProps.title;
+    }
+    if (next.subtitle !== undefined) {
+      subtitle = next.subtitle;
+      if (!subtitleEl && next.subtitle) {
+        subtitleEl = Text({
+          text: next.subtitle,
+          size: 14,
+          color: colors.textSecondary,
+          ...subtitleProps,
+        });
+        ensureCenterColumn().appendChild(subtitleEl);
+      } else if (subtitleEl) {
+        subtitleEl.textContent = next.subtitle == null ? "" : String(next.subtitle);
+      }
+      delete tile._originalProps.subtitle;
+    }
+    if (next.description !== undefined) {
+      description = next.description;
+      if (!descriptionEl && next.description) {
+        descriptionEl = Text({
+          text: next.description,
+          size: 12,
+          color: colors.textSecondary,
+          ...descriptionProps,
+        });
+        ensureCenterColumn().appendChild(descriptionEl);
+      } else if (descriptionEl) {
+        descriptionEl.textContent = next.description == null ? "" : String(next.description);
+      }
+      delete tile._originalProps.description;
+    }
+    if (next.selected !== undefined) {
+      selected = Boolean(next.selected);
+      tile.style.backgroundColor = selected ? selectedBgColor : bgColor;
+      if (titleEl) {
+        titleEl.style.color = selected ? colors.primary : colors.text;
+        titleEl.style.fontWeight = selected ? "600" : "500";
+      }
+      delete tile._originalProps.selected;
+    }
+    if (next.disabled !== undefined) {
+      disabled = Boolean(next.disabled);
+      tile.style.opacity = disabled ? "0.6" : "1";
+      tile.style.cursor = disabled || !onPress ? "default" : "pointer";
+      tile.onclick = disabled || !onPress ? null : onPress;
+      delete tile._originalProps.disabled;
+    }
+    if (next.onPress !== undefined) {
+      onPress = next.onPress;
+      tile.onclick = disabled || !onPress ? null : onPress;
+      delete tile._originalProps.onPress;
+    }
+  };
+  const TILE_PROP_KEYS = ["title", "subtitle", "description", "selected", "disabled", "onPress"];
+  composeUpdate(tile, TILE_PROP_KEYS, applyTileProps);
+
   // When a divider is requested, wrap the tile in a column and append a separator line
   if (divider) {
     const dividerLine = WidgetFactory({
@@ -216,6 +306,7 @@ export const ListTile = (props = {}) => {
     container.onUnmount(() => {
       if (unsubscribeTheme) unsubscribeTheme();
     });
+    composeUpdate(container, TILE_PROP_KEYS, applyTileProps);
 
     return container;
   }

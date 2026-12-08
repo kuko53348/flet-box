@@ -11,6 +11,7 @@
  */
 
 import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 // ---------------------------------------------------------------------------
 // QR constants
@@ -380,7 +381,7 @@ function buildQRMatrix(text, ecLevel = "M") {
  *   `value` is empty (nothing to render).
  */
 export const QRCode = (props = {}) => {
-  const {
+  let {
     value = "",
     size = 200,
     bgColor = "#ffffff",
@@ -477,6 +478,21 @@ export const QRCode = (props = {}) => {
     currentValue = newValue;
     drawQR();
   };
+
+  composeUpdate(
+    container,
+    ["value", "size", "bgColor", "fgColor", "errorCorrection", "margin"],
+    (next) => {
+      let changed = false;
+      if (next.value !== undefined) { currentValue = next.value; changed = true; }
+      if (next.size !== undefined) { size = next.size; changed = true; }
+      if (next.bgColor !== undefined) { bgColor = next.bgColor; changed = true; }
+      if (next.fgColor !== undefined) { fgColor = next.fgColor; changed = true; }
+      if (next.errorCorrection !== undefined) { errorCorrection = next.errorCorrection; changed = true; }
+      if (next.margin !== undefined) { margin = next.margin; changed = true; }
+      if (changed) drawQR();
+    },
+  );
 
   /** Trigger a PNG download of the current QR code */
   container.download = (filename = "qrcode.png") => {

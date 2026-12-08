@@ -5,12 +5,13 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 import { markMotionLoop } from "../animations/motion.js";
 
 import { toREM } from "../utils/units.js";
 
 export const ProgressBar = (props = {}) => {
-  const {
+  let {
     value = 0,
     max = 100,
     height = 8,
@@ -195,6 +196,24 @@ export const ProgressBar = (props = {}) => {
   container.updateProgress = updateProgress;
   container.getValue = () => progressValue;
   container.setValue = updateProgress;
+
+  // `value`/`max`/`label` through update() follow the same paths as the
+  // imperative setters instead of landing as junk props on the container.
+  composeUpdate(container, ["value", "max", "label"], (next) => {
+    if (next.max !== undefined) {
+      max = next.max;
+      container.setAttribute("aria-valuemax", String(max));
+    }
+    if (next.value !== undefined) updateProgress(next.value);
+    else if (next.max !== undefined) updateProgress(progressValue);
+    if (next.label !== undefined) {
+      if (next.label) container.setAttribute("aria-label", String(next.label));
+      else container.removeAttribute("aria-label");
+      delete container._originalProps.label;
+    }
+    if (next.value !== undefined) delete container._originalProps.value;
+    if (next.max !== undefined) delete container._originalProps.max;
+  });
 
   return container;
 };
