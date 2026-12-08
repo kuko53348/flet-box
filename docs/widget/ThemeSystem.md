@@ -219,12 +219,13 @@ const preferences = BottomSheet({
 
 ## Accessibility
 
-- Use an ARIA label (or a widget prop like `label`) when the widget is decorative or icon-only.
+- Every row is built from native controls (segmented buttons, switches, a text input) with visible labels, so the whole panel is keyboard-operable.
 
 ## Behavior
 
-- The widget renders through the `WidgetFactory` and reacts to prop changes like any other FletBox widget.
-- Clean up listeners and timers it registers through an idempotent `onUnmount` disposer.
+- Brightness, Both (follow the OS), contrast and the accent palettes apply at once through the theme APIs; the panel re-renders when the theme changes anywhere else.
+- The Custom tab registers the typed hex as its own accent (labelled by `customName`) and applies it immediately; an invalid hex does nothing.
+- Dynamic color is shown disabled with its hint: on the web there is no wallpaper source, so the palettes above are the fallback.
 
 ## Related widgets
 

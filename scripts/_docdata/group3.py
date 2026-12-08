@@ -299,6 +299,18 @@ const tools = ButtonGroup({
             "High contrast derives stronger ink and hairlines from each base palette; the "
             "shipped palettes stay untouched underneath.",
         ],
+        "accessibility": [
+            "Every row is built from native controls (segmented buttons, switches, a text "
+            "input) with visible labels, so the whole panel is keyboard-operable.",
+        ],
+        "behavior": [
+            "Brightness, Both (follow the OS), contrast and the accent palettes apply at once "
+            "through the theme APIs; the panel re-renders when the theme changes anywhere else.",
+            "The Custom tab registers the typed hex as its own accent (labelled by `customName`) "
+            "and applies it immediately; an invalid hex does nothing.",
+            "Dynamic color is shown disabled with its hint: on the web there is no wallpaper "
+            "source, so the palettes above are the fallback.",
+        ],
         "basic": '''const theme = ThemeSystem({});''',
         "normal": '''const preferences = ThemeSystem({
   onChange: () => console.log("theme updated"),
