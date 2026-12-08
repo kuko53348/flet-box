@@ -89,7 +89,14 @@ const handleResize = () => {
   const next = currentBreakpoint();
   if (next === lastName) return;
   lastName = next;
-  for (const listener of [...listeners]) listener(next);
+  // A throwing listener must not stop the others (or the resize handler).
+  for (const listener of [...listeners]) {
+    try {
+      listener(next);
+    } catch (error) {
+      console.warn("[flet-box] breakpoint listener error:", error);
+    }
+  }
 };
 
 /**

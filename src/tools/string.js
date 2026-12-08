@@ -15,9 +15,15 @@ export const includes = (str, substr) => text(str).includes(text(substr));
 export const split = (str, separator) => text(str).split(resolveReactive(separator));
 export const join = (arr, separator) => {
   const list = resolveReactive(arr);
-  return (Array.isArray(list) ? list : []).join(
-    separator === undefined ? undefined : text(separator),
-  );
+  const resolvedSeparator = resolveReactive(separator);
+  // A nullish separator means the default ",", not an empty join.
+  const sep = resolvedSeparator == null ? undefined : String(resolvedSeparator);
+  return (Array.isArray(list) ? list : [])
+    .map((item) => {
+      const resolved = resolveReactive(item);
+      return resolved == null ? "" : String(resolved);
+    })
+    .join(sep);
 };
 export const trim = (str) => text(str).trim();
 
@@ -42,10 +48,12 @@ export const capitalize = (str) => {
 export const capitalizeWords = (str) => {
   const value = text(str);
   if (!value) return "";
+  // Whitespace runs (spaces, tabs, newlines) are separators and survive
+  // untouched; only the words between them are capitalized.
   return value
-    .split(" ")
-    .map((word) => capitalize(word))
-    .join(" ");
+    .split(/(\s+)/)
+    .map((part) => (/^\s+$/.test(part) ? part : capitalize(part)))
+    .join("");
 };
 
 /**
@@ -79,7 +87,9 @@ export const upperCase = (str) => {
 export const reverseString = (str) => {
   const value = text(str);
   if (!value) return "";
-  return value.split("").reverse().join("");
+  // Code points, not UTF-16 units: splitting on "" reversed lone surrogates
+  // and broke every character outside the BMP.
+  return [...value].reverse().join("");
 };
 
 /**

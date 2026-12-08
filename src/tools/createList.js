@@ -1,4 +1,15 @@
 // src/components/flet-box/tools/createList.js
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
+
+const listOf = (value) => {
+  const resolved = resolveReactive(value);
+  return Array.isArray(resolved) ? resolved : [];
+};
+
+const countOf = (value, fallback = 0) => {
+  const resolved = Number(resolveReactive(value));
+  return Number.isFinite(resolved) ? Math.max(0, Math.floor(resolved)) : fallback;
+};
 
 /**
  * Creates a list of items with generated data
@@ -28,10 +39,12 @@
  *   age: () => random.number(18, 65)
  * }, 50);
  */
-export const createList = (schema, count = 10) => {
+export const createList = (schemaInput, countInput = 10) => {
+  const schema = resolveReactive(schemaInput) || {};
+  const total = countOf(countInput, 10);
   const items = [];
 
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < total; i++) {
     const item = {};
 
     for (const [key, value] of Object.entries(schema)) {
@@ -43,8 +56,9 @@ export const createList = (schema, count = 10) => {
       }
     }
 
-    // Auto-add id if not present in schema
-    if (!item.hasOwnProperty("id") && !schema.id) {
+    // Auto-add id if not present in schema. Object.hasOwn, not the method a
+    // schema field named `hasOwnProperty` would shadow on the item.
+    if (!Object.hasOwn(item, "id") && !schema.id) {
       item.id = i;
     }
 
@@ -68,8 +82,9 @@ export const createList = (schema, count = 10) => {
  *   email: (user) => user.emailAddress
  * });
  */
-createList.fromData = (data, mapper) => {
-  return data.map((item, index) => {
+createList.fromData = (dataInput, mapperInput) => {
+  const mapper = resolveReactive(mapperInput) || {};
+  return listOf(dataInput).map((item, index) => {
     const result = {};
     for (const [key, transform] of Object.entries(mapper)) {
       result[key] =
@@ -90,10 +105,14 @@ createList.fromData = (data, mapper) => {
  * createList.range(1, 10) // [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
  * createList.range(0, 5, (i) => `Item ${i}`) // ['Item 0', 'Item 1', ...]
  */
-createList.range = (start, end, mapper = null) => {
+createList.range = (startInput, endInput, mapperInput = null) => {
+  const start = Number(resolveReactive(startInput));
+  const end = Number(resolveReactive(endInput));
+  const mapper = resolveReactive(mapperInput);
   const items = [];
+  if (!Number.isFinite(start) || !Number.isFinite(end)) return items;
   for (let i = start; i <= end; i++) {
-    items.push(mapper ? mapper(i, i - start) : i);
+    items.push(typeof mapper === "function" ? mapper(i, i - start) : i);
   }
   return items;
 };
@@ -107,8 +126,9 @@ createList.range = (start, end, mapper = null) => {
  * @example
  * createList.repeat({ active: true }, 10) // 10 objects with { active: true }
  */
-createList.repeat = (value, count) => {
-  const total = Math.max(0, Math.floor(Number(count)) || 0);
+createList.repeat = (valueInput, countInput) => {
+  const value = resolveReactive(valueInput);
+  const total = countOf(countInput, 0);
   // Each slot gets its own shallow copy of an object/array value: filling one
   // reference made every row the same object, so mutating one mutated all.
   return Array.from({ length: total }, () =>
@@ -126,7 +146,10 @@ createList.repeat = (value, count) => {
  * @example
  * const { data, totalPages, hasNext } = createList.paginate(users, 2, 50);
  */
-createList.paginate = (list, page = 1, pageSize = 20) => {
+createList.paginate = (listInput, pageInput = 1, pageSizeInput = 20) => {
+  const list = listOf(listInput);
+  const page = Math.max(1, countOf(pageInput, 1) || 1);
+  const pageSize = Math.max(1, countOf(pageSizeInput, 20) || 20);
   const start = (page - 1) * pageSize;
   const end = start + pageSize;
   return {
@@ -153,16 +176,19 @@ createList.paginate = (list, page = 1, pageSize = 20) => {
  * createList.search(users, 'Ana', ['name', 'email'])
  * createList.search(users, (user) => user.age > 30)
  */
-createList.search = (list, query, fields = null) => {
+createList.search = (listInput, queryInput, fieldsInput = null) => {
+  const list = listOf(listInput);
+  const query = resolveReactive(queryInput);
+  const fields = resolveReactive(fieldsInput);
   if (typeof query === "function") {
     return list.filter(query);
   }
 
-  const searchTerm = query.toLowerCase();
+  const searchTerm = String(query ?? "").toLowerCase();
   return list.filter((item) => {
-    const searchableFields = fields || Object.keys(item);
+    const searchableFields = Array.isArray(fields) ? fields : Object.keys(item ?? {});
     return searchableFields.some((field) => {
-      const value = item[field];
+      const value = item?.[field];
       // `0` and `false` are values a reader searches for; only a missing field
       // (`null`/`undefined`) has nothing to match.
       return (
@@ -181,11 +207,13 @@ createList.search = (list, query, fields = null) => {
  * @param {string} order - 'asc' or 'desc' (default: 'asc')
  * @returns {Array} Sorted list
  */
-createList.sort = (list, field, order = "asc") => {
-  const sorted = [...list];
+createList.sort = (listInput, fieldInput, orderInput = "asc") => {
+  const field = resolveReactive(fieldInput);
+  const order = resolveReactive(orderInput);
+  const sorted = [...listOf(listInput)];
   sorted.sort((a, b) => {
-    const aVal = a[field];
-    const bVal = b[field];
+    const aVal = a?.[field];
+    const bVal = b?.[field];
 
     if (typeof aVal === "number" && typeof bVal === "number") {
       return order === "asc" ? aVal - bVal : bVal - aVal;
@@ -212,13 +240,17 @@ createList.sort = (list, field, order = "asc") => {
  * @example
  * const byStatus = createList.groupBy(users, 'status')
  */
-createList.groupBy = (list, field) => {
-  return list.reduce((groups, item) => {
-    const key = item[field];
-    if (!groups[key]) groups[key] = [];
-    groups[key].push(item);
-    return groups;
-  }, {});
+createList.groupBy = (listInput, fieldInput) => {
+  const field = resolveReactive(fieldInput);
+  // A Map until the end: field values like "constructor" or "__proto__" used
+  // to collide with Object.prototype members and throw or vanish.
+  const groups = new Map();
+  for (const item of listOf(listInput)) {
+    const key = item?.[field];
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(item);
+  }
+  return Object.fromEntries(groups);
 };
 
 export default createList;

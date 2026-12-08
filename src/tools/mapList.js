@@ -33,7 +33,8 @@ export const mapList = (input, fn) => {
   // Handle number — create a virtual array of that length
   if (typeof list === "number") {
     const arr = [];
-    for (let i = 0; i < list; i++) {
+    const count = Number.isFinite(list) ? Math.max(0, Math.floor(list)) : 0;
+    for (let i = 0; i < count; i++) {
       arr.push(fn(null, i));
     }
     return arr;
@@ -68,7 +69,8 @@ export const mapList = (input, fn) => {
  * repeat(5, (i) => Text({ text: `Item ${i}` }))
  */
 export const repeat = (countInput, widget) => {
-  const count = Number(resolveReactive(countInput)) || 0;
+  const rawCount = Number(resolveReactive(countInput));
+  const count = Number.isFinite(rawCount) ? Math.max(0, Math.floor(rawCount)) : 0;
   const result = [];
   for (let i = 0; i < count; i++) {
     if (typeof widget === "function") {
@@ -97,17 +99,24 @@ export const repeat = (countInput, widget) => {
  * range(0, 10, 2) // [0, 2, 4, 6, 8]
  */
 export const range = (startInput, endInput, stepInput = 1) => {
-  const start = resolveReactive(startInput);
-  const end = resolveReactive(endInput);
-  const step = resolveReactive(stepInput);
+  const start = Number(resolveReactive(startInput));
+  const end = endInput === undefined ? undefined : Number(resolveReactive(endInput));
+  const step = Number(resolveReactive(stepInput));
   const result = [];
   const actualStart = end === undefined ? 0 : start;
   const actualEnd = end === undefined ? start : end;
+  if (!Number.isFinite(actualStart) || !Number.isFinite(actualEnd) || !Number.isFinite(step)) {
+    return result;
+  }
   // A zero step would never terminate; treat it as the default step.
   const actualStep = step === 0 ? 1 : step;
 
-  for (let i = actualStart; i < actualEnd; i += actualStep) {
-    result.push(i);
+  // Direction follows the step, like Python's range: a negative step counts
+  // down instead of looping forever against the wrong bound.
+  if (actualStep > 0) {
+    for (let i = actualStart; i < actualEnd; i += actualStep) result.push(i);
+  } else {
+    for (let i = actualStart; i > actualEnd; i += actualStep) result.push(i);
   }
   return result;
 };

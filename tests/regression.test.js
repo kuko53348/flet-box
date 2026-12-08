@@ -91,9 +91,12 @@ import { runApp, createApp } from "../src/core/runApp.js";
 import { useState, saveState, getState } from "../src/tools/useState.js";
 import { saveRam } from "../src/services/RamStore.js";
 import {
-  colors, palettes, setTheme, getTheme, applySystemTheme,
+  colors, palettes, setTheme, getTheme, applySystemTheme, getColor,
   registerPalette, applyPalette, setContrast, isSystemTheme,
 } from "../src/utils/themes.js";
+import { dict } from "../src/tools/dict.js";
+import { range as toolRange, mapList as toolMapList } from "../src/tools/mapList.js";
+import { random as toolRandom } from "../src/tools/random.js";
 import {
   registerAccent,
   setAccent,
@@ -6468,6 +6471,54 @@ async function run() {
     editor.update({ readOnly: true });
     ok(area.readOnly === true, "live readOnly did not apply");
     editor.remove();
+  });
+
+  // -------------------------------------- themes/helpers re-audit guards
+  await t("Themes: accent layer follows the live palette's mode, junk tokens are dropped", () => {
+    setAccent(null);
+    registerPalette("brandx", { primary: "#123456", background: "#101010" });
+    applyPalette("brandx");
+    setAccent("blue");
+    const blue = listAccents().find((a) => a.id === "blue");
+    ok(colors.primary === blue.dark, `accent on a dark custom palette painted ${colors.primary}, expected its dark end ${blue.dark}`);
+    setAccent(null);
+    ok(colors.primary === "#123456", `clearing the accent lost the brand: ${colors.primary}`);
+    const beforeText = palettes.light.text;
+    registerPalette("light", { text: 123, primary: null });
+    ok(palettes.light.text === beforeText, "a numeric token was stored");
+    ok(typeof colors.text === "string", "the live text became a non-string");
+    delete palettes.brandx;
+    setTheme("light");
+  });
+
+  await t("getColor: inherited names and unknown words are not colors", () => {
+    ok(getColor("toString") === "toString", `getColor("toString") returned ${typeof getColor("toString")}`);
+    ok(getColor("brandblueword", 0.5) === "brandblueword", `unknown word became "${getColor("brandblueword", 0.5)}"`);
+    ok(getColor("#6366f1", 0.5) === "rgba(99, 102, 241, 0.5)", `hex alpha broke: ${getColor("#6366f1", 0.5)}`);
+  });
+
+  await t("Dict: prototype paths are refused and inherited keys do not exist", () => {
+    const d = dict({});
+    ok(d.has("toString") === false, "an empty dict claims toString");
+    let threw = false;
+    try {
+      d.setNested("__proto__.pollutedAudit", 123);
+    } catch {
+      threw = true;
+    }
+    ok(threw, "setNested accepted a __proto__ path");
+    ok({}.pollutedAudit === undefined, "Object.prototype was polluted");
+    d.setNested("a.b.c", 7);
+    ok(d.getNested("a.b.c") === 7, "a normal nested path broke");
+  });
+
+  await t("Range/MapList/Random: negative steps count down, infinities terminate, explicit dates stay put", () => {
+    ok(toolRange(5, 0, -1).join() === "5,4,3,2,1", `downward range: ${toolRange(5, 0, -1)}`);
+    ok(toolRange(0, 5, -1).length === 0, "an up-looking range with a negative step produced items");
+    ok(toolMapList(Infinity, () => 1).length === 0, "mapList(Infinity) did not terminate empty");
+    const fixed = new Date("2024-01-15T00:00:00Z").getTime();
+    ok(toolRandom.date("2024-01-15T00:00:00Z", "2024-01-15T00:00:00Z").getTime() === fixed,
+      "an explicit random.date range shifted by a year");
   });
 
   // ------------------------------------------------------------------ report

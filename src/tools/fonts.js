@@ -1,5 +1,6 @@
 // src/tools/fonts.js
 // Webfont loading, so a `fontFamily` prop has something to name.
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
 
 /**
  * `fontFamily` is a CSS family name; if the bytes of that face are not on the
@@ -57,9 +58,17 @@ const preconnect = (href) => {
  *   did not — and an immediate `false` where there is no document to write to, so
  *   importing this module in Node never throws.
  */
-export const loadFont = (family, options = {}) => {
+export const loadFont = (familyInput, optionsInput = {}) => {
+  const familyValue = resolveReactive(familyInput);
+  const family = typeof familyValue === "string" ? familyValue : "";
   if (typeof document === "undefined" || !family) return Promise.resolve(false);
-  const { weights = [], url, display = "swap" } = options;
+  const options = resolveReactive(optionsInput) || {};
+  const { url, display = "swap" } = options;
+  const rawWeights = resolveReactive(options.weights ?? []);
+  const weightList = (Array.isArray(rawWeights) ? rawWeights : String(rawWeights).split(";"))
+    .map((w) => Number(resolveReactive(w)))
+    .filter((w) => Number.isFinite(w) && w > 0);
+  const weights = weightList;
   // Keyed by the whole request: same family at a new weight (or from a
   // custom URL) is a different face and must not reuse the first request.
   const key = `${family}|${toCssTime(weights)}|${url || ""}|${display}`;

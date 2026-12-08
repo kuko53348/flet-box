@@ -28,15 +28,21 @@ import { resolveReactive } from "../widget-factory/reactiveValue.js";
 const gradient = (typeInput, colorsInput, angleInput = 135) => {
   const type = resolveReactive(typeInput);
   const colors = resolveReactive(colorsInput);
-  const angle = resolveReactive(angleInput);
-  const stops = (Array.isArray(colors) ? colors : []).join(", ");
+  const rawAngle = Number(resolveReactive(angleInput));
+  const angle = Number.isFinite(rawAngle) ? rawAngle : 135;
+  if (type !== "linear" && type !== "circle" && type !== "radial" && type !== "conic") {
+    throw new RangeError(
+      `gradient: unknown type "${type}" (expected "linear", "circle"/"radial" or "conic")`,
+    );
+  }
+  const stops = (Array.isArray(colors) ? colors : [])
+    .map((c) => resolveReactive(c))
+    .filter((c) => typeof c === "string" && c.trim() !== "")
+    .join(", ");
   if (!stops) return "none";
   if (type === "linear") return `linear-gradient(${angle}deg, ${stops})`;
   if (type === "circle" || type === "radial") return `radial-gradient(circle, ${stops})`;
-  if (type === "conic") return `conic-gradient(from ${angle}deg, ${stops})`;
-  throw new RangeError(
-    `gradient: unknown type "${type}" (expected "linear", "circle"/"radial" or "conic")`,
-  );
+  return `conic-gradient(from ${angle}deg, ${stops})`;
 };
 
 export default gradient;

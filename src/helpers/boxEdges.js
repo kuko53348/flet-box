@@ -35,10 +35,13 @@ const read = (value) => {
   return value;
 };
 
-/** A number becomes a px string; anything else is already CSS and passes through. */
+/** A number becomes a px string; anything else is already CSS and passes
+ *  through. Nullish/boolean/NaN sides read as 0: the contract is a CSS
+ *  string, never the literal values null/true/NaN. */
 const px = (value) => {
   const resolved = read(value);
-  return typeof resolved === "number" ? `${resolved}px` : resolved;
+  if (typeof resolved === "number") return Number.isFinite(resolved) ? `${resolved}px` : "0px";
+  return typeof resolved === "string" && resolved !== "" ? resolved : "0px";
 };
 
 /**

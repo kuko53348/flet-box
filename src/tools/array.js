@@ -40,16 +40,17 @@ export const reverse = (arr) => {
  * @example sort(users, 'name')
  * @example sort(users, (a,b) => a.age - b.age)
  */
-export const sort = (arr, by, order = "asc") => {
+export const sort = (arr, by, orderInput = "asc") => {
   const result = [...listOf(arr)];
   by = resolveReactive(by);
+  const order = resolveReactive(orderInput);
 
   if (typeof by === "function") {
     result.sort(by);
   } else if (typeof by === "string") {
     result.sort((a, b) => {
-      const aVal = a[by];
-      const bVal = b[by];
+      const aVal = a?.[by];
+      const bVal = b?.[by];
       if (typeof aVal === "number") {
         return order === "asc" ? aVal - bVal : bVal - aVal;
       }
@@ -77,7 +78,7 @@ export const unique = (arr, key = null) => {
   if (key) {
     const seen = new Set();
     return list.filter((item) => {
-      const value = item[key];
+      const value = item?.[key];
       if (seen.has(value)) return false;
       seen.add(value);
       return true;

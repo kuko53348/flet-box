@@ -82,8 +82,13 @@ export const random = {
    * @param {number} max - Maximum value (default: 100)
    * @returns {number}
    */
-  number: (min = 0, max = 100) =>
-    Math.floor(Math.random() * (max - min + 1)) + min,
+  number: (minInput = 0, maxInput = 100) => {
+    const minValue = Number(resolveReactive(minInput));
+    const maxValue = Number(resolveReactive(maxInput));
+    const lo = Number.isFinite(minValue) ? minValue : 0;
+    const hi = Number.isFinite(maxValue) ? maxValue : 100;
+    return Math.floor(Math.random() * (hi - lo + 1)) + lo;
+  },
 
   // ========== STRINGS ==========
   /**
@@ -91,10 +96,13 @@ export const random = {
    * @param {number} length - Length of the string (default: 8)
    * @returns {string}
    */
-  string: (length = 8) =>
-    Math.random()
+  string: (lengthInput = 8) => {
+    const rawLength = Number(resolveReactive(lengthInput));
+    const length = Number.isFinite(rawLength) ? Math.max(0, Math.floor(rawLength)) : 8;
+    return Math.random()
       .toString(36)
-      .substring(2, 2 + length),
+      .substring(2, 2 + length);
+  },
 
   // ========== NAMES ==========
   /**
@@ -121,7 +129,8 @@ export const random = {
    * @returns {string} Example: "juan.perez123@gmail.com"
    */
   email: (name = null) => {
-    const fullName = resolveReactive(name) || random.fullName();
+    const resolvedName = resolveReactive(name);
+    const fullName = resolvedName ? String(resolvedName) : random.fullName();
 
     let base = fullName
       .toLowerCase()
@@ -144,14 +153,19 @@ export const random = {
    * @param {Date|string} end - End date (default: today)
    * @returns {Date}
    */
-  date: (start = null, end = null) => {
+  date: (startInput = null, endInput = null) => {
+    const start = resolveReactive(startInput);
+    const end = resolveReactive(endInput);
+    // The one-year-back default applies only when no start was given: an
+    // explicit start used to be shifted a year into the past as well.
     const startDate = start ? new Date(start) : new Date();
-    startDate.setFullYear(startDate.getFullYear() - 1);
+    if (!start) startDate.setFullYear(startDate.getFullYear() - 1);
 
     const endDate = end ? new Date(end) : new Date();
 
     const startTime = startDate.getTime();
     const endTime = endDate.getTime();
+    if (!Number.isFinite(startTime) || !Number.isFinite(endTime)) return new Date(NaN);
     const randomTime = startTime + Math.random() * (endTime - startTime);
 
     return new Date(randomTime);
@@ -165,6 +179,7 @@ export const random = {
    */
   dateString: (start = null, end = null) => {
     const date = random.date(start, end);
+    if (Number.isNaN(date.getTime())) return "";
     return date.toISOString().split("T")[0];
   },
 

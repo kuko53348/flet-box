@@ -11,7 +11,9 @@ export class Dict {
    * @param {Object} [obj={}] - Initial key-value pairs.
    */
   constructor(obj = {}) {
-    this._data = { ...obj };
+    // Null-prototype store: `has("toString")` must answer for the dictionary's
+    // own keys only, not for everything on Object.prototype.
+    this._data = Object.assign(Object.create(null), resolveReactive(obj) || {});
   }
 
   /**
@@ -22,7 +24,8 @@ export class Dict {
    * @param {*} [defaultValue=null] - Fallback value when the key is missing.
    * @returns {*} The stored value or `defaultValue`.
    */
-  get(key, defaultValue = null) {
+  get(keyInput, defaultValue = null) {
+    const key = resolveReactive(keyInput);
     return this._data[key] !== undefined ? this._data[key] : defaultValue;
   }
 
@@ -46,8 +49,8 @@ export class Dict {
    * @param {string} key - Key to check.
    * @returns {boolean}
    */
-  has(key) {
-    return key in this._data;
+  has(keyInput) {
+    return Object.hasOwn(this._data, resolveReactive(keyInput));
   }
 
   /**
@@ -87,8 +90,8 @@ export class Dict {
    * @param {string} key - Key to remove.
    * @returns {Dict} This instance.
    */
-  delete (key) {
-    delete this._data[key];
+  delete (keyInput) {
+    delete this._data[resolveReactive(keyInput)];
     return this;
   }
 
@@ -130,7 +133,8 @@ export class Dict {
    * @param {Object|Dict} other - Source of additional key-value pairs.
    * @returns {Dict} This instance.
    */
-  update(other) {
+  update(otherInput) {
+    const other = resolveReactive(otherInput);
     Object.assign(this._data, other instanceof Dict ? other._data : other);
     return this;
   }
@@ -174,7 +178,9 @@ export class Dict {
    * @example
    * dict.getNested("user.address.city", "Unknown")
    */
-  getNested(path, defaultValue = null) {
+  getNested(pathInput, defaultValue = null) {
+    const path = resolveReactive(pathInput);
+    if (typeof path !== "string") return defaultValue;
     const keys = path.split(".");
     let result = this._data;
     for (const key of keys) {
@@ -195,12 +201,24 @@ export class Dict {
    * @example
    * dict.setNested("user.address.city", "New York")
    */
-  setNested(path, value) {
+  setNested(pathInput, value) {
+    const path = resolveReactive(pathInput);
+    if (typeof path !== "string" || !path) return this;
     const keys = path.split(".");
+    // Walking inherited properties let "__proto__.x" write on
+    // Object.prototype for the whole page. Refuse those segments outright
+    // and only ever descend into keys the dictionary itself owns.
+    for (const key of keys) {
+      if (key === "__proto__" || key === "constructor" || key === "prototype") {
+        throw new Error(`dict.setNested: refused path segment "${key}"`);
+      }
+    }
     const lastKey = keys.pop();
     let target = this._data;
     for (const key of keys) {
-      if (target[key] === undefined) target[key] = {};
+      if (!Object.hasOwn(target, key) || target[key] === null || typeof target[key] !== "object") {
+        target[key] = {};
+      }
       target = target[key];
     }
     target[lastKey] = value;

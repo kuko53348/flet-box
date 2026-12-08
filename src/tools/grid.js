@@ -23,35 +23,32 @@ export const grid = (input = {}) => {
   const rowsInput = resolveReactive(options.rows);
   const gapInput = resolveReactive(options.gap);
 
-  // Handle columns
-  if (columnsInput) {
-    if (typeof columnsInput === "number") {
-      columns = `repeat(${columnsInput}, 1fr)`;
-    } else {
-      columns = columnsInput;
+  const trackList = (value, fallback, sized) => {
+    if (typeof value === "number") {
+      const count = Number.isFinite(value) ? Math.floor(value) : 0;
+      return count > 0 ? `repeat(${count}, ${sized})` : fallback;
     }
-  } else {
-    columns = "1fr";
-  }
+    return value ? String(value) : fallback;
+  };
+
+  // Handle columns
+  columns = trackList(columnsInput, "1fr", "1fr");
 
   // Handle rows
-  if (rowsInput) {
-    if (typeof rowsInput === "number") {
-      rows = `repeat(${rowsInput}, auto)`;
-    } else {
-      rows = rowsInput;
-    }
-  } else {
-    rows = "auto";
-  }
+  rows = trackList(rowsInput, "auto", "auto");
 
   // Handle gap
+  const gapPart = (value) => {
+    const resolved = resolveReactive(value);
+    if (typeof resolved === "number") return Number.isFinite(resolved) ? `${resolved}px` : "0px";
+    return resolved ? String(resolved) : "0px";
+  };
   let gap = "";
   if (gapInput) {
     if (typeof gapInput === "number") {
-      gap = ` ${gapInput}px`;
+      gap = ` ${gapPart(gapInput)}`;
     } else if (typeof gapInput === "object") {
-      gap = ` ${resolveReactive(gapInput.row) || 0}px ${resolveReactive(gapInput.column) || 0}px`;
+      gap = ` ${gapPart(gapInput.row)} ${gapPart(gapInput.column)}`;
     } else {
       gap = ` ${gapInput}`;
     }

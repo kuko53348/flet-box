@@ -33,12 +33,28 @@ const toDate = (input) => {
   if (typeof date === "string") {
     const calendarDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
     if (calendarDay) {
-      const [, year, month, day] = calendarDay;
-      return new Date(Number(year), Number(month) - 1, Number(day));
+      const [, yearText, monthText, dayText] = calendarDay;
+      const year = Number(yearText);
+      const month = Number(monthText) - 1;
+      const day = Number(dayText);
+      // setFullYear, not the constructor: years 0–99 map to 1900+ there, and
+      // out-of-range fields roll over instead of failing — "2024-02-30" read
+      // as March 1 while parseDate rightly refused it.
+      const parsed = new Date(0);
+      parsed.setFullYear(year, month, day);
+      parsed.setHours(0, 0, 0, 0);
+      const intact =
+        parsed.getFullYear() === year &&
+        parsed.getMonth() === month &&
+        parsed.getDate() === day;
+      return intact ? parsed : new Date(NaN);
     }
   }
-  if (date === null || date === undefined) return new Date(NaN);
-  return new Date(date);
+  if (date instanceof Date) return new Date(date.getTime());
+  if (typeof date === "number" || typeof date === "string") return new Date(date);
+  // Booleans, null, plain objects: `new Date(true)` is the epoch, which no
+  // caller meant. Invalid is the honest answer.
+  return new Date(NaN);
 };
 
 const isValidDate = (d) => d instanceof Date && !Number.isNaN(d.getTime());
@@ -50,49 +66,54 @@ const isValidDate = (d) => d instanceof Date && !Number.isNaN(d.getTime());
  * @param {number} n - Number of seconds.
  * @returns {number} Equivalent milliseconds.
  */
-export const seconds = (n) => n * 1000;
+const countOf = (n) => {
+  const value = Number(resolveReactive(n));
+  return Number.isFinite(value) ? value : 0;
+};
+
+export const seconds = (n) => countOf(n) * 1000;
 
 /**
  * Converts minutes to milliseconds.
  * @param {number} n - Number of minutes.
  * @returns {number} Equivalent milliseconds.
  */
-export const minutes = (n) => n * 60 * 1000;
+export const minutes = (n) => countOf(n) * 60 * 1000;
 
 /**
  * Converts hours to milliseconds.
  * @param {number} n - Number of hours.
  * @returns {number} Equivalent milliseconds.
  */
-export const hours = (n) => n * 60 * 60 * 1000;
+export const hours = (n) => countOf(n) * 60 * 60 * 1000;
 
 /**
  * Converts days to milliseconds.
  * @param {number} n - Number of days.
  * @returns {number} Equivalent milliseconds.
  */
-export const days = (n) => n * 24 * 60 * 60 * 1000;
+export const days = (n) => countOf(n) * 24 * 60 * 60 * 1000;
 
 /**
  * Converts weeks to milliseconds.
  * @param {number} n - Number of weeks.
  * @returns {number} Equivalent milliseconds.
  */
-export const weeks = (n) => n * 7 * 24 * 60 * 60 * 1000;
+export const weeks = (n) => countOf(n) * 7 * 24 * 60 * 60 * 1000;
 
 /**
  * Converts months (approximated as 30 days) to milliseconds.
  * @param {number} n - Number of months.
  * @returns {number} Equivalent milliseconds.
  */
-export const months = (n) => n * 30 * days(1);
+export const months = (n) => countOf(n) * 30 * days(1);
 
 /**
  * Converts years (approximated as 365 days) to milliseconds.
  * @param {number} n - Number of years.
  * @returns {number} Equivalent milliseconds.
  */
-export const years = (n) => n * 365 * days(1);
+export const years = (n) => countOf(n) * 365 * days(1);
 
 // ========== CURRENT ==========
 
@@ -262,12 +283,21 @@ export const formatDate = (date, format = "YYYY-MM-DD") => {
 export const formatDateLong = (date, locale = "en-US") => {
   const d = toDate(date);
   if (!isValidDate(d)) return "";
-  return d.toLocaleDateString(resolveReactive(locale) || "en-US", {
-    weekday: "long",
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
+  try {
+    return d.toLocaleDateString(resolveReactive(locale) || "en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  } catch {
+    return d.toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  }
 };
 
 /**
@@ -280,11 +310,19 @@ export const formatDateLong = (date, locale = "en-US") => {
 export const formatDateShort = (date, locale = "en-US") => {
   const d = toDate(date);
   if (!isValidDate(d)) return "";
-  return d.toLocaleDateString(resolveReactive(locale) || "en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  });
+  try {
+    return d.toLocaleDateString(resolveReactive(locale) || "en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return d.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  }
 };
 
 /**
@@ -357,7 +395,7 @@ export const parseDate = (input, format = "YYYY-MM-DD") => {
     }
   }
   const match = new RegExp(`${source}$`).exec(str.trim());
-  if (!match) return new Date(NaN);
+  if (!match || order.length === 0) return new Date(NaN);
 
   let year = new Date().getFullYear();
   let month = 0;
@@ -436,7 +474,7 @@ export const dateDiff = (date1, date2, unit = "days") => {
  */
 export const addDays = (date, n) => {
   const d = toDate(date);
-  const count = resolveReactive(n);
+  const count = Number(resolveReactive(n));
   if (Number.isInteger(count)) {
     d.setDate(d.getDate() + count);
     return d;
@@ -556,7 +594,8 @@ export const relativeTime = timeAgo;
  * @example
  * timeAgoLocale(Date.now() - 3600000, "es") // "hace 1 hora"
  */
-export const timeAgoLocale = (date, locale = "en") => {
+export const timeAgoLocale = (date, localeInput = "en") => {
+  const locale = resolveReactive(localeInput);
   const d = toDate(date);
   if (!isValidDate(d)) return "";
   const now = new Date();
@@ -625,10 +664,14 @@ export const sleep = waitFor;
  * @throws {Error} Throws if the timeout is reached before the condition is satisfied.
  */
 export const waitUntil = async(
-  condition,
+  conditionInput,
   timeout = seconds(30),
   interval = seconds(1),
 ) => {
+  const condition = resolveReactive(conditionInput);
+  if (typeof condition !== "function") {
+    throw new TypeError("waitUntil: condition must be a function");
+  }
   const limit = Number(resolveReactive(timeout));
   const every = Number(resolveReactive(interval));
   const startTime = now();
@@ -654,10 +697,11 @@ export const waitUntil = async(
  * @throws {Error} Throws if the element is not found within the timeout.
  */
 export const waitForElement = async(
-  selector,
+  selectorInput,
   timeout = seconds(10),
   interval = seconds(0.5),
 ) => {
+  const selector = resolveReactive(selectorInput);
   const limit = Number(resolveReactive(timeout));
   const every = Number(resolveReactive(interval));
   const startTime = now();
