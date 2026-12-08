@@ -366,9 +366,9 @@ export const Scaffold = (props = {}) => {
     const observer = new ResizeObserver(() => {
       const w = widget.offsetWidth;
       if (!w) return;
-      slot.style.width = `${w}px`;
+      slot.style.width = toREM(w);
       if (isLeft && mainContentContainer) {
-        mainContentContainer.style.width = `calc(100% - ${w}px)`;
+        mainContentContainer.style.width = `calc(100% - ${toREM(w)})`;
       }
     });
     widget._fbSlotObserver = observer;
