@@ -134,8 +134,8 @@ const Legend = (label, color) =>
 const OrdersPerDay = () => {
   const [rangeState, setRange] = useState("ordino-range", 14);
   const range = rangeState();
-  const placed = PLACED.slice(-range);
-  const delivered = DELIVERED.slice(-range);
+  const placed = PLACED.slice(- range);
+  const delivered = DELIVERED.slice(- range);
   const sum = (series) => series.reduce((total, value) => total + value, 0);
 
   const rangeButton = (days) =>

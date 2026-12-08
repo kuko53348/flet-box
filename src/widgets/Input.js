@@ -330,7 +330,7 @@ export const Input = (props) => {
   // `inputElement.value` (even to the same string) sends the selection
   // to the end in Chrome, so mid-text editing jumped the cursor on
   // every keystroke and typed/deleted text landed in the wrong place.
-  const setNativeValue = (/** @type {any} */ v) => {
+  const setNativeValue = ( /** @type {any} */v) => {
     if (!inputElement || inputElement.value === v) return;
     const focused = document.activeElement === inputElement;
     const start = inputElement.selectionStart;
@@ -348,7 +348,7 @@ export const Input = (props) => {
   // reaches the native input — without this, controlled updates were
   // silently dropped and the field kept showing the previous value
   // (typed text appended to old text instead of replacing it).
-  const syncExternalValue = (/** @type {any} */ newValue) => {
+  const syncExternalValue = ( /** @type {any} */newValue) => {
     const v = newValue === null || newValue === undefined ? "" : String(newValue);
     currentValue = v;
     setNativeValue(v);

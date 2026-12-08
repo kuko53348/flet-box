@@ -778,7 +778,7 @@ export const getContrast = () => (readContrastPreference() ? "high" : "standard"
 
 const shiftedToken = (hex, amount, direction) => {
   const painted = direction === "darken" ? color(hex).darken(amount) : color(hex).lighten(amount);
-  return painted?.hex?.() || hex;
+  return painted?.hex?. () || hex;
 };
 
 const highContrastPalette = (mode) => {

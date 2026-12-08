@@ -98,22 +98,22 @@ export const ThemeSystem = (props = {}) => {
       flexDirection: "row",
       alignItems: "center",
       gap: 8,
-      ...(onPress ? { cursor: "pointer", onClick: onPress } : {}),
+      ...(onPress ? { cursor : "pointer", onClick: onPress } : {}),
       children: [
         Icon({ name: icon, size: 20, color: colors.primary }),
-        ...(label ? [Text({ text: label, size: 14, weight: 600, color: colors.text, flex: 1 })] : []),
+        ...(label ? [Text({ text : label, size: 14, weight: 600, color: colors.text, flex: 1 })]: []),
         ...(value
-          ? [Text({ text: value, size: 14, weight: 600, color: colors.primary })]
+          ? [Text({ text : value, size: 14, weight: 600, color: colors.primary })]
           : []),
         ...(valueIcon
-          ? [Icon({ name: valueIcon, size: 18, color: colors.primary })]
+          ? [Icon({ name : valueIcon, size: 18, color: colors.primary })]
           : []),
         ...children,
       ],
     });
 
   const applyCustom = () => {
-    const raw = String(customInput?.getValue?.() || customHex || "").trim();
+    const raw = String(customInput?.getValue?. () || customHex || "").trim();
     const hex = raw.startsWith("#") ? raw : `#${raw}`;
     if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
     customHex = hex;

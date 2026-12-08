@@ -922,7 +922,7 @@ const planUiFixes = (file, code, api) => {
     const missing = [...neededImports].filter((name) => {
       if (!fletMatch) return true;
       const braces = /\{([^}]*)\}/.exec(fletMatch[0]);
-      return !new RegExp(`(?<![\\w$])${escapeRe(name)}(?![\\w$])`).test(braces?.[1] || "");
+      return!new RegExp(`(?<![\\w$])${escapeRe(name)}(?![\\w$])`).test(braces?.[1] || "");
     });
     if (missing.length) {
       if (fletMatch) {

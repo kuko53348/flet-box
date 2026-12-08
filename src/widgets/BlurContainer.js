@@ -104,17 +104,17 @@ export const BlurContainer = (props = {}) => {
       // blurs, never the front content.
       ...(image
         ? {
-            bgBlur: blurAmount,
+            bgBlur : blurAmount,
             bgImage: image,
-            ...(size ? { bgSize: size } : {}),
-            ...(position ? { bgPosition: position } : {}),
-            ...(repeat ? { bgRepeat: repeat } : {}),
+            ...(size ? { bgSize : size } : {}),
+            ...(position ? { bgPosition : position } : {}),
+            ...(repeat ? { bgRepeat : repeat } : {}),
           }
         : blurAmount
-          ? { backdropBlur: blurAmount }
+          ? { backdropBlur : blurAmount }
           : {}),
-      ...(tint ? { backgroundColor: tint } : {}),
-      ...(layerOpacity !== undefined ? { opacity: layerOpacity } : {}),
+      ...(tint ? { backgroundColor : tint } : {}),
+      ...(layerOpacity !== undefined ? { opacity : layerOpacity } : {}),
     });
 
     // The front content: positioned above the canvas so the blur never
@@ -139,8 +139,8 @@ export const BlurContainer = (props = {}) => {
     width: width ?? "fit-content",
     maxWidth: maxWidth ?? "100%",
     borderRadius: radius,
-    ...(shadowValue ? { boxShadow: shadowValue } : {}),
-    ...(borderValue ? { border: borderValue } : {}),
+    ...(shadowValue ? { boxShadow : shadowValue } : {}),
+    ...(borderValue ? { border : borderValue } : {}),
     ...rest,
   });
 

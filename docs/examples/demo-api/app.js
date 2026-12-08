@@ -86,7 +86,7 @@ const Welcome = (go) =>
               text: "Cargar Pokémon",
               iconLeft: "cloud_download",
               fullWidth: true,
-              onPress: async () => {
+              onPress: async() => {
                 await runActions(
                   [
                     {
@@ -113,7 +113,7 @@ const List = (go) => {
     [
       results.length
         ? Column({
-            gap: 8,
+            gap : 8,
             children: results.map((item, index) =>
               Card({
                 padding: 8,
