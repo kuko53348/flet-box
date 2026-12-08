@@ -13,6 +13,7 @@ import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 import { PILL, TAP_MINIMUM } from "../tools/index.js";
 import { toREM } from "../utils/units.js";
+import { applyEffects } from "../widget-factory/effects.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
@@ -250,6 +251,9 @@ export const Chip = (props = {}) => {
         chip.onclick = pressHandler || null;
         if (chip._originalProps) chip._originalProps.onclick = chip.onclick;
         chip.style.cursor = pressHandler ? "pointer" : "default";
+        // Same pass Button runs: a live handler swap goes through the
+        // engine so pressable state (role/tabIndex/keyboard) stays in sync.
+        applyEffects(chip);
       }
       if (next.onDelete !== undefined) {
         deleteHandler = next.onDelete;
