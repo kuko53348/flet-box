@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 458180,
-    "gzip": 143479,
-    "brotli": 120486,
+    "raw": 459968,
+    "gzip": 143968,
+    "brotli": 120777,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 22885,
@@ -14,7 +14,7 @@
       "src/widgets/Input.js": 8062,
       "src/animations/AnimatedBox.js": 7977,
       "src/widgets/Chart.js": 7670,
-      "src/index.js": 6874,
+      "src/index.js": 6906,
       "src/widgets/CircularChart.js": 6794,
       "src/widgets/Accordion.js": 6521,
       "src/widgets/Modal.js": 6372,
@@ -109,6 +109,7 @@
       "src/widgets/MiniBars.js": 1078,
       "src/widgets/ThemeToggle.js": 1061,
       "src/utils/javascriptFormatter.js": 1015,
+      "src/widgets/RangeInput.js": 1008,
       "src/navigations/AdaptiveScaffold.js": 1003,
       "src/navigations/CollapsibleSideBar.js": 983,
       "src/animations/AnimatedText.js": 971,
@@ -123,6 +124,7 @@
       "src/tools/filter.js": 774,
       "src/tools/device.js": 763,
       "src/tools/clipboard.js": 760,
+      "src/widgets/Canvas.js": 748,
       "src/tools/string.js": 747,
       "src/tools/os.js": 742,
       "src/utils/stopWebRefresh.js": 698,
@@ -178,7 +180,7 @@
   },
   "demo": {
     "raw": 124629,
-    "gzip": 34386,
-    "brotli": 29738
+    "gzip": 34389,
+    "brotli": 29808
   }
 }
