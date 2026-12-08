@@ -286,6 +286,8 @@ export {
   MiniBars,
   Gauge,
   Markdown,
+  Canvas,
+  RangeInput,
 } from "./widgets/index.js";
 
 // ========== NAVIGATIONS ==========

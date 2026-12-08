@@ -275,4 +275,4 @@ const banner = AdMob({
 - **Next:** [AnimatedBox](AnimatedBox.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (14 of 17).
+You are reading **Chapter 6 · Data, rich content & effects** (15 of 18).

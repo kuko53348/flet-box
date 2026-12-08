@@ -241,4 +241,4 @@ const preferences = BottomSheet({
 - **Next:** [ButtonGroup](ButtonGroup.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (11 of 14).
+You are reading **Chapter 2 · Interaction basics** (12 of 15).

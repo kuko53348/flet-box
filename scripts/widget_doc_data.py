@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ButtonGroup", "JoinedGroup", "ThemeProvider"],
+        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "RangeInput", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ButtonGroup", "JoinedGroup", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",
@@ -44,7 +44,7 @@ BOOK = [
         "Chapter 6 · Data, rich content & effects",
         [
             "DataTable", "Chart", "CircularChart", "Rings", "Sparkline", "MiniBars", "Gauge", "Markdown", "CodeViewer", "CodeEditor", "QRCode",
-            "Inspector", "AdSense", "AdMob",
+            "Inspector", "Canvas", "AdSense", "AdMob",
             "AnimatedBox", "AnimatedText", "ParallaxBox",
         ],
     ),

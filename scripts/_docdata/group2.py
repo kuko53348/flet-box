@@ -360,6 +360,87 @@ WIDGET_DOCS = {
   margin: { top: 8, bottom: 8, left: 12, right: 12 },
 });''',
     },
+    "Canvas": {
+        "summary": "A native `<canvas>` element with its two sizes kept apart: the drawing "
+                   "buffer and the box it is displayed in.",
+        "when": "Use it when you paint custom graphics — a chart, a game, a signature pad — "
+                "and the buffer resolution must not follow the CSS size.",
+        "related": ["Chart", "CircularBar", "Container"],
+        "tips": [
+            "A number for width/height sizes the buffer; a string ('100%', '200px') sizes the displayed box.",
+            "Give bufferWidth/bufferHeight to fix the resolution, and width/height then describe the display size in pixels.",
+            "Resizing the buffer clears the drawing, so repaint after changing it; an unchanged size is never rewritten.",
+        ],
+        "accessibility": [
+            "A canvas carries no name of its own: give it an aria-label when it carries meaning, or keep it decorative and say the same thing in text.",
+        ],
+        "behavior": [
+            "The ref callback receives the canvas element; the returned element is the canvas itself.",
+            "width, height, bufferWidth and bufferHeight all apply live through update().",
+        ],
+        "basic": '''const surface = Canvas({ width: 300, height: 150 });''',
+        "normal": '''const surface = Canvas({
+  width: "100%",
+  height: 180,
+  bufferWidth: 600,
+  bufferHeight: 360,
+  ref: (canvas) => {
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#6366f1";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  },
+});''',
+        "full": '''const pad = Canvas({
+  width: "100%",
+  height: 200,
+  bufferWidth: 800,
+  bufferHeight: 400,
+  borderRadius: 16,
+  ref: (canvas) => {
+    const ctx = canvas.getContext("2d");
+    ctx.strokeStyle = "#6366f1";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(0, 200);
+    ctx.lineTo(400, 200);
+    ctx.stroke();
+  },
+});''',
+    },
+    "RangeInput": {
+        "summary": "A native `<input type=\"range\">` for the cases where the custom Slider's "
+                   "styling does not fit, such as a heavily CSS-styled native range.",
+        "when": "Reach for it when you need the browser's own range control — its theming, "
+                "its keyboard behaviour and its form semantics — instead of a painted one.",
+        "related": ["Slider", "Input"],
+        "tips": [
+            "value, min, max and step are live through update(); onInput/onChange can be replaced the same way.",
+            "The returned element is the input itself, so standard range properties (valueAsNumber, stepUp) just work.",
+        ],
+        "accessibility": [
+            "A native range is focusable and arrow-key operable as-is; give it an aria-label when there is no visible label for it.",
+        ],
+        "behavior": [
+            "onInput fires on every movement; onChange fires when the value commits, exactly like the native control.",
+            "disabled renders the range inert, as the native attribute does.",
+        ],
+        "basic": '''const volume = RangeInput({ value: 40, min: 0, max: 100 });''',
+        "normal": '''const volume = RangeInput({
+  value: 40,
+  min: 0,
+  max: 100,
+  step: 5,
+  onInput: (event) => console.log("level", event.target.value),
+});''',
+        "full": '''const volume = RangeInput({
+  value: 40,
+  min: 0,
+  max: 100,
+  step: 5,
+  width: 220,
+  onChange: (event) => console.log("committed", event.target.valueAsNumber),
+});''',
+    },
     "Accordion": {
         "summary": "A collapsible panel that hides a title bar with expandable content beneath it. "
                    "It animates open and closed and can report its state.",

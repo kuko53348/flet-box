@@ -260,8 +260,8 @@ const ad = AdSense({
 
 ## Continue reading
 
-- **Previous:** [Inspector](Inspector.md)
+- **Previous:** [Canvas](Canvas.md)
 - **Next:** [AdMob](AdMob.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (13 of 17).
+You are reading **Chapter 6 · Data, rich content & effects** (14 of 18).

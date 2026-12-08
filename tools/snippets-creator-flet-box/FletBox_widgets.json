@@ -544,6 +544,34 @@
       "})"
     ]
   },
+  "FletBox widgets RangeInput.basic": {
+    "prefix": "RangeInput.basic",
+    "description": "Make a FletBox widgets RangeInput.basic widget",
+    "body": [
+      "RangeInput({ value: 40, min: 0, max: 100 })"
+    ]
+  },
+  "FletBox widgets RangeInput.normal": {
+    "prefix": "RangeInput.normal",
+    "description": "Make a FletBox widgets RangeInput.normal widget",
+    "body": [
+      "RangeInput({ value: 40, min: 0, max: 100, step: 5, onInput: (event) => console.log(\"level\", event.target.value) })"
+    ]
+  },
+  "FletBox widgets RangeInput.full": {
+    "prefix": "RangeInput.full",
+    "description": "Make a FletBox widgets RangeInput.full widget",
+    "body": [
+      "RangeInput({",
+      "    value: 40,",
+      "    min: 0,",
+      "    max: 100,",
+      "    step: 5,",
+      "    width: 220,",
+      "    onChange: (event) => console.log(\"committed\", event.target.valueAsNumber),",
+      "})"
+    ]
+  },
   "FletBox widgets Slider.basic": {
     "prefix": "Slider.basic",
     "description": "Make a FletBox widgets Slider.basic widget",
@@ -1597,6 +1625,38 @@
       "    borderWidth: 1,",
       "    cellPadding: \"8px 12px\",",
       "    headerCellPadding: \"12px\"",
+      "})"
+    ]
+  },
+  "FletBox widgets Canvas.basic": {
+    "prefix": "Canvas.basic",
+    "description": "Make a FletBox widgets Canvas.basic widget",
+    "body": [
+      "Canvas({ width: 300, height: 150 })"
+    ]
+  },
+  "FletBox widgets Canvas.normal": {
+    "prefix": "Canvas.normal",
+    "description": "Make a FletBox widgets Canvas.normal widget",
+    "body": [
+      "Canvas({ width: \"100%\", height: 180, bufferWidth: 600, bufferHeight: 360 })"
+    ]
+  },
+  "FletBox widgets Canvas.full": {
+    "prefix": "Canvas.full",
+    "description": "Make a FletBox widgets Canvas.full widget",
+    "body": [
+      "Canvas({",
+      "    width: \"100%\",",
+      "    height: 200,",
+      "    bufferWidth: 800,",
+      "    bufferHeight: 400,",
+      "    borderRadius: 16,",
+      "    ref: (canvas) => {",
+      "        const ctx = canvas.getContext(\"2d\");",
+      "        ctx.fillStyle = \"#6366f1\";",
+      "        ctx.fillRect(0, 0, canvas.width, canvas.height);",
+      "    },",
       "})"
     ]
   },

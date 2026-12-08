@@ -52,6 +52,8 @@ export { BlurContainer } from "./BlurContainer.js";
 export { ThemeSystem } from "./ThemeSystem.js";
 export { Skeleton } from "./Skeleton.js";
 export { Chart } from "./Chart.js";
+export { Canvas } from "./Canvas.js";
+export { RangeInput } from "./RangeInput.js";
 export { QRCode } from "./QRCode.js";
 export { Maps } from "./Maps.js";
 export { Slider } from "./Slider.js";

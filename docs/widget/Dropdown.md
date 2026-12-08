@@ -269,8 +269,8 @@ const country = Dropdown({
 
 ## Continue reading
 
-- **Previous:** [Slider](Slider.md)
+- **Previous:** [RangeInput](RangeInput.md)
 - **Next:** [Rating](Rating.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (7 of 14).
+You are reading **Chapter 2 · Interaction basics** (8 of 15).

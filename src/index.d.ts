@@ -910,6 +910,21 @@ declare module 'flet-box' {
     update(props: Partial<SliderProps>): void;
   };
 
+  export interface RangeInputProps extends Omit<CommonProps, 'width' | 'height' | 'size'> {
+    /** Current value of the native range. */
+    value?: number | string;
+    min?: number | string;
+    max?: number | string;
+    step?: number | string;
+    disabled?: boolean;
+    onInput?: (event: Event) => void;
+    onChange?: (event: Event) => void;
+    ref?: (input: HTMLInputElement) => void;
+  }
+  /** A native `<input type="range">` for cases where the custom Slider's
+   *  styling does not fit (heavily CSS-styled native ranges). */
+  export function RangeInput(props: RangeInputProps): FletWidget & HTMLInputElement;
+
   export interface AccordionProps extends Omit<CommonProps, 'onPress'> {
     title: string | Widget;
     children: Widget;
@@ -1794,6 +1809,25 @@ declare module 'flet-box' {
     updateData(newData: any[], newLabels?: string[]): void;
     redraw(): void;
   };
+
+  export interface CanvasProps extends CommonProps {
+    /**
+     * Display width. A CSS string (`"100%"`, `"200px"`) sizes the box; a
+     * number is the drawing-buffer width unless `bufferWidth` is also given,
+     * in which case the number is the display size in pixels.
+     */
+    width?: Size;
+    /** Display height; same rules as `width`. */
+    height?: Size;
+    /** Drawing-buffer width in pixels, independent of the display size. */
+    bufferWidth?: number;
+    /** Drawing-buffer height in pixels, independent of the display size. */
+    bufferHeight?: number;
+    ref?: (canvas: HTMLCanvasElement) => void;
+  }
+  /** A native `<canvas>` with the buffer/display sizing spelled out. Draw
+   *  through the `ref` callback or the returned element itself. */
+  export function Canvas(props: CanvasProps): FletWidget & HTMLCanvasElement;
 
   export interface QRCodeProps extends CommonProps {
     value: string;

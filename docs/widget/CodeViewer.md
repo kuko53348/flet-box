@@ -263,4 +263,4 @@ const viewer = CodeViewer({
 - **Next:** [CodeEditor](CodeEditor.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (9 of 17).
+You are reading **Chapter 6 · Data, rich content & effects** (9 of 18).

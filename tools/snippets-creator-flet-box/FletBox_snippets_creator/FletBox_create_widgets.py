@@ -335,6 +335,17 @@ Column({
     id: "status-dropdown"
 })''',
 
+'RangeInput.basic': 'RangeInput({ value: 40, min: 0, max: 100 })',
+'RangeInput.normal': 'RangeInput({ value: 40, min: 0, max: 100, step: 5, onInput: (event) => console.log("level", event.target.value) })',
+'RangeInput.full': '''RangeInput({
+    value: 40,
+    min: 0,
+    max: 100,
+    step: 5,
+    width: 220,
+    onChange: (event) => console.log("committed", event.target.valueAsNumber),
+})''',
+
 'Slider.basic': 'Slider({ value: 50 })',
 'Slider.normal': 'Slider({ value: volume, min: 0, max: 100, onChange: setVolume })',
 'Slider.full': '''Slider({
@@ -841,6 +852,21 @@ DataTable({
     borderWidth: 1,
     cellPadding: "8px 12px",
     headerCellPadding: "12px"
+})''',
+
+'Canvas.basic': 'Canvas({ width: 300, height: 150 })',
+'Canvas.normal': 'Canvas({ width: "100%", height: 180, bufferWidth: 600, bufferHeight: 360 })',
+'Canvas.full': '''Canvas({
+    width: "100%",
+    height: 200,
+    bufferWidth: 800,
+    bufferHeight: 400,
+    borderRadius: 16,
+    ref: (canvas) => {
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#6366f1";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+    },
 })''',
 
 'Chart.basic': 'Chart({ type: "line", data: [10, 20, 30] })',

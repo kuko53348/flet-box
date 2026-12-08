@@ -6278,6 +6278,44 @@ async function run() {
     ok(formatDate(parseDate("20240115", "YYYYMMDD")) === "2024-01-15", "adjacent tokens did not parse");
   });
 
+  // -------------------------------------- Canvas and RangeInput (restored exports)
+  await t("Canvas: number sizes the buffer, strings size the box, buffer stays put on unrelated updates", () => {
+    const sized = mount(W.Canvas({ width: 300, height: 150 }));
+    ok(sized.width === 300 && sized.height === 150, `buffer is ${sized.width}x${sized.height}`);
+    sized.remove();
+
+    const fluid = mount(W.Canvas({ width: "100%", height: 180, bufferWidth: 600, bufferHeight: 360 }));
+    ok(fluid.width === 600 && fluid.height === 360, `explicit buffer is ${fluid.width}x${fluid.height}`);
+    ok(fluid.style.width === "100%", `display width is "${fluid.style.width}"`);
+    const ctx = fluid.getContext("2d");
+    ctx.fillRect(0, 0, 10, 10);
+    fluid.update({ width: "50%" });
+    ok(fluid.style.width === "50%", `live width did not apply: "${fluid.style.width}"`);
+    ok(ctx.getImageData(0, 0, 1, 1).data[3] === 255, "the drawing was wiped by an unrelated update");
+    fluid.update({ bufferWidth: 320 });
+    ok(fluid.width === 320, `live bufferWidth did not apply: ${fluid.width}`);
+    fluid.remove();
+  });
+
+  await t("RangeInput: native value/events and live update() of value, bounds and handlers", () => {
+    const seen = [];
+    const range = mount(W.RangeInput({ value: 40, min: 0, max: 100, step: 5, onInput: (e) => seen.push(e.target.value) }));
+    ok(range.tagName === "INPUT" && range.type === "range", `not a native range: ${range.tagName}/${range.type}`);
+    ok(range.value === "40", `initial value is ${range.value}`);
+    range.value = "55";
+    range.dispatchEvent(new Event("input", { bubbles: true }));
+    ok(seen.length === 1 && seen[0] === "55", `onInput saw ${JSON.stringify(seen)}`);
+    range.update({ value: 70, max: 200 });
+    ok(range.value === "70" && range.getAttribute("max") === "200", `live value/max are ${range.value}/${range.getAttribute("max")}`);
+    const replaced = [];
+    range.update({ onInput: (e) => replaced.push(e.target.value) });
+    range.dispatchEvent(new Event("input", { bubbles: true }));
+    ok(replaced.length === 1 && seen.length === 1, `handler swap fired old=${seen.length} new=${replaced.length}`);
+    range.update({ disabled: true });
+    ok(range.disabled === true, "live disabled did not apply");
+    range.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
