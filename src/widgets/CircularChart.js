@@ -225,6 +225,8 @@ export const CircularChart = (props) => {
       const thickness = r - innerR;
       const midRadius = (r + innerR) / 2;
       ctx.save();
+      ctx.shadowBlur = glow ? 12 : shadowBlur;
+      ctx.shadowColor = glow ? glowColor || color : shadowColor;
       ctx.beginPath();
       ctx.arc(cx, cy, midRadius, start, end);
       ctx.lineWidth = thickness;
@@ -235,6 +237,8 @@ export const CircularChart = (props) => {
     } else {
       // Normal mode (fill)
       ctx.save();
+      ctx.shadowBlur = glow ? 12 : shadowBlur;
+      ctx.shadowColor = glow ? glowColor || color : shadowColor;
       ctx.beginPath();
       if (innerR > 0) {
         ctx.arc(cx, cy, r, start, end);
@@ -276,8 +280,11 @@ export const CircularChart = (props) => {
       const y = cy + r * Math.sin(midAngle);
       ctx.beginPath();
       ctx.arc(x, y, r * 0.05, 0, Math.PI * 2);
+      ctx.shadowBlur = glow ? 12 : shadowBlur;
+      ctx.shadowColor = glow ? glowColor || color : shadowColor;
       ctx.fillStyle = color;
       ctx.fill();
+      ctx.shadowBlur = 0;
     }
 
     // Labels

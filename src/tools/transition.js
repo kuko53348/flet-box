@@ -31,16 +31,17 @@
  * ])
  * // "opacity 0.2s ease 0s, transform 0.3s ease-out 0s"
  */
-export const transition = (options) => {
+export const transition = (options = {}) => {
   // Handle array of transitions — convert each and join
   if (Array.isArray(options)) {
     return options.map((opt) => transition(opt)).join(", ");
   }
 
-  const property = options.property || "all";
-  const duration = options.duration || 0.3;
-  const timing = options.timing || "ease";
-  const delay = options.delay || 0;
+  const property = options?.property || "all";
+  // `??`, not `||`: an explicit 0 duration/delay is a value, not "unset".
+  const duration = options?.duration ?? 0.3;
+  const timing = options?.timing || "ease";
+  const delay = options?.delay ?? 0;
 
   return `${property} ${duration}s ${timing} ${delay}s`;
 };

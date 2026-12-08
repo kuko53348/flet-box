@@ -59,11 +59,13 @@ const preconnect = (href) => {
  */
 export const loadFont = (family, options = {}) => {
   if (typeof document === "undefined" || !family) return Promise.resolve(false);
-  const key = String(family);
+  const { weights = [], url, display = "swap" } = options;
+  // Keyed by the whole request: same family at a new weight (or from a
+  // custom URL) is a different face and must not reuse the first request.
+  const key = `${family}|${toCssTime(weights)}|${url || ""}|${display}`;
   if (loading.has(key)) return loading.get(key);
 
   const run = new Promise((resolve) => {
-    const { weights = [], url, display = "swap" } = options;
     const href = url || googleUrl(key, weights, display);
     if (!url) {
       preconnect("https://fonts.googleapis.com");
@@ -82,6 +84,11 @@ export const loadFont = (family, options = {}) => {
   });
 
   loading.set(key, run);
+  // A failed load is not cached forever: forget it so a later call retries
+  // (the network may be back). Successful faces stay cached for the session.
+  run.then((landed) => {
+    if (!landed) loading.delete (key);
+  });
   return run;
 };
 

@@ -50,12 +50,15 @@ export const withMinDelay = async(promise, minMs = 500) => {
  * const data = await retry(() => fetchData(), 3, 1000);
  */
 export const retry = async(fn, retries = 3, delayMs = 1000) => {
+  // Floored at zero so a negative/fractional count still reaches the exit
+  // instead of recursing forever past it.
+  const attempts = Math.max(0, Math.floor(Number(retries)) || 0);
   try {
     return await fn();
   } catch (error) {
-    if (retries === 0) throw error;
+    if (attempts === 0) throw error;
     await delay(delayMs);
-    return retry(fn, retries - 1, delayMs);
+    return retry(fn, attempts - 1, delayMs);
   }
 };
 

@@ -136,6 +136,9 @@ export const Accordion = (props) => {
   let currentBorderWidth = borderWidth;
   let currentElevation = elevation;
   let currentAnimationDuration = animationDuration;
+  let currentAnimate = animate;
+  let currentOnPress = onPress;
+  let currentOnToggle = onToggle;
 
   // The header and its panel reference each other (`aria-controls` one way,
   // `aria-labelledby` back), so both need ids. Derived from the caller's `id`
@@ -294,7 +297,7 @@ export const Accordion = (props) => {
    */
   const setHeight = (height, instant = false) => {
     if (!contentWrapper) return;
-    if (animate && !instant) {
+    if (currentAnimate && !instant) {
       contentWrapper.style.transition = `height ${currentAnimationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`;
       contentWrapper.style.height = height;
     } else {
@@ -339,7 +342,7 @@ export const Accordion = (props) => {
         setHeight("auto", true);
         contentWrapper.style.overflow = "visible";
         isAnimating = false;
-        const expandCb = onPress || onToggle;
+        const expandCb = currentOnPress || currentOnToggle;
         if (triggerCallback && expandCb) expandCb(true);
         updateUI();
       }, currentAnimationDuration);
@@ -377,7 +380,7 @@ export const Accordion = (props) => {
         contentWrapper.style.overflow = "";
         contentInner.style.display = "";
         isAnimating = false;
-        const collapseCb = onPress || onToggle;
+        const collapseCb = currentOnPress || currentOnToggle;
         if (triggerCallback && collapseCb) collapseCb(false);
         updateUI();
       }, currentAnimationDuration);
@@ -402,7 +405,7 @@ export const Accordion = (props) => {
    * to match without requiring a manual re-render.
    */
   const setupResizeObserver = () => {
-    if (!contentInner || !animate) return;
+    if (!contentInner || !currentAnimate) return;
     if (typeof ResizeObserver !== "undefined") {
       resizeObserver = new ResizeObserver(() => {
         if (isExpanded && contentWrapper && !isAnimating) {
@@ -444,7 +447,7 @@ export const Accordion = (props) => {
     name: isExpanded ? currentIconExpanded : currentIconCollapsed,
     size: currentIconSize,
     color: currentIconColor,
-    transition: animate
+    transition: currentAnimate
       ? `transform ${currentAnimationDuration}ms ease`
       : "none",
   });
@@ -488,7 +491,7 @@ export const Accordion = (props) => {
     role: "region",
     "aria-labelledby": headerId,
     overflow: "hidden",
-    transition: animate
+    transition: currentAnimate
       ? `height ${currentAnimationDuration}ms cubic-bezier(0.4, 0, 0.2, 1)`
       : "none",
     height: isExpanded ? "auto" : "0",
@@ -556,7 +559,7 @@ export const Accordion = (props) => {
           contentInner.appendChild(document.createTextNode(child));
       });
       // If currently expanded, recalculate the wrapper height to fit new content
-      if (isExpanded && animate && !isAnimating) {
+      if (isExpanded && currentAnimate && !isAnimating) {
         const newHeight = getContentHeight() + "px";
         if (contentWrapper.style.height !== "auto") {
           setHeight(newHeight);
@@ -602,8 +605,24 @@ export const Accordion = (props) => {
     if (newProps.elevation !== undefined) currentElevation = newProps.elevation;
     if (newProps.animationDuration !== undefined)
       currentAnimationDuration = newProps.animationDuration;
+    if (newProps.animate !== undefined) currentAnimate = newProps.animate;
+    if (newProps.onPress !== undefined) currentOnPress = newProps.onPress;
+    if (newProps.onToggle !== undefined) currentOnToggle = newProps.onToggle;
+
+    // Visual keys repaint too: assigning them to closure state without
+    // updateUI() left update({bgColor}) invisible until an unrelated
+    // title/disabled change happened to repaint.
+    const visualKeys = [
+      "variant", "bgColor", "expandedColor", "titleColor", "titleSize",
+      "titleWeight", "titlePadding", "iconCollapsed", "iconExpanded",
+      "iconColor", "iconSize", "divider", "dividerColor", "borderRadius",
+      "border", "borderColor", "borderWidth", "elevation", "animate",
+    ];
+    if (visualKeys.some((key) => newProps[key] !== undefined)) needsUIUpdate = true;
 
     if (needsUIUpdate) updateUI();
+    // Controlled expansion: the caller drove it, so no toggle callback echoes.
+    if (newProps.expanded !== undefined) setExpanded(Boolean(newProps.expanded), false);
   };
 
   // Reactive property accessors so callers can use `accordion.expanded = true`

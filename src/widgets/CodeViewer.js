@@ -301,12 +301,17 @@ code = "",
   // `title` is a reactive prop mapped to `textContent` in the prop database, so
   // letting the factory see it would replace the header and the whole code
   // wrapper with a bare text node. Own it and update the header instead.
-  composeUpdate(container, ["title"], (props) => {
-    if (props.title === undefined) return;
-    container.updateTitle(props.title);
-    // `makeReactive` rewrites the value into `_originalProps` on every setter
-    // call; leaving it there means the next factory update wipes the widget.
-    delete container._originalProps.title;
+  composeUpdate(container, ["title", "code"], (props) => {
+    if (props.title !== undefined) {
+      container.updateTitle(props.title);
+      // `makeReactive` rewrites the value into `_originalProps` on every setter
+      // call; leaving it there means the next factory update wipes the widget.
+      delete container._originalProps.title;
+    }
+    if (props.code !== undefined) {
+      container.updateCode(props.code);
+      delete container._originalProps.code;
+    }
   });
 
   container.scrollTo = (x, y) => {

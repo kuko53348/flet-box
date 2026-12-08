@@ -97,8 +97,10 @@ export const range = (start, end, step = 1) => {
   const result = [];
   const actualStart = end === undefined ? 0 : start;
   const actualEnd = end === undefined ? start : end;
+  // A zero step would never terminate; treat it as the default step.
+  const actualStep = step === 0 ? 1 : step;
 
-  for (let i = actualStart; i < actualEnd; i += step) {
+  for (let i = actualStart; i < actualEnd; i += actualStep) {
     result.push(i);
   }
   return result;

@@ -101,11 +101,19 @@ function buildQRMatrix(text, ecLevel = "M") {
   let version = 1;
   for (; version <= 10; version++) {
     const [dataCodewords] = EC_TABLE[version][ecLevel];
-    // Byte mode header: 4 (mode) + 8 (char count) + 8*N bits, rounded to codewords
-    const totalBits = 4 + 8 + bytes.length * 8;
+    // Byte mode header: 4 (mode) + count (8 bits up to V9, 16 from V10) + 8*N
+    const totalBits = 4 + (version < 10 ? 8 : 16) + bytes.length * 8;
     if (Math.ceil(totalBits / 8) <= dataCodewords) break;
   }
-  if (version > 10) version = 10; // clamp; long text will be truncated
+  // Over capacity there is no honest symbol to draw: the header would claim
+  // the full byte count while the payload is truncated to fit, producing a
+  // QR that looks valid and scans as garbage. Throw — drawQR paints the
+  // visible error tile for exactly this case.
+  if (version > 10) {
+    throw new Error(
+      `QRCode value too long for version 10 at error correction ${ecLevel} (${bytes.length} bytes)`,
+    );
+  }
 
   const size = version * 4 + 17;
   const [dataCodewords, ecPerBlock, numBlocks] = EC_TABLE[version][ecLevel];

@@ -2649,10 +2649,12 @@ async function run() {
         );
       }
 
-      // An unknown id is a no-op rather than a paint of `undefined`.
+      // An unknown id takes the accent back off, exactly like null — the
+      // documented contract — rather than leaving a stale accent in place.
       setAccent("not-a-family");
-      ok(getAccent() === "teal", "an unknown accent id changed the active accent");
-      ok(hexOf(colors.primary) === accentStopOf("teal", "light"), "an unknown accent id repainted the page");
+      ok(getAccent() === null, "an unknown accent id did not clear the active accent");
+      ok(hexOf(colors.primary) === hexOf(palettes.light.primary), "an unknown accent id kept the old accent's paint");
+      setAccent("teal", { surfaces: true });
 
       // Back off: the app's own brand, and the preference cleared with it.
       setAccent(null);

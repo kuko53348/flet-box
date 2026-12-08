@@ -587,8 +587,9 @@ export const registerAccent = (preset) => {
  * @returns {Object} The updated `colors` object.
  */
 export const setAccent = (id, options) => {
-  if (id && !accents[id]) return colors;
-  activeAccent = id || null;
+  // An unknown id takes the accent back off, exactly like null: leaving the
+  // previous accent in place made a documented clear call a silent no-op.
+  activeAccent = id && accents[id] ? id : null;
   accentSurfacesOn = Boolean(
     activeAccent && options?.surfaces && accents[activeAccent].lightSurfaces,
   );
@@ -877,16 +878,17 @@ export const useSystemTheme = (on) => {
 if (readContrastPreference()) setContrast(true);
 
 export const getColor = (colorName, opacity = 1) => {
-  const color = colors[colorName] || colorName;
-  if (opacity === 1) return color;
+  const value = colors[colorName] || colorName;
+  if (opacity === 1 || typeof value !== "string") return value;
 
-  if (typeof color === "string" && color.startsWith("#")) {
-    const r = parseInt(color.slice(1, 3), 16);
-    const g = parseInt(color.slice(3, 5), 16);
-    const b = parseInt(color.slice(5, 7), 16);
-    return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-  }
-  return color;
+  // Delegate the parse to color(): #rgb shorthand, rgb()/hsl() strings and
+  // named colors all survive, and the opacity is clamped to [0, 1]. A bare
+  // word that is not a known color passes through untouched, as before.
+  const trimmed = value.trim();
+  if (!/^(#|rgb|hsl|[a-z]+$)/i.test(trimmed)) return value;
+  return color(trimmed)
+    .alpha(Math.min(1, Math.max(0, Number(opacity) || 0)))
+    .rgba();
 };
 
 // ========== COMPONENTS ==========
@@ -895,7 +897,22 @@ export const getColor = (colorName, opacity = 1) => {
 // map, a flat token object merged into the active palette, an accent preset
 // ({ id, light, dark } stops), or { accent, surfaces }. Unknown shapes are
 // ignored instead of being persisted as a bogus theme name.
-const applyThemeProp = (theme) => {
+const resolveThemeValue = (theme) => {
+  if (typeof theme === "function") {
+    try {
+      return theme();
+    } catch {
+      return theme.valueOf?. () ?? theme;
+    }
+  }
+  if (theme && typeof theme === "object" && theme._isReactive) {
+    return theme._value ?? theme.valueOf?. () ?? theme;
+  }
+  return theme;
+};
+
+const applyThemeProp = (rawTheme) => {
+  const theme = resolveThemeValue(rawTheme);
   if (theme == null) return;
   if (typeof theme === "string") {
     if (theme === "light" || theme === "dark" || palettes[theme]) setTheme(theme);
@@ -936,9 +953,9 @@ const applyThemeProp = (theme) => {
  * @param {string|Object|null} [props.theme=null] - Theme to apply: a palette name (`"light"`/`"dark"` or any registered palette), a registered accent id, a `{ light, dark }` palette map, a flat token object, an accent preset, or `{ accent, surfaces }`.
  * @returns {*} The `children` value, unchanged.
  */
-export const ThemeProvider = ({ children, theme = null }) => {
+export const ThemeProvider = ({ children, child, theme = null } = {}) => {
   applyThemeProp(theme);
-  return children;
+  return child ?? children;
 };
 
 /**

@@ -71,7 +71,8 @@ export const Slider = (props) => {
   } = props;
 
   // onPress is the canonical callback name; onChanged is kept as a deprecated alias
-  const effectiveOnChange = onPressProp || onChanged;
+  let effectiveOnChange = onPressProp || onChanged;
+  let changeEndHandler = onChangeEnd;
 
   // Internal state
   let currentValue = Math.min(Math.max(value, min), max);
@@ -429,7 +430,7 @@ export const Slider = (props) => {
     currentValue = clamped;
     updateUI();
     if (triggerChange && effectiveOnChange) effectiveOnChange(currentValue);
-    if (triggerEnd && onChangeEnd) onChangeEnd(currentValue);
+    if (triggerEnd && onChangeEnd) changeEndHandler?. (currentValue);
   }
 
   // ---------- Drag events ----------
@@ -463,7 +464,7 @@ export const Slider = (props) => {
       try { thumb.releasePointerCapture(currentPointerId); } catch (e) {}
       currentPointerId = null;
     }
-    if (hasMoved && onChangeEnd) onChangeEnd(currentValue);
+    if (hasMoved && onChangeEnd) changeEndHandler?. (currentValue);
     hasMoved = false;
     document.removeEventListener("mousemove", onMove);
     document.removeEventListener("mouseup", onEnd);
@@ -572,6 +573,7 @@ export const Slider = (props) => {
   // ---------- Public API and reactivity ----------
   const update = (newProps) => {
     let needsUpdate = false;
+    const previousValue = currentValue;
     if (newProps.min !== undefined && newProps.min !== currentMin) {
       currentMin = newProps.min;
       needsUpdate = true;
@@ -584,13 +586,52 @@ export const Slider = (props) => {
       currentStep = newProps.step;
       needsUpdate = true;
     }
-    if (newProps.value !== undefined && newProps.value !== currentValue) {
-      currentValue = Math.min(Math.max(newProps.value, currentMin), currentMax);
-      needsUpdate = true;
+    // Every other owned key repaints too: they were stripped by composeUpdate
+    // and then ignored, so update({disabled:true}) left the slider draggable.
+    const assign = (key, apply) => {
+      if (newProps[key] !== undefined) {
+        apply(newProps[key]);
+        needsUpdate = true;
+      }
+    };
+    assign("disabled", (v) => { disabled = v; });
+    assign("width", (v) => { width = v; container.style.width = typeof v === "number" ? toREM(v) : v; });
+    assign("height", (v) => { height = v; });
+    assign("thumbSize", (v) => { thumbSize = v; });
+    assign("color", (v) => { color = v; });
+    assign("trackColor", (v) => { trackColor = v; });
+    assign("thumbColor", (v) => { thumbColor = v; });
+    assign("orientation", (v) => { orientation = v; });
+    assign("inverted", (v) => { inverted = v; });
+    assign("showValue", (v) => { showValue = v; });
+    assign("valuePrefix", (v) => { valuePrefix = v; });
+    assign("valueSuffix", (v) => { valueSuffix = v; });
+    assign("showMarks", (v) => { showMarks = v; });
+    assign("marks", (v) => { marks = v; });
+    assign("striped", (v) => { striped = v; });
+    assign("animatedStripes", (v) => { animatedStripes = v; });
+    assign("stripeColor", (v) => { stripeColor = v; });
+    assign("glow", (v) => { glow = v; });
+    if (newProps.onPress !== undefined || newProps.onChanged !== undefined) {
+      effectiveOnChange = newProps.onPress ?? newProps.onChanged;
     }
-    if (needsUpdate) {
-      updateUI();
-      if (effectiveOnChange) effectiveOnChange(currentValue);
+    if (newProps.onChangeEnd !== undefined) changeEndHandler = newProps.onChangeEnd;
+
+    if (newProps.value !== undefined) {
+      const clamped = Math.min(Math.max(newProps.value, currentMin), currentMax);
+      if (clamped !== currentValue) {
+        currentValue = clamped;
+        needsUpdate = true;
+      }
+    } else {
+      // A range change can strand the value outside it: re-clamp silently.
+      currentValue = Math.min(Math.max(currentValue, currentMin), currentMax);
+    }
+    if (needsUpdate) updateUI();
+    // Only a value the caller actually set echoes back — a min/max/step patch
+    // repaints at the same value and must not fire onChange with it.
+    if (newProps.value !== undefined && currentValue !== previousValue && effectiveOnChange) {
+      effectiveOnChange(currentValue);
     }
   };
 

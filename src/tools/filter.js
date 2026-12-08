@@ -16,22 +16,24 @@
 export const filter = (options = {}) => {
   const parts = [];
 
-  if (options.blur)
+  // Zero is a value (blur(0), opacity(0), brightness(0)…): test presence,
+  // never truthiness.
+  if (options.blur !== undefined)
     parts.push(
       `blur(${typeof options.blur === "number" ? options.blur + "px" : options.blur})`,
     );
-  if (options.brightness) parts.push(`brightness(${options.brightness})`);
-  if (options.contrast) parts.push(`contrast(${options.contrast})`);
+  if (options.brightness !== undefined) parts.push(`brightness(${options.brightness})`);
+  if (options.contrast !== undefined) parts.push(`contrast(${options.contrast})`);
   if (options.dropShadow) {
     const [x, y, blur, color] = options.dropShadow;
     parts.push(`drop-shadow(${x}px ${y}px ${blur}px ${color})`);
   }
-  if (options.grayscale) parts.push(`grayscale(${options.grayscale})`);
-  if (options.hueRotate) parts.push(`hue-rotate(${options.hueRotate}deg)`);
-  if (options.invert) parts.push(`invert(${options.invert})`);
-  if (options.opacity) parts.push(`opacity(${options.opacity})`);
-  if (options.saturate) parts.push(`saturate(${options.saturate})`);
-  if (options.sepia) parts.push(`sepia(${options.sepia})`);
+  if (options.grayscale !== undefined) parts.push(`grayscale(${options.grayscale})`);
+  if (options.hueRotate !== undefined) parts.push(`hue-rotate(${options.hueRotate}deg)`);
+  if (options.invert !== undefined) parts.push(`invert(${options.invert})`);
+  if (options.opacity !== undefined) parts.push(`opacity(${options.opacity})`);
+  if (options.saturate !== undefined) parts.push(`saturate(${options.saturate})`);
+  if (options.sepia !== undefined) parts.push(`sepia(${options.sepia})`);
   if (options.backdrop)
     parts.push(`backdrop-filter(${filter(options.backdrop)})`);
 

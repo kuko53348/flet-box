@@ -67,7 +67,7 @@ let inputIdSeed = 0;
  */
 export const Input = (props) => {
   // ========== PROPS ==========
-  const {
+  let {
     value = "",
     placeholder = "",
     type = "text",
@@ -75,6 +75,7 @@ export const Input = (props) => {
     error = false,
     disabled = false,
     readonly = false,
+    readOnly: readOnlyProp,
     size = "medium",
     variant = "outlined",
     fullWidth = false,
@@ -113,6 +114,10 @@ export const Input = (props) => {
     onEnter,
     ...rest
   } = props;
+
+  // The common-prop spelling wins into the same state: `readOnly` is what
+  // CommonProps promises, `readonly` is this widget's own name for it.
+  readonly = Boolean(readonly || readOnlyProp);
 
   // ========== INTERNAL STATE ==========
   let currentValue = value;
@@ -426,19 +431,55 @@ export const Input = (props) => {
   // factory ever sees it, `container.textContent = "…"` replaces this whole
   // composite widget (label + wrapper + native <input> + icons) with a bare text
   // node. Own the key and update the label element instead.
-  composeUpdate(container, ["label", "value"], (props) => {
-    if (props.label !== undefined) {
-      renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
-      // `makeReactive` writes the value back into `_originalProps` on every setter
-      // call; leaving it there means the next factory update merges it, maps it to
-      // `textContent` and wipes the widget anyway.
-      delete container._originalProps.label;
-    }
-    if (props.value !== undefined) {
-      syncExternalValue(props.value);
-      delete container._originalProps.value;
-    }
-  });
+  composeUpdate(
+    container,
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type"],
+    (props) => {
+      if (props.label !== undefined) {
+        renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
+        // `makeReactive` writes the value back into `_originalProps` on every setter
+        // call; leaving it there means the next factory update merges it, maps it to
+        // `textContent` and wipes the widget anyway.
+        delete container._originalProps.label;
+      }
+      if (props.value !== undefined) {
+        syncExternalValue(props.value);
+        delete container._originalProps.value;
+      }
+      // Native field state: before this, update({disabled:true}) put the
+      // attribute on the container div while the field stayed editable.
+      if (props.disabled !== undefined) {
+        disabled = Boolean(props.disabled);
+        if (inputElement) {
+          inputElement.disabled = disabled;
+          inputElement.style.color = disabled ? colors.textDisabled : colors.text;
+          inputElement.style.cursor = disabled ? "not-allowed" : "text";
+        }
+        delete container._originalProps.disabled;
+      }
+      if (props.readonly !== undefined || props.readOnly !== undefined) {
+        readonly = Boolean(props.readonly ?? props.readOnly);
+        if (inputElement) inputElement.readOnly = readonly;
+        delete container._originalProps.readonly;
+        delete container._originalProps.readOnly;
+      }
+      if (props.placeholder !== undefined) {
+        placeholder = props.placeholder;
+        if (inputElement) inputElement.placeholder = props.placeholder || "";
+        delete container._originalProps.placeholder;
+      }
+      if (props.type !== undefined) {
+        type = props.type;
+        if (inputElement) inputElement.type = props.type;
+        delete container._originalProps.type;
+      }
+      if (props.error !== undefined) {
+        error = props.error;
+        updateValidationUI(isValid);
+        delete container._originalProps.error;
+      }
+    },
+  );
 
   // Direct assignment (`input.value = "x"`) follows the same path:
   // `value` is a reactive prop, but it is never shadowed by makeReactive

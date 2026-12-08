@@ -7,11 +7,40 @@
  * @example
  * const expensiveFn = memo((n) => { ... })
  */
+/**
+ * Cache key for one argument list: JSON where it can be, explicit elsewhere.
+ * `undefined`, functions (including live Ram values, read through their
+ * current value) and circular/BigInt args must never collide into the same
+ * `"[null]"`-shaped key the way a bare `JSON.stringify(args)` made them.
+ *
+ * @param {*} value - One argument.
+ * @returns {string} Its key fragment.
+ */
+const keyOf = (value) => {
+  if (value === undefined) return "u:";
+  if (typeof value === "function") {
+    try {
+      return `f:${keyOf(value())}`;
+    } catch {
+      return "f:?";
+    }
+  }
+  if (value && typeof value === "object" && value._isReactive) {
+    return `r:${keyOf(value._value ?? value.valueOf?.())}`;
+  }
+  try {
+    const text = JSON.stringify(value);
+    return text === undefined ? `s:${String(value)}` : `j:${text}`;
+  } catch {
+    return `s:${String(value)}`;
+  }
+};
+
 export const memo = (fn) => {
   const cache = new Map();
 
   const memoized = (...args) => {
-    const key = JSON.stringify(args);
+    const key = args.map(keyOf).join("|");
     if (cache.has(key)) {
       return cache.get(key);
     }

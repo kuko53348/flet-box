@@ -25,10 +25,14 @@
  */
 
 const gradient = (type, colors, angle = 135) => {
-  const stops = colors.join(", ");
+  const stops = (Array.isArray(colors) ? colors : []).join(", ");
+  if (!stops) return "none";
   if (type === "linear") return `linear-gradient(${angle}deg, ${stops})`;
-  if (type === "circle") return `radial-gradient(circle, ${stops})`;
-  return `conic-gradient(from ${angle}deg, ${stops})`;
+  if (type === "circle" || type === "radial") return `radial-gradient(circle, ${stops})`;
+  if (type === "conic") return `conic-gradient(from ${angle}deg, ${stops})`;
+  throw new RangeError(
+    `gradient: unknown type "${type}" (expected "linear", "circle"/"radial" or "conic")`,
+  );
 };
 
 export default gradient;

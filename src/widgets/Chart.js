@@ -77,8 +77,8 @@ const stepDecimals = (step) =>
  */
 import { toREM } from "../utils/units.js";
 
-export const Chart = (props) => {
-  const {
+export const Chart = (props = {}) => {
+  let {
     type = "candle",
     data = [],
     series = [],
@@ -107,6 +107,10 @@ export const Chart = (props) => {
     borderRadius = 8,
     ...rest
   } = props;
+
+  // Own copies: updateData replaces these bindings, never the caller's arrays.
+  data = [...data];
+  labels = [...labels];
 
   // FIX [CHART-2]: returning null for empty data prevents updateData() from
   // ever working — the container doesn't exist. Render an empty canvas instead.
@@ -747,11 +751,14 @@ export const Chart = (props) => {
    * @param {string[]} [newLabels] - New labels array. When provided, replaces the existing labels.
    */
   container.updateData = (newData, newLabels) => {
-    data.length = 0;
-    data.push(...newData);
+    // Reassign our own copies: writing into the caller's arrays threw on
+    // frozen arrays and silently emptied arrays shared with other holders.
+    data = [...newData];
+    if (currentSeries.length === 1) {
+      currentSeries = [{ ...currentSeries[0], data: [...newData] }];
+    }
     if (newLabels) {
-      labels.length = 0;
-      labels.push(...newLabels);
+      labels = [...newLabels];
     }
     drawWithOverflow();
   };

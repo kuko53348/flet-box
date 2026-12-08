@@ -23,41 +23,43 @@ export const transform = (options = {}) => {
       `translate(${typeof x === "number" ? x + "px" : x}, ${typeof y === "number" ? y + "px" : y})`,
     );
   }
-  if (options.translateX)
+  // Zero is a value: translateX(0) / scale(0) must survive, so presence is
+  // tested against undefined, never truthiness.
+  if (options.translateX !== undefined)
     parts.push(
       `translateX(${typeof options.translateX === "number" ? options.translateX + "px" : options.translateX})`,
     );
-  if (options.translateY)
+  if (options.translateY !== undefined)
     parts.push(
       `translateY(${typeof options.translateY === "number" ? options.translateY + "px" : options.translateY})`,
     );
-  if (options.translateZ)
+  if (options.translateZ !== undefined)
     parts.push(
       `translateZ(${typeof options.translateZ === "number" ? options.translateZ + "px" : options.translateZ})`,
     );
 
   // Rotate
-  if (options.rotate) parts.push(`rotate(${options.rotate}deg)`);
-  if (options.rotateX) parts.push(`rotateX(${options.rotateX}deg)`);
-  if (options.rotateY) parts.push(`rotateY(${options.rotateY}deg)`);
-  if (options.rotateZ) parts.push(`rotateZ(${options.rotateZ}deg)`);
+  if (options.rotate !== undefined) parts.push(`rotate(${options.rotate}deg)`);
+  if (options.rotateX !== undefined) parts.push(`rotateX(${options.rotateX}deg)`);
+  if (options.rotateY !== undefined) parts.push(`rotateY(${options.rotateY}deg)`);
+  if (options.rotateZ !== undefined) parts.push(`rotateZ(${options.rotateZ}deg)`);
 
   // Scale
-  if (options.scale) parts.push(`scale(${options.scale})`);
-  if (options.scaleX) parts.push(`scaleX(${options.scaleX})`);
-  if (options.scaleY) parts.push(`scaleY(${options.scaleY})`);
+  if (options.scale !== undefined) parts.push(`scale(${options.scale})`);
+  if (options.scaleX !== undefined) parts.push(`scaleX(${options.scaleX})`);
+  if (options.scaleY !== undefined) parts.push(`scaleY(${options.scaleY})`);
 
   // Skew
-  if (options.skew) parts.push(`skew(${options.skew}deg)`);
-  if (options.skewX) parts.push(`skewX(${options.skewX}deg)`);
-  if (options.skewY) parts.push(`skewY(${options.skewY}deg)`);
+  if (options.skew !== undefined) parts.push(`skew(${options.skew}deg)`);
+  if (options.skewX !== undefined) parts.push(`skewX(${options.skewX}deg)`);
+  if (options.skewY !== undefined) parts.push(`skewY(${options.skewY}deg)`);
 
   // Matrix
   if (options.matrix) parts.push(`matrix(${options.matrix.join(", ")})`);
   if (options.matrix3d) parts.push(`matrix3d(${options.matrix3d.join(", ")})`);
 
   // Perspective
-  if (options.perspective)
+  if (options.perspective !== undefined)
     parts.push(
       `perspective(${typeof options.perspective === "number" ? options.perspective + "px" : options.perspective})`,
     );

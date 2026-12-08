@@ -44,14 +44,28 @@ class Color {
    * @returns {Color} `this` for chaining
    */
   parse(color) {
-    if (color.startsWith("#")) {
-      this.parseHex(color);
-    } else if (color.startsWith("rgb")) {
-      this.parseRgb(color);
-    } else if (color.startsWith("hsl")) {
-      this.parseHsl(color);
+    // A live Ram value arrives as a function/object, not a string: read it
+    // the way a component read would instead of throwing on `.startsWith`.
+    let text = color;
+    if (typeof text === "function") {
+      try {
+        text = text();
+      } catch {
+        text = text.valueOf?. () ?? "";
+      }
+    } else if (text && typeof text === "object" && typeof text.valueOf === "function") {
+      text = text.valueOf();
+    }
+    const value = typeof text === "string" ? text.trim() : "";
+    const lower = value.toLowerCase();
+    if (lower.startsWith("#")) {
+      this.parseHex(value);
+    } else if (lower.startsWith("rgb")) {
+      this.parseRgb(value);
+    } else if (lower.startsWith("hsl")) {
+      this.parseHsl(value);
     } else {
-      this.parseNamed(color);
+      this.parseNamed(lower);
     }
     return this;
   }
@@ -65,16 +79,25 @@ class Color {
    * @param {string} hex - Hex color string including the leading `#`
    */
   parseHex(hex) {
-    hex = hex.slice(1);
-    if (hex.length === 3) {
-      // Expand shorthand: #abc → #aabbcc
-      this.r = parseInt(hex[0] + hex[0], 16);
-      this.g = parseInt(hex[1] + hex[1], 16);
-      this.b = parseInt(hex[2] + hex[2], 16);
+    // Keep only hex digits: anything else (or a wrong length) is black,
+    // never NaN channels that serialize into invalid CSS.
+    const clean = hex.slice(1).replace(/[^0-9a-f]/gi, "").toLowerCase();
+    const pair = (at) => parseInt(clean.slice(at, at + 2), 16) || 0;
+    if (clean.length === 3 || clean.length === 4) {
+      // Expand shorthand: #abc → #aabbcc (alpha nibble on the 4-digit form)
+      this.r = parseInt(clean[0] + clean[0], 16) || 0;
+      this.g = parseInt(clean[1] + clean[1], 16) || 0;
+      this.b = parseInt(clean[2] + clean[2], 16) || 0;
+      if (clean.length === 4) this.a = pair(3) / 255;
+    } else if (clean.length === 6 || clean.length === 8) {
+      this.r = pair(0);
+      this.g = pair(2);
+      this.b = pair(4);
+      if (clean.length === 8) this.a = pair(6) / 255;
     } else {
-      this.r = parseInt(hex.slice(0, 2), 16);
-      this.g = parseInt(hex.slice(2, 4), 16);
-      this.b = parseInt(hex.slice(4, 6), 16);
+      this.r = 0;
+      this.g = 0;
+      this.b = 0;
     }
   }
 
@@ -85,13 +108,17 @@ class Color {
    */
   parseRgb(rgb) {
     const match = rgb.match(
-      /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/,
+      /rgba?\(\s*(\d+(?:\.\d+)?)\s*(?:,|\s)\s*(\d+(?:\.\d+)?)\s*(?:,|\s)\s*(\d+(?:\.\d+)?)\s*(?:[,/]\s*([\d.]+%?))?\s*\)/i,
     );
     if (match) {
-      this.r = parseInt(match[1]);
-      this.g = parseInt(match[2]);
-      this.b = parseInt(match[3]);
-      this.a = match[4] ? parseFloat(match[4]) : 1;
+      const channel = (text) => Math.min(255, Math.max(0, Math.round(parseFloat(text)) || 0));
+      this.r = channel(match[1]);
+      this.g = channel(match[2]);
+      this.b = channel(match[3]);
+      this.a =
+        match[4] === undefined
+          ? 1
+          : Math.min(1, Math.max(0, match[4].endsWith("%") ? parseFloat(match[4]) / 100 : parseFloat(match[4]) || 0));
     }
   }
 
@@ -105,13 +132,16 @@ class Color {
    */
   parseHsl(hsl) {
     const match = hsl.match(
-      /hsla?\((\d+),\s*(\d+)%,\s*(\d+)%(?:,\s*([\d.]+))?\)/,
+      /hsla?\(\s*(-?\d+(?:\.\d+)?)(?:deg)?\s*(?:,|\s)\s*(\d+(?:\.\d+)?)%\s*(?:,|\s)\s*(\d+(?:\.\d+)?)%\s*(?:[,/]\s*([\d.]+%?))?\s*\)/i,
     );
     if (match) {
-      const h = parseInt(match[1]) / 360;
-      const s = parseInt(match[2]) / 100;
-      const l = parseInt(match[3]) / 100;
-      this.a = match[4] ? parseFloat(match[4]) : 1;
+      const h = ((parseFloat(match[1]) % 360) + 360) % 360 / 360;
+      const s = Math.min(100, Math.max(0, parseFloat(match[2]))) / 100;
+      const l = Math.min(100, Math.max(0, parseFloat(match[3]))) / 100;
+      this.a =
+        match[4] === undefined
+          ? 1
+          : Math.min(1, Math.max(0, match[4].endsWith("%") ? parseFloat(match[4]) / 100 : parseFloat(match[4]) || 0));
 
       let r, g, b;
       if (s === 0) {
@@ -160,7 +190,12 @@ class Color {
       darkgray: "#a9a9a9",
       lightgray: "#d3d3d3",
     };
-    if (colors[name]) {
+    if (name === "transparent") {
+      this.r = 0;
+      this.g = 0;
+      this.b = 0;
+      this.a = 0;
+    } else if (colors[name]) {
       this.parseHex(colors[name]);
     }
   }
@@ -174,7 +209,8 @@ class Color {
    */
   hex() {
     const toHex = (n) => {
-      const hex = n.toString(16);
+      const clamped = Math.min(255, Math.max(0, Math.round(Number(n)) || 0));
+      const hex = clamped.toString(16);
       return hex.length === 1 ? "0" + hex : hex;
     };
     return `#${toHex(this.r)}${toHex(this.g)}${toHex(this.b)}`;
@@ -211,10 +247,12 @@ class Color {
    * @example color('#336699').lighten(30).hex() // lighter blue
    */
   lighten(percent) {
-    const amount = percent / 100;
-    this.r = Math.min(255, Math.round(this.r + (255 - this.r) * amount));
-    this.g = Math.min(255, Math.round(this.g + (255 - this.g) * amount));
-    this.b = Math.min(255, Math.round(this.b + (255 - this.b) * amount));
+    const amount = (Number(percent) || 0) / 100;
+    const lift = (channel) =>
+      Math.min(255, Math.max(0, Math.round(channel + (255 - channel) * amount)));
+    this.r = lift(this.r);
+    this.g = lift(this.g);
+    this.b = lift(this.b);
     return this;
   }
 
@@ -229,10 +267,12 @@ class Color {
    * @example color('#3498db').darken(20).hex() // darker blue
    */
   darken(percent) {
-    const amount = percent / 100;
-    this.r = Math.max(0, Math.round(this.r * (1 - amount)));
-    this.g = Math.max(0, Math.round(this.g * (1 - amount)));
-    this.b = Math.max(0, Math.round(this.b * (1 - amount)));
+    const amount = (Number(percent) || 0) / 100;
+    const scale = (channel) =>
+      Math.min(255, Math.max(0, Math.round(channel * (1 - amount))));
+    this.r = scale(this.r);
+    this.g = scale(this.g);
+    this.b = scale(this.b);
     return this;
   }
 
@@ -247,7 +287,8 @@ class Color {
    * @example color('#000').alpha(0.5).rgba() // "rgba(0, 0, 0, 0.5)"
    */
   alpha(value) {
-    this.a = Math.min(1, Math.max(0, value));
+    const amount = Number(value);
+    if (Number.isFinite(amount)) this.a = Math.min(1, Math.max(0, amount));
     return this;
   }
 

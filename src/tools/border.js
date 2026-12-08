@@ -22,7 +22,9 @@
  */
 export const border = (width = 1, style = "solid", color) => {
   const widthStr = typeof width === "number" ? `${width}px` : width;
-  return `${widthStr} ${style} ${color}`;
+  // No color argument: omit it (CSS falls back to currentColor) instead of
+  // emitting the literal text "undefined" into the shorthand.
+  return color ? `${widthStr} ${style} ${color}` : `${widthStr} ${style}`;
 };
 
 export default border;
