@@ -57,7 +57,7 @@ export const Video = (props) => {
 
   video.restart = () => {
     video.currentTime = 0;
-    nativePlay();
+    video.playVideo();
     return video;
   };
 

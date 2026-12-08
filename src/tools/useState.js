@@ -256,6 +256,9 @@ export const useState = (key, initialState, widget = null, propName = null) => {
  * @returns {Function} Unsubscribe function.
  */
 export const useWatchState = (key, callback) => {
+  // The dispatcher is installed by useState; a watcher registered before any
+  // useState call would otherwise sit dead until something unrelated did.
+  ensureRamDispatcher();
   if (!subscribers.has(key)) {
     subscribers.set(key, new Set());
   }

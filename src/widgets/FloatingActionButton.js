@@ -217,7 +217,7 @@ export const FloatingActionButton = (props) => {
         child: Column({ gap: 4, children: actionButtons }),
       });
       menuPanel.setAttribute("role", "menu");
-      menuPanel.setAttribute("aria-label", label || "Acciones");
+      menuPanel.setAttribute("aria-label", label || "Actions");
       menuPanel.style.opacity = "0";
       menuPanel.style.visibility = "hidden";
       menuPanel.style.pointerEvents = "none";
@@ -254,6 +254,15 @@ export const FloatingActionButton = (props) => {
     });
     menuRoot = menu;
     menu.setAttribute("data-fb-speed-dial", "");
+    // Unmounting while expanded must not leave the document listener (and
+    // the detached tree it closes over) behind for the page's lifetime.
+    if (typeof menu.onUnmount === "function") {
+      menu.onUnmount(() => {
+        if (typeof document !== "undefined") {
+          document.removeEventListener("pointerdown", closeOnOutsidePointer, true);
+        }
+      });
+    }
     return menu;
   }
 

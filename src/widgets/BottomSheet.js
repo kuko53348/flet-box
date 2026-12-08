@@ -260,6 +260,8 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
 
   const onTouchEnd = (e) => {
     e.stopPropagation();
+    document.removeEventListener("mousemove", onTouchMove);
+    document.removeEventListener("mouseup", onTouchEnd);
     sheetContainer.style.transition = `transform ${animationDuration}ms ease`;
     const delta = currentY - startY;
     if (delta > 100) {
@@ -289,8 +291,11 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
 
     if (closeOnDragDown && dragHandle) {
       dragHandle.addEventListener("mousedown", onTouchStart);
-      // dragHandle.addEventListener("mousemove", onTouchMove);
       dragHandle.addEventListener("mouseup", onTouchEnd);
+      // Mouse drags leave the small handle behind: track on the document
+      // (touch keeps implicit capture on the handle, so it needs none).
+      document.addEventListener("mousemove", onTouchMove);
+      document.addEventListener("mouseup", onTouchEnd);
       dragHandle.addEventListener("touchstart", onTouchStart);
       dragHandle.addEventListener("touchmove", onTouchMove);
       dragHandle.addEventListener("touchend", onTouchEnd);
@@ -315,8 +320,9 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
 
     if (closeOnDragDown && dragHandle) {
       dragHandle.removeEventListener("mousedown", onTouchStart);
-      // dragHandle.removeEventListener("mousemove", onTouchMove);
       dragHandle.removeEventListener("mouseup", onTouchEnd);
+      document.removeEventListener("mousemove", onTouchMove);
+      document.removeEventListener("mouseup", onTouchEnd);
       dragHandle.removeEventListener("touchstart", onTouchStart);
       dragHandle.removeEventListener("touchmove", onTouchMove);
       dragHandle.removeEventListener("touchend", onTouchEnd);

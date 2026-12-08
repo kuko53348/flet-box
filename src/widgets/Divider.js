@@ -37,12 +37,13 @@ export const Divider = (props = {}) => {
   let finalMarginRight = propMarginRight ?? 0;
 
   if (typeof margin === "number") {
+    // Individual props still win over the number, as documented.
     if (isHorizontal) {
-      finalMarginTop = margin;
-      finalMarginBottom = margin;
+      finalMarginTop = propMarginTop ?? margin;
+      finalMarginBottom = propMarginBottom ?? margin;
     } else {
-      finalMarginLeft = margin;
-      finalMarginRight = margin;
+      finalMarginLeft = propMarginLeft ?? margin;
+      finalMarginRight = propMarginRight ?? margin;
     }
   } else if (margin && typeof margin === "object") {
     if (isHorizontal) {

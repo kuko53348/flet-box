@@ -260,6 +260,10 @@ export const Tooltip = (props) => {
     if (disabled) return;
     if (isVisible) return;
 
+    // A pending show from an earlier hover/focus must not survive into a
+    // second one: two timers meant the first could not be cancelled and
+    // the bubble appeared after blur/leave.
+    if (timeoutId) clearTimeout(timeoutId);
     timeoutId = setTimeout(() => {
       const tooltip = createTooltip();
       const childRect = child.getBoundingClientRect();

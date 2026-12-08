@@ -53,9 +53,9 @@ export const sort = (arr, by, order = "asc") => {
     result.sort();
   }
 
-  return order === "desc" && typeof by !== "function"
-    ? result.reverse()
-    : result;
+  // The string-key comparator above already inverts for "desc"; only the
+  // function and default branches still need the final reverse.
+  return order === "desc" && typeof by !== "string" ? result.reverse() : result;
 };
 
 /**
