@@ -80,7 +80,7 @@ export default function run(ctx) {
     eq(finished, 1);
   });
 
-  t("Stepper: the active step's content is swapped into the content panel", () => {
+  t("Stepper: every step's content stays mounted and visibility follows the active step", () => {
     const c1 = W.Text({ text: "one" });
     const c2 = W.Text({ text: "two" });
     const e = mount(
@@ -92,9 +92,12 @@ export default function run(ctx) {
       }),
     );
     eq(e.children[1].contains(c1), true);
-    e.goTo(1);
     eq(e.children[1].contains(c2), true);
-    eq(e.children[1].contains(c1), false);
+    eq(c1.style.display === "none", false);
+    eq(c2.style.display, "none");
+    e.goTo(1);
+    eq(c2.style.display === "none", false);
+    eq(c1.style.display, "none");
   });
 
   // ---------------- Accordion ----------------

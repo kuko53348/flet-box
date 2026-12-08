@@ -251,27 +251,20 @@ export const Stepper = (props = {}) => {
       }
     });
 
-    // Update content. One place owns the slot, and it only rewrites it when the
-    // node already there is not this step's: `appendChild` of the node that is
-    // already the child is a detach and a re-attach, which throws away the
-    // content's layout, the caret of a field being typed in, and any transition
-    // it was mid-way through.
+    // Update content. Every step's content mounts once and stays mounted;
+    // navigation only toggles visibility. Removing and re-appending the live
+    // node on each step drained its mount lifecycle (a ListView pane came
+    // back frozen) and threw away layout, caret and transitions.
     if (contentContainer) {
-      const stepContent = steps[currentStep]?.content;
-      if (contentContainer.firstChild !== stepContent) {
-        while (contentContainer.firstChild) {
-          contentContainer.removeChild(contentContainer.firstChild);
-        }
-        if (stepContent) {
+      steps.forEach((step, idx) => {
+        const stepContent = step?.content;
+        if (!(stepContent instanceof HTMLElement)) return;
+        if (stepContent.parentElement !== contentContainer) {
           // A DOM node has one parent, so the same `content` cannot show in two
           // steppers: the second `appendChild` moves it and leaves the first with
           // an empty slot that reads as "the widget is invisible". Nothing else
           // says so, and the stepper that lost it looks like it never rendered.
-          if (
-            stepContent.parentElement &&
-            stepContent.parentElement !== contentContainer &&
-            !warnedContent.has(stepContent)
-          ) {
+          if (stepContent.parentElement && !warnedContent.has(stepContent)) {
             warnedContent.add(stepContent);
             console.warn(
               "Stepper: this step's content is already mounted in another tree, " +
@@ -280,9 +273,14 @@ export const Stepper = (props = {}) => {
                 "between steppers.",
             );
           }
+          if (stepContent._fbStepperDisplay === undefined) {
+            stepContent._fbStepperDisplay = stepContent.style.display || "";
+          }
           contentContainer.appendChild(stepContent);
         }
-      }
+        stepContent.style.display =
+          idx === currentStep ? stepContent._fbStepperDisplay ?? "" : "none";
+      });
     }
 
     // Update navigation buttons

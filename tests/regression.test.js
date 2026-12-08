@@ -3376,13 +3376,17 @@ async function run() {
     const s = mount(W.Stepper({ steps: [{ label: "a", content: one }, { label: "b", content: two }] }));
     const slot = slotOf(s);
     ok(slot, "the stepper rendered no content slot");
+    // Every step's content stays mounted (visibility toggles instead of
+    // detach/re-attach, which drained mount lifecycles): the active step is
+    // shown and the rest are hidden, on the first paint already.
     ok(
-      slot.children.length === 1,
+      slot.children.length === 2,
       `the slot holds ${slot.children.length} nodes on the first paint`,
     );
-    ok(slot.firstChild === one, "the slot mounted a step other than the active one");
+    ok(one.style.display !== "none", "the active step's content is hidden on the first paint");
+    ok(two.style.display === "none", "an inactive step's content is visible on the first paint");
     ok(
-      slot.firstChild.getBoundingClientRect().height > 0,
+      one.getBoundingClientRect().height > 0,
       "the mounted content painted nothing",
     );
 
@@ -3400,9 +3404,9 @@ async function run() {
     ok(churn === 0, `staying on the same step rewrote the content ${churn} times`);
 
     s.next();
-    ok(slot.firstChild === two, "next() did not swap the content");
+    ok(two.style.display !== "none" && one.style.display === "none", "next() did not swap the visible content");
     s.back();
-    ok(slot.firstChild === one, "back() did not bring the content back");
+    ok(one.style.display !== "none" && two.style.display === "none", "back() did not bring the content back");
     s.remove();
   });
 

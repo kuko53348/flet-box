@@ -390,17 +390,27 @@ export const Tabs = (props = {}) => {
   });
   container.appendChild(contentContainer);
 
+  // Every pane mounts once and stays mounted: removing and re-appending the
+  // live node on each switch drains its mount lifecycle, so a ListView or
+  // Carousel pane came back frozen. Visibility is display-only instead.
+  const panes = (Array.isArray(children) ? children : [children]).filter(
+    (child) => child instanceof HTMLElement,
+  );
+  for (const pane of panes) {
+    pane._fbTabDisplay = pane.style.display || "";
+    contentContainer.appendChild(pane);
+  }
+
   /**
-   * Swap the content panel to the one matching `currentIndex`.
+   * Show the content panel matching `currentIndex`, hide the rest.
    */
   const updateContent = () => {
-    while (contentContainer.firstChild)
-      contentContainer.removeChild(contentContainer.firstChild);
-    const active = children[currentIndex];
     // A bar-only Tabs (no panels supplied) must not reserve the pane's
     // padding as an empty strip under the bar.
-    contentContainer.style.display = active instanceof HTMLElement ? "flex" : "none";
-    if (active instanceof HTMLElement) contentContainer.appendChild(active);
+    contentContainer.style.display = panes.length ? "flex" : "none";
+    panes.forEach((pane, idx) => {
+      pane.style.display = idx === currentIndex ? pane._fbTabDisplay ?? "" : "none";
+    });
   };
 
   /**
