@@ -2332,6 +2332,13 @@
       "transition: \"all 0.2s ease\","
     ]
   },
+  "FletBox widgets animationIterationCount": {
+    "prefix": "animationIterationCount",
+    "description": "Make a FletBox widgets animationIterationCount widget",
+    "body": [
+      "animationIterationCount: \"infinite\","
+    ]
+  },
   "FletBox widgets overflow": {
     "prefix": "overflow",
     "description": "Make a FletBox widgets overflow widget",
@@ -2407,6 +2414,13 @@
     "description": "Make a FletBox widgets textFillColor widget",
     "body": [
       "textFillColor: \"transparent\","
+    ]
+  },
+  "FletBox widgets columnCount": {
+    "prefix": "columnCount",
+    "description": "Make a FletBox widgets columnCount widget",
+    "body": [
+      "columnCount: 3,"
     ]
   },
   "FletBox widgets gridTemplateColumns": {

@@ -450,6 +450,7 @@ attrs_all_placeholders_complete = {
     # ---------- Efectos ----------
     'transform': 'transform: "scale(1.05)",',
     'transition': 'transition: "all 0.2s ease",',
+    'animationIterationCount': 'animationIterationCount: "infinite",',
     'overflow': 'overflow: "auto",',
     'cursor': 'cursor: "pointer",',
     'backdropFilter': 'backdropFilter: "blur(12px)",',
@@ -461,6 +462,7 @@ attrs_all_placeholders_complete = {
     'webkitBoxOrient': 'webkitBoxOrient: "vertical",',
     'backgroundClip': 'backgroundClip: "text",',
     'textFillColor': 'textFillColor: "transparent",',
+    'columnCount': 'columnCount: 3,',
     'gridTemplateColumns': 'gridTemplateColumns: "repeat(3, 1fr)",',
     'gridTemplateRows': 'gridTemplateRows: "auto 1fr",',
     'gridAutoFlow': 'gridAutoFlow: "row dense",',
