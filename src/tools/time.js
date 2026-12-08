@@ -6,6 +6,8 @@
  * ============================================================
  */
 
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
+
 // ========== INPUT ==========
 
 /**
@@ -24,7 +26,10 @@
  * @param {Date|number|string} date - Any value a time helper accepts.
  * @returns {Date}
  */
-const toDate = (date) => {
+const toDate = (input) => {
+  // A Ram-reactive value unwraps first: `new Date(fn)` was UTC midnight of the
+  // string's day before, landing on the previous local day west of Greenwich.
+  const date = resolveReactive(input);
   if (typeof date === "string") {
     const calendarDay = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
     if (calendarDay) {
@@ -32,8 +37,11 @@ const toDate = (date) => {
       return new Date(Number(year), Number(month) - 1, Number(day));
     }
   }
+  if (date === null || date === undefined) return new Date(NaN);
   return new Date(date);
 };
+
+const isValidDate = (d) => d instanceof Date && !Number.isNaN(d.getTime());
 
 // ========== TIME UNITS ==========
 
@@ -129,7 +137,8 @@ export const dayOfWeek = (date) => {
     "Friday",
     "Saturday",
   ];
-  return days[toDate(date).getDay()];
+  const d = toDate(date);
+  return isValidDate(d) ? days[d.getDay()] : undefined;
 };
 
 /**
@@ -152,7 +161,8 @@ export const monthName = (date) => {
     "November",
     "December",
   ];
-  return months[toDate(date).getMonth()];
+  const d = toDate(date);
+  return isValidDate(d) ? months[d.getMonth()] : undefined;
 };
 
 /**
@@ -181,7 +191,10 @@ export const isTomorrow = (date) => formatDate(date) === tomorrow();
  * @param {Date|number|string} date - Date to check.
  * @returns {boolean}
  */
-export const isWeekend = (date) => [0, 6].includes(toDate(date).getDay());
+export const isWeekend = (date) => {
+  const d = toDate(date);
+  return isValidDate(d) && [0, 6].includes(d.getDay());
+};
 
 /**
  * Returns `true` if the given year is a leap year.
@@ -189,7 +202,15 @@ export const isWeekend = (date) => [0, 6].includes(toDate(date).getDay());
  * @returns {boolean}
  */
 export const isLeapYear = (year) => {
-  return (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+  const value = resolveReactive(year);
+  const y =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : NaN;
+  if (!Number.isFinite(y)) return false;
+  return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
 };
 
 // ========== FORMAT ==========
@@ -209,20 +230,26 @@ export const isLeapYear = (year) => {
  */
 export const formatDate = (date, format = "YYYY-MM-DD") => {
   const d = toDate(date);
+  if (!isValidDate(d)) return "";
+  const fmt = resolveReactive(format);
+  const pattern = typeof fmt === "string" && fmt ? fmt : "YYYY-MM-DD";
   const year = d.getFullYear();
+  const yearText = year >= 0 ? String(year).padStart(4, "0") : String(year);
   const month = String(d.getMonth() + 1).padStart(2, "0");
   const day = String(d.getDate()).padStart(2, "0");
   const hours = String(d.getHours()).padStart(2, "0");
   const minutes = String(d.getMinutes()).padStart(2, "0");
   const seconds = String(d.getSeconds()).padStart(2, "0");
 
-  return format
-    .replace("YYYY", year)
-    .replace("MM", month)
-    .replace("DD", day)
-    .replace("HH", hours)
-    .replace("mm", minutes)
-    .replace("ss", seconds);
+  // Every occurrence: a format naming a token twice used to print the second
+  // one raw.
+  return pattern
+    .replaceAll("YYYY", yearText)
+    .replaceAll("MM", month)
+    .replaceAll("DD", day)
+    .replaceAll("HH", hours)
+    .replaceAll("mm", minutes)
+    .replaceAll("ss", seconds);
 };
 
 /**
@@ -233,7 +260,9 @@ export const formatDate = (date, format = "YYYY-MM-DD") => {
  * @returns {string} Long date string, e.g. `"Monday, January 15, 2024"`.
  */
 export const formatDateLong = (date, locale = "en-US") => {
-  return toDate(date).toLocaleDateString(locale, {
+  const d = toDate(date);
+  if (!isValidDate(d)) return "";
+  return d.toLocaleDateString(resolveReactive(locale) || "en-US", {
     weekday: "long",
     year: "numeric",
     month: "long",
@@ -249,7 +278,9 @@ export const formatDateLong = (date, locale = "en-US") => {
  * @returns {string} Short date string, e.g. `"Jan 15, 2024"`.
  */
 export const formatDateShort = (date, locale = "en-US") => {
-  return toDate(date).toLocaleDateString(locale, {
+  const d = toDate(date);
+  if (!isValidDate(d)) return "";
+  return d.toLocaleDateString(resolveReactive(locale) || "en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -270,6 +301,7 @@ export const formatTime = (date) => formatDate(date, "HH:mm:ss");
  */
 export const formatTimeAmPm = (date) => {
   const d = toDate(date);
+  if (!isValidDate(d)) return "";
   let hours = d.getHours();
   const ampm = hours >= 12 ? "PM" : "AM";
   hours = hours % 12 || 12;
@@ -294,10 +326,38 @@ export const formatTimeAmPm = (date) => {
  * parseDate("2024-01-15", "YYYY-MM-DD")
  * parseDate("15/01/2024", "DD/MM/YYYY")
  */
-export const parseDate = (str, format = "YYYY-MM-DD") => {
-  // Simple parser for common formats
-  const parts = str.split(/[-/:\s]/);
-  const fmt = format.split(/[-/:\s]/);
+export const parseDate = (input, format = "YYYY-MM-DD") => {
+  const str = resolveReactive(input);
+  const fmt = resolveReactive(format);
+  if (typeof str !== "string" || typeof fmt !== "string" || !fmt) return new Date(NaN);
+
+  // One pattern built from the format: tokens capture fixed-width digits and
+  // every other character must match literally, so adjacent tokens
+  // (`YYYYMMDD`) parse too — splitting on separators read those as one part
+  // and silently returned January 1 of the current year.
+  const tokens = [
+    ["YYYY", "(\\d{4})"],
+    ["MM", "(\\d{2})"],
+    ["DD", "(\\d{2})"],
+    ["HH", "(\\d{2})"],
+    ["mm", "(\\d{2})"],
+    ["ss", "(\\d{2})"],
+  ];
+  const order = [];
+  let source = "^";
+  for (let i = 0; i < fmt.length;) {
+    const hit = tokens.find(([token]) => fmt.startsWith(token, i));
+    if (hit) {
+      source += hit[1];
+      order.push(hit[0]);
+      i += hit[0].length;
+    } else {
+      source += fmt[i].replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      i++;
+    }
+  }
+  const match = new RegExp(`${source}$`).exec(str.trim());
+  if (!match) return new Date(NaN);
 
   let year = new Date().getFullYear();
   let month = 0;
@@ -305,18 +365,27 @@ export const parseDate = (str, format = "YYYY-MM-DD") => {
   let hours = 0;
   let minutes = 0;
   let seconds = 0;
-
-  fmt.forEach((f, i) => {
-    const val = parseInt(parts[i]);
-    if (f === "YYYY") year = val;
-    else if (f === "MM") month = val - 1;
-    else if (f === "DD") day = val;
-    else if (f === "HH") hours = val;
-    else if (f === "mm") minutes = val;
-    else if (f === "ss") seconds = val;
+  order.forEach((token, i) => {
+    const val = Number.parseInt(match[i + 1], 10);
+    if (token === "YYYY") year = val;
+    else if (token === "MM") month = val - 1;
+    else if (token === "DD") day = val;
+    else if (token === "HH") hours = val;
+    else if (token === "mm") minutes = val;
+    else if (token === "ss") seconds = val;
   });
 
-  return new Date(year, month, day, hours, minutes, seconds);
+  const parsed = new Date(year, month, day, hours, minutes, seconds);
+  // `new Date(2024, 12, 45)` rolls over to February instead of failing:
+  // an out-of-range field is an invalid date, not a different one.
+  const intact =
+    parsed.getFullYear() === year &&
+    parsed.getMonth() === month &&
+    parsed.getDate() === day &&
+    parsed.getHours() === hours &&
+    parsed.getMinutes() === minutes &&
+    parsed.getSeconds() === seconds;
+  return intact ? parsed : new Date(NaN);
 };
 
 // ========== DIFF ==========
@@ -333,7 +402,6 @@ export const parseDate = (str, format = "YYYY-MM-DD") => {
  * dateDiff("2024-01-01", "2024-01-15", "days") // 14
  */
 export const dateDiff = (date1, date2, unit = "days") => {
-  const diff = Math.abs(toDate(date1) - toDate(date2));
   const units = {
     milliseconds: 1,
     seconds: 1000,
@@ -344,7 +412,12 @@ export const dateDiff = (date1, date2, unit = "days") => {
     months: 1000 * 60 * 60 * 24 * 30,
     years: 1000 * 60 * 60 * 24 * 365,
   };
-  return diff / units[unit];
+  const divisor = units[resolveReactive(unit)];
+  if (!divisor) return NaN;
+  const a = toDate(date1);
+  const b = toDate(date2);
+  if (!isValidDate(a) || !isValidDate(b)) return NaN;
+  return Math.abs(a - b) / divisor;
 };
 
 // ========== MANIPULATE ==========
@@ -363,11 +436,12 @@ export const dateDiff = (date1, date2, unit = "days") => {
  */
 export const addDays = (date, n) => {
   const d = toDate(date);
-  if (Number.isInteger(n)) {
-    d.setDate(d.getDate() + n);
+  const count = resolveReactive(n);
+  if (Number.isInteger(count)) {
+    d.setDate(d.getDate() + count);
     return d;
   }
-  return new Date(d.getTime() + days(n));
+  return new Date(d.getTime() + days(count));
 };
 
 /**
@@ -377,7 +451,7 @@ export const addDays = (date, n) => {
  * @returns {Date}
  */
 export const addHours = (date, n) =>
-  new Date(toDate(date).getTime() + hours(n));
+  new Date(toDate(date).getTime() + hours(resolveReactive(n)));
 
 /**
  * Adds `n` minutes to a date and returns a new `Date`.
@@ -386,7 +460,7 @@ export const addHours = (date, n) =>
  * @returns {Date}
  */
 export const addMinutes = (date, n) =>
-  new Date(toDate(date).getTime() + minutes(n));
+  new Date(toDate(date).getTime() + minutes(resolveReactive(n)));
 
 /**
  * Adds `n` seconds to a date and returns a new `Date`.
@@ -395,7 +469,7 @@ export const addMinutes = (date, n) =>
  * @returns {Date}
  */
 export const addSeconds = (date, n) =>
-  new Date(toDate(date).getTime() + seconds(n));
+  new Date(toDate(date).getTime() + seconds(resolveReactive(n)));
 
 /**
  * Subtracts `n` days from a date and returns a new `Date`.
@@ -403,7 +477,7 @@ export const addSeconds = (date, n) =>
  * @param {number} n - Number of days to subtract.
  * @returns {Date}
  */
-export const subtractDays = (date, n) => addDays(date, - n);
+export const subtractDays = (date, n) => addDays(date, - resolveReactive(n));
 
 /**
  * Subtracts `n` hours from a date and returns a new `Date`.
@@ -411,7 +485,7 @@ export const subtractDays = (date, n) => addDays(date, - n);
  * @param {number} n - Number of hours to subtract.
  * @returns {Date}
  */
-export const subtractHours = (date, n) => addHours(date, - n);
+export const subtractHours = (date, n) => addHours(date, - resolveReactive(n));
 
 /**
  * Subtracts `n` minutes from a date and returns a new `Date`.
@@ -419,7 +493,7 @@ export const subtractHours = (date, n) => addHours(date, - n);
  * @param {number} n - Number of minutes to subtract.
  * @returns {Date}
  */
-export const subtractMinutes = (date, n) => addMinutes(date, - n);
+export const subtractMinutes = (date, n) => addMinutes(date, - resolveReactive(n));
 
 /**
  * Subtracts `n` seconds from a date and returns a new `Date`.
@@ -427,7 +501,7 @@ export const subtractMinutes = (date, n) => addMinutes(date, - n);
  * @param {number} n - Number of seconds to subtract.
  * @returns {Date}
  */
-export const subtractSeconds = (date, n) => addSeconds(date, - n);
+export const subtractSeconds = (date, n) => addSeconds(date, - resolveReactive(n));
 
 // ========== RELATIVE ==========
 
@@ -444,7 +518,10 @@ export const subtractSeconds = (date, n) => addSeconds(date, - n);
 export const timeAgo = (date) => {
   const now = new Date();
   const d = toDate(date);
-  const diff = Math.floor((now - d) / 1000);
+  if (!isValidDate(d)) return "";
+  // A future date has no "ago": clamp instead of calling next year "just now"
+  // through the same fall-through a sub-second diff takes.
+  const diff = Math.max(0, Math.floor((now - d) / 1000));
 
   const intervals = [
     { label: "year", seconds: 31536000 },
@@ -481,8 +558,9 @@ export const relativeTime = timeAgo;
  */
 export const timeAgoLocale = (date, locale = "en") => {
   const d = toDate(date);
+  if (!isValidDate(d)) return "";
   const now = new Date();
-  const diff = Math.floor((now - d) / 1000);
+  const diff = Math.max(0, Math.floor((now - d) / 1000));
 
   const intervals = {
     en: [
@@ -524,8 +602,12 @@ export const timeAgoLocale = (date, locale = "en") => {
  * @param {number} ms - Milliseconds to wait.
  * @returns {Promise<void>}
  */
-export const waitFor = (ms) =>
-  new Promise((resolve) => setTimeout(resolve, ms));
+export const waitFor = (ms) => {
+  const delay = Number(resolveReactive(ms));
+  return new Promise((resolve) =>
+    setTimeout(resolve, Number.isFinite(delay) && delay > 0 ? delay : 0),
+  );
+};
 
 /** Alias for {@link waitFor}. */
 export const wait = waitFor;
@@ -547,10 +629,17 @@ export const waitUntil = async(
   timeout = seconds(30),
   interval = seconds(1),
 ) => {
+  const limit = Number(resolveReactive(timeout));
+  const every = Number(resolveReactive(interval));
   const startTime = now();
-  while (now() - startTime < timeout) {
+  // The predicate is always evaluated at least once: with a zero (or
+  // invalid) timeout the old loop guard threw without ever asking, so a
+  // condition already true still timed out.
+  for (;;) {
     if (condition()) return true;
-    await waitFor(interval);
+    const elapsed = now() - startTime;
+    if (!Number.isFinite(limit) || elapsed >= limit) break;
+    await waitFor(Number.isFinite(every) && every > 0 ? every : 0);
   }
   throw new Error(`Timeout waiting for condition after ${timeout}ms`);
 };
@@ -569,11 +658,16 @@ export const waitForElement = async(
   timeout = seconds(10),
   interval = seconds(0.5),
 ) => {
+  const limit = Number(resolveReactive(timeout));
+  const every = Number(resolveReactive(interval));
   const startTime = now();
-  while (now() - startTime < timeout) {
+  // Asked at least once, for the same reason as waitUntil.
+  for (;;) {
     const element = document.querySelector(selector);
     if (element) return element;
-    await waitFor(interval);
+    const elapsed = now() - startTime;
+    if (!Number.isFinite(limit) || elapsed >= limit) break;
+    await waitFor(Number.isFinite(every) && every > 0 ? every : 0);
   }
   throw new Error(`Element not found: ${selector}`);
 };
@@ -614,7 +708,7 @@ export const timer = (label) => {
  * @param {Function} callback - Function to call on each tick.
  * @returns {number} Interval ID.
  */
-export const every = (ms, callback) => setInterval(callback, ms);
+export const every = (ms, callback) => setInterval(callback, resolveReactive(ms));
 
 /**
  * Calls `callback` once per second.

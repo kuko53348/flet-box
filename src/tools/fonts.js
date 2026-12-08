@@ -66,7 +66,7 @@ export const loadFont = (family, options = {}) => {
   if (loading.has(key)) return loading.get(key);
 
   const run = new Promise((resolve) => {
-    const href = url || googleUrl(key, weights, display);
+    const href = url || googleUrl(family, weights, display);
     if (!url) {
       preconnect("https://fonts.googleapis.com");
       preconnect("https://fonts.gstatic.com");

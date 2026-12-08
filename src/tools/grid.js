@@ -1,4 +1,5 @@
 // tools/grid.js
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
 
 /**
  * Generate CSS grid template string
@@ -13,27 +14,32 @@
  * grid({ columns: '200px 1fr', rows: 'auto 100px', gap: { row: 16, column: 8 } })
  * // "200px 1fr / auto 100px"
  */
-export const grid = (options = {}) => {
+export const grid = (input = {}) => {
+  const options = resolveReactive(input) || {};
   let columns = "";
   let rows = "";
 
+  const columnsInput = resolveReactive(options.columns);
+  const rowsInput = resolveReactive(options.rows);
+  const gapInput = resolveReactive(options.gap);
+
   // Handle columns
-  if (options.columns) {
-    if (typeof options.columns === "number") {
-      columns = `repeat(${options.columns}, 1fr)`;
+  if (columnsInput) {
+    if (typeof columnsInput === "number") {
+      columns = `repeat(${columnsInput}, 1fr)`;
     } else {
-      columns = options.columns;
+      columns = columnsInput;
     }
   } else {
     columns = "1fr";
   }
 
   // Handle rows
-  if (options.rows) {
-    if (typeof options.rows === "number") {
-      rows = `repeat(${options.rows}, auto)`;
+  if (rowsInput) {
+    if (typeof rowsInput === "number") {
+      rows = `repeat(${rowsInput}, auto)`;
     } else {
-      rows = options.rows;
+      rows = rowsInput;
     }
   } else {
     rows = "auto";
@@ -41,13 +47,13 @@ export const grid = (options = {}) => {
 
   // Handle gap
   let gap = "";
-  if (options.gap) {
-    if (typeof options.gap === "number") {
-      gap = ` ${options.gap}px`;
-    } else if (typeof options.gap === "object") {
-      gap = ` ${options.gap.row || 0}px ${options.gap.column || 0}px`;
+  if (gapInput) {
+    if (typeof gapInput === "number") {
+      gap = ` ${gapInput}px`;
+    } else if (typeof gapInput === "object") {
+      gap = ` ${resolveReactive(gapInput.row) || 0}px ${resolveReactive(gapInput.column) || 0}px`;
     } else {
-      gap = ` ${options.gap}`;
+      gap = ` ${gapInput}`;
     }
   }
 

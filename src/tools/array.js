@@ -1,4 +1,10 @@
 // tools/array.js
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
+
+const listOf = (value) => {
+  const resolved = resolveReactive(value);
+  return Array.isArray(resolved) ? resolved : [];
+};
 
 /**
  * Shuffle an array (Fisher-Yates)
@@ -7,7 +13,7 @@
  * @example shuffle([1,2,3,4,5]) // [3,1,5,2,4]
  */
 export const shuffle = (arr) => {
-  const result = [...arr];
+  const result = [...listOf(arr)];
   for (let i = result.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [result[i], result[j]] = [result[j], result[i]];
@@ -22,7 +28,7 @@ export const shuffle = (arr) => {
  * @example reverse([1,2,3,4]) // [4,3,2,1]
  */
 export const reverse = (arr) => {
-  return [...arr].reverse();
+  return [...listOf(arr)].reverse();
 };
 
 /**
@@ -35,7 +41,8 @@ export const reverse = (arr) => {
  * @example sort(users, (a,b) => a.age - b.age)
  */
 export const sort = (arr, by, order = "asc") => {
-  const result = [...arr];
+  const result = [...listOf(arr)];
+  by = resolveReactive(by);
 
   if (typeof by === "function") {
     result.sort(by);
@@ -65,16 +72,18 @@ export const sort = (arr, by, order = "asc") => {
  * @returns {Array} Array with unique values
  */
 export const unique = (arr, key = null) => {
+  const list = listOf(arr);
+  key = resolveReactive(key);
   if (key) {
     const seen = new Set();
-    return arr.filter((item) => {
+    return list.filter((item) => {
       const value = item[key];
       if (seen.has(value)) return false;
       seen.add(value);
       return true;
     });
   }
-  return [...new Set(arr)];
+  return [...new Set(list)];
 };
 
 /**
@@ -85,10 +94,11 @@ export const unique = (arr, key = null) => {
  * @example chunk([1,2,3,4,5], 2) // [[1,2], [3,4], [5]]
  */
 export const chunk = (arr, size) => {
-  const step = Math.max(1, Math.floor(Number(size)) || 0);
+  const list = listOf(arr);
+  const step = Math.max(1, Math.floor(Number(resolveReactive(size))) || 0);
   const result = [];
-  for (let i = 0; i < arr.length; i += step) {
-    result.push(arr.slice(i, i + step));
+  for (let i = 0; i < list.length; i += step) {
+    result.push(list.slice(i, i + step));
   }
   return result;
 };

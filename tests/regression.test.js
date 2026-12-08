@@ -117,6 +117,7 @@ import {
   onBreakpointChange,
 } from "../src/tools/breakpoints.js";
 import { loadFont, fontsReady } from "../src/tools/fonts.js";
+import { waitUntil, formatDate, parseDate } from "../src/tools/time.js";
 import { ensureFieldFont, looksLikeIOS } from "../src/utils/fieldFont.js";
 import { stackPosition } from "../src/utils/stackPosition.js";
 import {
@@ -6244,6 +6245,37 @@ async function run() {
     ok(colors.brandOnlyToken === undefined, `token leaked into dark: ${colors.brandOnlyToken}`);
     delete palettes.light.brandOnlyToken;
     setTheme("light");
+  });
+
+  // -------------------------------------- helpers: font URL, wait guards, date guards
+  await t("loadFont: the Google URL names the family, not the cache key", async() => {
+    const promise = loadFont("Inter", { weights: [400, 600] });
+    const link = document.head.querySelector('link[data-fb-font^="Inter|"]');
+    ok(link, "no stylesheet link was created");
+    ok(
+      link.href.includes("family=Inter") && link.href.includes("wght@400;600"),
+      `garbage Google URL: ${link.href}`,
+    );
+    link.remove();
+    await Promise.race([promise, wait(1500)]);
+  });
+
+  await t("waitUntil: a zero timeout still evaluates the predicate once", async() => {
+    ok((await waitUntil(() => true, 0)) === true, "already-true predicate timed out at 0ms");
+    let threw = false;
+    try {
+      await waitUntil(() => false, 0);
+    } catch {
+      threw = true;
+    }
+    ok(threw, "a false predicate at 0ms did not throw");
+  });
+
+  await t("Time helpers: invalid input reads as invalid, not as a confident date", () => {
+    ok(formatDate("garbage") === "", `formatDate("garbage") = "${formatDate("garbage")}"`);
+    ok(formatDate(null) === "", `formatDate(null) = "${formatDate(null)}" (the epoch!)`);
+    ok(Number.isNaN(parseDate("2024-13-01").getTime()), "month 13 rolled over instead of failing");
+    ok(formatDate(parseDate("20240115", "YYYYMMDD")) === "2024-01-15", "adjacent tokens did not parse");
   });
 
   // ------------------------------------------------------------------ report

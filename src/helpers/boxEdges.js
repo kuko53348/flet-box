@@ -16,8 +16,30 @@
  * @module helpers/boxEdges
  */
 
+/**
+ * Reads a Ram-reactive value the way the factory does. This module imports
+ * nothing (see scripts/check-shared-helpers.mjs), so the two-line protocol
+ * read lives here instead of importing `resolveReactive`.
+ */
+const read = (value) => {
+  if (typeof value === "function" && value._isReactive) {
+    try {
+      return value();
+    } catch {
+      return value;
+    }
+  }
+  if (value && typeof value === "object" && value._isReactive === true) {
+    return value._value !== undefined ? value._value : value.valueOf();
+  }
+  return value;
+};
+
 /** A number becomes a px string; anything else is already CSS and passes through. */
-const px = (value) => (typeof value === "number" ? `${value}px` : value);
+const px = (value) => {
+  const resolved = read(value);
+  return typeof resolved === "number" ? `${resolved}px` : resolved;
+};
 
 /**
  * Resolves one side of the box from the options object.
@@ -48,11 +70,12 @@ const sideOf = (value, side, axis) =>
  *   `all`, `horizontal`, `vertical` and per-side overrides.
  * @returns {string} A CSS shorthand value.
  */
-export const boxEdges = (value) => {
+export const boxEdges = (input) => {
+  const value = read(input);
   // A number or raw CSS string applies uniformly to all sides.
   if (typeof value === "number" || typeof value === "string") return px(value);
 
-  if (typeof value === "object") {
+  if (typeof value === "object" && value !== null) {
     const top = px(sideOf(value, "top", "vertical"));
     const right = px(sideOf(value, "right", "horizontal"));
     const bottom = px(sideOf(value, "bottom", "vertical"));

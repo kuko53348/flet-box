@@ -1,4 +1,5 @@
 // tools/mapList.js
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
 
 /**
  * Maps an array, a numeric length, or a plain object to an array of widgets or
@@ -27,7 +28,8 @@
  * // Map object values
  * mapList({ a: 1, b: 2, c: 3 }, (value, key) => Text({ text: `${key}: ${value}` }))
  */
-export const mapList = (list, fn) => {
+export const mapList = (input, fn) => {
+  const list = resolveReactive(input);
   // Handle number — create a virtual array of that length
   if (typeof list === "number") {
     const arr = [];
@@ -65,7 +67,8 @@ export const mapList = (list, fn) => {
  * repeat(3, Button({ text: 'Click' }))
  * repeat(5, (i) => Text({ text: `Item ${i}` }))
  */
-export const repeat = (count, widget) => {
+export const repeat = (countInput, widget) => {
+  const count = Number(resolveReactive(countInput)) || 0;
   const result = [];
   for (let i = 0; i < count; i++) {
     if (typeof widget === "function") {
@@ -93,7 +96,10 @@ export const repeat = (count, widget) => {
  * range(1, 5)     // [1, 2, 3, 4]
  * range(0, 10, 2) // [0, 2, 4, 6, 8]
  */
-export const range = (start, end, step = 1) => {
+export const range = (startInput, endInput, stepInput = 1) => {
+  const start = resolveReactive(startInput);
+  const end = resolveReactive(endInput);
+  const step = resolveReactive(stepInput);
   const result = [];
   const actualStart = end === undefined ? 0 : start;
   const actualEnd = end === undefined ? start : end;

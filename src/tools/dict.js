@@ -1,5 +1,6 @@
 // src/tools/dict.js
 // Python-like dictionary utilities
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
 
 /**
  * A wrapper around a plain JavaScript object that exposes a Python-inspired
@@ -255,7 +256,8 @@ export class Dict {
  * d.get("name"); // "Alice"
  */
 export const dict = (obj = {}) => {
-  return new Dict(obj);
+  const resolved = resolveReactive(obj);
+  return new Dict(resolved && typeof resolved === "object" ? resolved : {});
 };
 
 /**
@@ -274,7 +276,7 @@ export const emptyDict = () => new Dict({});
  */
 export const fromJSON = (jsonStr) => {
   try {
-    return new Dict(JSON.parse(jsonStr));
+    return new Dict(JSON.parse(resolveReactive(jsonStr)));
   } catch {
     return new Dict({});
   }
@@ -291,7 +293,7 @@ export const fromJSON = (jsonStr) => {
  * fromEntries([["a", 1], ["b", 2]]) // Dict { a: 1, b: 2 }
  */
 export const fromEntries = (entries) => {
-  return new Dict(Object.fromEntries(entries));
+  return new Dict(Object.fromEntries(resolveReactive(entries) || []));
 };
 
 export default dict;

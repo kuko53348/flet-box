@@ -1,5 +1,7 @@
 // tools/filter.js
 
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
+
 /**
  * Generate CSS filter string
  * @param {Object} options - Filter options
@@ -13,7 +15,10 @@
  * filter({ grayscale: 1, sepia: 0.5, hueRotate: 90 })
  * // "grayscale(1) sepia(0.5) hue-rotate(90deg)"
  */
-export const filter = (options = {}) => {
+export const filter = (input = {}) => {
+  const raw = resolveReactive(input) || {};
+  const options = {};
+  for (const key of Object.keys(raw)) options[key] = resolveReactive(raw[key]);
   const parts = [];
 
   // Zero is a value (blur(0), opacity(0), brightness(0)…): test presence,

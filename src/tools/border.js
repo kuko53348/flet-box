@@ -1,5 +1,7 @@
 // tools/border.js
 
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
+
 /**
  * Generate a CSS border shorthand string.
  *
@@ -20,7 +22,10 @@
  * border(2, 'dashed', 'red')      // "2px dashed red"
  * border('0.5rem', 'dotted', 'var(--outline)') // "0.5rem dotted var(--outline)"
  */
-export const border = (width = 1, style = "solid", color) => {
+export const border = (widthInput = 1, styleInput = "solid", colorInput) => {
+  const width = resolveReactive(widthInput);
+  const style = resolveReactive(styleInput);
+  const color = resolveReactive(colorInput);
   const widthStr = typeof width === "number" ? `${width}px` : width;
   // No color argument: omit it (CSS falls back to currentColor) instead of
   // emitting the literal text "undefined" into the shorthand.

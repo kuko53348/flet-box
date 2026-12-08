@@ -23,8 +23,12 @@
  * gradient('conic', ['red', 'yellow', 'blue'])
  * // "conic-gradient(from 135deg, red, yellow, blue)"
  */
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
 
-const gradient = (type, colors, angle = 135) => {
+const gradient = (typeInput, colorsInput, angleInput = 135) => {
+  const type = resolveReactive(typeInput);
+  const colors = resolveReactive(colorsInput);
+  const angle = resolveReactive(angleInput);
   const stops = (Array.isArray(colors) ? colors : []).join(", ");
   if (!stops) return "none";
   if (type === "linear") return `linear-gradient(${angle}deg, ${stops})`;

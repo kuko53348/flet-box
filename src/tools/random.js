@@ -12,6 +12,7 @@
  *
  * @module tools/random
  */
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
 
 // ========== BASE DATA ==========
 // Sample name pools used by firstName / lastName / fullName / email generators.
@@ -120,7 +121,7 @@ export const random = {
    * @returns {string} Example: "juan.perez123@gmail.com"
    */
   email: (name = null) => {
-    const fullName = name || random.fullName();
+    const fullName = resolveReactive(name) || random.fullName();
 
     let base = fullName
       .toLowerCase()
@@ -263,7 +264,11 @@ export const random = {
    * @param {Array} array - The array to pick from
    * @returns {*}
    */
-  choice: (array) => array[Math.floor(Math.random() * array.length)],
+  choice: (input) => {
+    const array = resolveReactive(input);
+    if (!Array.isArray(array) || !array.length) return undefined;
+    return array[Math.floor(Math.random() * array.length)];
+  },
 
   /**
    * Generate a random ID (8-10 characters)

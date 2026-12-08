@@ -108,7 +108,12 @@ createList.range = (start, end, mapper = null) => {
  * createList.repeat({ active: true }, 10) // 10 objects with { active: true }
  */
 createList.repeat = (value, count) => {
-  return Array(count).fill(value);
+  const total = Math.max(0, Math.floor(Number(count)) || 0);
+  // Each slot gets its own shallow copy of an object/array value: filling one
+  // reference made every row the same object, so mutating one mutated all.
+  return Array.from({ length: total }, () =>
+    value && typeof value === "object" ? (Array.isArray(value) ? [...value] : { ...value }) : value,
+  );
 };
 
 /**

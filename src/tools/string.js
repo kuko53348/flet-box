@@ -1,10 +1,25 @@
 // tools/string.js
-export const startsWith = (str, prefix) => str.startsWith(prefix);
-export const endsWith = (str, suffix) => str.endsWith(suffix);
-export const includes = (str, substr) => str.includes(substr);
-export const split = (str, separator) => str.split(separator);
-export const join = (arr, separator) => arr.join(separator);
-export const trim = (str) => str.trim();
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
+
+// Every argument is read through the reactive protocol first: a live Ram
+// value is a function, and `fn.startsWith` threw where the plain string did
+// not. Nullish input reads as the empty string instead of throwing.
+const text = (value) => {
+  const resolved = resolveReactive(value);
+  return resolved == null ? "" : String(resolved);
+};
+
+export const startsWith = (str, prefix) => text(str).startsWith(text(prefix));
+export const endsWith = (str, suffix) => text(str).endsWith(text(suffix));
+export const includes = (str, substr) => text(str).includes(text(substr));
+export const split = (str, separator) => text(str).split(resolveReactive(separator));
+export const join = (arr, separator) => {
+  const list = resolveReactive(arr);
+  return (Array.isArray(list) ? list : []).join(
+    separator === undefined ? undefined : text(separator),
+  );
+};
+export const trim = (str) => text(str).trim();
 
 /**
  * Capitalize first letter of a string
@@ -13,8 +28,9 @@ export const trim = (str) => str.trim();
  * @example capitalize('hello') // "Hello"
  */
 export const capitalize = (str) => {
-  if (!str) return "";
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+  const value = text(str);
+  if (!value) return "";
+  return value.charAt(0).toUpperCase() + value.slice(1).toLowerCase();
 };
 
 /**
@@ -24,8 +40,9 @@ export const capitalize = (str) => {
  * @example capitalizeWords('hello world') // "Hello World"
  */
 export const capitalizeWords = (str) => {
-  if (!str) return "";
-  return str
+  const value = text(str);
+  if (!value) return "";
+  return value
     .split(" ")
     .map((word) => capitalize(word))
     .join(" ");
@@ -37,8 +54,9 @@ export const capitalizeWords = (str) => {
  * @returns {string} Lowercase string
  */
 export const lowerCase = (str) => {
-  if (!str) return "";
-  return str.toLowerCase();
+  const value = text(str);
+  if (!value) return "";
+  return value.toLowerCase();
 };
 
 /**
@@ -47,8 +65,9 @@ export const lowerCase = (str) => {
  * @returns {string} Uppercase string
  */
 export const upperCase = (str) => {
-  if (!str) return "";
-  return str.toUpperCase();
+  const value = text(str);
+  if (!value) return "";
+  return value.toUpperCase();
 };
 
 /**
@@ -58,8 +77,9 @@ export const upperCase = (str) => {
  * @example reverse('hello') // "olleh"
  */
 export const reverseString = (str) => {
-  if (!str) return "";
-  return str.split("").reverse().join("");
+  const value = text(str);
+  if (!value) return "";
+  return value.split("").reverse().join("");
 };
 
 /**
@@ -70,9 +90,12 @@ export const reverseString = (str) => {
  * @returns {string} Truncated string
  */
 export const truncate = (str, length = 50, suffix = "...") => {
-  if (!str) return "";
-  if (str.length <= length) return str;
-  return str.slice(0, length) + suffix;
+  const value = text(str);
+  if (!value) return "";
+  const limit = Number(resolveReactive(length));
+  const max = Number.isFinite(limit) && limit >= 0 ? Math.floor(limit) : 50;
+  if (value.length <= max) return value;
+  return value.slice(0, max) + text(suffix);
 };
 
 export default {

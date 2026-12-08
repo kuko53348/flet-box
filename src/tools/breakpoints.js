@@ -1,4 +1,5 @@
 // src/tools/breakpoints.js
+import { resolveReactive } from "../widget-factory/reactiveValue.js";
 // The framework's responsive vocabulary: one width table, the name it answers,
 // and a subscription that only fires when the name changes.
 
@@ -22,7 +23,8 @@ export const BREAKPOINT_NAMES = Object.freeze(["xs", "sm", "md", "lg", "xl"]);
  * @param {number} px - A width in CSS pixels.
  * @returns {"xs" | "sm" | "md" | "lg" | "xl"} The largest step the width reaches.
  */
-export const breakpointForWidth = (px) => {
+export const breakpointForWidth = (input) => {
+  const px = Number(resolveReactive(input)) || 0;
   let name = "xs";
   for (const candidate of BREAKPOINT_NAMES) {
     if (px >= BREAKPOINTS[candidate]) name = candidate;
@@ -45,7 +47,8 @@ export const currentBreakpoint = () =>
  * @param {"xs" | "sm" | "md" | "lg" | "xl"} name
  * @returns {boolean}
  */
-export const atLeast = (name) => {
+export const atLeast = (input) => {
+  const name = resolveReactive(input);
   const from = BREAKPOINT_NAMES.indexOf(currentBreakpoint());
   const wanted = BREAKPOINT_NAMES.indexOf(name);
   // An unknown name is not "true by accident": it asks for nothing, so any
@@ -63,14 +66,15 @@ export const atLeast = (name) => {
  * @param {any} [fallback=undefined] - What to return when nothing matches.
  * @returns {any}
  */
-export const pick = (values, fallback) => {
-  if (!values) return fallback;
+export const pick = (input, fallback) => {
+  const values = resolveReactive(input);
+  if (!values || typeof values !== "object") return resolveReactive(fallback);
   const name = currentBreakpoint();
   for (let index = BREAKPOINT_NAMES.indexOf(name); index >= 0; index--) {
     const key = BREAKPOINT_NAMES[index];
-    if (key in values) return values[key];
+    if (key in values) return resolveReactive(values[key]);
   }
-  return fallback;
+  return resolveReactive(fallback);
 };
 
 // One resize listener for the whole framework, and one remembered name. The
