@@ -320,8 +320,13 @@ export const Accordion = (props = {}) => {
     isExpanded = true;
     // The disclosure state is answered at the press, not when the height
     // animation lands: `updateUI` runs at the end of the transition, and a reader
-    // told "collapsed" while the panel is already opening is told a lie.
+    // told "collapsed" while the panel is already opening is told a lie. The
+    // callback answers here too: a repaint that destroys the panel mid-flight
+    // cancels the animation timers, and a toggle reported only at the end of
+    // the animation would never reach the caller at all.
     titleBar.setAttribute("aria-expanded", "true");
+    const expandCb = currentOnPress || currentOnToggle;
+    if (triggerCallback && expandCb) expandCb(true);
 
     // Make the content visible before measuring it
     contentWrapper.style.display = "block";
@@ -342,8 +347,6 @@ export const Accordion = (props = {}) => {
         setHeight("auto", true);
         contentWrapper.style.overflow = "visible";
         isAnimating = false;
-        const expandCb = currentOnPress || currentOnToggle;
-        if (triggerCallback && expandCb) expandCb(true);
         updateUI();
       }, currentAnimationDuration);
     }, 10);
@@ -361,9 +364,12 @@ export const Accordion = (props = {}) => {
 
     isAnimating = true;
     isExpanded = false;
-    // Same as `expand`: the disclosure answers for the state the press caused,
-    // not for the height the transition has not finished animating.
+    // Same as `expand`: the disclosure (and its callback) answer for the
+    // state the press caused, not for the height the transition has not
+    // finished animating.
     titleBar.setAttribute("aria-expanded", "false");
+    const collapseCb = currentOnPress || currentOnToggle;
+    if (triggerCallback && collapseCb) collapseCb(false);
 
     // Pin the height to a pixel value first — "auto" cannot be animated
     const currentHeight = contentInner.scrollHeight + "px";
@@ -380,8 +386,6 @@ export const Accordion = (props = {}) => {
         contentWrapper.style.overflow = "";
         contentInner.style.display = "";
         isAnimating = false;
-        const collapseCb = currentOnPress || currentOnToggle;
-        if (triggerCallback && collapseCb) collapseCb(false);
         updateUI();
       }, currentAnimationDuration);
     }, 10);

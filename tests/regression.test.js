@@ -945,6 +945,21 @@ async function run() {
     );
   });
 
+  await t("Accordion: onPress answers at the press, not at the end of the animation", async() => {
+    // A caller persisting open state in onPress lost every toggle made less
+    // than an animation ago when a repaint destroyed the panel mid-flight:
+    // the timers were cancelled on unmount and the callback never fired.
+    const seen = [];
+    const acc = W.Accordion({ title: "T", onPress: (v) => seen.push(v) });
+    mount(acc);
+    await wait(30);
+    acc.setExpanded(true);
+    ok(seen.length === 1 && seen[0] === true, `onPress should fire at the press, got ${JSON.stringify(seen)}`);
+    await wait(400);
+    acc.setExpanded(false);
+    ok(seen.length === 2 && seen[1] === false, `collapse should answer at the press too, got ${JSON.stringify(seen)}`);
+  });
+
   // ----------------------------------------------------------------- TreeView
   await t("TreeView: folders use the brand tone, files stay neutral", () => {
     // `folderIconColor` defaulted to `colors.warning`, turning every folder the
