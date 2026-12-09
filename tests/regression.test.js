@@ -1023,6 +1023,25 @@ async function run() {
     ok(W.Image() !== null, "Image() with no props must not throw");
   });
 
+  await t("Image: an empty src paints only the photo glyph, no filled box", async() => {
+    const el = W.Image({ src: "", width: 80, height: 80 });
+    mount(el);
+    await wait(20);
+    const s = getComputedStyle(el);
+    ok(s.backgroundImage.includes("data:image/svg+xml"), `placeholder glyph missing: ${s.backgroundImage.slice(0, 40)}`);
+    ok(
+      s.backgroundColor === "rgba(0, 0, 0, 0)" || s.backgroundColor === "transparent",
+      `placeholder must not fill a box: ${s.backgroundColor}`
+    );
+    const filled = W.Image({ src: "https://example.com/x.png", width: 80, height: 80 });
+    mount(filled);
+    await wait(20);
+    ok(
+      !getComputedStyle(filled).backgroundImage.includes("data:image/svg+xml"),
+      "a real src must not paint the placeholder glyph"
+    );
+  });
+
   // ------------------------------------------- reactive text props on composites
   await t("Markdown: the reactive `text` prop re-renders instead of wiping the widget", async() => {
     const md = W.Markdown({ text: "# Hola" });
