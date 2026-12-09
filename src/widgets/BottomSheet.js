@@ -382,7 +382,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     }
   };
 
-  const bottomSheet = { open, close, toggle, destroy, updateContent, updateTitle };
+  const bottomSheet = { open, close, toggle, destroy, updateContent, updateTitle, getElement: () => overlay };
   return bottomSheet;
 };
 

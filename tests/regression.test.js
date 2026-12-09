@@ -1452,6 +1452,19 @@ async function run() {
     ok(overlay.style.visibility === "visible", "the stale timer hid an OPEN sheet");
   });
 
+  await t("Modal/BottomSheet: getElement exposes the overlay root for embedding", async() => {
+    // Hosts that frame the app (the Studio phone preview) reparent the root
+    // into their frame; without an accessor it is unreachable (appended to
+    // document.body at construction).
+    const m = W.Modal({ title: "T", content: W.Text({ text: "x" }) });
+    ok(m.getElement() instanceof HTMLElement, "Modal getElement did not return an element");
+    ok(m.getElement().parentNode === document.body, "Modal overlay should start in the body");
+    m.destroy?. ();
+    const bs = W.BottomSheet({ child: W.Text({ text: "sheet" }) });
+    ok(bs.getElement() instanceof HTMLElement, "BottomSheet getElement did not return an element");
+    bs.destroy?. ();
+  });
+
   await t("Modal: closeOnOverlayClick dismisses from the backdrop only", async() => {
     // The prop was documented on both overlays while the backdrop handler sat
     // commented out, so `closeOnOverlayClick: true` (the default) closed nothing.

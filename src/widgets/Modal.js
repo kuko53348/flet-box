@@ -482,6 +482,9 @@ export const Modal = (props = {}) => {
   const instance = {
     open: handleOpen,
     close: handleClose,
+    // The scrim root itself: hosts that frame the app (the Studio phone
+    // preview) reparent it into their frame instead of document.body.
+    getElement: () => overlay,
     toggle: () => (isOpen ? handleClose() : handleOpen()),
     destroy: () => {
       if (overlay && overlay.parentNode)

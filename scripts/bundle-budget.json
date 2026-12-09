@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 485105,
-    "gzip": 151379,
-    "brotli": 126883,
+    "raw": 485087,
+    "gzip": 151368,
+    "brotli": 126966,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 22865,
@@ -16,7 +16,7 @@
       "src/widgets/Input.js": 8154,
       "src/animations/AnimatedBox.js": 7977,
       "src/index.js": 6906,
-      "src/widgets/Modal.js": 6774,
+      "src/widgets/Modal.js": 6791,
       "src/widgets/ListView.js": 6558,
       "src/widgets/Accordion.js": 6523,
       "src/widgets/QRCode.js": 6294,
@@ -30,7 +30,7 @@
       "src/widget-factory/assignProps.js": 4851,
       "src/widgets/Button.js": 4850,
       "src/widgets/Rating.js": 4608,
-      "src/widgets/BottomSheet.js": 4544,
+      "src/widgets/BottomSheet.js": 4561,
       "src/widgets/Menu.js": 4491,
       "src/widgets/TreeView.js": 4408,
       "src/widgets/CircularBar.js": 4340,
@@ -99,7 +99,7 @@
       "src/widgets/ButtonGroup.js": 1487,
       "src/widget-factory/reactivity.js": 1476,
       "src/widget-factory/lifecycle.js": 1442,
-      "src/widgets/Image.js": 1412,
+      "src/widgets/Image.js": 1360,
       "src/services/RamStore.js": 1305,
       "src/tools/fonts.js": 1298,
       "src/widget-factory/stackPosition.js": 1276,
@@ -179,8 +179,8 @@
     }
   },
   "demo": {
-    "raw": 127761,
-    "gzip": 35337,
-    "brotli": 30562
+    "raw": 127778,
+    "gzip": 35341,
+    "brotli": 30623
   }
 }
