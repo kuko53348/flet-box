@@ -1243,6 +1243,20 @@ async function run() {
     ok(seen.length === echoed, `an unchanged value fired onChange ${seen.length - echoed} time(s)`);
   });
 
+  await t("Dropdown: a value with no matching option still displays itself", async() => {
+    const dd = W.Dropdown({ options: ["Uno", "Dos"], value: "Tres" });
+    mount(dd);
+    await wait(30);
+    ok(dd.textContent.includes("Tres"), `unmatched value should display itself: "${dd.textContent}"`);
+    dd.update({ value: "Cuatro" });
+    await wait(30);
+    ok(dd.textContent.includes("Cuatro"), `update() to an unmatched value should display it: "${dd.textContent}"`);
+    const empty = W.Dropdown({ options: ["Uno"], placeholder: "Elige" });
+    mount(empty);
+    await wait(30);
+    ok(empty.textContent.includes("Elige"), "no value should still show the placeholder");
+  });
+
   await t("Dropdown: onPress receives the value alone", async() => {
     // The declaration promised `(value, label)` and the runtime only ever sent
     // the value, so a handler reading `label` got `undefined` and a second

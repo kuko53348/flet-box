@@ -136,12 +136,16 @@ export const Dropdown = (inputProps = {}) => {
   const getIcon = (opt) => (typeof opt === "object" ? opt.icon || null : null);
   const findSelected = () =>
     currentOptions.find((opt) => getValue(opt) === selectedValue);
+  // A controlled value with no matching option still reads as itself instead
+  // of collapsing to the placeholder (e.g. a value typed ahead of its option).
+  const displayFor = (opt) =>
+    opt ? getLabel(opt) : selectedValue != null && selectedValue !== "" ? String(selectedValue) : "";
 
   // Update selector display
   const updateDisplay = () => {
     if (!selector) return;
     const selected = findSelected();
-    const displayText = selected ? getLabel(selected) : "";
+    const displayText = displayFor(selected);
     const displayIcon = selected ? getIcon(selected) : null;
 
     const leftRow = selector.children[0];
@@ -169,7 +173,7 @@ export const Dropdown = (inputProps = {}) => {
 
   // Build selector
   const selectedOption = findSelected();
-  const displayText = selectedOption ? getLabel(selectedOption) : "";
+  const displayText = displayFor(selectedOption);
   const displayIcon = selectedOption ? getIcon(selectedOption) : null;
 
   const leftContent = [];
