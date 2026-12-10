@@ -25,6 +25,8 @@ const list = ListView({
 | --- | --- | --- |
 | `data` | `any[]` | Array of values or `{ label, value }` slices. |
 | `renderItem` | `(item: any, index: number) => Widget` | Builds one child from an item: `(item, index) => Widget`. |
+| `children` | `Widget[]` | An array of child widgets. Alias: `child` for a single child. |
+| `child` | `Widget` | A single child widget. Alias: `children` for a list. |
 | `height` | `number \| string` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `itemSize` | `number` | Height of each list item. |

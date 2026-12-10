@@ -61,6 +61,8 @@ export const ListView = (props = {}) => {
   let {
     data = [],
     renderItem,
+    children,
+    child,
     height = 400,
     width = "100%",
     itemSize = 60,
@@ -125,7 +127,17 @@ export const ListView = (props = {}) => {
   element.appendChild(scrollContainer);
 
   // ---- Internal state ----
-  let _data = [...data];
+  // Pre-rendered children are the static counterpart of data+renderItem (the
+  // same pattern GridView accepts): each child becomes one row as-is, which
+  // is what a tree built in an editor (marketplace components, Studio
+  // canvases) can actually express — a renderItem function cannot travel
+  // through a serialized tree, but elements can.
+  const identityRender = (item) => item;
+  const normalizeChildren = (v) =>
+    v == null ? [] : Array.isArray(v) ? [...v] : [v];
+  const initialChildren = normalizeChildren(children ?? child);
+  if (initialChildren.length && !renderItem) renderItem = identityRender;
+  let _data = initialChildren.length ? [...initialChildren] : [...data];
   let _refreshing = false;
   let itemCache = new Map(); // index → rendered element, capped to avoid unbounded growth
   let visibleStart = 0,
@@ -539,7 +551,7 @@ export const ListView = (props = {}) => {
       "data", "renderItem", "itemSize", "gap", "bufferSize", "wrapItems",
       "crossAxisCount", "showsScrollIndicator", "onEndReached",
       "onEndReachedThreshold", "onRefresh", "ListHeaderComponent",
-      "ListFooterComponent", "ListEmptyComponent",
+      "ListFooterComponent", "ListEmptyComponent", "children", "child",
     ],
     (next) => {
       let layoutChanged = false;
@@ -598,7 +610,11 @@ export const ListView = (props = {}) => {
         visibleEnd = -1;
         refreshUI();
       }
-      if (next.data !== undefined) updateData(next.data ?? []);
+      if (next.children !== undefined || next.child !== undefined) {
+        const items = normalizeChildren(next.children ?? next.child);
+        if (!renderItem || renderItem === identityRender) renderItem = identityRender;
+        updateData(items);
+      } else if (next.data !== undefined) updateData(next.data ?? []);
     },
   );
 

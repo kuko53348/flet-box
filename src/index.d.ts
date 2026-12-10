@@ -529,6 +529,10 @@ declare module 'flet-box' {
   export interface ListViewProps extends CommonProps {
     data?: any[];
     renderItem?: (item: any, index: number) => Widget;
+    /** Pre-rendered rows, used as-is when no renderItem is given (editor trees). */
+    children?: Widget[];
+    /** Single pre-rendered row. */
+    child?: Widget;
     height?: number | string;
     width?: number | string;
     itemSize?: number;

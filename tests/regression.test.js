@@ -7401,6 +7401,26 @@ async function run() {
     cal.remove();
   });
 
+  await t("ListView: pre-rendered children become the rows (editor trees)", async() => {
+    // A serialized tree cannot carry renderItem, so marketplace/Studio lists
+    // had no way to use ListView at all. Children now render as-is (the
+    // GridView pattern) and update({children}) swaps them.
+    const lv = mount(W.ListView({
+      height: 200, itemSize: 48, expand: false,
+      children: [
+        W.Text({ text: "Primera fila" }),
+        W.Text({ text: "Segunda fila" }),
+        W.Text({ text: "Tercera fila" }),
+      ],
+    }));
+    await wait(150);
+    ok(lv.textContent.includes("Primera fila") && lv.textContent.includes("Tercera fila"), `children rows missing: ${lv.textContent.slice(0, 60)}`);
+    lv.update({ children: [W.Text({ text: "Fila nueva" })] });
+    await wait(150);
+    ok(lv.textContent.includes("Fila nueva") && !lv.textContent.includes("Primera fila"), "update({children}) did not swap the rows");
+    lv.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
