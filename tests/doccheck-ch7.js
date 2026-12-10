@@ -17,8 +17,9 @@ export default function run(ctx) {
     eq(e.getAttribute("src"), "clip.mp3");
   });
 
-  t("Audio: controls defaults false, honors true", () => {
-    eq(W.Audio({ src: "" }).controls, false);
+  t("Audio: controls default on (a bare Audio shows a player), honors false", () => {
+    eq(W.Audio({ src: "" }).controls, true);
+    eq(W.Audio({ src: "", controls: false }).controls, false);
     eq(W.Audio({ src: "", controls: true }).controls, true);
   });
 

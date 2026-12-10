@@ -159,8 +159,20 @@ export const Dropdown = (inputProps = {}) => {
         size: currentSize.fontSize,
         color: displayText ? currentTextColor : colors.textSecondary,
         flex: 1,
+        minWidth: 0,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
       }),
     );
+    // The clear (✕) affordance follows the value: it used to be built only at
+    // construction, so picking a value in a clearable dropdown never showed it.
+    const rightRow = selector.children[1];
+    if (rightRow) {
+      while (rightRow.firstChild) rightRow.removeChild(rightRow.firstChild);
+      if (currentClearable && selectedValue && !currentDisabled) rightRow.appendChild(makeClearIcon());
+      if (arrowIcon) rightRow.appendChild(arrowIcon);
+    }
 
     if (selector.style) {
       if (currentVariant === "outlined") {
@@ -197,9 +209,7 @@ export const Dropdown = (inputProps = {}) => {
     }),
   );
 
-  const rightContent = [];
-  if (currentClearable && selectedValue && !currentDisabled) {
-    const clearIcon = Icon({
+  const makeClearIcon = () => Icon({
       name: "close",
       size: 16,
       // 16 of glyph plus 12 of padding on each side is the 40-unit target. The
@@ -220,7 +230,9 @@ export const Dropdown = (inputProps = {}) => {
         }
       },
     });
-    rightContent.push(clearIcon);
+  const rightContent = [];
+  if (currentClearable && selectedValue && !currentDisabled) {
+    rightContent.push(makeClearIcon());
   }
 
   const arrowIcon = Icon({
@@ -383,7 +395,7 @@ export const Dropdown = (inputProps = {}) => {
     if (left + selectorRect.width > window.innerWidth) {
       left = window.innerWidth - selectorRect.width;
     }
-    left = Math.max(8, left);
+    left = Math.max(8, Math.min(left, window.innerWidth - 8 - selectorRect.width));
 
     let top = selectorRect.bottom + 4;
     let bottom = "auto";
@@ -394,7 +406,7 @@ export const Dropdown = (inputProps = {}) => {
 
     menuElement.style.position = "fixed";
     menuElement.style.left = `${left}px`;
-    menuElement.style.width = `${selectorRect.width}px`;
+    menuElement.style.width = `${Math.min(selectorRect.width, window.innerWidth - 16)}px`;
     if (top !== "auto") {
       menuElement.style.top = `${top}px`;
       menuElement.style.bottom = "auto";

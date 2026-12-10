@@ -80,6 +80,9 @@ export const DataTable = (props = {}) => {
   // Createste table element
   const table = document.createElement("table");
   table.style.width = "100%";
+  // Fixed layout: columns share the container width instead of sizing to
+  // their longest unbroken token, which pushed the table (and page) wide.
+  table.style.tableLayout = "fixed";
   table.style.borderCollapse = "collapse";
   table.style.border = bordered
     ? `${borderWidth}px solid ${borderColor}`
@@ -94,6 +97,7 @@ export const DataTable = (props = {}) => {
     th.textContent = typeof col === "string" ? col : col.label;
     th.style.padding = toREM(headerCellPadding);
     th.style.textAlign = "left";
+    th.style.overflowWrap = "anywhere";
     th.style.borderBottom = bordered ? `2px solid ${borderColor}` : "none";
     th.style.backgroundColor = headerBgColor;
     th.style.color = headerTextColor;
@@ -157,6 +161,7 @@ export const DataTable = (props = {}) => {
 
       td.textContent = value !== undefined ? String(value) : "";
       td.style.padding = toREM(cellPadding);
+      td.style.overflowWrap = "anywhere";
       td.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
       td.style.color = rowTextColor;
       td.style.fontSize =
@@ -225,6 +230,7 @@ export const DataTable = (props = {}) => {
 
         td.textContent = value !== undefined ? String(value) : "";
         td.style.padding = toREM(cellPadding);
+        td.style.overflowWrap = "anywhere";
         td.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
         td.style.color = rowTextColor;
         td.style.fontSize =
@@ -266,6 +272,7 @@ export const DataTable = (props = {}) => {
       th.textContent = typeof col === "string" ? col : col.label;
       th.style.padding = toREM(headerCellPadding);
       th.style.textAlign = "left";
+      th.style.overflowWrap = "anywhere";
       th.style.borderBottom = bordered ? `2px solid ${borderColor}` : "none";
       th.style.backgroundColor = headerBgColor;
       th.style.color = headerTextColor;

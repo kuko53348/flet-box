@@ -147,6 +147,9 @@ export const Slider = (props = {}) => {
   const wrapper = WidgetFactory({
     tag: "div",
     position: "relative",
+    // Mark labels hang below the rail; reserve a line for them so they do
+    // not paint over whatever follows the slider.
+    marginBottom: isHorizontal && showMarks ? 18 : 0,
     ...(isHorizontal
       ? {
           width: "100%",
@@ -320,13 +323,13 @@ export const Slider = (props = {}) => {
             ? {
                 top: "100%",
                 left: "50%",
-                transform: "translateX(-50%)",
+                transform: posPercent <= 0 ? "translateX(0)" : posPercent >= 1 ? "translateX(-100%)" : "translateX(-50%)",
                 marginTop: "4px",
               }
             : {
                 left: "100%",
                 top: "50%",
-                transform: "translateY(-50%)",
+                transform: posPercent <= 0 ? "translateY(-100%)" : posPercent >= 1 ? "translateY(0)" : "translateY(-50%)",
                 marginLeft: "4px",
               }),
           whiteSpace: "nowrap",
@@ -393,12 +396,12 @@ export const Slider = (props = {}) => {
       // The half-thumb comes from the rendered box, not from `thumbSize`: that
       // number is a framework unit and the handle is `rem`, so at a raised font
       // size the handle is wider than the arithmetic says and sits off-centre.
-      thumb.style.left = `${left - thumb.offsetWidth / 2}px`;
+      thumb.style.left = `${Math.max(0, Math.min(left - thumb.offsetWidth / 2, Math.max(0, (wrapper.clientWidth || trackRect.width) - thumb.offsetWidth)))}px`;
       thumb.style.top = "50%";
       thumb.style.transform = "translateY(-50%)";
     } else {
       const bottom = displayPercent * trackRect.height;
-      thumb.style.bottom = `${bottom - thumb.offsetHeight / 2}px`;
+      thumb.style.bottom = `${Math.max(0, Math.min(bottom - thumb.offsetHeight / 2, Math.max(0, (wrapper.clientHeight || trackRect.height) - thumb.offsetHeight)))}px`;
       thumb.style.left = "50%";
       thumb.style.transform = "translateX(-50%)";
     }

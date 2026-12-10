@@ -125,6 +125,7 @@ export const Pagination = (props = {}) => {
 
     return Button({
       "aria-label": glyphNames[iconName] || "Page",
+      color: colors.textSecondary,
       child: Icon({
         name: iconName,
         size: sz.iconSize,
@@ -149,8 +150,12 @@ export const Pagination = (props = {}) => {
     role: "navigation",
     "aria-label": "Pagination",
     alignItems: "center",
-    justifyContent: "center",
-    flexWrap: "wrap",
+    // One row, scrollable when narrow: wrapping a joined strip breaks its
+    // seams (radii are assigned per position in a single row) and squeezed
+    // the buttons over each other. `safe center` keeps the strip reachable.
+    justifyContent: "safe center",
+    flexWrap: "nowrap",
+    overflowX: "auto",
     joined: true,
     grow: false,
     ...rest,

@@ -21,7 +21,7 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @param {Object} props - Configuration for the audio widget.
  * @param {string} props.src - URL of the audio file to load.
  * @param {boolean} [props.autoplay=false] - Whether playback starts automatically on load.
- * @param {boolean} [props.controls=false] - Whether to render the browser's native playback controls.
+ * @param {boolean} [props.controls=true] - Whether to render the browser's native playback controls. Defaults to true so a bare `Audio({src})` shows a player instead of an invisible element.
  * @param {boolean} [props.loop=false] - Whether playback restarts automatically when the track ends.
  * @param {boolean} [props.muted=false] - Whether the audio starts muted.
  * @param {number} [props.volume=1] - Initial volume level (0.0–1.0).
@@ -38,7 +38,7 @@ export const Audio = (props = {}) => {
   const {
     src,
     autoplay = false,
-    controls = false,
+    controls = true,
     loop = false,
     muted = false,
     volume = 1,

@@ -101,3 +101,5 @@ left out of the metric; a run after `Fixed` counts again.
 | 2026-12-09T01:16:11.829Z | flet-box | ✓ | — | — |
 | 2026-12-10T19:28:18.117Z | flet-box | ✓ | — | — |
 | 2026-12-10T20:27:09.533Z | flet-box | ✓ | — | — |
+| 2026-12-10T21:19:50.252Z | flet-box | ✗ | ui, tests | SMALL_TAP_TARGET, TEST_SUITE_FAILED |
+| 2026-12-10T21:21:29.479Z | flet-box | ✓ | — | — |

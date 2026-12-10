@@ -463,14 +463,19 @@ export default function run(ctx) {
     const canvas = e.children[0];
     eq(canvas.tagName, "CANVAS");
     eq(canvas.style.width, "200px");
-    eq(canvas.style.height, "200px");
+    // Fluid height: the box keeps the square silhouetted by aspect-ratio and
+    // shrinks with max-width instead of overflowing a narrow column.
+    eq(canvas.style.height, "auto");
+    eq(canvas.style.aspectRatio, "1 / 1");
+    eq(canvas.style.maxWidth, "100%");
   });
 
   t("QRCode: size sets the canvas box in pixels", () => {
     const e = mount(W.QRCode({ value: "abc", size: 128 }));
     const canvas = e.querySelector("canvas");
     eq(canvas.style.width, "128px");
-    eq(canvas.style.height, "128px");
+    eq(canvas.style.height, "auto");
+    eq(canvas.style.aspectRatio, "1 / 1");
   });
 
   t("QRCode: margin is the quiet zone, not a CSS margin", () => {

@@ -77,10 +77,8 @@ export const CircularChart = (props = {}) => {
     finalStartAngle = start;
     finalEndAngle = end !== null && end !== undefined ? end : start + Math.PI * 2;
     finalInnerRadius = innerRadius;
-    if (finalInnerRadius === null && strokeWidth > 0) {
-      const defaultRadius = size ? size / 2 : 100;
-      finalInnerRadius = defaultRadius - strokeWidth;
-    }
+    // Sin radio interno explícito queda null: cada dibujo lo deriva del radio
+    // REAL del canvas (que puede estirar más allá del size nominal).
     isSemi = semiCircle !== null;
     const diameter = size || 200;
     const radius = diameter / 2;
@@ -199,7 +197,7 @@ export const CircularChart = (props = {}) => {
   // Draw each segment with rounded ends (each one with its own color)
   const drawRoundedSegment = (slice, index) => {
     const r = getRadiusVal() / 2;
-    const innerR = finalInnerRadius !== null ? finalInnerRadius : 0;
+    const innerR = finalInnerRadius !== null ? finalInnerRadius : Math.max(0, r - strokeWidth);
     const cx = getCenterX();
     const cy = getCenterY();
     const start = slice.start;
@@ -287,12 +285,16 @@ export const CircularChart = (props = {}) => {
       // nonsense like 4775%. Divide by the total instead.
       const total = data.reduce((s, d) => s + (d?.value || 0), 0);
       const percent = total > 0 ? Math.round((slice.value / total) * 100) : 0;
+      if (percent < 4) return;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
       ctx.fillText(slice.original?.label || `${percent}%`, x, y);
     }
   };
 
   const drawBackground = () => {
-    if (finalInnerRadius > 0) {
+    const innerR = finalInnerRadius !== null ? finalInnerRadius : Math.max(0, getRadiusVal() / 2 - strokeWidth);
+    if (innerR > 0 && data?.some((d) => (d?.value || 0) > 0)) {
       const r = getRadiusVal() / 2;
       const cx = getCenterX();
       const cy = getCenterY();
@@ -424,7 +426,8 @@ export const CircularChart = (props = {}) => {
     const distance = Math.hypot(dx, dy);
     const r = getRadiusVal() / 2;
     if (distance > r) return -1;
-    if (finalInnerRadius > 0 && distance < finalInnerRadius) return -1;
+    const innerR = finalInnerRadius !== null ? finalInnerRadius : Math.max(0, r - strokeWidth);
+    if (innerR > 0 && distance < innerR) return -1;
     let angle = Math.atan2(dy, dx);
     if (angle < 0) angle += Math.PI * 2;
     let adjusted = angle - finalStartAngle;

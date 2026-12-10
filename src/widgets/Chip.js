@@ -140,8 +140,12 @@ export const Chip = (props = {}) => {
       size: Math.max(12, size - 2),
       // The glyph stays small; the box is the 40-unit target, in framework
       // units so it grows with the reader's font like every other length.
+      // The box keeps its literal 40 of height (the tap contract measures
+      // that), and the negative vertical margin pays 16 back so the pill
+      // keeps the height of a normal chip instead of towering over it.
       width: TAP_MINIMUM,
       height: TAP_MINIMUM,
+      marginVertical: -8,
       color: txtColor,
       cursor: "pointer",
       onclick: (e) => {

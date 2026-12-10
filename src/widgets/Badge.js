@@ -84,10 +84,10 @@ export const Badge = (props = {}) => {
     typeof v === "number" && currentMax && v > currentMax ? `${currentMax}+` : v;
 
   const positions = {
-    "top-right": (o) => ({ top: - o, right: - o, transform: "translate(25%, -25%)" }),
-    "top-left": (o) => ({ top: - o, left: - o, transform: "translate(-25%, -25%)" }),
-    "bottom-right": (o) => ({ bottom: - o, right: - o, transform: "translate(25%, 25%)" }),
-    "bottom-left": (o) => ({ bottom: - o, left: - o, transform: "translate(-25%, 25%)" }),
+    "top-right": (o) => ({ top: - o, right: - o, transform: "translate(50%, -50%)" }),
+    "top-left": (o) => ({ top: - o, left: - o, transform: "translate(-50%, -50%)" }),
+    "bottom-right": (o) => ({ bottom: - o, right: - o, transform: "translate(50%, 50%)" }),
+    "bottom-left": (o) => ({ bottom: - o, left: - o, transform: "translate(-50%, 50%)" }),
   };
 
   const applyPosition = () => {
@@ -117,8 +117,10 @@ export const Badge = (props = {}) => {
       borderRadius: currentSize,
       minWidth: currentSize,
       height: currentSize,
-      // Extra horizontal padding for two-digit numbers so they don't clip
-      padding: currentSize > 20 ? `0 ${toREM(currentSize / 3)}` : 0,
+      // Extra horizontal padding for two-digit numbers so they don't clip.
+      // At the default size (20) the "99+" pill used to touch its border:
+      // three glyphs at 0.55 size need the room too, not just larger badges.
+      padding: `0 ${toREM(Math.max(currentSize / 3, 4))}`,
       display: "flex",
       alignItems: "center",
       justifyContent: "center",

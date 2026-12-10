@@ -80,7 +80,7 @@ import { toREM } from "../utils/units.js";
 
 export const Chart = (props = {}) => {
   let {
-    type = "candle",
+    type,
     data = [],
     series = [],
     labels = [],
@@ -120,6 +120,13 @@ export const Chart = (props = {}) => {
   // A multi-series chart is the same drawing engine repeated on one scale: the
   // `series` prop is the list, and `data` stays the single-series shorthand.
   let currentSeries = (Array.isArray(series) ? series : []).filter(Boolean);
+  // No explicit type: infer from the data shape. Plain numbers used to fall
+  // into "candle" (the old default) and render as NaN coordinates — blank.
+  if (type === undefined) {
+    const sample = (Array.isArray(data) && data.length ? data[0] : null)
+      ?? (Array.isArray(series) && series[0]?.data?.[0]) ?? null;
+    type = sample && typeof sample === "object" && "open" in sample ? "candle" : sample != null && typeof sample === "object" ? "line" : "bar";
+  }
   let canvasRef = null;
   let context = null;
   let scrollContainerRef = null;
@@ -234,6 +241,7 @@ export const Chart = (props = {}) => {
    */
   const drawBar = (ctx, canvasWidth, chartHeight, maxValue, minValue, values = data, color = barColor) => {
     const availableWidth = canvasWidth - pad.left - pad.right;
+    const labelStride = Math.max(1, Math.ceil(values.length / Math.max(2, Math.floor(availableWidth / 56))));
     const bandWidth = availableWidth / values.length;
     // 70/30 left a gap 43% as wide as the bar; on a wide chart the columns
     // read as unrelated blocks instead of one series.
@@ -254,19 +262,19 @@ export const Chart = (props = {}) => {
       // independently of labels.
       if (showValues) {
         ctx.fillStyle = textColor;
-        ctx.font = "8px sans-serif";
+        ctx.font = "11px sans-serif";
         ctx.fillText(value, x + barWidth / 2 - 5, y - 2);
       }
       // Bars are data points too: `showLabels` used to be ignored here
       // unless `showValues` was on, so the documented default drew no
       // x-axis labels at all.
-      if (showLabels && labels[index]) {
+      if (showLabels && labels[index] && index % labelStride === 0) {
         ctx.save();
         ctx.translate(x + barWidth / 2, chartHeight - pad.bottom + 8);
         ctx.rotate(-0.3);
         ctx.fillStyle = textColor;
         ctx.textAlign = "center";
-        ctx.fillText(labels[index], 0, 0);
+        ctx.font = "11px sans-serif"; ctx.fillText(labels[index], 0, 0);
         ctx.restore();
       }
     });
@@ -398,7 +406,8 @@ export const Chart = (props = {}) => {
     ctx.stroke();
 
     // Draw small circles at each data point and optional labels
-    points.forEach((point) => {
+    const labelStride = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((canvasWidth - pad.left - pad.right) / 56))));
+    points.forEach((point, index) => {
       ctx.fillStyle = color;
       ctx.beginPath();
       ctx.arc(point.x, point.y, 2, 0, 2 * Math.PI);
@@ -406,16 +415,16 @@ export const Chart = (props = {}) => {
 
       if (showValues) {
         ctx.fillStyle = textColor;
-        ctx.font = "8px sans-serif";
+        ctx.font = "11px sans-serif";
         ctx.fillText(point.value, point.x - 5, point.y - 4);
       }
-      if (showLabels && point.label) {
+      if (showLabels && point.label && index % labelStride === 0) {
         ctx.save();
         ctx.translate(point.x, chartHeight - pad.bottom + 8);
         ctx.rotate(-0.3);
         ctx.fillStyle = textColor;
         ctx.textAlign = "center";
-        ctx.fillText(point.label, 0, 0);
+        ctx.font = "11px sans-serif"; ctx.fillText(point.label, 0, 0);
         ctx.restore();
       }
     });
@@ -440,6 +449,7 @@ export const Chart = (props = {}) => {
     candleSp,
   ) => {
     const candleData = normalizeCandleData();
+    const labelStride = Math.max(1, Math.ceil(candleData.length / Math.max(2, Math.floor(((canvasRef?.width || 360) - pad.left - pad.right) / 56))));
     const step = candleW + candleSp;
     const startX = pad.left;
 
@@ -466,13 +476,13 @@ export const Chart = (props = {}) => {
       ctx.fillStyle = color;
       ctx.fillRect(x, bodyTop, candleW, bodyHeight);
 
-      if (showLabels && labels[index]) {
+      if (showLabels && labels[index] && index % labelStride === 0) {
         ctx.save();
         ctx.translate(x + candleW / 2, chartHeight - pad.bottom + 8);
         ctx.rotate(-0.3);
         ctx.fillStyle = textColor;
         ctx.textAlign = "center";
-        ctx.fillText(labels[index], 0, 0);
+        ctx.font = "11px sans-serif"; ctx.fillText(labels[index], 0, 0);
         ctx.restore();
       }
     });
@@ -512,7 +522,7 @@ export const Chart = (props = {}) => {
       // a value that is zero by rounding reads as a negative axis.
       const label = Math.abs(value) < step / 100 ? 0 : value.toFixed(decimals);
       ctx.fillStyle = yAxisColor;
-      ctx.font = "9px sans-serif";
+      ctx.font = "11px sans-serif";
       ctx.textAlign = "right";
       ctx.fillText(label, pad.left - 5, y + 3);
     }
@@ -544,7 +554,7 @@ export const Chart = (props = {}) => {
 
     const containerRect =
       scrollContainerRef.parentElement.getBoundingClientRect();
-    const chartHeight = containerRect.height;
+    const chartHeight = scrollContainerRef.clientHeight || containerRect.height;
     const containerWidth = containerRect.width;
 
     if (isCandle) {

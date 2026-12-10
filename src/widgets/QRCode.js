@@ -399,6 +399,13 @@ export const QRCode = (props = {}) => {
   const drawQR = () => {
     if (!canvasRef) return;
     const canvas = canvasRef;
+    // Display size follows the backing store (an `update({size})` must be
+    // visible, not just redrawn at the old CSS size). Height stays fluid
+    // (`auto` + square aspect) so a redraw never re-freezes the box.
+    canvas.style.width = `${size}px`;
+    canvas.style.height = "auto";
+    canvas.style.aspectRatio = "1 / 1";
+    canvas.style.maxWidth = "100%";
     const ctx = canvas.getContext("2d");
 
     let result;
@@ -449,6 +456,11 @@ export const QRCode = (props = {}) => {
   canvas.height = size;
   canvas.style.width = `${size}px`;
   canvas.style.height = `${size}px`;
+  // Shrink to fit a narrow column instead of overflowing it at a frozen
+  // pixel size; the square aspect keeps the code scannable.
+  canvas.style.maxWidth = "100%";
+  canvas.style.height = "auto";
+  canvas.style.aspectRatio = "1 / 1";
   canvas.style.display = "block";
   canvasRef = canvas;
 

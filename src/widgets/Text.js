@@ -73,6 +73,9 @@ export const Text = (props = {}) => {
     textAlign: align,
     margin: 0,
     padding: 0,
+    // A long unbroken token (email, URL, tracking id) wraps instead of
+    // bleeding past the right edge of its box.
+    overflowWrap: "break-word",
   };
 
   if (type === "h1" || type === "h2") cssStyles.marginBottom = "0.5em";

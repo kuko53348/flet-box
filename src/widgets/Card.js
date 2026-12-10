@@ -21,6 +21,10 @@ export const Card = (props = {}) => {
 
   return WidgetFactory({
     widgetName: "Card",
+    // Without border-box, `width:"100%"` plus padding+border overflows the
+    // parent (content-box adds them outside). Container/Column/Row already
+    // default to border-box; Card now matches them.
+    boxSizing: "border-box",
     backgroundColor: bgColor,
     borderRadius: borderRadius,
     padding: padding,

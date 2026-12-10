@@ -77,9 +77,11 @@ export const ProgressBar = (props = {}) => {
     );
   }
 
-  // Track background
+  // Track background. In column mode `flex: 1` grows along the cross
+  // (vertical) axis and collapses the width to content; a column bar needs
+  // an explicit full width instead.
   const track = WidgetFactory({
-    flex: 1,
+    ...(isColumn ? { flex: "none", width: "100%" } : { flex: 1 }),
     height: toREM(height),
     backgroundColor: backgroundColor,
     borderRadius:

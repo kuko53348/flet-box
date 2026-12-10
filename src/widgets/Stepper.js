@@ -84,6 +84,7 @@ export const Stepper = (props = {}) => {
     const availableWidth = stepsContainer.parentElement?.offsetWidth || 800;
     const needsWrap =
       orientation === "horizontal" && totalSteps * stepWidth > availableWidth;
+    const wrapStepMin = Math.max(52, Math.floor(availableWidth / Math.max(1, totalSteps)) - 8);
 
     // Draw each step
     currentSteps.forEach((step, idx) => {
@@ -105,7 +106,7 @@ export const Stepper = (props = {}) => {
           bgColor: isActive
             ? colors.primary
             : isCompleted
-              ? colors.success
+              ? colors.successPlate
               : colors.surface,
           borderWidth: isActive || isCompleted ? 0 : 1,
           borderColor: colors.border,
@@ -130,13 +131,13 @@ export const Stepper = (props = {}) => {
           text: String(idx + 1),
           size: 16,
           weight: "bold",
-          color: isActive ? colors.primary : isCompleted ? colors.success : colors.gray700,
+          color: isActive ? colors.primary : isCompleted ? colors.successStrong : colors.gray700,
         });
       } else {
         indicator = Icon({
           name: isCompleted ? "check_circle" : step.icon || "circle",
           size: 24,
-          color: isActive ? colors.primary : isCompleted ? colors.success : colors.gray500,
+          color: isActive ? colors.primary : isCompleted ? colors.successStrong : colors.gray500,
         });
       }
 
@@ -174,6 +175,11 @@ export const Stepper = (props = {}) => {
               color: labelColor,
               marginTop: 8,
               align: "center",
+              lineClamp: 1,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              maxWidth: "100%",
             })
         : null;
 
@@ -216,7 +222,7 @@ export const Stepper = (props = {}) => {
                           marginTop: 4,
                           borderRadius: 4,
                           backgroundColor:
-                            idx < currentStep ? colors.success : colors.gray200,
+                            idx < currentStep ? colors.successStrong : colors.gray200,
                         }),
                   ].filter(Boolean),
                 }),
@@ -231,7 +237,7 @@ export const Stepper = (props = {}) => {
           : Column({
               alignItems: "center",
               flex: needsWrap ? "auto" : 1,
-              minWidth: needsWrap ? "80px" : "0",
+              minWidth: needsWrap ? `${wrapStepMin}px` : "0",
               ...press,
               children: [indicator, label].filter(Boolean),
             }),
@@ -242,7 +248,7 @@ export const Stepper = (props = {}) => {
       if (!vertical && !isLast) {
         stepsContainer.appendChild(
           needsWrap
-            ? Container({ width: 8 })
+            ? Container({ flex: 1, minWidth: 8 })
             : Container({
                 flex: 1,
                 height: "2px",
@@ -250,7 +256,7 @@ export const Stepper = (props = {}) => {
                 marginBottom: showLabels ? 20 : 0,
                 borderRadius: 4,
                 backgroundColor:
-                  idx < currentStep ? colors.success : colors.gray200,
+                  idx < currentStep ? colors.successStrong : colors.gray200,
               }),
         );
       }

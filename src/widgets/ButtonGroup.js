@@ -85,7 +85,7 @@ export const ButtonGroup = (props = {}) => {
         ...(item.label ? {} : { padding: 0 }),
         ...(labelSize !== undefined && item.label ? { fontSize: labelSize, padding: [4, 4] } : {}),
         borderRadius: radiusFor(index),
-        color: selected ? undefined : colors.textSecondary,
+        ...(selected ? { bgColor: colors.primary, color: colors.onPrimary } : { color: colors.textSecondary }),
         role: "radio",
         "aria-checked": String(selected),
         "aria-label": item.ariaLabel || item.label || item.value,

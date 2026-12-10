@@ -69,6 +69,7 @@ export const Radio = (props = {}) => {
     justifyContent: "center",
     transition: "all 0.2s ease",
     boxSizing: "border-box",
+    flexShrink: 0,
     child: dot,
   });
   radioRef = circle;
@@ -94,6 +95,7 @@ export const Radio = (props = {}) => {
         text: label,
         size: LABEL_TEXT,
         fontWeight: 500,
+        minWidth: 0,
         color: isDisabled ? colors.textDisabled : colors.text,
       })
     : null;
@@ -184,6 +186,7 @@ export const Radio = (props = {}) => {
         text: String(nextLabel),
         size: LABEL_TEXT,
         fontWeight: 500,
+        minWidth: 0,
         color: isDisabled ? colors.textDisabled : colors.text,
       });
       radio.appendChild(labelEl);

@@ -1027,6 +1027,9 @@ export const Markdown = (props = {}) => {
                 display: block;
                 width: 100%;
                 box-sizing: border-box;
+                /* Long URLs/tokens wrap instead of forcing a horizontal
+                   scrollbar over the whole widget. */
+                overflow-wrap: anywhere;
             }
             /* First and last <p> shouldn't add extra whitespace at edges */
             .markdown-content p:first-child { margin-top: 0; }
@@ -1063,6 +1066,10 @@ export const Markdown = (props = {}) => {
             .markdown-content li {
                 margin: ${listItemMargin};
                 text-align: left;
+                overflow-wrap: anywhere;
+            }
+            .markdown-content a {
+                overflow-wrap: anywhere;
             }
             
             .markdown-content table.markdown-table {
@@ -1079,6 +1086,7 @@ export const Markdown = (props = {}) => {
                 padding: ${tableCellPadding};
                 text-align: left;
                 vertical-align: top;
+                overflow-wrap: anywhere;
             }
             .markdown-content table.markdown-table th {
                 background-color: ${tableHeaderBgColor};
@@ -1093,6 +1101,7 @@ export const Markdown = (props = {}) => {
                 border-radius: ${toREM(codeBorderRadius)};
                 font-family: ${codeFontFamily};
                 font-size: ${toREM(codeFontSize)};
+                overflow-wrap: anywhere;
             }
             
             /* Bare <pre> elements (raw HTML injected via allowDangerousHtml or future extensions).
@@ -1114,6 +1123,9 @@ export const Markdown = (props = {}) => {
             .markdown-content pre code {
                 background: none;
                 padding: 0;
+                /* Code blocks scroll; they never wrap (the anywhere on
+                   inline code above must not reach in here). */
+                overflow-wrap: normal;
             }
             
             .markdown-content a {

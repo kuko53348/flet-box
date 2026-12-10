@@ -265,6 +265,35 @@ export const FloatingActionButton = (props = {}) => {
       if (iconElement && typeof fabIcon === "string") {
         iconElement.textContent = expanded ? "close" : fabIcon;
       }
+      if (expanded && typeof document !== "undefined") {
+        // Keep the dial on screen: flip/clamp from the FAB's live rect so a
+        // corner placement does not throw actions off the right/top edge.
+        const rect = button.getBoundingClientRect();
+        const vw = window.innerWidth || 360;
+        const vh = window.innerHeight || 640;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        if (isMenu && menuPanel) {
+          const panelW = 232;
+          if (rect.right - panelW < 8) {
+            menuPanel.style.left = `${Math.max(8 - rect.left, Math.min(rect.left, vw - 8 - panelW) - rect.left)}px`;
+            menuPanel.style.right = "auto";
+          } else {
+            menuPanel.style.right = toREM(0);
+            menuPanel.style.left = "auto";
+          }
+        }
+        if (!isMenu) {
+          actionButtons.forEach((ab, i) => {
+            const angle = - Math.PI / 2 + (Math.PI * 2 * i) / actions.length;
+            const sz = ab.offsetWidth || 40;
+            const rawLeft = size / 2 + (cx > vw / 2 ? - Math.cos(angle) : Math.cos(angle)) * radius - sz / 2;
+            const rawTop = size / 2 + (cy < vh / 2 ? - Math.sin(angle) : Math.sin(angle)) * radius - sz / 2;
+            ab.style.left = `${Math.max(8 - rect.left, Math.min(rawLeft, vw - 8 - sz - rect.left))}px`;
+            ab.style.top = `${Math.max(8 - rect.top, Math.min(rawTop, vh - 8 - sz - rect.top))}px`;
+          });
+        }
+      }
       for (const actionButton of actionButtons) {
         actionButton.style.opacity = expanded ? "1" : "0";
         actionButton.style.visibility = expanded ? "visible" : "hidden";

@@ -80,6 +80,7 @@ export const Switch = (props = {}) => {
     padding: PAD,
     transition: "all 0.2s ease",
     boxSizing: "border-box",
+    flexShrink: 0,
     child: knob,
   });
   switchRef = track;
@@ -97,6 +98,7 @@ export const Switch = (props = {}) => {
         text: label,
         size: LABEL_TEXT,
         fontWeight: 500,
+        minWidth: 0,
         color: isDisabled ? colors.textDisabled : colors.text,
       })
     : null;
@@ -147,6 +149,7 @@ export const Switch = (props = {}) => {
         text: String(nextLabel),
         size: LABEL_TEXT,
         fontWeight: 500,
+        minWidth: 0,
         color: isDisabled ? colors.textDisabled : colors.text,
       });
       switchContainer.insertBefore(labelEl, track);

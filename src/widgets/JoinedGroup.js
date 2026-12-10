@@ -81,7 +81,10 @@ export const JoinedGroup = (props = {}) => {
     group.style.gap = toREM(isBordered ? 0 : isJoined ? 2 : seamGap);
     group.style.border = isBordered ? `1px solid ${colors.gray500}` : "";
     group.style.borderRadius = isBordered ? (axis === "row" ? "999px" : `${outer}px`) : "";
-    group.style.overflow = isBordered ? "hidden" : "";
+    // Sin borde, no pisar el overflow que pidió el caller (p. ej. el scroll
+    // horizontal de Pagination): el reset lo borraba en cada rebuild.
+    group.style.overflow = isBordered ? "hidden" : (rest.overflow || "");
+    if (!isBordered && rest.overflowX) group.style.overflowX = rest.overflowX;
     group.style.backgroundColor = isBordered ? colors.card : "";
     const visible = items.filter(Boolean);
     visible.forEach((child, index) => {
@@ -90,6 +93,9 @@ export const JoinedGroup = (props = {}) => {
         group.appendChild(
           Container({
             ...(axis === "row" && growRow ? { flex: 1 } : {}),
+            // Segments keep their natural size: shrinking wrappers below the
+            // child's own min-width squeezed joined buttons into each other.
+            flexShrink: 0,
             ...(!last
               ? axis === "row"
                 ? { borderRight: `1px solid ${colors.border}` }
@@ -108,6 +114,7 @@ export const JoinedGroup = (props = {}) => {
       group.appendChild(
         Container({
           ...(axis === "row" && growRow ? { flex: 1 } : {}),
+          flexShrink: 0,
           borderRadius: radius,
           overflow: "hidden",
           child,

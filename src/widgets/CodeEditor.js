@@ -340,6 +340,7 @@ export const CodeEditor = (props = {}) => {
     background: colors.surface,
     color: colors.text,
     boxShadow: "0 12px 36px rgba(0,0,0,.3)",
+    boxSizing: "border-box",
   });
   const snippetHeading = document.createElement("div");
   snippetHeading.textContent = "Snippets de FletBox";
@@ -387,6 +388,7 @@ export const CodeEditor = (props = {}) => {
     background: colors.surface,
     color: colors.text,
     boxShadow: "0 12px 32px rgba(0,0,0,.32)",
+    boxSizing: "border-box",
   });
   const autocompleteHeading = document.createElement("div");
   Object.assign(autocompleteHeading.style, {

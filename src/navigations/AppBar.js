@@ -235,6 +235,11 @@ export const AppBar = (props = {}) => {
       whiteSpace: "nowrap",
       overflow: "hidden",
       textOverflow: "ellipsis",
+      // A flex item's automatic minimum is its nowrap content, so without
+      // this the span never narrows and the ellipsis never engages — the
+      // title was hard-clipped against the action icons.
+      minWidth: 0,
+      maxWidth: "100%",
       letterSpacing: "0.15px",
     });
   } else if (title instanceof HTMLElement) {

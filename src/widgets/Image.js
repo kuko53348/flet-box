@@ -18,6 +18,11 @@ import { registerWidget } from "../tools/useState.js";
 // broken-image icon. It is only background, so a later `src` paints over it.
 const PLACEHOLDER_BG = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23757575' d='M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 11l2.5 3.01L14.5 10l4.5 6H5l3.5-5z'/%3E%3C/svg%3E")`;
 const PLACEHOLDER_SIZE = "48px";
+// 1x1 transparent GIF: an <img> with NO src attribute makes Chrome paint its
+// broken-image outline (thin segments hugging the box). A valid transparent
+// pixel paints nothing, so the placeholder glyph background shows clean.
+const TRANSPARENT_PIXEL =
+  "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /**
  * The name the browser offers when saving an image with no `downloadFileName`:
@@ -79,24 +84,29 @@ export const Image = (props = {}) => {
 
   const resolvedSrc = resolveReactive(inputProps.src);
   const emptySrc = resolvedSrc == null || String(resolvedSrc).trim() === "";
-  // A blank-string src is not forwarded: `src=""` paints the browser's
-  // broken-image glyph over the placeholder's corner. A reactive src is
-  // left alone so its store subscription keeps working.
-  if (typeof inputProps.src === "string" && inputProps.src.trim() === "") delete rest.src;
+  // A blank or missing src becomes the transparent pixel (see above): a
+  // reactive src is left alone so its store subscription keeps working, and
+  // a later real src paints over the pixel.
+  if (!isReactive(inputProps.src) && emptySrc) rest.src = TRANSPARENT_PIXEL;
 
   const img = WidgetFactory({
     tag: "img",
     widgetName: "Image",
+    // A photo with no explicit width keeps its intrinsic size; without a cap
+    // it overflows a narrow column. Callers can still set their own width.
+    maxWidth: "100%",
     ...(circular ? { borderRadius: "50%" } : null),
     // No image yet: paint only the photo glyph, centred, with no fill box
     // (explicit background props in `rest` still win, and a later `src`
-    // paints over it).
+    // paints over it). `minHeight` keeps the glyph visible when the caller
+    // sized only the width: a 0-height <img> would clip it away.
     ...(emptySrc
       ? {
           bgImage: PLACEHOLDER_BG,
           bgRepeat: "no-repeat",
           bgPosition: "center",
-          bgSize: PLACEHOLDER_SIZE,
+          bgSize: "48px 48px",
+          minHeight: "48px",
         }
       : null),
     ...rest,
@@ -124,7 +134,12 @@ export const Image = (props = {}) => {
 
   applyDownloadProps();
 
-  composeUpdate(img, ["downloadable", "downloadFileName"], (next = {}) => {
+  composeUpdate(img, ["downloadable", "downloadFileName", "src"], (next = {}) => {
+    if ("src" in next) {
+      const v = next.src;
+      const empty = !isReactive(v) && (v == null || String(v).trim() === "");
+      img.setAttribute("src", empty ? TRANSPARENT_PIXEL : String(resolveReactive(v) ?? TRANSPARENT_PIXEL));
+    }
     if ("downloadable" in next) canDownload = Boolean(resolveReactive(next.downloadable));
     if ("downloadFileName" in next) fileName = resolveReactive(next.downloadFileName);
     applyDownloadProps();

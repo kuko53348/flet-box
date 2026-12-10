@@ -253,6 +253,20 @@ export const Tooltip = (props = {}) => {
     left = Math.min(Math.max(left, boxLeft), Math.max(boxLeft, boxRight - tooltipRect.width));
     top = Math.min(Math.max(top, boxTop), Math.max(boxTop, boxBottom - tooltipRect.height));
 
+    // The bubble moved to stay on screen; the arrow must still point at the
+    // trigger, not at empty space beside it.
+    if (tooltipElement._arrow) {
+      if (side === "top" || side === "bottom") {
+        const cx = targetRect.left + targetRect.width / 2;
+        const aLeft = Math.max(4, Math.min(cx - left - arrowSize, Math.max(4, tooltipRect.width - arrowSize * 2 - 4)));
+        tooltipElement._arrow.style.left = toREM(aLeft);
+      } else {
+        const cy = targetRect.top + targetRect.height / 2;
+        const aTop = Math.max(4, Math.min(cy - top - arrowSize, Math.max(4, tooltipRect.height - arrowSize * 2 - 4)));
+        tooltipElement._arrow.style.top = toREM(aTop);
+      }
+    }
+
     tooltipElement.style.top = `${top}px`;
     tooltipElement.style.left = `${left}px`;
   };

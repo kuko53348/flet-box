@@ -104,7 +104,10 @@ export const KanbanBoard = (props = {}) => {
 
       board.appendChild(
         Column({
-          width: toREM(columnWidth),
+          // Fluid on narrow screens: a fixed 260px column left dead space /
+          // overflow guidance at 360px. `min()` keeps the caller's width as
+          // the ceiling while never exceeding the board itself.
+          width: `min(${toREM(columnWidth)}, 82%)`,
           flexShrink: 0,
           gap: 8,
           children: [

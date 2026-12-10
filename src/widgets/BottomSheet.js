@@ -167,6 +167,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
       ? Row({
           alignItems: "center",
           justifyContent: "flex-end",
+          flexShrink: 0,
           gap: 8,
           padding: actionPadding,
           borderTop: `1px solid ${actionBorderColor}`,
@@ -204,9 +205,13 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     // onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the overlay
   });
 
-  // Body
+  // Body. `minHeight: 0` overrides the flex item's automatic minimum so the
+  // body can shrink to the sheet's maxHeight cap and the inner content
+  // wrapper scrolls — with `height:"auto"` (the default) the content was
+  // clipped by the container's overflow instead of scrolling.
   const sheetBody = Column({
     height: "100%",
+    minHeight: 0,
     gap: 12,
     children: [dragHandle, header, contentWrapper, actionsElement].filter(
       Boolean,

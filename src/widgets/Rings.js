@@ -108,8 +108,10 @@ export const Rings = (props = {}) => {
   const paint = () => {
     svg.replaceChildren();
     const center = size / 2;
-    const step = Math.max(1, Number(current.thickness) + Number(current.gap));
     const outer = Math.max(1, center - current.thickness / 2 - 1);
+    const ringCount = current.data.length;
+    const fitStep = ringCount > 1 ? (outer - Math.max(1, current.thickness)) / (ringCount - 1) : 0;
+    const step = Math.max(1, Math.min(Number(current.thickness) + Number(current.gap), fitStep > 0 ? fitStep : Number(current.thickness) + Number(current.gap)));
     const ceiling = Math.max(1, Number(current.max) || 100);
 
     current.data.forEach((ring, index) => {

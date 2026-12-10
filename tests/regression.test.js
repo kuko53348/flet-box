@@ -1038,6 +1038,19 @@ async function run() {
     ok(W.Image() !== null, "Image() with no props must not throw");
   });
 
+  await t("Image: a blank src becomes a transparent pixel, never a missing src", async() => {
+    // An <img> with NO src attribute makes Chrome paint its broken-image
+    // outline (thin segments hugging the box) over the placeholder glyph.
+    const el = W.Image({ src: "", width: 10, height: 10 });
+    ok((el.getAttribute("src") || "").startsWith("data:image/gif"), `blank src should carry the transparent pixel, got ${el.getAttribute("src")}`);
+    const el2 = W.Image({ width: 10, height: 10 });
+    ok((el2.getAttribute("src") || "").startsWith("data:image/gif"), "missing src should also carry the transparent pixel");
+    el2.update({ src: "https://example.com/a.png" });
+    ok(el2.getAttribute("src") === "https://example.com/a.png", "a later real src should paint over the pixel");
+    el2.update({ src: "" });
+    ok((el2.getAttribute("src") || "").startsWith("data:image/gif"), "clearing src should fall back to the pixel, not an absent attribute");
+  });
+
   await t("Image: an empty src paints only the photo glyph, no filled box", async() => {
     const el = W.Image({ src: "", width: 80, height: 80 });
     mount(el);
@@ -2370,6 +2383,15 @@ async function run() {
     ));
 
   // ------------------------------------------------------------------ Badge
+  await t("Badge: the pill sits half outside the corner, off the child's glyphs", async() => {
+    const b = W.Badge({ value: 3, child: W.Text({ text: "Mensajes" }) });
+    mount(b);
+    await wait(20);
+    const pill = b.querySelector('[style*="position: absolute"]') || [...b.querySelectorAll("*")].find((e) => getComputedStyle(e).position === "absolute");
+    ok(pill && pill.style.transform.includes("50%"), `badge should sit half outside its corner: ${pill?.style?.transform}`);
+    b.remove();
+  });
+
   await t("Badge: the pill anchors to its child, not to the parent's width", async() => {
     // The panel is what every app writes: a full-width Column. Its default
     // `align-items: stretch` used to pull the badge's anchor box to the panel's
@@ -2398,8 +2420,8 @@ async function run() {
       `the anchor box is ${Math.round(wb.width)}px around a ${Math.round(ib.width)}px child — the wrapper took its parent's width, so the badge cannot know where the child ends`,
     );
     ok(
-      Math.abs(pb.right - ib.right) <= 8,
-      `the pill sits ${Math.round(pb.right - ib.right)}px past the child's right edge, on the parent's corner`,
+      Math.abs((pb.right - ib.right) - pb.width / 2) <= 3,
+      `the pill sits ${Math.round(pb.right - ib.right)}px past the child's right edge, not centred on its corner`,
     );
     panel.remove();
   });
@@ -6519,6 +6541,21 @@ async function run() {
     group.remove();
   });
 
+  await t("Pagination: a narrow strip scrolls on one row instead of wrapping/overlapping", async() => {
+    const p = W.Pagination({ totalItems: 50, pageSize: 10, current: 1 });
+    const host = W.Container({ width: 200, children: [p] });
+    mount(host);
+    await wait(40);
+    const btns = [...p.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().width > 0);
+    const rects = btns.map((b) => b.getBoundingClientRect()).sort((a, b2) => a.left - b2.left);
+    let overlap = false;
+    for (let i = 1; i < rects.length; i++) if (rects[i].left < rects[i - 1].right - 1) overlap = true;
+    ok(btns.length >= 7, `expected the full strip, got ${btns.length} buttons`);
+    ok(!overlap, "pagination buttons overlap in a narrow strip");
+    ok(rects.every((r) => Math.abs(r.top - rects[0].top) < 2), "pagination strip wrapped to a second row");
+    host.remove();
+  });
+
   await t("JoinedGroup: outer/seam radii and gap follow joined, bordered draws the frame", () => {
     const group = mount(
       W.JoinedGroup({
@@ -6810,6 +6847,297 @@ async function run() {
     ok(img.style.height === "100%", `slide item height is "${img.style.height}"`);
     ok(img.style.objectFit === "cover", `media item objectFit is "${img.style.objectFit}"`);
     el.remove();
+  });
+
+  // -------------------------------------- visual audit batch (forms + viz + media/nav)
+
+  await t("Chart: plain numeric data with no type paints bars, not blank candles", async() => {
+    const el = mount(W.Chart({ data: [3, 9, 5, 12], labels: ["a", "b", "c", "d"], width: 320, height: 200 }));
+    await wait(80);
+    const canvas = el.querySelector("canvas");
+    ok(canvas && canvas.width > 0, "chart canvas has no backing store");
+    const px = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+    let painted = 0;
+    for (let i = 3; i < px.length; i += 40) if (px[i] > 0) painted++;
+    ok(painted > 10, `numeric data painted almost nothing (${painted} samples) — the old candle default ate it`);
+    el.remove();
+  });
+
+  await t("Chart: a candle chart with many labels draws without throwing", async() => {
+    const el = mount(W.Chart({
+      type: "candle", width: 300, height: 180,
+      labels: Array.from({ length: 30 }, (_, i) => `day-${i + 1}`),
+      data: Array.from({ length: 30 }, (_, i) => ({ open: 10 + i, high: 14 + i, low: 8 + i, close: 12 + i })),
+    }));
+    await wait(80);
+    ok(el.querySelector("canvas"), "candle chart lost its canvas");
+    el.remove();
+  });
+
+  await t("Sparkline: a fluid width keeps a numeric viewBox", () => {
+    const el = mount(W.Sparkline({ data: [1, 4, 2, 5], width: "100%", height: 40 }));
+    const svg = el.querySelector("svg") || el;
+    const vb = svg.getAttribute("viewBox");
+    ok(/^\d+ \d+ \d+ \d+$/.test(vb || ""), `viewBox "${vb}" is not numeric — width "100%" poisoned it`);
+    ok(svg.style.width === "100%", `fluid width should reach the style, got "${svg.style.width}"`);
+    el.remove();
+  });
+
+  await t("Rings: six rings fit the frame instead of collapsing the last one", () => {
+    const el = mount(W.Rings({ data: [80, 60, 40, 90, 30, 55].map((v, i) => ({ value: v, label: `r${i}` })), max: 100 }));
+    const radii = [...el.querySelectorAll("circle")].map((c) => parseFloat(c.getAttribute("r")) || 0);
+    ok(radii.length >= 12, `expected tracks+arcs for 6 rings, got ${radii.length} circles`);
+    ok(Math.min(...radii) > 2, `innermost ring collapsed to radius ${Math.min(...radii)}`);
+    el.remove();
+  });
+
+  await t("CircularChart: its own hole stays empty, with and without data", async() => {
+    const empty = mount(W.CircularChart({ data: [], size: 180 }));
+    const withData = mount(W.CircularChart({ data: [{ value: 2, label: "a" }, { value: 1, label: "b" }], size: 180 }));
+    await wait(60);
+    const centreAlpha = (root) => {
+      const c = root.querySelector("canvas");
+      if (!c) return -1;
+      const d = c.getContext("2d").getImageData(Math.floor(c.width / 2), Math.floor(c.height / 2), 1, 1).data;
+      return d[3];
+    };
+    ok(centreAlpha(empty) === 0, "an empty chart still paints a solid disc over its hole");
+    ok(withData.querySelector("canvas"), "a chart with data lost its canvas");
+    empty.remove();
+    withData.remove();
+  });
+
+  await t("ButtonGroup: the selected segment wears the primary plate", () => {
+    const group = mount(W.ButtonGroup({
+      items: [{ value: "a", label: "A" }, { value: "b", label: "B" }],
+      value: "b",
+    }));
+    const btns = [...group.querySelectorAll("button")];
+    ok(btns.length === 2, `expected 2 segments, got ${btns.length}`);
+    const selBg = getComputedStyle(btns[1]).backgroundColor;
+    const unselBg = getComputedStyle(btns[0]).backgroundColor;
+    ok(selBg !== "rgba(0, 0, 0, 0)" && selBg !== "transparent", `selected segment is transparent ("${selBg}")`);
+    ok(selBg !== unselBg, "selected and unselected segments paint the same plate");
+    group.remove();
+  });
+
+  await t("Stepper: a completed step uses the strong plate, in both themes", () => {
+    withBothThemes((theme) => {
+      const s = mount(W.Stepper({
+        steps: [{ label: "One" }, { label: "Two" }, { label: "Three" }],
+        activeStep: 2,
+        showNavigation: false,
+      }));
+      const bgs = [...s.querySelectorAll("*")].map((e) => getComputedStyle(e).backgroundColor);
+      ok(!bgs.includes("rgb(16, 185, 129)"), `${theme}: a completed step still wears the weak success plate`);
+      ok(
+        bgs.includes("rgb(4, 120, 87)") || bgs.includes("rgb(20, 83, 45)"),
+        `${theme}: no completed step wears the strong success plate`,
+      );
+      s.remove();
+    });
+  });
+
+  await t("Checkbox: a long label wraps beside the box instead of squeezing it", async() => {
+    const hostEl = mount(W.Container({ width: 220, children: [
+      W.Checkbox({ label: "A very long acceptance label that keeps going and going and going" }),
+    ] }));
+    await wait(40);
+    const boxes = [...hostEl.querySelectorAll("div")]
+      .map((d) => d.getBoundingClientRect())
+      .filter((r) => r.width >= 10 && r.width <= 64 && r.height >= 16 && r.height <= 64);
+    const box = boxes.sort((a, b) => a.width - b.width)[0];
+    ok(box && box.width >= 20, `the checkbox itself was squeezed to ${box ? Math.round(box.width) : 0}px`);
+    hostEl.remove();
+  });
+
+  await t("Slider: the thumb stays inside the rail at both ends", async() => {
+    const hostEl = mount(W.Container({ width: 300, children: [W.Slider({ min: 0, max: 100, value: 0 })] }));
+    await wait(80);
+    const slider = hostEl.querySelector('[role="slider"]') || hostEl.firstElementChild;
+    const thumb = [...hostEl.querySelectorAll("div")].find((d) => d.style.left !== "" && getComputedStyle(d).position === "absolute");
+    ok(thumb, "slider thumb not found");
+    const wr = slider.getBoundingClientRect();
+    const tr = thumb.getBoundingClientRect();
+    ok(
+      tr.left >= wr.left - 1 && tr.right <= wr.right + 1,
+      `thumb hangs outside the rail at min (${Math.round(tr.left - wr.left)}…${Math.round(tr.right - wr.left)} of ${Math.round(wr.width)})`,
+    );
+    hostEl.remove();
+  });
+
+  await t("Chip: a deletable chip keeps the normal pill height", async() => {
+    const plain = mount(W.Chip({ label: "Stable" }));
+    const deletable = mount(W.Chip({ label: "Stable", deletable: true, onDelete: () => {} }));
+    await wait(30);
+    // The pill is the paint; the outer wrapper is the 40-unit tap target.
+    const dh = deletable.firstElementChild.getBoundingClientRect().height;
+    const ph = plain.firstElementChild.getBoundingClientRect().height;
+    ok(dh <= ph + 6, `deletable pill is ${Math.round(dh)}px tall against ${Math.round(ph)}px plain`);
+    plain.remove();
+    deletable.remove();
+  });
+
+  await t("Input: a pressable side icon gets a thumb-sized target", () => {
+    const el = mount(W.Input({ placeholder: "Search", iconRight: "search", onIconPress: () => {} }));
+    const glyph = el.querySelector(".material-icons");
+    ok(glyph, "side icon did not render");
+    ok(
+      parseFloat(getComputedStyle(glyph).paddingLeft) >= 8,
+      `icon target padding is ${getComputedStyle(glyph).paddingLeft} — a bare glyph is hard to hit`,
+    );
+    el.remove();
+  });
+
+  await t("Dropdown: picking a value in a clearable field reveals the clear icon", async() => {
+    const el = mount(W.Dropdown({ options: ["Uno", "Dos"], placeholder: "Pick", clearable: true }));
+    await wait(20);
+    ok(!el.querySelector('[aria-label="Clear selection"]'), "clear icon showed before any value");
+    el.update({ value: "Uno" });
+    await wait(30);
+    ok(el.querySelector('[aria-label="Clear selection"]'), "clear icon never appeared after a value was set");
+    el.remove();
+  });
+
+  await t("Audio: controls are on unless the caller turns them off", () => {
+    ok(W.Audio({ src: "song.mp3" }).controls === true, "a bare Audio({src}) renders no player at all");
+    ok(W.Audio({ src: "song.mp3", controls: false }).controls === false, "explicit controls:false was overridden");
+  });
+
+  await t("Card: width 100% includes padding and border in its outer size", async() => {
+    const hostEl = mount(W.Container({ width: 300, children: [W.Card({ width: "100%", child: W.Text({ text: "body" }) })] }));
+    await wait(30);
+    const card = hostEl.firstElementChild;
+    ok(getComputedStyle(card).boxSizing === "border-box", "card is not border-box");
+    ok(card.getBoundingClientRect().width <= 302, `card outer width is ${Math.round(card.getBoundingClientRect().width)}px in a 300px column`);
+    hostEl.remove();
+  });
+
+  await t("Image: a sourceless image keeps its placeholder glyph at any width", () => {
+    const el = mount(W.Image({ width: "100%" }));
+    ok(getComputedStyle(el).minHeight !== "0px", "a width-only placeholder collapses to zero height and clips the glyph");
+    ok(el.style.maxWidth === "100%" || getComputedStyle(el).maxWidth === "100%", "image has no max-width cap against intrinsic overflow");
+    el.remove();
+  });
+
+  await t("Text: a long unbroken token wraps instead of bleeding out", async() => {
+    const hostEl = mount(W.Container({ width: 200, children: [
+      W.Text({ text: "identifier-" + "x".repeat(80) + "@example-company.com" }),
+    ] }));
+    await wait(30);
+    const tEl = hostEl.querySelector("div,span,p") || hostEl.firstElementChild;
+    ok(getComputedStyle(tEl).overflowWrap === "break-word", `overflow-wrap is "${getComputedStyle(tEl).overflowWrap}"`);
+    ok(hostEl.getBoundingClientRect().width <= 202, "the token stretched the column");
+    hostEl.remove();
+  });
+
+  await t("QRCode: update({size}) changes the displayed size, and it fits its column", async() => {
+    const el = mount(W.QRCode({ value: "https://example.com", size: 320 }));
+    await wait(40);
+    const canvas = el.querySelector("canvas");
+    ok(getComputedStyle(canvas).maxWidth === "100%", "canvas keeps a frozen pixel width against its wrapper");
+    el.update({ size: 120 });
+    await wait(30);
+    ok(canvas.style.width === "120px", `displayed size stayed "${canvas.style.width}" after update`);
+    el.remove();
+  });
+
+  await t("DataTable: columns share the container width instead of sizing to the longest token", async() => {
+    const el = mount(W.DataTable({
+      columns: [{ key: "id", label: "ID" }, { key: "note", label: "Note" }],
+      rows: [{ id: "1", note: "tok_" + "z".repeat(90) }],
+    }));
+    el.style.width = "300px";
+    await wait(40);
+    const table = el.querySelector("table");
+    ok(table.style.tableLayout === "fixed", "table does not use a fixed layout");
+    ok(table.getBoundingClientRect().width <= 302, `table is ${Math.round(table.getBoundingClientRect().width)}px wide in a 300px box`);
+    el.remove();
+  });
+
+  await t("ProgressBar: a column bar keeps the full width", async() => {
+    const el = mount(W.ProgressBar({ value: 40, max: 100, label: "Upload", valuePosition: "top", width: 220 }));
+    await wait(30);
+    ok(el.getBoundingClientRect().width >= 200, `column bar shrank to ${Math.round(el.getBoundingClientRect().width)}px`);
+    el.remove();
+  });
+
+  await t("KanbanBoard: a column never exceeds the board on a narrow screen", async() => {
+    const el = mount(W.KanbanBoard({
+      columns: [{ id: "a", title: "Alpha", items: [{ title: "one" }] }],
+    }));
+    el.style.width = "240px";
+    await wait(40);
+    const cols = [...el.children].filter((c) => c.getBoundingClientRect().height > 0);
+    ok(cols.every((c) => c.getBoundingClientRect().width <= 242), "a board column overflows a 240px board");
+    el.remove();
+  });
+
+  await t("AppBar: a long title ellipsizes instead of clipping against the actions", async() => {
+    const hostEl = mount(W.Container({ width: 340, children: [
+      AppBar({ title: "Community guidelines and moderation standards for everyone", actions: [W.Text({ text: "menu" })] }),
+    ] }));
+    await wait(40);
+    const spans = [...hostEl.querySelectorAll("span")];
+    const titleEl = spans.find((s) => s.textContent.includes("Community guidelines"));
+    ok(titleEl, "title did not render");
+    ok(getComputedStyle(titleEl).textOverflow === "ellipsis", "title has no ellipsis");
+    ok(titleEl.scrollWidth > titleEl.clientWidth, "title never narrowed — the ellipsis cannot engage");
+    hostEl.remove();
+  });
+
+  await t("CodeViewer: with no title, the floating Copy button clears the first lines", async() => {
+    const cv = mount(W.CodeViewer({ code: "const answer = 42;\nconsole.log(answer);" }));
+    await wait(30);
+    const btn = [...cv.querySelectorAll("button")].find((b) => b.textContent === "Copy");
+    ok(btn, "copy button missing");
+    ok(getComputedStyle(btn).position === "absolute", "button should float when there is no header");
+    const codeBox = [...cv.children].find((c) => c.style.marginTop !== "");
+    ok(codeBox, "no space was reserved under the floating copy button — it sits on the code");
+    cv.remove();
+  });
+
+  await t("Markdown: long links and tokens wrap inside paragraphs", async() => {
+    const md = mount(W.Markdown({
+      text: `See [${"x".repeat(60)}.example.com](https://example.com/${"y".repeat(60)}) and ${"z".repeat(80)} done.`,
+    }));
+    await wait(30);
+    const p = md.querySelector("p");
+    ok(p, "paragraph did not render");
+    ok(getComputedStyle(p).overflowWrap === "anywhere", `paragraph overflow-wrap is "${getComputedStyle(p).overflowWrap}"`);
+    md.remove();
+  });
+
+  await t("Tooltip: a clamped bubble keeps its arrow aimed at the trigger", async() => {
+    // A trigger hugging the left edge: the bubble must shift right to fit,
+    // and its arrow must shift with it — pointing at the trigger, not at
+    // the bubble's new centre over empty space.
+    const trigger = mount(
+      WidgetFactory({
+        tag: "div",
+        text: "t",
+        position: "fixed",
+        top: 200,
+        left: 4,
+        width: 48,
+        height: 32,
+      }),
+    );
+    const tip = W.Tooltip({ text: "edge tooltip wording", child: trigger, position: "top", delay: 0 });
+    tip.showTooltip();
+    await wait(140);
+    const bubble = document.getElementById(tip.getAttribute("aria-describedby"));
+    ok(bubble !== null, "bubble missing");
+    const arrow = bubble.lastElementChild;
+    const b = bubble.getBoundingClientRect();
+    const arrowCentre = b.left + parseFloat(getComputedStyle(arrow).left) + parseFloat(arrow.style.borderLeftWidth || 6);
+    const triggerCentre = 4 + 24;
+    ok(
+      Math.abs(arrowCentre - triggerCentre) <= 14,
+      `arrow centre is ${Math.round(arrowCentre)}px but the trigger centre is ${triggerCentre}px`,
+    );
+    tip.hideTooltip();
+    trigger.remove();
   });
 
   // ------------------------------------------------------------------ report

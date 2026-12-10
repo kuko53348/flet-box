@@ -98,10 +98,12 @@ export const Sparkline = (props = {}) => {
   // The factory builds HTML elements; SVG needs its own namespace, which is the
   // documented exception for what the engine cannot express.
   const svg = document.createElementNS(SVG_NS, "svg");
-  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const iw = typeof width === "number" && width > 0 ? width : 120;
+  const ih = typeof height === "number" && height > 0 ? height : 32;
+  svg.setAttribute("viewBox", `0 0 ${iw} ${ih}`);
   svg.setAttribute("preserveAspectRatio", "none");
-  svg.style.width = toREM(width);
-  svg.style.height = toREM(height);
+  svg.style.width = typeof width === "number" ? toREM(width) : width;
+  svg.style.height = typeof height === "number" ? toREM(height) : height;
   svg.style.overflow = "visible";
   const area = document.createElementNS(SVG_NS, "path");
   const line = document.createElementNS(SVG_NS, "path");
@@ -123,8 +125,8 @@ export const Sparkline = (props = {}) => {
     const hi = Number.isFinite(Number(current.max)) ? Number(current.max) : Math.max(...values);
     const span = hi - lo || 1;
     const inset = Math.max(1, current.lineWidth / 2);
-    const usableW = Math.max(1, width - inset * 2);
-    const usableH = Math.max(1, height - inset * 2);
+    const usableW = Math.max(1, iw - inset * 2);
+    const usableH = Math.max(1, ih - inset * 2);
     const step = values.length > 1 ? usableW / (values.length - 1) : 0;
     const points = values.map((value, index) => ({
       x: inset + index * step,
@@ -134,7 +136,7 @@ export const Sparkline = (props = {}) => {
     line.setAttribute("d", d);
     line.setAttribute("stroke", current.color);
     if (current.fillColor) {
-      area.setAttribute("d", `${d} L ${points[points.length - 1].x} ${height} L ${points[0].x} ${height} Z`);
+      area.setAttribute("d", `${d} L ${points[points.length - 1].x} ${ih} L ${points[0].x} ${ih} Z`);
       area.setAttribute("fill", current.fillColor);
     } else {
       area.setAttribute("d", "");

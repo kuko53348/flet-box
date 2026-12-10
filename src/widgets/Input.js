@@ -303,7 +303,7 @@ export const Input = (props = {}) => {
     if (errorMessageElement) {
       if (messageToShow) {
         errorMessageElement.textContent = messageToShow;
-        errorMessageElement.style.color = colors.danger;
+        errorMessageElement.style.color = colors.dangerStrong;
         errorMessageElement.style.display = "block";
       } else {
         errorMessageElement.style.display = "none";
@@ -415,7 +415,7 @@ export const Input = (props = {}) => {
       text,
       fontSize: 12,
       fontWeight: 500,
-      color: error ? colors.danger : colors.textSecondary,
+      color: error ? colors.dangerStrong : colors.textSecondary,
       marginBottom: 4,
       cursor: "text",
     });
@@ -527,6 +527,11 @@ export const Input = (props = {}) => {
     ...wrapperStyles,
   });
 
+  // Pressable side icons get a 40-unit box (padding paid to the thumb via
+  // negative vertical margin, like Dropdown's clear icon) instead of a bare
+  // 20-unit glyph that is easy to miss.
+  const sideIconPad = Math.max(0, (TAP_MINIMUM - (iconSize || sz.iconSize)) / 2);
+
   // --- Optional left icon ---
   if (iconLeft) {
     // With `onIconPress` the icon is a control, so it is built as one: the click
@@ -537,7 +542,8 @@ export const Input = (props = {}) => {
       name: iconLeft,
       size: iconSize || sz.iconSize,
       color: iconColor,
-      marginLeft: 12,
+      marginLeft: onIconPress ? 12 - sideIconPad : 12,
+      ...(onIconPress ? { paddingHorizontal: sideIconPad, paddingVertical: sideIconPad, marginVertical: - sideIconPad } : {}),
       flexShrink: 0,
       pointerEvents: "auto",
       "aria-label": onIconPress ? iconLeft : undefined,
@@ -635,8 +641,8 @@ export const Input = (props = {}) => {
     btn.type = "button";
     btn.setAttribute("aria-label", label);
     btn.appendChild(Icon({ name: iconName, size: 16, color: colors.textSecondary }));
-    btn.style.width = toREM(32);
-    btn.style.height = toREM(32);
+    btn.style.width = toREM(TAP_MINIMUM);
+    btn.style.height = toREM(TAP_MINIMUM);
     btn.style.flexShrink = "0";
     btn.style.marginRight = toREM(4);
     btn.style.padding = "0";
@@ -712,7 +718,8 @@ export const Input = (props = {}) => {
       name: iconRight,
       size: iconSize || sz.iconSize,
       color: iconColor,
-      marginRight: 12,
+      marginRight: onIconPress ? 12 - sideIconPad : 12,
+      ...(onIconPress ? { paddingHorizontal: sideIconPad, paddingVertical: sideIconPad, marginVertical: - sideIconPad } : {}),
       flexShrink: 0,
       pointerEvents: "auto",
       "aria-label": onIconPress ? iconRight : undefined,

@@ -134,12 +134,18 @@ code = "",
       copyButtonRef.style.right = "";
       copyButtonRef.style.zIndex = "";
       headerRef.appendChild(copyButtonRef);
+      if (scrollWrapperRef) scrollWrapperRef.style.marginTop = "";
     } else {
       copyButtonRef.style.position = "absolute";
       copyButtonRef.style.top = toREM(8);
       copyButtonRef.style.right = toREM(8);
       copyButtonRef.style.zIndex = "3";
       container.appendChild(copyButtonRef);
+      // The floating button must not sit on the first lines of code: push
+      // the block down by the button's height plus its top inset.
+      if (scrollWrapperRef) {
+        scrollWrapperRef.style.marginTop = `calc(${toREM(TAP_MINIMUM)} + ${toREM(16)})`;
+      }
     }
   };
 
@@ -169,6 +175,8 @@ code = "",
     headerTitleRef = WidgetFactory({
       tag: "span",
       textContent: text,
+      flex: 1,
+      minWidth: 0,
       overflow: "hidden",
       textOverflow: "ellipsis",
       whiteSpace: "nowrap",
