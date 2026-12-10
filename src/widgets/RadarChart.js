@@ -1,0 +1,179 @@
+/**
+ * @file RadarChart.js
+ * @description A radar (spider) chart drawn as one SVG: concentric level
+ * rings, one axis and label per item, and the value polygon on top. It is
+ * the shape skills, health and plan scores take when every axis matters at
+ * once and a row of bars would flatten them.
+ */
+import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
+import { colors } from "../utils/themes.js";
+import { toREM } from "../utils/units.js";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+/**
+ * A radar chart.
+ *
+ * @param {Object} [props]
+ * @param {Array<{label:string,value:number,color?:import('../index.d.ts').Color}>} [props.data=[]] - One axis per entry.
+ * @param {number} [props.max] - Scale ceiling; defaults to the series maximum.
+ * @param {number} [props.size=220] - Diameter in framework units.
+ * @param {number} [props.levels=4] - Concentric grid rings.
+ * @param {import('../index.d.ts').Color} [props.color] - Polygon stroke.
+ * @param {import('../index.d.ts').Color} [props.trackColor] - Grid and axis ink.
+ * @param {boolean} [props.showLabels=true] - Axis labels around the chart.
+ * @param {number} [props.labelSize=12] - Axis label size in framework units.
+ * @param {string|null} [props.label=null] - Accessible name; without one the chart is decorative.
+ * @returns {HTMLElement}
+ */
+export const RadarChart = (props = {}) => {
+  const {
+    data = [],
+    max,
+    size = 220,
+    levels = 4,
+    color = colors.primary,
+    trackColor = colors.border,
+    showLabels = true,
+    labelSize = 12,
+    label: labelProp = null,
+    ...rest
+  } = props;
+  let label = labelProp;
+
+  let current = {
+    data: Array.isArray(data) ? data.filter((d) => d && Number.isFinite(Number(d.value))) : [],
+    max,
+    color,
+    trackColor,
+    showLabels: Boolean(showLabels),
+  };
+
+  const root = WidgetFactory({
+    tag: "div",
+    widgetName: "RadarChart",
+    width: toREM(size),
+    height: toREM(size),
+    flexShrink: 0,
+    ...rest,
+  });
+
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+  svg.style.width = "100%";
+  svg.style.height = "100%";
+  svg.style.display = "block";
+  root.appendChild(svg);
+
+  const paint = () => {
+    const items = current.data;
+    const ceiling = Number.isFinite(Number(current.max)) && Number(current.max) > 0
+      ? Number(current.max)
+      : Math.max(1, ...items.map((d) => Number(d.value) || 0));
+    const hasLabels = current.showLabels && items.length > 0;
+    const pad = hasLabels ? Math.max(28, labelSize * 2.4) : 12;
+    const cx = size / 2;
+    const cy = size / 2;
+    const radius = Math.max(1, size / 2 - pad);
+    const ringCount = Math.max(1, Math.floor(levels) || 1);
+
+    const point = (index, fraction) => {
+      const angle = - Math.PI / 2 + (index * 2 * Math.PI) / Math.max(1, items.length);
+      return {
+        x: cx + Math.cos(angle) * radius * fraction,
+        y: cy + Math.sin(angle) * radius * fraction,
+        angle,
+      };
+    };
+    const pointsAttr = (fractionFor) =>
+      items.map((d, i) => {
+        const p = point(i, fractionFor(d, i));
+        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
+      }).join(" ");
+
+    const nodes = [];
+    const mk = (tag, attrs = {}) => {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+      return el;
+    };
+
+    // Level rings.
+    for (let level = 1; level <= ringCount; level++) {
+      nodes.push(mk("polygon", {
+        points: pointsAttr(() => level / ringCount),
+        fill: "none",
+        stroke: current.trackColor,
+        "stroke-width": 1,
+      }));
+    }
+    // Axes.
+    items.forEach((d, i) => {
+      const p = point(i, 1);
+      nodes.push(mk("line", {
+        x1: cx, y1: cy, x2: p.x.toFixed(1), y2: p.y.toFixed(1),
+        stroke: current.trackColor, "stroke-width": 1,
+      }));
+    });
+    // Value polygon + vertices.
+    if (items.length) {
+      nodes.push(mk("polygon", {
+        points: pointsAttr((d) => Math.min(1, Math.max(0, Number(d.value) / ceiling))),
+        fill: current.color,
+        "fill-opacity": 0.18,
+        stroke: current.color,
+        "stroke-width": 2,
+        "stroke-linejoin": "round",
+      }));
+      items.forEach((d, i) => {
+        const p = point(i, Math.min(1, Math.max(0, Number(d.value) / ceiling)));
+        nodes.push(mk("circle", {
+          cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 3,
+          fill: d.color || current.color,
+          stroke: colors.surface, "stroke-width": 1.5,
+        }));
+      });
+    }
+    // Axis labels.
+    if (hasLabels) {
+      items.forEach((d, i) => {
+        const p = point(i, 1.22);
+        const anchor = Math.cos(p.angle) > 0.35 ? "start" : Math.cos(p.angle) < -0.35 ? "end" : "middle";
+        const t = mk("text", {
+          x: p.x.toFixed(1), y: (p.y + labelSize * 0.36).toFixed(1),
+          "text-anchor": anchor,
+          "font-size": labelSize,
+          fill: colors.textSecondary,
+        });
+        t.textContent = String(d.label ?? "");
+        nodes.push(t);
+      });
+    }
+    svg.replaceChildren(...nodes);
+
+    if (label) {
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", String(label));
+      svg.removeAttribute("aria-hidden");
+    } else {
+      svg.setAttribute("aria-hidden", "true");
+      svg.removeAttribute("aria-label");
+    }
+  };
+  paint();
+
+  composeUpdate(root, ["data", "max", "color", "trackColor", "showLabels", "label"], (next) => {
+    if (next.data !== undefined) current.data = Array.isArray(next.data) ? next.data.filter((d) => d && Number.isFinite(Number(d.value))) : [];
+    if (next.max !== undefined) current.max = next.max;
+    if (next.color !== undefined) current.color = next.color;
+    if (next.trackColor !== undefined) current.trackColor = next.trackColor;
+    if (next.showLabels !== undefined) current.showLabels = Boolean(next.showLabels);
+    if (next.label !== undefined) label = next.label;
+    paint();
+  });
+
+  return root;
+};
+
+export default RadarChart;

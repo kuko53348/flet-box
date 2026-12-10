@@ -2613,6 +2613,81 @@ declare module 'flet-box' {
     getMonth(): { year: number; month: number };
   };
 
+  export interface RadarChartItem {
+    label: string;
+    value: number;
+    color?: Color;
+  }
+  export interface RadarChartProps extends CommonProps {
+    /** One axis per entry. */
+    data?: RadarChartItem[];
+    /** Scale ceiling; defaults to the series maximum. */
+    max?: number;
+    /** Diameter in framework units. */
+    size?: number;
+    /** Concentric grid rings. */
+    levels?: number;
+    /** Polygon stroke. */
+    color?: Color;
+    /** Grid and axis ink. */
+    trackColor?: Color;
+    /** Axis labels around the chart. */
+    showLabels?: boolean;
+    /** Axis label size in framework units. */
+    labelSize?: number;
+    /** Accessible name. Without one the chart is decorative. */
+    label?: string | null;
+  }
+  /** A radar (spider) chart for skills, health and plan scores. */
+  export function RadarChart(props?: RadarChartProps): FletWidget;
+
+  export interface FunnelChartItem {
+    label: string;
+    value: number;
+    color?: Color;
+  }
+  export interface FunnelChartProps extends CommonProps {
+    /** One stage per entry, widest first by convention. */
+    data?: FunnelChartItem[];
+    /** Bar color when an entry carries none. */
+    color?: Color;
+    /** Bar height in framework units. */
+    barHeight?: number;
+    /** Share of the first stage beside each value. */
+    showPercent?: boolean;
+    /** Raw value beside each label. */
+    showValue?: boolean;
+    /** Accessible name. Without one the chart is decorative. */
+    label?: string | null;
+  }
+  /** A funnel chart: one bar per stage, sized by its share of the first. */
+  export function FunnelChart(props?: FunnelChartProps): FletWidget;
+
+  export interface HeatmapProps extends CommonProps {
+    /** Value per ISO day, as a map or a list of `{date, value}`. */
+    data?: Record<string, number> | Array<{ date: string; value: number }>;
+    /** Base hue; intensity is its opacity. */
+    color?: Color;
+    /** Cell size in framework units. */
+    cellSize?: number;
+    /** Week columns ending at endDate. */
+    weeks?: number;
+    /** Last day shown; defaults to today. */
+    endDate?: Date | string;
+    /** Weekday the rows start on (0 = Sunday). */
+    firstDayOfWeek?: number;
+    /** Locale for month names. */
+    locale?: string;
+    /** Month captions above their first week. */
+    showMonthLabels?: boolean;
+    /** "Menos … Más" scale under the grid. */
+    showLegend?: boolean;
+    /** Accessible name. Without one the chart is decorative. */
+    label?: string | null;
+  }
+  /** A calendar heatmap: one cell per day, shaded by intensity. */
+  export function Heatmap(props?: HeatmapProps): FletWidget;
+
   export interface MarkdownProps extends CommonProps {
     text?: string;
     source?: string;

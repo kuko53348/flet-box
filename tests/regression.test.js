@@ -7299,6 +7299,50 @@ async function run() {
     cal.remove();
   });
 
+  await t("RadarChart/FunnelChart/Heatmap: data in, shapes out, update repaints", async() => {
+    const radar = mount(W.RadarChart({
+      data: [
+        { label: "Diseño", value: 82 },
+        { label: "Código", value: 64 },
+        { label: "Datos", value: 71 },
+        { label: "Texto", value: 90 },
+      ],
+      max: 100, size: 200, levels: 4,
+    }));
+    await wait(40);
+    const polys = radar.querySelectorAll("polygon");
+    ok(polys.length === 5, `radar drew ${polys.length} polygons (4 rings + value)`);
+    ok(radar.querySelectorAll("circle").length === 4, "radar vertices missing");
+    const ptsBefore = polys[polys.length - 1].getAttribute("points");
+    radar.update({ data: [{ label: "A", value: 10 }, { label: "B", value: 20 }, { label: "C", value: 30 }] });
+    await wait(30);
+    const polysAfter = radar.querySelectorAll("polygon");
+    ok(polysAfter[polysAfter.length - 1].getAttribute("points") !== ptsBefore, "radar update({data}) did not repaint");
+    radar.remove();
+
+    const funnel = mount(W.FunnelChart({
+      data: [
+        { label: "Visitas", value: 100 },
+        { label: "Pago", value: 25 },
+      ],
+    }));
+    await wait(40);
+    ok(funnel.textContent.includes("Visitas") && funnel.textContent.includes("25 %"), `funnel labels missing: ${funnel.textContent.slice(0, 60)}`);
+    funnel.remove();
+
+    const heat = mount(W.Heatmap({
+      data: { "2026-06-15": 4, "2026-06-16": 1 },
+      weeks: 4, endDate: "2026-06-21",
+    }));
+    await wait(40);
+    const cells = heat.querySelectorAll("[data-date]");
+    ok(cells.length === 28, `heatmap drew ${cells.length} day cells (4 weeks x 7)`);
+    const hot = [...cells].find((c) => c.getAttribute("data-date") === "2026-06-15");
+    const cold = [...cells].find((c) => c.getAttribute("data-date") === "2026-06-14");
+    ok(hot && cold && hot.style.backgroundColor !== cold.style.backgroundColor, "heatmap intensity does not shade by value");
+    heat.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

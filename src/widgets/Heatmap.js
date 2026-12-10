@@ -1,0 +1,227 @@
+/**
+ * @file Heatmap.js
+ * @description A calendar heatmap: one cell per day in week columns, shaded
+ * by intensity. It is the shape habits, activity and contributions take when
+ * the pattern over months is the story, not any single day.
+ */
+import { WidgetFactory } from "../widget-factory/index.js";
+import { Column } from "./Column.js";
+import { Row } from "./Row.js";
+import { Text } from "./Text.js";
+import { colors } from "../utils/themes.js";
+import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
+
+const pad2 = (n) => String(n).padStart(2, "0");
+const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const DAY = 86400000;
+
+const parseISODate = (v) => {
+  if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
+  if (typeof v === "string") {
+    const m = v.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    if (!m) return null;
+    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+};
+
+/** Normalises `{iso: value}` maps and `[{date, value}]` lists into a Map. */
+const normalizeData = (input) => {
+  const map = new Map();
+  const put = (dateValue, value) => {
+    const d = parseISODate(dateValue);
+    const n = Number(value);
+    if (d && Number.isFinite(n)) map.set(isoOf(d), n);
+  };
+  if (Array.isArray(input)) {
+    input.forEach((entry) => {
+      if (entry && typeof entry === "object") put(entry.date ?? entry.day ?? entry.x, entry.value ?? entry.y);
+    });
+  } else if (input && typeof input === "object") {
+    Object.entries(input).forEach(([k, v]) => put(k, v));
+  }
+  return map;
+};
+
+/**
+ * A calendar heatmap.
+ *
+ * @param {Object} [props]
+ * @param {Object|Array<{date:string,value:number}>} [props.data={}] - Value per ISO day.
+ * @param {import('../index.d.ts').Color} [props.color] - Base hue; intensity is its opacity.
+ * @param {number} [props.cellSize=13] - Cell size in framework units.
+ * @param {number} [props.weeks=26] - Week columns ending at `endDate`.
+ * @param {Date|string} [props.endDate] - Last day shown; defaults to today.
+ * @param {number} [props.firstDayOfWeek=1] - Weekday the rows start on (0 = Sunday).
+ * @param {string} [props.locale="es-ES"] - Locale for month names.
+ * @param {boolean} [props.showMonthLabels=true] - Month captions above their first week.
+ * @param {boolean} [props.showLegend=true] - "Menos … Más" scale under the grid.
+ * @param {string|null} [props.label=null] - Accessible name; without one the chart is decorative.
+ * @returns {HTMLElement}
+ */
+export const Heatmap = (props = {}) => {
+  const {
+    data = {},
+    color = colors.successStrong,
+    cellSize = 13,
+    weeks = 26,
+    endDate,
+    firstDayOfWeek = 1,
+    locale = "es-ES",
+    showMonthLabels = true,
+    showLegend = true,
+    label: labelProp = null,
+    ...rest
+  } = props;
+  let label = labelProp;
+
+  let current = {
+    values: normalizeData(data),
+    color,
+    showMonthLabels: Boolean(showMonthLabels),
+    showLegend: Boolean(showLegend),
+  };
+  let cell = Math.max(4, Number(cellSize) || 13);
+  let weekCount = Math.max(1, Math.floor(Number(weeks)) || 26);
+  let end = parseISODate(endDate) || (() => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); })();
+  let firstDow = ((Number(firstDayOfWeek) || 0) + 7) % 7;
+  let loc = locale || "es-ES";
+
+  const root = Column({
+    widgetName: "Heatmap",
+    gap: 8,
+    alignItems: "flex-start",
+    width: "100%",
+    ...rest,
+  });
+
+  const alphaFor = (value, max) => {
+    if (!(value > 0)) return null;
+    const level = Math.min(1, value / (max || 1));
+    const step = level <= 0.25 ? 0.3 : level <= 0.5 ? 0.5 : level <= 0.75 ? 0.75 : 1;
+    return step;
+  };
+  const fillFor = (value, max) => {
+    if (!(value > 0)) return colors.primaryBg;
+    const c = current.color;
+    if (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c)) {
+      const alpha = Math.round(alphaFor(value, max) * 255).toString(16).padStart(2, "0");
+      return `${c}${alpha}`;
+    }
+    return c;
+  };
+
+  const paint = () => {
+    const values = current.values;
+    const max = Math.max(0, ...values.values());
+    // Grid ends at `end`, starts on the first weekday `weeks` columns back.
+    const startOffset = (end.getDay() - firstDow + 7) % 7;
+    const lastColStart = new Date(end.getTime() - startOffset * DAY);
+    const firstColStart = new Date(lastColStart.getTime() - (weekCount - 1) * 7 * DAY);
+    const gap = 3;
+
+    const nodes = [];
+    if (current.showMonthLabels) {
+      const head = WidgetFactory({ tag: "div", position: "relative", height: toREM(16), width: "100%" });
+      let lastMonth = -1;
+      for (let w = 0; w < weekCount; w++) {
+        const weekDate = new Date(firstColStart.getTime() + w * 7 * DAY);
+        // Name the month of the column's first in-range day.
+        const probe = new Date(weekDate.getTime() + ((firstDow - weekDate.getDay() + 7) % 7) * DAY);
+        if (probe.getMonth() !== lastMonth) {
+          lastMonth = probe.getMonth();
+          let name = `${probe.getFullYear()}`;
+          try {
+            name = new Intl.DateTimeFormat(loc, { month: "short" }).format(probe).replace(/\./g, "");
+          } catch (e) { /* keep the year */ }
+          head.appendChild(WidgetFactory({
+            tag: "span",
+            text: name,
+            position: "absolute",
+            left: toREM(w * (cell + gap)),
+            fontSize: toREM(11),
+            color: colors.textSecondary,
+            lineHeight: 1,
+          }));
+        }
+      }
+      nodes.push(head);
+    }
+
+    const grid = WidgetFactory({
+      tag: "div",
+      display: "grid",
+      gridTemplateRows: `repeat(7, ${toREM(cell)})`,
+      gridAutoFlow: "column",
+      gap: toREM(gap),
+    });
+    for (let i = 0; i < weekCount * 7; i++) {
+      const day = new Date(firstColStart.getTime() + i * DAY);
+      const iso = isoOf(day);
+      const value = values.get(iso) || 0;
+      const future = day > end;
+      grid.appendChild(WidgetFactory({
+        tag: "div",
+        width: toREM(cell),
+        height: toREM(cell),
+        borderRadius: toREM(3),
+        backgroundColor: future ? "transparent" : fillFor(value, max),
+        title: future ? "" : `${iso} · ${value}`,
+        "data-date": iso,
+      }));
+    }
+    nodes.push(grid);
+
+    if (current.showLegend) {
+      const steps = [0, 0.3, 0.5, 0.75, 1].map((s) =>
+        WidgetFactory({
+          tag: "div",
+          width: toREM(cell),
+          height: toREM(cell),
+          borderRadius: toREM(3),
+          backgroundColor: s === 0 ? colors.primaryBg : /^#[0-9a-f]{6}$/i.test(current.color) ? `${current.color}${Math.round(s * 255).toString(16).padStart(2, "0")}` : current.color,
+        }));
+      nodes.push(Row({
+        alignItems: "center",
+        gap: 4,
+        marginLeft: "auto",
+        children: [
+          Text({ text: "Menos", size: 12, color: colors.textSecondary }),
+          ...steps,
+          Text({ text: "Más", size: 12, color: colors.textSecondary }),
+        ],
+      }));
+    }
+
+    root.replaceChildren(...nodes);
+    if (label) {
+      root.setAttribute("role", "img");
+      root.setAttribute("aria-label", String(label));
+      root.removeAttribute("aria-hidden");
+    } else {
+      root.setAttribute("aria-hidden", "true");
+      root.removeAttribute("aria-label");
+    }
+  };
+  paint();
+
+  composeUpdate(root, ["data", "color", "cellSize", "weeks", "endDate", "firstDayOfWeek", "locale", "showMonthLabels", "showLegend", "label"], (next) => {
+    if (next.data !== undefined) current.values = normalizeData(next.data);
+    if (next.color !== undefined) current.color = next.color;
+    if (next.cellSize !== undefined) cell = Math.max(4, Number(next.cellSize) || 13);
+    if (next.weeks !== undefined) weekCount = Math.max(1, Math.floor(Number(next.weeks)) || 26);
+    if (next.endDate !== undefined) { const p = parseISODate(next.endDate); if (p) end = p; }
+    if (next.firstDayOfWeek !== undefined) firstDow = ((Number(next.firstDayOfWeek) || 0) + 7) % 7;
+    if (next.locale !== undefined && next.locale) loc = next.locale;
+    if (next.showMonthLabels !== undefined) current.showMonthLabels = Boolean(next.showMonthLabels);
+    if (next.showLegend !== undefined) current.showLegend = Boolean(next.showLegend);
+    if (next.label !== undefined) label = next.label;
+    paint();
+  });
+
+  return root;
+};
+
+export default Heatmap;

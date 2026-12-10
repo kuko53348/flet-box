@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 495849,
-    "gzip": 155038,
-    "brotli": 129951,
+    "raw": 503929,
+    "gzip": 157368,
+    "brotli": 131836,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 23436,
@@ -15,7 +15,7 @@
       "src/widgets/Chart.js": 8953,
       "src/widgets/Input.js": 8384,
       "src/animations/AnimatedBox.js": 7977,
-      "src/index.js": 6922,
+      "src/index.js": 6974,
       "src/widgets/Modal.js": 6800,
       "src/widgets/ListView.js": 6613,
       "src/widgets/QRCode.js": 6543,
@@ -25,7 +25,7 @@
       "src/widgets/DraggBox.js": 5647,
       "src/widgets/FloatingActionButton.js": 5610,
       "src/navigations/Scaffold.js": 5607,
-      "src/widgets/Calendar.js": 5477,
+      "src/widgets/Calendar.js": 5481,
       "src/widgets/Stepper.js": 5221,
       "src/navigations/Tabs.js": 5142,
       "src/widgets/Button.js": 4852,
@@ -38,6 +38,7 @@
       "src/widgets/CircularBar.js": 4324,
       "src/widgets/Carousel.js": 4084,
       "src/widgets/DataTable.js": 4029,
+      "src/widgets/Heatmap.js": 3737,
       "src/widgets/CodeViewer.js": 3671,
       "src/navigations/Drawer.js": 3641,
       "src/widgets/AdMob.js": 3615,
@@ -47,7 +48,7 @@
       "src/tools/color.js": 3436,
       "src/navigations/BottomNavigation.js": 3417,
       "src/tools/actions.js": 3352,
-      "src/widgets/Pagination.js": 3350,
+      "src/widgets/Pagination.js": 3335,
       "src/widgets/SnackBar.js": 3265,
       "src/widgets/ListTile.js": 3193,
       "src/widgets/Text.js": 3175,
@@ -66,6 +67,7 @@
       "src/widgets/ProgressBar.js": 2755,
       "src/widgets/Checkbox.js": 2702,
       "src/tools/random.js": 2632,
+      "src/widgets/RadarChart.js": 2607,
       "src/services/Session.js": 2560,
       "src/widgets/Audio.js": 2540,
       "src/utils/navigation.js": 2529,
@@ -91,6 +93,7 @@
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1795,
       "src/animations/motion.js": 1739,
+      "src/widgets/FunnelChart.js": 1695,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
       "src/widgets/KanbanBoard.js": 1650,
@@ -182,6 +185,6 @@
   "demo": {
     "raw": 128738,
     "gzip": 35646,
-    "brotli": 30893
+    "brotli": 30900
   }
 }

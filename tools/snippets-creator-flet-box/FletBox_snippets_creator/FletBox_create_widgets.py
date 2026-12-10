@@ -1684,6 +1684,54 @@ console.log("code block");
     onMonthChange: ({ year, month }) => console.log(year, month)
 })''',
 
+'RadarChart.basic': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }] })',
+'RadarChart.normal': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }, { label: "Texto", value: 90 }], max: 100, size: 240 })',
+'RadarChart.full': '''RadarChart({
+    data: [
+        { label: "Diseño", value: 82 },
+        { label: "Código", value: 64 },
+        { label: "Datos", value: 71 },
+        { label: "Texto", value: 90 },
+        { label: "Audio", value: 45 }
+    ],
+    max: 100,
+    size: 220,
+    levels: 4,
+    color: colors.primary,
+    showLabels: true,
+    label: "Perfil del equipo"
+})''',
+
+'FunnelChart.basic': 'FunnelChart({ data: [{ label: "Visitas", value: 24100 }, { label: "Pago", value: 5100 }] })',
+'FunnelChart.normal': 'FunnelChart({ data: [{ label: "Visitas", value: 24100 }, { label: "Registro", value: 14900 }, { label: "Pago", value: 5100 }], barHeight: 28 })',
+'FunnelChart.full': '''FunnelChart({
+    data: [
+        { label: "Visitas", value: 24100 },
+        { label: "Registro", value: 14900 },
+        { label: "Carrito", value: 9200 },
+        { label: "Pago", value: 5100 }
+    ],
+    barHeight: 24,
+    showPercent: true,
+    showValue: true,
+    label: "Embudo de compra"
+})''',
+
+'Heatmap.basic': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-16": 1 } })',
+'Heatmap.normal': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-17": 7 }, color: colors.successStrong, weeks: 12 })',
+'Heatmap.full': '''Heatmap({
+    data: { "2026-06-15": 4, "2026-06-17": 7, "2026-06-20": 2 },
+    color: colors.successStrong,
+    cellSize: 13,
+    weeks: 26,
+    endDate: "2026-06-21",
+    firstDayOfWeek: 1,
+    locale: "es-ES",
+    showMonthLabels: true,
+    showLegend: true,
+    label: "Tu actividad"
+})''',
+
 # =========================================================================
 # EXPORTS WITHOUT EXAMPLE: factory, mounting, monetization and stores
 # =========================================================================

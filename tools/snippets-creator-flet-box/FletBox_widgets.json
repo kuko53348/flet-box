@@ -3218,6 +3218,105 @@
       "})"
     ]
   },
+  "FletBox widgets RadarChart.basic": {
+    "prefix": "RadarChart.basic",
+    "description": "Make a FletBox widgets RadarChart.basic widget",
+    "body": [
+      "RadarChart({ data: [{ label: \"Dise\u00f1o\", value: 82 }, { label: \"C\u00f3digo\", value: 64 }, { label: \"Datos\", value: 71 }] })"
+    ]
+  },
+  "FletBox widgets RadarChart.normal": {
+    "prefix": "RadarChart.normal",
+    "description": "Make a FletBox widgets RadarChart.normal widget",
+    "body": [
+      "RadarChart({ data: [{ label: \"Dise\u00f1o\", value: 82 }, { label: \"C\u00f3digo\", value: 64 }, { label: \"Datos\", value: 71 }, { label: \"Texto\", value: 90 }], max: 100, size: 240 })"
+    ]
+  },
+  "FletBox widgets RadarChart.full": {
+    "prefix": "RadarChart.full",
+    "description": "Make a FletBox widgets RadarChart.full widget",
+    "body": [
+      "RadarChart({",
+      "    data: [",
+      "        { label: \"Dise\u00f1o\", value: 82 },",
+      "        { label: \"C\u00f3digo\", value: 64 },",
+      "        { label: \"Datos\", value: 71 },",
+      "        { label: \"Texto\", value: 90 },",
+      "        { label: \"Audio\", value: 45 }",
+      "    ],",
+      "    max: 100,",
+      "    size: 220,",
+      "    levels: 4,",
+      "    color: colors.primary,",
+      "    showLabels: true,",
+      "    label: \"Perfil del equipo\"",
+      "})"
+    ]
+  },
+  "FletBox widgets FunnelChart.basic": {
+    "prefix": "FunnelChart.basic",
+    "description": "Make a FletBox widgets FunnelChart.basic widget",
+    "body": [
+      "FunnelChart({ data: [{ label: \"Visitas\", value: 24100 }, { label: \"Pago\", value: 5100 }] })"
+    ]
+  },
+  "FletBox widgets FunnelChart.normal": {
+    "prefix": "FunnelChart.normal",
+    "description": "Make a FletBox widgets FunnelChart.normal widget",
+    "body": [
+      "FunnelChart({ data: [{ label: \"Visitas\", value: 24100 }, { label: \"Registro\", value: 14900 }, { label: \"Pago\", value: 5100 }], barHeight: 28 })"
+    ]
+  },
+  "FletBox widgets FunnelChart.full": {
+    "prefix": "FunnelChart.full",
+    "description": "Make a FletBox widgets FunnelChart.full widget",
+    "body": [
+      "FunnelChart({",
+      "    data: [",
+      "        { label: \"Visitas\", value: 24100 },",
+      "        { label: \"Registro\", value: 14900 },",
+      "        { label: \"Carrito\", value: 9200 },",
+      "        { label: \"Pago\", value: 5100 }",
+      "    ],",
+      "    barHeight: 24,",
+      "    showPercent: true,",
+      "    showValue: true,",
+      "    label: \"Embudo de compra\"",
+      "})"
+    ]
+  },
+  "FletBox widgets Heatmap.basic": {
+    "prefix": "Heatmap.basic",
+    "description": "Make a FletBox widgets Heatmap.basic widget",
+    "body": [
+      "Heatmap({ data: { \"2026-06-15\": 4, \"2026-06-16\": 1 } })"
+    ]
+  },
+  "FletBox widgets Heatmap.normal": {
+    "prefix": "Heatmap.normal",
+    "description": "Make a FletBox widgets Heatmap.normal widget",
+    "body": [
+      "Heatmap({ data: { \"2026-06-15\": 4, \"2026-06-17\": 7 }, color: colors.successStrong, weeks: 12 })"
+    ]
+  },
+  "FletBox widgets Heatmap.full": {
+    "prefix": "Heatmap.full",
+    "description": "Make a FletBox widgets Heatmap.full widget",
+    "body": [
+      "Heatmap({",
+      "    data: { \"2026-06-15\": 4, \"2026-06-17\": 7, \"2026-06-20\": 2 },",
+      "    color: colors.successStrong,",
+      "    cellSize: 13,",
+      "    weeks: 26,",
+      "    endDate: \"2026-06-21\",",
+      "    firstDayOfWeek: 1,",
+      "    locale: \"es-ES\",",
+      "    showMonthLabels: true,",
+      "    showLegend: true,",
+      "    label: \"Tu actividad\"",
+      "})"
+    ]
+  },
   "FletBox widgets App.basic": {
     "prefix": "App.basic",
     "description": "Make a FletBox widgets App.basic widget",

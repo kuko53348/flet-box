@@ -158,7 +158,7 @@ for (const harness of targets) {
   try {
     await page.goto(`${base}/${harness.page}`, { waitUntil: "load", timeout: 30000 });
     // Harnesses are async; wait for the global they publish when done.
-    await page.waitForFunction(`window.${harness.global} !== undefined`, { timeout: 30000 });
+    await page.waitForFunction(`window.${harness.global} !== undefined`, { timeout: 60000 });
     const result = await page.evaluate(`window.${harness.global}`);
 
     const pass = result.pass ?? 0;

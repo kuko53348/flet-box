@@ -67,4 +67,7 @@ export { Sparkline } from "./Sparkline.js";
 export { MiniBars } from "./MiniBars.js";
 export { Gauge } from "./Gauge.js";
 export { Calendar } from "./Calendar.js";
+export { RadarChart } from "./RadarChart.js";
+export { FunnelChart } from "./FunnelChart.js";
+export { Heatmap } from "./Heatmap.js";
 export { Markdown } from './Markdown.js';
