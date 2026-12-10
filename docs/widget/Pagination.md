@@ -27,6 +27,7 @@ const pages = Pagination({
 | `totalItems` | `number` | Total number of items to paginate. |
 | `pageSize` | `number` | Number of items per page. |
 | `currentPage` | `number` | Currently active page. |
+| `current` | `number` | The `current` value for the widget. |
 | `onPageChange` | `(page: number) => void` | Fired with the new page number. |
 | `showFirstLast` | `boolean` | Shows first and last page buttons. |
 | `showPrevNext` | `boolean` | Shows previous and next page buttons. |

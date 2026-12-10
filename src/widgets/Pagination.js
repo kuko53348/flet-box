@@ -3,6 +3,7 @@
  * @description Page-number control built from Buttons inside a Row.
  */
 import { JoinedGroup } from "./JoinedGroup.js";
+import { Column } from "./Column.js";
 import { Button } from "./Button.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
@@ -15,7 +16,8 @@ export const Pagination = (props = {}) => {
   let {
     totalItems = 0,
     pageSize = 10,
-    currentPage = 1,
+    currentPage,
+    current: currentAlias,
     onPageChange,
     showFirstLast = true,
     showPrevNext = true,
@@ -37,7 +39,10 @@ export const Pagination = (props = {}) => {
   let totalPages = Math.ceil(totalItems / safePageSize);
   if (totalPages <= 1) return null;
 
-  let current = Math.min(Math.max(currentPage, 1), totalPages);
+  // `current` is accepted as an alias for `currentPage`: it is the name
+  // every other pager uses, and silently ignoring it left demos painted on
+  // page 1 while their caption said page 2.
+  let current = Math.min(Math.max(currentPage ?? currentAlias ?? 1, 1), totalPages);
 
   const recomputePages = () => {
     safePageSize = pageSize > 0 ? pageSize : 1;
@@ -141,23 +146,31 @@ export const Pagination = (props = {}) => {
     });
   };
 
-  // Main container: a joined group, so the strip reads as one container
-  // (pill ends, tight seams) whatever the page count.
-  const container = JoinedGroup({
+  // The strip itself: one joined row, scrollable when narrow (wrapping it
+  // would break the seams JoinedGroup assigns per position).
+  const strip = JoinedGroup({
     widgetName: "Pagination",
-    // A row of bare numbers is not a landmark. Named, it is something a reader can
-    // jump to, jump past, and understand the buttons inside.
-    role: "navigation",
-    "aria-label": "Pagination",
     alignItems: "center",
-    // One row, scrollable when narrow: wrapping a joined strip breaks its
-    // seams (radii are assigned per position in a single row) and squeezed
-    // the buttons over each other. `safe center` keeps the strip reachable.
     justifyContent: "safe center",
     flexWrap: "nowrap",
     overflowX: "auto",
     joined: true,
     grow: false,
+  });
+
+  // The pager block: the strip on top, the range summary BELOW it. The
+  // summary used to be one more segment inside the joined strip, where its
+  // ~180 units of text forced the buttons into horizontal scroll on any
+  // narrow card — the pages you need were the ones pushed off-screen.
+  const container = Column({
+    widgetName: "Pagination",
+    // A row of bare numbers is not a landmark. Named, it is something a reader can
+    // jump to, jump past, and understand the buttons inside.
+    role: "navigation",
+    "aria-label": "Pagination",
+    gap: 8,
+    alignItems: "center",
+    children: [strip],
     ...rest,
   });
 
@@ -183,19 +196,24 @@ export const Pagination = (props = {}) => {
     }
 
     // Page numbers
+    // The ellipsis is a segment like any other: a bare Text node inside the
+    // joined strip got its own bordered, squeezed segment and read as stray
+    // ticks between the numbers. A disabled text-variant Button keeps the
+    // strip's rhythm and stays out of the tab order.
+    const createEllipsis = () =>
+      Button({
+        text: "...",
+        "aria-hidden": "true",
+        variant: "text",
+        borderRadius: 0,
+        size: size,
+        ...buttonBase,
+        disabled: true,
+      });
     if (pageNumbers[0] > 1) {
       buttons.push(createPageButton(1));
       if (pageNumbers[0] > 2) {
-        buttons.push(
-          Text({
-            text: "...",
-            // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
-            // noise, and the jump is already implied by the numbers around it.
-            "aria-hidden": "true",
-            size: sz.fontSize,
-            color: colors.textSecondary,
-          }),
-        );
+        buttons.push(createEllipsis());
       }
     }
 
@@ -205,16 +223,7 @@ export const Pagination = (props = {}) => {
 
     if (pageNumbers[pageNumbers.length - 1] < totalPages) {
       if (pageNumbers[pageNumbers.length - 1] < totalPages - 1) {
-        buttons.push(
-          Text({
-            text: "...",
-            // The skipped pages are a visual ellipsis: spoken as "dot dot dot" it is
-            // noise, and the jump is already implied by the numbers around it.
-            "aria-hidden": "true",
-            size: sz.fontSize,
-            color: colors.textSecondary,
-          }),
-        );
+        buttons.push(createEllipsis());
       }
       buttons.push(createPageButton(totalPages));
     }
@@ -241,20 +250,20 @@ export const Pagination = (props = {}) => {
       );
     }
 
-    // Total info
+    // Total info, below the strip (see the container note): the range the
+    // current page covers, updated on every render.
+    let infoEl = null;
     if (showTotal && totalItems > 0) {
       const start = (current - 1) * safePageSize + 1;
       const end = Math.min(current * safePageSize, totalItems);
-      const infoText = `${label} ${current} of ${totalPages} (${start}-${end} of ${totalItems})`;
-      const info = Text({
-        text: infoText,
+      infoEl = Text({
+        text: `${label} ${current} of ${totalPages} (${start}-${end} of ${totalItems})`,
         size: sz.fontSize - 2,
         color: colors.textSecondary,
-        marginLeft: sz.gap * 2,
       });
-      buttons.push(info);
     }
-    container.update({ children: buttons });
+    strip.update({ children: buttons });
+    container.update({ children: infoEl ? [strip, infoEl] : [strip] });
   };
 
   render();
@@ -264,7 +273,7 @@ export const Pagination = (props = {}) => {
   // the page count instead of landing as junk styles on the root.
   composeUpdate(
     container,
-    ["currentPage", "totalItems", "pageSize", "onPageChange", "disabled", "size", "showFirstLast", "showPrevNext", "maxButtons", "showTotal", "label", "variant", "color"],
+    ["currentPage", "current", "totalItems", "pageSize", "onPageChange", "disabled", "size", "showFirstLast", "showPrevNext", "maxButtons", "showTotal", "label", "variant", "color"],
     (next) => {
       let changed = false;
       if (next.totalItems !== undefined) { totalItems = next.totalItems; changed = true; }
@@ -277,6 +286,10 @@ export const Pagination = (props = {}) => {
       }
       if (next.currentPage !== undefined) {
         current = Math.min(Math.max(next.currentPage, 1), Math.max(1, totalPages));
+        changed = true;
+      }
+      if (next.current !== undefined) {
+        current = Math.min(Math.max(next.current, 1), Math.max(1, totalPages));
         changed = true;
       }
       if (next.disabled !== undefined) { disabled = Boolean(next.disabled); changed = true; }

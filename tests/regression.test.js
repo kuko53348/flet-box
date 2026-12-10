@@ -7226,6 +7226,79 @@ async function run() {
     el.remove();
   });
 
+  await t("Pagination: `current` aliases currentPage, the total sits below the strip", async() => {
+    // A demo passed current:2 and painted page 1 active while its caption
+    // said page 2: `current` fell into ...rest as junk style. It is the name
+    // every other pager uses, so it now aliases currentPage. The range
+    // summary also moved out of the joined strip (inside, its ~180 units of
+    // text pushed the page buttons into horizontal scroll), and the ellipsis
+    // is a segment button instead of a bare Text squeezed between borders.
+    const p = mount(W.Pagination({ totalItems: 96, pageSize: 24, current: 3 }));
+    await wait(40);
+    ok(p.getPage() === 3, `current alias landed on page ${p.getPage()}, not 3`);
+    const active = p.querySelector('[aria-current="page"]');
+    ok(active && active.textContent.trim() === "3", `active button is "${active && active.textContent.trim()}", not 3`);
+    const strip = p.firstElementChild;
+    ok(strip && !strip.textContent.includes("of 4"), "the range summary is still inside the joined strip");
+    ok(p.textContent.includes("3 of 4 (49-72 of 96)"), `summary missing below the strip: ${p.textContent.trim().slice(0, 80)}`);
+    p.update({ current: 2 });
+    await wait(30);
+    ok(p.getPage() === 2, "update({current}) did not move the page");
+    p.remove();
+
+    const wide = mount(W.Pagination({ totalItems: 200, pageSize: 10, currentPage: 10, showTotal: false }));
+    await wait(30);
+    const ellipsis = [...wide.querySelectorAll("button")].find((b) => b.textContent.trim() === "...");
+    ok(!!ellipsis, "ellipsis is not a button segment");
+    wide.remove();
+  });
+
+  await t("Calendar: selection, navigation, bounds, marks and locale", async() => {
+    const picked = [];
+    const months = [];
+    const cal = mount(W.Calendar({
+      value: "2026-06-15",
+      markedDays: ["2026-06-20"],
+      min: "2026-06-10",
+      max: "2026-08-31",
+      onSelect: (iso) => picked.push(iso),
+      onMonthChange: (m) => months.push(m),
+    }));
+    await wait(50);
+    ok(cal.textContent.includes("Junio 2026"), `header does not name the month: ${cal.textContent.slice(0, 60)}`);
+    ok(cal.getValue() === "2026-06-15", `initial value reads ${cal.getValue()}`);
+    const dayBtn = (iso) => [...cal.querySelectorAll("button")].find((b) => b.getAttribute("data-date") === iso);
+    const sel = dayBtn("2026-06-15");
+    ok(sel && sel.getAttribute("aria-selected") === "true", "the selected day is not announced as selected");
+    ok(dayBtn("2026-06-09") !== undefined, "day before min did not render at all");
+    dayBtn("2026-06-09").click();
+    await wait(20);
+    ok(picked.length === 0 && cal.getValue() === "2026-06-15", "a day before min selected anyway");
+    ok(dayBtn("2026-06-20").querySelectorAll("div").length >= 2, "the marked day carries no dot");
+    ok(dayBtn("2026-06-21").querySelectorAll("div").length <= 1, "an unmarked day carries a dot");
+
+    dayBtn("2026-06-20").click();
+    await wait(30);
+    ok(picked.length === 1 && picked[0] === "2026-06-20", `onSelect fired ${JSON.stringify(picked)}`);
+    ok(cal.getValue() === "2026-06-20", "selection did not move to the tapped day");
+
+    const next = [...cal.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Mes siguiente");
+    next.click();
+    await wait(30);
+    ok(cal.textContent.includes("Julio 2026"), "next arrow did not move to July");
+    ok(months.length === 1 && months[0].year === 2026 && months[0].month === 7, `onMonthChange fired ${JSON.stringify(months)}`);
+
+    cal.update({ value: "2026-08-03" });
+    await wait(30);
+    ok(cal.getValue() === "2026-08-03" && cal.textContent.includes("Agosto 2026"), "update({value}) did not jump to August");
+
+    const en = mount(W.Calendar({ month: "2026-06", locale: "en-US" }));
+    await wait(30);
+    ok(en.textContent.includes("June 2026"), "en-US locale did not name the month in English");
+    en.remove();
+    cal.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

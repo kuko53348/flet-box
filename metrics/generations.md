@@ -107,3 +107,8 @@ left out of the metric; a run after `Fixed` counts again.
 | 2026-12-10T21:35:41.298Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
 | 2026-12-10T21:37:35.980Z | flet-box | ✓ | — | — |
 | 2026-12-10T22:05:56.700Z | flet-box | ✓ | — | — |
+| 2026-12-10T22:35:56.893Z | flet-box | ✗ | ui, surface, tests | OFF_SCALE_SPACING, INVENTED_PROP, TEST_SUITE_FAILED |
+| 2026-12-10T22:38:30.881Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-10T22:40:04.688Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-10T22:42:10.019Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-10T22:44:10.990Z | flet-box | ✓ | — | — |

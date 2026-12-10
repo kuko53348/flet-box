@@ -285,6 +285,7 @@ export {
   Sparkline,
   MiniBars,
   Gauge,
+  Calendar,
   Markdown,
   Canvas,
   RangeInput,

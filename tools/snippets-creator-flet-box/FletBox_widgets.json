@@ -3186,6 +3186,38 @@
       "})"
     ]
   },
+  "FletBox widgets Calendar.basic": {
+    "prefix": "Calendar.basic",
+    "description": "Make a FletBox widgets Calendar.basic widget",
+    "body": [
+      "Calendar({ value: \"2026-06-15\" })"
+    ]
+  },
+  "FletBox widgets Calendar.normal": {
+    "prefix": "Calendar.normal",
+    "description": "Make a FletBox widgets Calendar.normal widget",
+    "body": [
+      "Calendar({ value: \"2026-06-15\", markedDays: [\"2026-06-20\"], onSelect: (iso) => console.log(iso) })"
+    ]
+  },
+  "FletBox widgets Calendar.full": {
+    "prefix": "Calendar.full",
+    "description": "Make a FletBox widgets Calendar.full widget",
+    "body": [
+      "Calendar({",
+      "    value: \"2026-06-15\",",
+      "    month: \"2026-06\",",
+      "    markedDays: [\"2026-06-20\", \"2026-06-27\"],",
+      "    min: \"2026-06-01\",",
+      "    max: \"2026-08-31\",",
+      "    firstDayOfWeek: 1,",
+      "    locale: \"es-ES\",",
+      "    showHeader: true,",
+      "    onSelect: (iso) => console.log(\"D\u00eda elegido:\", iso),",
+      "    onMonthChange: ({ year, month }) => console.log(year, month)",
+      "})"
+    ]
+  },
   "FletBox widgets App.basic": {
     "prefix": "App.basic",
     "description": "Make a FletBox widgets App.basic widget",

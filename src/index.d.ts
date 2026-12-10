@@ -2074,6 +2074,8 @@ declare module 'flet-box' {
     totalItems: number;
     pageSize?: number;
     currentPage?: number;
+    /** Alias of `currentPage`: the currently active page. */
+    current?: number;
     onPageChange: (page: number) => void;
     showFirstLast?: boolean;
     showPrevNext?: boolean;
@@ -2567,6 +2569,49 @@ declare module 'flet-box' {
   }
   /** A 270° progress gauge with its value in the middle. */
   export function Gauge(props?: GaugeProps): FletWidget;
+
+  export interface CalendarProps extends CommonProps {
+    /** Selected day: a Date, an ISO string (`"2026-06-15"`) or `{year, month, day}` with month 0-based. */
+    value?: Date | string | { year: number; month: number; day: number } | null;
+    /** Visible month (`"2026-06"` or `{year, month}` with month 0-based); defaults to the selected month or today. */
+    month?: string | { year: number; month: number };
+    /** ISO days that carry a dot under the number. */
+    markedDays?: string[];
+    /** Earliest selectable day (Date or ISO string). */
+    min?: Date | string;
+    /** Latest selectable day (Date or ISO string). */
+    max?: Date | string;
+    /** Weekday the columns start on (0 = Sunday). Defaults to Monday. */
+    firstDayOfWeek?: number;
+    /** Locale for month and weekday names. */
+    locale?: string;
+    /** Month title with previous/next arrows. */
+    showHeader?: boolean;
+    /** Blocks every day. */
+    disabled?: boolean;
+    /** Fired with the ISO day (`"YYYY-MM-DD"`) when a day is tapped. */
+    onSelect?: (iso: string) => void;
+    /** Alias of onSelect. */
+    onPress?: (iso: string) => void;
+    /** Fired with `{year, month}` (month 1-based) when the visible month changes. */
+    onMonthChange?: (month: { year: number; month: number }) => void;
+    /** Selected day plate. */
+    selectedColor?: Color;
+    /** Ink of the selected day. */
+    selectedTextColor?: Color;
+    /** Ink of today when it is not selected. */
+    todayColor?: Color;
+    /** Dot under marked days. */
+    markedColor?: Color;
+    /** Accessible name; defaults to the visible month. */
+    label?: string;
+  }
+  /** A month calendar with navigation, selection and marked days. */
+  export function Calendar(props?: CalendarProps): FletWidget & {
+    getValue(): string | null;
+    setValue(value: Date | string | { year: number; month: number; day: number } | null): void;
+    getMonth(): { year: number; month: number };
+  };
 
   export interface MarkdownProps extends CommonProps {
     text?: string;

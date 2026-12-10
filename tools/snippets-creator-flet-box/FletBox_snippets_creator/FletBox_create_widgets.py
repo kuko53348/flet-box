@@ -1669,6 +1669,21 @@ console.log("code block");
     label: "Storage used"
 })''',
 
+'Calendar.basic': 'Calendar({ value: "2026-06-15" })',
+'Calendar.normal': 'Calendar({ value: "2026-06-15", markedDays: ["2026-06-20"], onSelect: (iso) => console.log(iso) })',
+'Calendar.full': '''Calendar({
+    value: "2026-06-15",
+    month: "2026-06",
+    markedDays: ["2026-06-20", "2026-06-27"],
+    min: "2026-06-01",
+    max: "2026-08-31",
+    firstDayOfWeek: 1,
+    locale: "es-ES",
+    showHeader: true,
+    onSelect: (iso) => console.log("Día elegido:", iso),
+    onMonthChange: ({ year, month }) => console.log(year, month)
+})''',
+
 # =========================================================================
 # EXPORTS WITHOUT EXAMPLE: factory, mounting, monetization and stores
 # =========================================================================

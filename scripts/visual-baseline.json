@@ -222,7 +222,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 40,
+      "h": 62,
       "contrast": 19.9
     },
     "Skeleton": {
@@ -481,7 +481,7 @@
       "radius": "0px",
       "font": "16px 400 18.4px",
       "pad": "0px",
-      "h": 40,
+      "h": 62,
       "contrast": 19.06
     },
     "Skeleton": {
