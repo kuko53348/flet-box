@@ -179,6 +179,70 @@ export const runApp = (
   };
 
   /**
+   * Records the scroll offset of every id'd scroll container in a tree, so a
+   * rebuild does not send every drawer and panel back to the top. Containers
+   * without an id cannot be matched after the rebuild and are skipped; the
+   * window scroll is recorded separately.
+   *
+   * @param {HTMLElement} treeRoot - Root of the tree about to be discarded.
+   * @returns {{ tops: Map<string, number>, windowTop: number }}
+   */
+  const captureScroll = (treeRoot) => {
+    const tops = new Map();
+    let windowTop = 0;
+    if (typeof document !== "undefined") {
+      try {
+        windowTop = document.scrollingElement?.scrollTop || 0;
+      } catch (_) {
+        windowTop = 0;
+      }
+    }
+    if (!treeRoot || typeof treeRoot.querySelectorAll !== "function") return { tops, windowTop };
+    for (const el of treeRoot.querySelectorAll("[id]")) {
+      const style = getComputedStyle(el);
+      if (
+        (style.overflowY === "auto" || style.overflowY === "scroll") &&
+        el.scrollHeight > el.clientHeight
+      ) {
+        tops.set(el.id, el.scrollTop);
+      }
+    }
+    return { tops, windowTop };
+  };
+
+  /**
+   * Puts every recorded scroll container back where it was in the rebuilt
+   * tree (matched by id). A no-op when the rebuilt tree no longer has the
+   * container, which is the safe outcome after a route change.
+   *
+   * @param {{ tops: Map<string, number>, windowTop: number } | null} snap
+   * @param {HTMLElement} treeRoot - Root of the freshly built tree.
+   * @returns {void}
+   */
+  const restoreScroll = (snap, treeRoot) => {
+    if (!snap) return;
+    if (snap.tops?.size && treeRoot && typeof treeRoot.querySelector === "function") {
+      for (const [id, top] of snap.tops) {
+        let el = null;
+        try {
+          el = treeRoot.querySelector(`#${CSS.escape(id)}`);
+        } catch (_) {
+          el = null;
+        }
+        if (el && typeof el.scrollTop === "number") el.scrollTop = top;
+      }
+    }
+    if (snap.windowTop) {
+      try {
+        const scroller = document.scrollingElement;
+        if (scroller && scroller.scrollTop !== snap.windowTop) scroller.scrollTop = snap.windowTop;
+      } catch (_) {
+        /* window scroll is best-effort across a rebuild */
+      }
+    }
+  };
+
+  /**
    * Builds the application tree and appends it to the root DOM node.
    *
    * Tears down the previous container (if any) before creating the new one so
@@ -191,6 +255,9 @@ export const runApp = (
     if (destroyed) return;
     const focusSnapshot = currentMainContainer
       ? captureFocus(currentMainContainer)
+      : null;
+    const scrollSnapshot = currentMainContainer
+      ? captureScroll(currentMainContainer)
       : null;
 
     if (currentMainContainer) {
@@ -243,6 +310,7 @@ export const runApp = (
     if (mainContainer.triggerMount) mainContainer.triggerMount();
     currentMainContainer = mainContainer;
 
+    restoreScroll(scrollSnapshot, mainContainer);
     restoreFocus(focusSnapshot, mainContainer);
   };
 

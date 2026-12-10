@@ -1743,6 +1743,38 @@ async function run() {
     ok(renders === before.renders, `the app re-rendered ${renders - before.renders} time(s)`);
   });
 
+  await t("runApp: an id'd scroller keeps its scroll across a full re-render", async() => {
+    // renderApp discards the whole tree on structural state changes; without
+    // a scroll snapshot every drawer/panel container lands back at the top
+    // on each rebuild (the visible "shake" while typing in the Studio).
+    let setN = null;
+    const root = document.createElement("div");
+    root.id = "scroll-root";
+    document.body.appendChild(root);
+    const App = () => {
+      const [n, setStateN] = useState("scrollN", 0);
+      setN = setStateN;
+      return W.Container({
+        id: "scroll-box",
+        height: 100,
+        overflowY: "auto",
+        children: [W.Container({ height: 400 }), W.Text({ text: "N=" + n })],
+      });
+    };
+    const handle = runApp(App, "scroll-root");
+    await wait(80);
+    const box1 = root.querySelector("#scroll-box");
+    ok(box1 && box1.scrollHeight > box1.clientHeight, "the scroller did not overflow");
+    box1.scrollTop = 120;
+    setN(1);
+    await wait(150);
+    const box2 = root.querySelector("#scroll-box");
+    ok(box2 && box2 !== box1, "the tree was not rebuilt");
+    ok(Math.abs(box2.scrollTop - 120) <= 2, `scrollTop lost across re-render: ${box2?.scrollTop}`);
+    handle?.destroy?. ();
+    root.remove();
+  });
+
   await t("useState: a DERIVED value still re-renders the app (declarative path intact)", async() => {
     // The other half of the contract: when the state is only read inside the
     // component function (a template literal, a conditional, a list) there is no
