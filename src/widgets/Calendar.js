@@ -280,6 +280,40 @@ export const Calendar = (props = {}) => {
 
   render();
 
+  // Keyboard: the day cells are native buttons, so Tab reaches them; arrows
+  // move the selection by day/week (Home/End to the row edges, PageUp/Down
+  // by month) and focus follows, instead of stranding keyboard readers on
+  // thirty tab stops with no way to traverse the grid.
+  root.addEventListener("keydown", (e) => {
+    const btn = e.target && typeof e.target.closest === "function" ? e.target.closest("[data-date]") : null;
+    if (!btn) return;
+    const base = parseDay(btn.getAttribute("data-date")) || selected || today;
+    const dow = (new Date(base.y, base.m, base.d).getDay() - firstDow + 7) % 7;
+    let target = null;
+    switch (e.key) {
+      case "ArrowRight": target = new Date(base.y, base.m, base.d + 1); break;
+      case "ArrowLeft": target = new Date(base.y, base.m, base.d - 1); break;
+      case "ArrowDown": target = new Date(base.y, base.m, base.d + 7); break;
+      case "ArrowUp": target = new Date(base.y, base.m, base.d - 7); break;
+      case "Home": target = new Date(base.y, base.m, base.d - dow); break;
+      case "End": target = new Date(base.y, base.m, base.d + (6 - dow)); break;
+      case "PageDown":
+      case "PageUp": {
+        const nm = monthIndex(base) + (e.key === "PageDown" ? 1 : -1);
+        const ny = Math.floor(nm / 12);
+        const nmo = ((nm % 12) + 12) % 12;
+        target = new Date(ny, nmo, Math.min(base.d, daysInMonth(ny, nmo)));
+        break;
+      }
+      default: return;
+    }
+    const targetDay = { y: target.getFullYear(), m: target.getMonth(), d: target.getDate() };
+    e.preventDefault();
+    selectDay(targetDay);
+    const fresh = root.querySelector(`[data-date="${isoOf(targetDay)}"]`);
+    if (fresh) fresh.focus({ preventScroll: true });
+  });
+
   let unsubscribeTheme = null;
   unsubscribeTheme = subscribeTheme(() => render());
   root.onUnmount(() => {

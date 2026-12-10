@@ -9,6 +9,10 @@
     "height: height",
     "height: `${height}px`"
   ],
+  "src/widgets/Chart.js": [
+    "left: `${Math.max(4, Math.min(hit.x - tw / 2, cw - tw - 4))}px`",
+    "top: `${Math.max(4, hit.y - th - 10)}px`"
+  ],
   "src/widgets/DraggBox.js": [
     "top: \"-1000px\"",
     "left: \"-1000px\"",
@@ -25,6 +29,7 @@
     "top: `${getItemTop(i)}px`"
   ],
   "src/widgets/QRCode.js": [
+    "width: `${size}px`",
     "width: `${size}px`",
     "height: `${size}px`"
   ],

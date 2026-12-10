@@ -28,6 +28,7 @@ const table = DataTable({
 | `striped` | `boolean` | Draws diagonal stripes across the bar. |
 | `hoverable` | `boolean` | Highlights rows on hover. |
 | `bordered` | `boolean` | Draws borders around cells. |
+| `sortable` | `boolean` | The `sortable` value for the widget. |
 | `onRowClick` | `(row: any, index: number) => void` | Fired with the clicked row. |
 | `headerBgColor` | `Color` | Background color of the header row. |
 | `headerTextColor` | `Color` | Text color of the header row. |

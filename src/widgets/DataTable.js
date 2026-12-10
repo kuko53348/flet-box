@@ -42,6 +42,7 @@ export const DataTable = (props = {}) => {
     headerCellPadding = 12,
 
     // ========== OTHER PROPS ==========
+    sortable = true,
     ...rest
   } = props;
 
@@ -69,6 +70,33 @@ export const DataTable = (props = {}) => {
   let columnList = normalizeColumns(columns);
   let rowList = normalizeRows(rows, columnList);
 
+  // Header-click sorting: the columns are buttons in disguise — a table
+  // whose headers do nothing forces the reader to scan unsorted rows. The
+  // direction is announced with an arrow and aria-sort; sorting is a view
+  // over rowList, so updateData keeps the active order.
+  let sortState = { key: null, dir: 1 };
+  const cellValue = (row, col, colIndex) =>
+    row[col.key] !== undefined ? row[col.key] : Object.values(row)[colIndex];
+  const compareValues = (a, b) => {
+    const na = Number(a);
+    const nb = Number(b);
+    if (a !== "" && b !== "" && a != null && b != null && Number.isFinite(na) && Number.isFinite(nb)) {
+      return na - nb;
+    }
+    return String(a ?? "").localeCompare(String(b ?? ""));
+  };
+  const sortedRows = (list) => {
+    if (!sortable || !sortState.key) return list;
+    const colIndex = columnList.findIndex((c) => c.key === sortState.key);
+    if (colIndex < 0) return list;
+    const col = columnList[colIndex];
+    return [...list].sort(
+      (ra, rb) => sortState.dir * compareValues(cellValue(ra, col, colIndex), cellValue(rb, col, colIndex)),
+    );
+  };
+  const columnSortable = (col) =>
+    sortable && !(typeof col !== "string" && col.sortable === false);
+
   // Main container with WidgetFactory
   const container = WidgetFactory({
     widgetName: "DataTable",
@@ -90,186 +118,35 @@ export const DataTable = (props = {}) => {
 
   // ========== HEADER ==========
   let thead = document.createElement("thead");
-  const headerRow = document.createElement("tr");
+  let headerCells = [];
 
-  for (const col of columnList) {
-    const th = document.createElement("th");
-    th.textContent = typeof col === "string" ? col : col.label;
-    th.style.padding = toREM(headerCellPadding);
-    th.style.textAlign = "left";
-    th.style.overflowWrap = "anywhere";
-    th.style.borderBottom = bordered ? `2px solid ${borderColor}` : "none";
-    th.style.backgroundColor = headerBgColor;
-    th.style.color = headerTextColor;
-    th.style.fontWeight = headerFontWeight;
-    th.style.fontSize =
-      typeof headerFontSize === "number"
-        ? toREM(headerFontSize)
-        : headerFontSize;
-
-    // Custom alignment per column
-    if (typeof col !== "string" && col.align) {
-      th.style.textAlign = col.align;
+  const refreshHeaderArrows = () => {
+    for (const { th, arrow, col } of headerCells) {
+      const active = sortState.key === col.key;
+      arrow.textContent = active ? (sortState.dir === 1 ? " ▲" : " ▼") : "";
+      if (active) th.setAttribute("aria-sort", sortState.dir === 1 ? "ascending" : "descending");
+      else th.removeAttribute("aria-sort");
     }
-
-    headerRow.appendChild(th);
-  }
-  thead.appendChild(headerRow);
-  table.appendChild(thead);
-
-  // ========== BODY ==========
-  // `let`, not `const`: `updateData` replaces the body and must re-point here,
-  // otherwise the second call tries to replace an already-detached node.
-  let tbody = document.createElement("tbody");
-
-  rowList.forEach((row, index) => {
-    const tr = document.createElement("tr");
-
-    // Row background color (striped or normal)
-    if (striped && index % 2 === 1) {
-      tr.style.backgroundColor = stripedRowBgColor;
-    } else {
-      tr.style.backgroundColor = rowBgColor;
-    }
-
-    // Hover effect
-    if (hoverable) {
-      tr.style.transition = "background-color 0.2s";
-      tr.addEventListener("mouseenter", () => {
-        tr.style.backgroundColor = hoverRowBgColor;
-      });
-      tr.addEventListener("mouseleave", () => {
-        tr.style.backgroundColor =
-          striped && index % 2 === 1 ? stripedRowBgColor : rowBgColor;
-      });
-    }
-
-    // Row click handler
-    if (onRowClick) {
-      tr.style.cursor = "pointer";
-      tr.addEventListener("click", () => onRowClick(row, index));
-    }
-
-    // Cells
-    columnList.forEach((col, colIndex) => {
-      const td = document.createElement("td");
-      const key = col.key;
-      // A row object whose keys do not match the columns still has its values
-      // in order: the positional fallback shows the data instead of an empty
-      // cell nobody can explain.
-      const value = row[key] !== undefined ? row[key] : Object.values(row)[colIndex];
-
-      td.textContent = value !== undefined ? String(value) : "";
-      td.style.padding = toREM(cellPadding);
-      td.style.overflowWrap = "anywhere";
-      td.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
-      td.style.color = rowTextColor;
-      td.style.fontSize =
-        toREM(rowFontSize);
-
-      // Custom alignment per column
-      if (typeof col !== "string" && col.align) {
-        td.style.textAlign = col.align;
-      }
-
-      // Custom formatter per column
-      if (
-        typeof col !== "string" &&
-        col.format &&
-        typeof col.format === "function"
-      ) {
-        td.textContent = col.format(value, row);
-      }
-
-      tr.appendChild(td);
-    });
-    tbody.appendChild(tr);
-  });
-  table.appendChild(tbody);
-
-  container.appendChild(table);
-
-  // ========== PUBLIC METHODS ==========
-
-  // Update table data
-  container.updateData = (newRows) => {
-    rowList = normalizeRows(newRows, columnList);
-
-    // Rebuild body
-    const newTbody = document.createElement("tbody");
-
-    rowList.forEach((row, index) => {
-      const tr = document.createElement("tr");
-
-      if (striped && index % 2 === 1) {
-        tr.style.backgroundColor = stripedRowBgColor;
-      } else {
-        tr.style.backgroundColor = rowBgColor;
-      }
-
-      if (hoverable) {
-        tr.style.transition = "background-color 0.2s";
-        tr.addEventListener("mouseenter", () => {
-          tr.style.backgroundColor = hoverRowBgColor;
-        });
-        tr.addEventListener("mouseleave", () => {
-          tr.style.backgroundColor =
-            striped && index % 2 === 1 ? stripedRowBgColor : rowBgColor;
-        });
-      }
-
-      if (onRowClick) {
-        tr.style.cursor = "pointer";
-        tr.addEventListener("click", () => onRowClick(row, index));
-      }
-
-      columnList.forEach((col, colIndex) => {
-        const td = document.createElement("td");
-        const key = col.key;
-        const value = row[key] !== undefined ? row[key] : Object.values(row)[colIndex];
-
-        td.textContent = value !== undefined ? String(value) : "";
-        td.style.padding = toREM(cellPadding);
-        td.style.overflowWrap = "anywhere";
-        td.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
-        td.style.color = rowTextColor;
-        td.style.fontSize =
-          toREM(rowFontSize);
-
-        if (typeof col !== "string" && col.align) {
-          td.style.textAlign = col.align;
-        }
-
-        if (
-          typeof col !== "string" &&
-          col.format &&
-          typeof col.format === "function"
-        ) {
-          td.textContent = col.format(value, row);
-        }
-
-        tr.appendChild(td);
-      });
-      newTbody.appendChild(tr);
-    });
-
-    table.replaceChild(newTbody, tbody);
-    // Re-point at the live node, otherwise the next call replaces an already
-    // detached node and throws NotFoundError.
-    tbody = newTbody;
   };
 
-  // Update table columns
-  container.updateColumns = (newColumns) => {
-    columnList = normalizeColumns(newColumns);
+  const toggleSort = (key) => {
+    if (sortState.key === key) sortState.dir = sortState.dir === 1 ? -1 : 1;
+    else sortState = { key, dir: 1 };
+    const fresh = buildBody();
+    table.replaceChild(fresh, tbody);
+    tbody = fresh;
+    refreshHeaderArrows();
+  };
 
-    // Rebuild header
-    const newThead = document.createElement("thead");
-    const newHeaderRow = document.createElement("tr");
-
+  const buildHeader = () => {
+    const head = document.createElement("thead");
+    const headerRow = document.createElement("tr");
+    headerCells = [];
     for (const col of columnList) {
       const th = document.createElement("th");
-      th.textContent = typeof col === "string" ? col : col.label;
+      th.appendChild(document.createTextNode(typeof col === "string" ? col : col.label));
+      const arrow = document.createElement("span");
+      th.appendChild(arrow);
       th.style.padding = toREM(headerCellPadding);
       th.style.textAlign = "left";
       th.style.overflowWrap = "anywhere";
@@ -282,13 +159,122 @@ export const DataTable = (props = {}) => {
           ? toREM(headerFontSize)
           : headerFontSize;
 
+      // Custom alignment per column
       if (typeof col !== "string" && col.align) {
         th.style.textAlign = col.align;
       }
 
-      newHeaderRow.appendChild(th);
+      if (columnSortable(col)) {
+        th.style.cursor = "pointer";
+        th.addEventListener("click", () => toggleSort(col.key));
+      }
+      headerCells.push({ th, arrow, col });
+      headerRow.appendChild(th);
     }
-    newThead.appendChild(newHeaderRow);
+    head.appendChild(headerRow);
+    refreshHeaderArrows();
+    return head;
+  };
+
+  thead = buildHeader();
+  table.appendChild(thead);
+
+  // ========== BODY ==========
+  // `let`, not `const`: `updateData` replaces the body and must re-point here,
+  // otherwise the second call tries to replace an already-detached node.
+  let tbody;
+
+  const buildBody = () => {
+    const body = document.createElement("tbody");
+    sortedRows(rowList).forEach((row, index) => {
+      const tr = document.createElement("tr");
+
+      // Row background color (striped or normal)
+      if (striped && index % 2 === 1) {
+        tr.style.backgroundColor = stripedRowBgColor;
+      } else {
+        tr.style.backgroundColor = rowBgColor;
+      }
+
+      // Hover effect
+      if (hoverable) {
+        tr.style.transition = "background-color 0.2s";
+        tr.addEventListener("mouseenter", () => {
+          tr.style.backgroundColor = hoverRowBgColor;
+        });
+        tr.addEventListener("mouseleave", () => {
+          tr.style.backgroundColor =
+            striped && index % 2 === 1 ? stripedRowBgColor : rowBgColor;
+        });
+      }
+
+      // Row click handler
+      if (onRowClick) {
+        tr.style.cursor = "pointer";
+        tr.addEventListener("click", () => onRowClick(row, index));
+      }
+
+      // Cells
+      columnList.forEach((col, colIndex) => {
+        const td = document.createElement("td");
+        const key = col.key;
+        // A row object whose keys do not match the columns still has its values
+        // in order: the positional fallback shows the data instead of an empty
+        // cell nobody can explain.
+        const value = cellValue(row, col, colIndex);
+
+        td.textContent = value !== undefined ? String(value) : "";
+        td.style.padding = toREM(cellPadding);
+        td.style.overflowWrap = "anywhere";
+        td.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
+        td.style.color = rowTextColor;
+        td.style.fontSize =
+          toREM(rowFontSize);
+
+        // Custom alignment per column
+        if (typeof col !== "string" && col.align) {
+          td.style.textAlign = col.align;
+        }
+
+        // Custom formatter per column
+        if (
+          typeof col !== "string" &&
+          col.format &&
+          typeof col.format === "function"
+        ) {
+          td.textContent = col.format(value, row);
+        }
+
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    return body;
+  };
+
+  tbody = buildBody();
+  table.appendChild(tbody);
+
+  container.appendChild(table);
+
+  // ========== PUBLIC METHODS ==========
+
+  // Update table data
+  container.updateData = (newRows) => {
+    rowList = normalizeRows(newRows, columnList);
+
+    const newTbody = buildBody();
+    table.replaceChild(newTbody, tbody);
+    // Re-point at the live node, otherwise the next call replaces an already
+    // detached node and throws NotFoundError.
+    tbody = newTbody;
+  };
+
+  // Update table columns
+  container.updateColumns = (newColumns) => {
+    columnList = normalizeColumns(newColumns);
+
+    const newThead = buildHeader();
     table.replaceChild(newThead, thead);
     // Same reason as the body: the next update must replace the live header,
     // not the detached node the first update removed.
@@ -300,10 +286,16 @@ export const DataTable = (props = {}) => {
 
   // `update({rows})` / `update({columns})` route to the same rebuild paths as
   // the imperative methods instead of landing as junk styles on the root.
-  composeUpdate(container, ["rows", "columns", "onRowClick"], (next) => {
+  composeUpdate(container, ["rows", "columns", "onRowClick", "sortable"], (next) => {
     const handlerChanged = next.onRowClick !== undefined;
     if (handlerChanged) onRowClick = next.onRowClick;
     let rebuilt = false;
+    if (next.sortable !== undefined) {
+      sortable = Boolean(next.sortable);
+      if (!sortable) sortState = { key: null, dir: 1 };
+      container.updateColumns(columnList);
+      rebuilt = true;
+    }
     if (next.columns !== undefined) {
       container.updateColumns(next.columns);
       rebuilt = true;

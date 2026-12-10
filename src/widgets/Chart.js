@@ -105,6 +105,8 @@ export const Chart = (props = {}) => {
     showGrid = true,
     showLabels = true,
     showValues = false,
+    showTooltip = true,
+    animated = true,
     borderRadius = 8,
     ...rest
   } = props;
@@ -130,6 +132,12 @@ export const Chart = (props = {}) => {
   let canvasRef = null;
   let context = null;
   let scrollContainerRef = null;
+  // Hover targets from the last paint ({x, y, halfBand, text}) and the
+  // draw-in animation scale (1 = settled).
+  let hoverPoints = [];
+  let animScale = 1;
+  let animRaf = 0;
+  let tooltipEl = null;
   let isCandle = type === "candle";
   let dynamicCandleWidth = candleWidth;
   let dynamicCandleSpacing = candleSpacing;
@@ -263,9 +271,15 @@ export const Chart = (props = {}) => {
 
     values.forEach((value, index) => {
       const x = pad.left + index * (barWidth + barSpacing) + barSpacing / 2;
-      const y = getYPosition(value, minValue, maxValue, chartHeight);
+      const y = getYPosition(value * animScale, minValue, maxValue, chartHeight);
       const baselineY = getYPosition(0, minValue, maxValue, chartHeight);
       const barHeight = Math.abs(y - baselineY);
+      hoverPoints.push({
+        x: x + barWidth / 2,
+        y: getYPosition(value, minValue, maxValue, chartHeight),
+        halfBand: bandWidth / 2,
+        text: labels[index] ? `${labels[index]} · ${value}` : String(value),
+      });
 
       ctx.fillStyle = color;
       ctx.fillRect(x, Math.min(y, baselineY), barWidth, barHeight);
@@ -321,8 +335,14 @@ export const Chart = (props = {}) => {
 
     values.forEach((value, index) => {
       const x = pad.left + index * step;
-      const y = getYPosition(value, minValue, maxValue, chartHeight);
+      const y = getYPosition(value * animScale, minValue, maxValue, chartHeight);
       points.push({ x, y, value, label: labels[index] });
+      hoverPoints.push({
+        x,
+        y: getYPosition(value, minValue, maxValue, chartHeight),
+        halfBand: Math.max(8, step / 2),
+        text: labels[index] ? `${labels[index]} · ${value}` : String(value),
+      });
     });
 
     if (points.length < 2) return;
@@ -476,6 +496,12 @@ export const Chart = (props = {}) => {
       const bodyHeight = Math.max(1, Math.abs(closeY - openY));
       ctx.fillStyle = color;
       ctx.fillRect(x, bodyTop, candleW, bodyHeight);
+      hoverPoints.push({
+        x: x + candleW / 2,
+        y: bodyTop,
+        halfBand: Math.max(8, step / 2),
+        text: `${labels[index] ? `${labels[index]} · ` : ""}O ${item.open} · H ${item.high} · L ${item.low} · C ${item.close}`,
+      });
 
       if (showLabels && labels[index] && index % labelStride === 0) {
         drawXLabel(ctx, labels[index], x + candleW / 2, canvasRef?.width || 360, chartHeight);
@@ -546,6 +572,10 @@ export const Chart = (props = {}) => {
    */
   const draw = () => {
     if (!canvasRef || !context || !scrollContainerRef) return;
+    // Hover targets are rebuilt by this paint; a tooltip aimed at the old
+    // geometry would point at empty space after a resize or data change.
+    hoverPoints = [];
+    if (tooltipEl) tooltipEl.style.display = "none";
 
     const containerRect =
       scrollContainerRef.parentElement.getBoundingClientRect();
@@ -668,6 +698,48 @@ export const Chart = (props = {}) => {
   scrollContainer.appendChild(canvas);
   container.appendChild(scrollContainer);
 
+  // Hover tooltip: the nearest painted point names itself under the cursor
+  // instead of leaving the reader to guess values off the axis. It lives in
+  // the scroll content so it travels with a wide candle chart.
+  tooltipEl = WidgetFactory({
+    tag: "div",
+    position: "absolute",
+    display: "none",
+    pointerEvents: "none",
+    zIndex: 5,
+    backgroundColor: colors.surface,
+    color: colors.text,
+    border: `1px solid ${colors.border}`,
+    borderRadius: toREM(8),
+    padding: `${toREM(6)} ${toREM(10)}`,
+    fontSize: toREM(12),
+    fontWeight: "600",
+    boxShadow: "0 6px 18px rgba(0,0,0,0.25)",
+    whiteSpace: "nowrap",
+  });
+  scrollContainer.appendChild(tooltipEl);
+  const hideTooltip = () => {
+    if (tooltipEl) tooltipEl.style.display = "none";
+  };
+  canvas.addEventListener("mousemove", (e) => {
+    if (!showTooltip || animScale < 1) { hideTooltip(); return; }
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    let hit = null;
+    for (const p of hoverPoints) {
+      if (Math.abs(p.x - mx) <= p.halfBand && (!hit || Math.abs(p.x - mx) < Math.abs(hit.x - mx))) hit = p;
+    }
+    if (!hit) { hideTooltip(); return; }
+    tooltipEl.textContent = hit.text;
+    tooltipEl.style.display = "block";
+    const tw = tooltipEl.offsetWidth;
+    const th = tooltipEl.offsetHeight;
+    const cw = canvasRef?.width || rect.width;
+    tooltipEl.style.left = `${Math.max(4, Math.min(hit.x - tw / 2, cw - tw - 4))}px`;
+    tooltipEl.style.top = `${Math.max(4, hit.y - th - 10)}px`;
+  });
+  canvas.addEventListener("mouseleave", hideTooltip);
+
   // A named series without a legend is a color the reader has to guess.
   // Rebuilt on series/type/color changes: a stale construction legend used
   // to survive a series replacement.
@@ -750,6 +822,36 @@ export const Chart = (props = {}) => {
     updateOverflow();
   };
 
+  // Draw-in animation: values grow from the baseline over ~450ms (ease-out)
+  // the first time the chart paints and whenever its data is replaced.
+  // Readers who asked their OS for reduced motion get the settled chart.
+  const reducedMotion = () =>
+    typeof window !== "undefined" && typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      : false;
+  const animateIn = () => {
+    if (!animated || reducedMotion()) {
+      animScale = 1;
+      drawWithOverflow();
+      return;
+    }
+    if (animRaf) cancelAnimationFrame(animRaf);
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / 450);
+      animScale = 1 - Math.pow(1 - t, 3);
+      drawWithOverflow();
+      if (t < 1) {
+        animRaf = requestAnimationFrame(step);
+      } else {
+        animScale = 1;
+        animRaf = 0;
+        drawWithOverflow();
+      }
+    };
+    animRaf = requestAnimationFrame(step);
+  };
+
   // Throttle window resize redraws to avoid excessive repaints
   let windowResizeTimeout;
   const handleWindowResize = () => {
@@ -759,7 +861,7 @@ export const Chart = (props = {}) => {
   window.addEventListener("resize", handleWindowResize);
 
   // Defer the initial draw so the container has been laid out by the browser
-  const initialDrawTimeout = setTimeout(drawWithOverflow, 100);
+  const initialDrawTimeout = setTimeout(animateIn, 100);
 
   // ========== PUBLIC API ==========
 
@@ -780,7 +882,7 @@ export const Chart = (props = {}) => {
     if (newLabels) {
       labels = [...newLabels];
     }
-    drawWithOverflow();
+    animateIn();
   };
 
   /** Triggers a full redraw without changing the data. */
@@ -793,7 +895,7 @@ export const Chart = (props = {}) => {
     "barColor", "lineColor", "areaColor", "candleWidth", "candleSpacing",
     "candleUpColor", "candleDownColor", "axisColor", "textColor", "yAxisColor",
     "showGrid", "showLabels", "showValues", "smooth", "areaGradient",
-    "areaGradientColors", "padding",
+    "areaGradientColors", "padding", "showTooltip", "animated",
   ];
   composeUpdate(container, ["data", "labels", "series", "type", ...CHART_VISUAL_KEYS], (next) => {
     let changed = false;
@@ -812,6 +914,8 @@ export const Chart = (props = {}) => {
       showGrid: (v) => { showGrid = v; },
       showLabels: (v) => { showLabels = v; },
       showValues: (v) => { showValues = v; },
+      showTooltip: (v) => { showTooltip = Boolean(v); if (!showTooltip) hideTooltip(); },
+      animated: (v) => { animated = Boolean(v); if (!animated) animScale = 1; },
       smooth: (v) => { smooth = v; },
       areaGradient: (v) => { areaGradient = v; },
       areaGradientColors: (v) => { areaGradientColors = v; },
@@ -853,6 +957,7 @@ export const Chart = (props = {}) => {
 
   // Cleanup: remove all listeners, observers, and timers
   container.onUnmount(() => {
+    if (animRaf) cancelAnimationFrame(animRaf);
     if (drawTimeout) clearTimeout(drawTimeout);
     if (windowResizeTimeout) clearTimeout(windowResizeTimeout);
     if (initialDrawTimeout) clearTimeout(initialDrawTimeout);

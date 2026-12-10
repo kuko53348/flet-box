@@ -6243,9 +6243,11 @@ async function run() {
   await t("Chart: update({data,series,type}) redraws with the new dataset", async() => {
     const chart = mount(W.Chart({ type: "bar", data: [1, 2, 3], labels: ["a", "b", "c"], width: 300, height: 200 }));
     await waitFor(() => chart.querySelector("canvas")?.width > 0);
+    await wait(600); // let the draw-in animation settle before snapshotting
     const canvas = chart.querySelector("canvas");
     const before = canvas.toDataURL();
     chart.update({ data: [3, 1, 2] });
+    await wait(600); // data changes re-run the draw-in animation
     ok(canvas.toDataURL() !== before, "update({data}) did not repaint the canvas");
     chart.update({ series: [{ data: [2, 2, 2], type: "bar", color: "#ff0000" }] });
     ok(canvas.toDataURL() !== before, "update({series}) did not repaint the canvas");
@@ -7346,6 +7348,57 @@ async function run() {
     const cold = [...cells].find((c) => c.getAttribute("data-date") === "2026-06-14");
     ok(hot && cold && hot.style.backgroundColor !== cold.style.backgroundColor, "heatmap intensity does not shade by value");
     heat.remove();
+  });
+
+  await t("Chart: hover names the nearest bar; DataTable headers sort; Calendar arrows move", async() => {
+    // A chart whose values can only be guessed off the axis, a table whose
+    // headers do nothing, and a calendar with thirty tab stops and no way
+    // across the grid: the three interactions readers expect first.
+    const chart = mount(W.Chart({ data: [4, 9, 6, 12, 8], labels: ["Ene", "Feb", "Mar", "Abr", "May"], width: 320, height: 200 }));
+    await wait(700);
+    const canvas = chart.querySelector("canvas");
+    const rect = canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new MouseEvent("mousemove", { clientX: rect.left + 160, clientY: rect.top + 100, bubbles: true }));
+    await wait(30);
+    const tip = [...chart.querySelectorAll("div")].find((d) => d.style.position === "absolute" && d.style.display === "block");
+    ok(tip && tip.textContent.includes("Mar") && tip.textContent.includes("6"), `hover tooltip missing or wrong: ${tip && tip.textContent}`);
+    chart.remove();
+
+    const table = mount(W.DataTable({
+      columns: [{ key: "nombre", label: "Producto" }, { key: "ventas", label: "Ventas" }],
+      rows: [
+        { nombre: "Té verde", ventas: 860 },
+        { nombre: "Café molido", ventas: 1240 },
+        { nombre: "Miel", ventas: 735 },
+      ],
+    }));
+    await wait(40);
+    const ths = [...table.querySelectorAll("th")];
+    const firstCell = () => table.querySelector("tbody tr").textContent;
+    ths[1].click();
+    await wait(30);
+    ok(firstCell().includes("Miel"), `ascending sort did not lead with the smallest: ${firstCell()}`);
+    ok(ths[1].getAttribute("aria-sort") === "ascending", "aria-sort not announced");
+    ths[1].click();
+    await wait(30);
+    ok(firstCell().includes("Café molido") && ths[1].getAttribute("aria-sort") === "descending", "second click did not flip to descending");
+    table.updateData([{ nombre: "Leche", ventas: 455 }, { nombre: "Pan", ventas: 980 }]);
+    await wait(30);
+    ok(firstCell().includes("Pan"), "updateData lost the active sort order");
+    table.remove();
+
+    const cal = mount(W.Calendar({ value: "2026-06-15" }));
+    await wait(40);
+    const day15 = [...cal.querySelectorAll("button")].find((b) => b.getAttribute("data-date") === "2026-06-15");
+    day15.focus();
+    day15.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await wait(30);
+    ok(cal.getValue() === "2026-06-16", `ArrowRight landed on ${cal.getValue()}`);
+    ok(document.activeElement && document.activeElement.getAttribute("data-date") === "2026-06-16", "focus did not follow the arrow");
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await wait(30);
+    ok(cal.getValue() === "2026-06-23", `ArrowDown landed on ${cal.getValue()}`);
+    cal.remove();
   });
 
   // ------------------------------------------------------------------ report

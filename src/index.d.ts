@@ -1735,6 +1735,8 @@ declare module 'flet-box' {
     label: string;
     align?: 'left' | 'center' | 'right';
     format?: (value: any, row: any) => string;
+    /** Set false to keep this header from sorting. */
+    sortable?: boolean;
   }
   export interface DataTableProps extends CommonProps {
     columns: (string | DataTableColumn)[];
@@ -1742,6 +1744,8 @@ declare module 'flet-box' {
     striped?: boolean;
     hoverable?: boolean;
     bordered?: boolean;
+    /** Clicking a header sorts by that column (arrow + aria-sort); a column can opt out with `sortable: false`. */
+    sortable?: boolean;
     onRowClick?: (row: any, index: number) => void;
     headerBgColor?: Color;
     headerTextColor?: Color;
@@ -1803,6 +1807,10 @@ declare module 'flet-box' {
     showGrid?: boolean;
     showLabels?: boolean;
     showValues?: boolean;
+    /** Hover tooltip naming the nearest bar, point or candle. */
+    showTooltip?: boolean;
+    /** Draw-in animation on mount and data changes (off with reduced motion). */
+    animated?: boolean;
     borderRadius?: number;
   }
   export function Chart(props: ChartProps): FletWidget & {

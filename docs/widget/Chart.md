@@ -47,6 +47,8 @@ const totals = Chart({
 | `showGrid` | `boolean` | Shows the chart grid lines. |
 | `showLabels` | `boolean` | Shows chart labels. |
 | `showValues` | `boolean` | Controls whether the values is shown. |
+| `showTooltip` | `boolean` | Controls whether the tooltip is shown. |
+| `animated` | `boolean` | The `animated` value for the widget. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
 
 ### Common props
