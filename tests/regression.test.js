@@ -7196,6 +7196,36 @@ async function run() {
     hostEl.remove();
   });
 
+  await t("Chart: x-axis labels sit level, never rotated", async() => {
+    // The labels used to be drawn at -0.3rad: under a chart they read as
+    // tilted print. Horizontal 11px text occupies one ~12px row band in the
+    // bottom padding; rotated 9-char labels would smear across ~26px rows.
+    const el = mount(W.Chart({
+      data: [4, 7, 5, 9, 6, 8],
+      labels: ["semana-16", "semana-17", "semana-18", "semana-19", "semana-20", "semana-21"],
+      width: 320, height: 200,
+    }));
+    await wait(100);
+    const canvas = el.querySelector("canvas");
+    ok(canvas && canvas.width > 0, "chart canvas missing");
+    const ctx = canvas.getContext("2d");
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const y0 = canvas.height - 50;
+    let minRow = Infinity, maxRow = - Infinity;
+    for (let y = y0; y < canvas.height; y++) {
+      for (let x = 0; x < canvas.width; x++) {
+        if (img[(y * canvas.width + x) * 4 + 3] > 40) {
+          if (y < minRow) minRow = y;
+          if (y > maxRow) maxRow = y;
+          break;
+        }
+      }
+    }
+    ok(minRow !== Infinity, "no x labels painted in the bottom band");
+    ok(maxRow - minRow <= 18, `x labels span ${maxRow - minRow + 1}px vertically — they are rotated, not level`);
+    el.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

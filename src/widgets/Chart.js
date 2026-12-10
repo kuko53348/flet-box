@@ -239,6 +239,19 @@ export const Chart = (props = {}) => {
    * @param {number} maxValue
    * @param {number} minValue
    */
+  // X-axis labels sit level (never rotated): the old -0.3rad tilt read as a
+  // printing error under every chart. The stride thinning above already
+  // budgets ~56 units per label, so horizontal text fits; the centre is
+  // clamped into the canvas so the first/last label never spills off-edge.
+  const drawXLabel = (ctx, text, cx, canvasWidth, chartHeight) => {
+    ctx.fillStyle = textColor;
+    ctx.font = "11px sans-serif";
+    ctx.textAlign = "center";
+    const w = ctx.measureText(String(text)).width;
+    const lx = canvasWidth > w ? Math.max(w / 2, Math.min(cx, canvasWidth - w / 2)) : canvasWidth / 2;
+    ctx.fillText(String(text), lx, chartHeight - pad.bottom + 18);
+  };
+
   const drawBar = (ctx, canvasWidth, chartHeight, maxValue, minValue, values = data, color = barColor) => {
     const availableWidth = canvasWidth - pad.left - pad.right;
     const labelStride = Math.max(1, Math.ceil(values.length / Math.max(2, Math.floor(availableWidth / 56))));
@@ -269,13 +282,7 @@ export const Chart = (props = {}) => {
       // unless `showValues` was on, so the documented default drew no
       // x-axis labels at all.
       if (showLabels && labels[index] && index % labelStride === 0) {
-        ctx.save();
-        ctx.translate(x + barWidth / 2, chartHeight - pad.bottom + 8);
-        ctx.rotate(-0.3);
-        ctx.fillStyle = textColor;
-        ctx.textAlign = "center";
-        ctx.font = "11px sans-serif"; ctx.fillText(labels[index], 0, 0);
-        ctx.restore();
+        drawXLabel(ctx, labels[index], x + barWidth / 2, canvasWidth, chartHeight);
       }
     });
   };
@@ -419,13 +426,7 @@ export const Chart = (props = {}) => {
         ctx.fillText(point.value, point.x - 5, point.y - 4);
       }
       if (showLabels && point.label && index % labelStride === 0) {
-        ctx.save();
-        ctx.translate(point.x, chartHeight - pad.bottom + 8);
-        ctx.rotate(-0.3);
-        ctx.fillStyle = textColor;
-        ctx.textAlign = "center";
-        ctx.font = "11px sans-serif"; ctx.fillText(point.label, 0, 0);
-        ctx.restore();
+        drawXLabel(ctx, point.label, point.x, canvasWidth, chartHeight);
       }
     });
   };
@@ -477,13 +478,7 @@ export const Chart = (props = {}) => {
       ctx.fillRect(x, bodyTop, candleW, bodyHeight);
 
       if (showLabels && labels[index] && index % labelStride === 0) {
-        ctx.save();
-        ctx.translate(x + candleW / 2, chartHeight - pad.bottom + 8);
-        ctx.rotate(-0.3);
-        ctx.fillStyle = textColor;
-        ctx.textAlign = "center";
-        ctx.font = "11px sans-serif"; ctx.fillText(labels[index], 0, 0);
-        ctx.restore();
+        drawXLabel(ctx, labels[index], x + candleW / 2, canvasRef?.width || 360, chartHeight);
       }
     });
   };
