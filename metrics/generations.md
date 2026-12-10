@@ -115,3 +115,5 @@ left out of the metric; a run after `Fixed` counts again.
 | 2026-12-10T22:52:32.513Z | flet-box | ✗ | ui, tests | OFF_SCALE_TYPE, TEST_SUITE_FAILED |
 | 2026-12-10T22:54:13.271Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
 | 2026-12-10T22:55:53.421Z | flet-box | ✓ | — | — |
+| 2026-12-10T22:58:57.982Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-10T23:02:46.454Z | flet-box | ✓ | — | — |

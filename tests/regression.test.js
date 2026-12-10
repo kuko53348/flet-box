@@ -7313,6 +7313,11 @@ async function run() {
     const polys = radar.querySelectorAll("polygon");
     ok(polys.length === 5, `radar drew ${polys.length} polygons (4 rings + value)`);
     ok(radar.querySelectorAll("circle").length === 4, "radar vertices missing");
+    const labelsIn = [...radar.querySelectorAll("text")].every((t) => {
+      const b = t.getBBox();
+      return b.x >= -1 && b.x + b.width <= 201 && b.y >= -1 && b.y + b.height <= 201;
+    });
+    ok(labelsIn, "a radar axis label spills outside the viewBox and clips mid-word");
     const ptsBefore = polys[polys.length - 1].getAttribute("points");
     radar.update({ data: [{ label: "A", value: 10 }, { label: "B", value: 20 }, { label: "C", value: 30 }] });
     await wait(30);

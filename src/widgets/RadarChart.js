@@ -136,6 +136,7 @@ export const RadarChart = (props = {}) => {
       });
     }
     // Axis labels.
+    const labelEls = [];
     if (hasLabels) {
       items.forEach((d, i) => {
         const p = point(i, 1.22);
@@ -143,14 +144,33 @@ export const RadarChart = (props = {}) => {
         const t = mk("text", {
           x: p.x.toFixed(1), y: (p.y + labelSize * 0.36).toFixed(1),
           "text-anchor": anchor,
+          "font-family": "sans-serif",
           "font-size": labelSize,
           fill: colors.textSecondary,
         });
         t.textContent = String(d.label ?? "");
+        labelEls.push(t);
         nodes.push(t);
       });
     }
     svg.replaceChildren(...nodes);
+    // Side labels used to spill past the viewBox and clip mid-word
+    // ("Código" → "Có"): pull each label back inside by its measured width.
+    // Measured on an offscreen canvas, not the SVG itself: at construction
+    // the svg may not be in the document yet and reports zero widths.
+    if (labelEls.length) {
+      const mctx = document.createElement("canvas").getContext("2d");
+      mctx.font = `${labelSize}px sans-serif`;
+      for (const t of labelEls) {
+        const w = mctx.measureText(t.textContent).width + 4;
+        const anchor = t.getAttribute("text-anchor");
+        let x = parseFloat(t.getAttribute("x"));
+        if (anchor === "start" && x + w > size - 2) x = size - 2 - w;
+        else if (anchor === "end" && x - w < 2) x = 2 + w;
+        else if (anchor === "middle") x = Math.max(w / 2 + 2, Math.min(x, size - w / 2 - 2));
+        t.setAttribute("x", x.toFixed(1));
+      }
+    }
 
     if (label) {
       svg.setAttribute("role", "img");
