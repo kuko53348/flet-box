@@ -7140,6 +7140,39 @@ async function run() {
     trigger.remove();
   });
 
+  // -------------------------------------- Row/Column hug their content by default
+
+  await t("Row/Column: a Column inside a Row sizes to its content, not to the whole row", async() => {
+    // Column and Row used to default to width:"100%". As a flex item that
+    // 100% is the base size, so the trailing Column of a notification row
+    // claimed the entire row and crushed the flex:1 middle column to its
+    // longest word — the exported "Notificación" rendered one word per line
+    // at 190px tall. Block flow still fills, so `auto` loses nothing there.
+    const hostEl = mount(W.Container({ width: 360, children: [
+      W.Row({ gap: 12, alignItems: "center", children: [
+        W.Container({ width: 44, height: 44, padding: 0, alignItems: "center", justifyContent: "center", children: [W.Text({ text: "i" })] }),
+        W.Column({ gap: 2, flex: 1, children: [
+          W.Text({ text: "Tu pedido va en camino" }),
+          W.Text({ text: "Llega hoy entre 13:00 y 15:00. Toca para seguirlo." }),
+        ] }),
+        W.Column({ gap: 8, alignItems: "flex-end", children: [
+          W.Text({ text: "hace 12 min" }),
+          W.Container({ width: 8, height: 8, padding: 0, borderRadius: 999, backgroundColor: "#36f" }),
+        ] }),
+      ] }),
+    ] }));
+    await wait(50);
+    const row = hostEl.firstElementChild;
+    const mid = row.children[1];
+    const right = row.children[2];
+    ok(row.getBoundingClientRect().height < 100, `notification row is ${Math.round(row.getBoundingClientRect().height)}px tall — the middle column is being crushed`);
+    ok(mid.getBoundingClientRect().width > 140, `middle column is ${Math.round(mid.getBoundingClientRect().width)}px wide in a 360 row`);
+    ok(right.getBoundingClientRect().width < 130, `trailing column claims ${Math.round(right.getBoundingClientRect().width)}px — the old 100% default`);
+    const dot = right.children[1].getBoundingClientRect();
+    ok(Math.abs(dot.width - 8) <= 1 && Math.abs(dot.height - 8) <= 1, `dot renders ${Math.round(dot.width)}x${Math.round(dot.height)}px, not 8x8`);
+    hostEl.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

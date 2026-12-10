@@ -37,12 +37,12 @@ t("Container: bgColor applied", () => { const e = mount(W.Container({ bgColor: "
 t("Container: padding number -> px", () => { const e = mount(W.Container({ padding: 20 })); eq(cs(e).paddingTop, "20px"); });
 
 // ---------------- Row ----------------
-t("Row: default width 100% and row", () => { const e = W.Row({ children: [] }); eq(e.style.width, "100%"); eq(e.style.flexDirection, "row"); });
+t("Row: default width auto (fills block flow, hugs inside a Row) and row", () => { const e = W.Row({ children: [] }); eq(e.style.width, "auto"); eq(e.style.flexDirection, "row"); });
 t("Row: gap number -> px", () => { const e = mount(W.Row({ gap: 8, children: [] })); eq(cs(e).gap, "8px"); });
 t("Row: justifyContent space-between", () => { const e = mount(W.Row({ justifyContent: "space-between", children: [] })); eq(cs(e).justifyContent, "space-between"); });
 
 // ---------------- Column ----------------
-t("Column: default column, width 100%", () => { const e = W.Column({ children: [] }); eq(e.style.flexDirection, "column"); eq(e.style.width, "100%"); });
+t("Column: default column, width auto (hugs inside a Row, fills block flow)", () => { const e = W.Column({ children: [] }); eq(e.style.flexDirection, "column"); eq(e.style.width, "auto"); });
 t("Column: alignItems applied", () => { const e = mount(W.Column({ alignItems: "center", children: [] })); eq(cs(e).alignItems, "center"); });
 
 // ---------------- Stack ----------------

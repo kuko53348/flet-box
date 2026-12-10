@@ -8,7 +8,12 @@ export const Column = (props = {}) => {
   const {
     display = "flex",
     flexDirection = "column",
-    width = "100%",
+    // `auto`, not "100%": as a Row child, a 100% width becomes the flex base
+    // size, so every Column in a row claimed the whole row and crushed its
+    // flex:1 siblings (a notification row rendered one word per line). In a
+    // column or block parent `auto` still fills the width (block boxes and
+    // align-items stretch), which is the only job the old default did.
+    width = "auto",
     height = "auto",
     boxSizing = "border-box",
     ...rest
