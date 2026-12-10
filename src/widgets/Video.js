@@ -50,6 +50,9 @@ export const Video = (props = {}) => {
     src: embedId ? youtubeEmbedUrl(embedId, live) : src,
     width: width,
     height: height,
+    // Same flex min-content floor as Image: a media element cannot shrink
+    // below its intrinsic size as a flex item unless min-width allows it.
+    minWidth: 0,
     ...rest,
   });
 

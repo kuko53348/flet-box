@@ -7173,6 +7173,29 @@ async function run() {
     hostEl.remove();
   });
 
+  // -------------------------------------- media as flex items: no min-content floor
+
+  await t("Image/Video: flex:1 media can shrink below its intrinsic ratio", async() => {
+    // A fixed-height <img> has a min-content width of height×ratio, and
+    // min-width:auto (the flex default) floors every flex item there: two
+    // 150px-tall 3:2 photos in a 328px row rendered 225px each and the
+    // second was clipped by the card. minWidth:0 (the widget default) lets
+    // the flex sizing the caller asked for actually apply.
+    const wide = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='800'%3E%3Crect width='1200' height='800' fill='%23888'/%3E%3C/svg%3E";
+    const hostEl = mount(W.Container({ width: 328, children: [
+      W.Row({ gap: 8, children: [
+        W.Image({ src: wide, width: "100%", height: 150, flex: 1, fit: "cover" }),
+        W.Image({ src: wide, width: "100%", height: 150, flex: 1, fit: "cover" }),
+      ] }),
+    ] }));
+    await wait(60);
+    const row = hostEl.firstElementChild;
+    const widths = [...row.children].map((c) => Math.round(c.getBoundingClientRect().width));
+    ok(widths.every((w) => w >= 140 && w <= 176), `flex images at ${widths.join("/")}px in a 328 row — the min-content floor is back`);
+    ok(row.scrollWidth <= 330, `row content overflows at ${row.scrollWidth}px`);
+    hostEl.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 490290,
-    "gzip": 152926,
-    "brotli": 128044,
+    "raw": 490312,
+    "gzip": 152929,
+    "brotli": 128149,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 23413,
@@ -68,7 +68,7 @@
       "src/services/Session.js": 2560,
       "src/widgets/Audio.js": 2540,
       "src/utils/navigation.js": 2529,
-      "src/widgets/Video.js": 2507,
+      "src/widgets/Video.js": 2518,
       "src/widgets/GridView.js": 2433,
       "src/services/Storage.js": 2384,
       "src/utils/errorBoundary.js": 2358,
@@ -94,7 +94,7 @@
       "src/core/hmr-client.js": 1675,
       "src/widgets/KanbanBoard.js": 1650,
       "src/widgets/JoinedGroup.js": 1637,
-      "src/widgets/Image.js": 1570,
+      "src/widgets/Image.js": 1581,
       "src/animations/transitions.js": 1561,
       "src/widgets/ButtonGroup.js": 1523,
       "src/services/errorModal.js": 1500,
@@ -180,7 +180,7 @@
   },
   "demo": {
     "raw": 128738,
-    "gzip": 35645,
-    "brotli": 30895
+    "gzip": 35646,
+    "brotli": 30873
   }
 }

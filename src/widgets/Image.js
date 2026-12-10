@@ -95,6 +95,12 @@ export const Image = (props = {}) => {
     // A photo with no explicit width keeps its intrinsic size; without a cap
     // it overflows a narrow column. Callers can still set their own width.
     maxWidth: "100%",
+    // As a flex item, an <img>'s automatic minimum is its min-content: with a
+    // fixed height that is height×ratio (a 150px-tall 3:2 photo floors at
+    // 225px), so flex:1 siblings could not shrink and the row overflowed its
+    // card, clipping the last image. minWidth:0 lets flex sizing rule; a
+    // caller who wants the floor sets their own minWidth in rest.
+    minWidth: 0,
     ...(circular ? { borderRadius: "50%" } : null),
     // No image yet: paint only the photo glyph, centred, with no fill box
     // (explicit background props in `rest` still win, and a later `src`
