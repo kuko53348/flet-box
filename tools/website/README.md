@@ -2,7 +2,13 @@
 
 The framework's landing page — a big product-style page (hero, live code
 sample, features, widget categories, quick start) built **with FletBox
-itself**, importing the framework by relative path (`../../src/index.js`).
+itself**, importing `'flet-box'` like any generated app (see the
+`npm link` step below).
+
+Pages (framework router): `/` landing and `/install` — the install hub
+with per-app modes for Documentation, Live gallery and Studio (Web app,
+Android install, iOS install), framework install commands, Studio APK
+builds and the Studio API (Node + Python FastAPI) endpoints.
 
 ## Run it locally
 
