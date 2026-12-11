@@ -9,13 +9,17 @@ Pages (framework router): `/` landing and `/install` — the install hub,
 whose hero follows the Expo Go pattern (platform tabs, a scannable QR
 to this page, a phone mockup and store-style install badges),
 with per-app modes for Documentation, Live gallery, Studio, FletBox
-Runner and the coming-next Store (SPA) (Web app, Android install, iOS
+Runner, Templates and the coming-next Store (SPA) (Web app, Android install, iOS
 install), framework install commands, Studio APK builds and the Studio
 API (Node + Python FastAPI) endpoints. Each app card opens its own
 introduction page (`/install/docs`, `/install/gallery`,
-`/install/studio`, `/install/runner`, `/install/store`) with the three
+`/install/studio`, `/install/runner`, `/install/store`,
+`/install/templates`, `/install/servicios`,
+`/install/guantanamera`) with the three
 platform cards, their download steps and real assets (live URLs, PWA
-manifests, build commands/artifacts). The website itself is 100%
+manifests, build commands/artifacts) — including Servicios
+Gastronómicos and Guantanamera, real apps made with FletBox and published
+on Apklis with their direct download links wired. The website itself is 100%
 FletBox — see the source-code section at the bottom of `/install`.
 
 ## Run it locally

@@ -23,6 +23,7 @@ import {
 const DOCS = 'https://kuko53348.github.io/flet-box-docs/';
 const GALLERY = 'https://kuko53348.github.io/flet-box-widgets-exemples/';
 const STUDIO = 'https://kuko53348.github.io/flet-box-UI/';
+const TEMPLATES_URL = 'https://kuko53348.github.io/flet-box-UI/templates';
 const GITHUB_REPO = 'https://github.com/kuko53348/flet-box';
 const NPM = 'https://www.npmjs.com/package/flet-box';
 const STUDIO_REPO = 'https://github.com/kuko53348/flet-box-UI';
@@ -31,12 +32,15 @@ const STUDIO_ACTIONS = 'https://github.com/kuko53348/flet-box-UI/actions/workflo
 // Vacío = aún no hay enlace público: los botones caen al workflow de
 // build o a copiar los comandos. Al rellenar uno, descarga directo.
 const DOWNLOAD_LINKS = {
+    docsAndroidApk: 'https://www.apklis.cu/application/com.fletbox.flet.box.docs',
     studioAndroidApk: '',
     studioIos: '',
     runnerAndroidApk: '',
     runnerIos: '',
     storeAndroidApk: '',
-    storeIos: ''
+    storeIos: '',
+    serviciosAndroidApk: 'https://www.apklis.cu/application/com.fletbox.servicios.gastronomicos',
+    guantanameraAndroidApk: 'https://www.apklis.cu/application/com.fletbox.guantanamera'
 };
 const STUDIO_API_NODE = 'https://github.com/kuko53348/flet-box-UI/tree/main/tools/flet-box-ui-server';
 const STUDIO_API_PYTHON = 'https://github.com/kuko53348/flet-box-UI/tree/main/flet-box-ui-server-python';
@@ -174,6 +178,7 @@ const navBar = () => Container({
                 routeLink('Docs', '/install/docs'),
                 routeLink('Live gallery', '/install/gallery'),
                 routeLink('Studio', '/install/studio'),
+                routeLink('Templates', '/install/templates'),
                 routeLink('Install', '/install'),
                 navLink('GitHub', GITHUB_REPO),
                 Button({
@@ -479,6 +484,7 @@ const pageShell = (content) => Column({
                                     children: [
                                         Text({ text: 'BUILD', size: 12, weight: '700', color: colors.textSecondary }),
                                         navLink('FletBox Studio', STUDIO),
+                                        navLink('Templates', TEMPLATES_URL),
                                         navLink('GitHub repository', GITHUB_REPO)
                                     ]
                                 })
@@ -850,6 +856,9 @@ const routes = {
     '/install/docs': () => AppDetailPage('docs'),
     '/install/runner': () => AppDetailPage('runner'),
     '/install/store': () => AppDetailPage('store'),
+    '/install/servicios': () => AppDetailPage('servicios'),
+    '/install/guantanamera': () => AppDetailPage('guantanamera'),
+    '/install/templates': () => AppDetailPage('templates'),
     '/404': Landing
 };
 
@@ -858,7 +867,7 @@ const AppRoot = () => {
     currentPageSetter = setPage;
     const page = pageHook.valueOf();
     if (page === 'install') return InstallPage();
-    if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store') {
+    if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'servicios' || page === 'guantanamera') {
         return AppDetailPage(page);
     }
     return Landing();
@@ -1293,7 +1302,7 @@ const installContent = () => Container({
                 gap: 32,
                 alignItems: 'stretch',
                 children: [
-                    sectionHead('Your apps', 'Each app, every mode.', 'Documentation, the live gallery, Studio and Runner — open on the web, or install them on Android and iOS.', 'left'),
+                    sectionHead('Your apps', 'Each app, every mode.', 'Every app, three platforms — open on the web, or install them on Android and iOS.', 'left'),
                     Row({
                         gap: 16,
                         wrap: true,
@@ -1306,9 +1315,12 @@ const installContent = () => Container({
                                 detailPath: '/install/docs',
                                 web: { desc: 'Read it in the browser, no install needed.', url: DOCS },
                                 android: {
-                                    desc: 'Installable PWA: open it in Android Chrome, then ⋮ → Add to Home screen.',
-                                    label: 'Copy steps',
-                                    onPress: () => copyText('Android: open the FletBox Docs in Chrome, tap ⋮ and choose Add to Home screen.')
+                                    desc: 'Native Android app on Apklis — or install the PWA from Chrome.',
+                                    label: DOWNLOAD_LINKS.docsAndroidApk ? 'Download APK' : 'Copy steps',
+                                    onPress: () => {
+                                        if (DOWNLOAD_LINKS.docsAndroidApk) open(DOWNLOAD_LINKS.docsAndroidApk);
+                                        else copyText('Android: open the FletBox Docs in Chrome, tap ⋮ and choose Add to Home screen.');
+                                    }
                                 },
                                 ios: {
                                     desc: 'Installable PWA: open it in Safari, then Share → Add to Home Screen.',
@@ -1402,6 +1414,68 @@ const installContent = () => Container({
                                         if (DOWNLOAD_LINKS.storeIos) open(DOWNLOAD_LINKS.storeIos);
                                         else copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios');
                                     }
+                                }
+                            }),
+                            appCard({
+                                icon: 'style',
+                                name: 'Templates',
+                                tag: 'Full-screen screens · inside Studio',
+                                detailPath: '/install/templates',
+                                web: {
+                                    desc: 'Full-screen templates by category, ready to apply as a new screen in Studio.',
+                                    url: TEMPLATES_URL
+                                },
+                                android: {
+                                    desc: 'Via Studio on Android: install Studio (APK or PWA), open Templates from its rail and apply to a new screen.',
+                                    label: 'Copy steps',
+                                    onPress: () => copyText('Android: install Studio (APK or PWA), open Studio and go to Templates.')
+                                },
+                                ios: {
+                                    desc: 'Via Studio on iOS: install Studio (PWA or simulator build) and open Templates from there.',
+                                    label: 'Copy steps',
+                                    onPress: () => copyText('iOS: install Studio (PWA or simulator build), open Studio and go to Templates.')
+                                }
+                            }),
+                            appCard({
+                                icon: 'restaurant',
+                                name: 'Servicios Gastronómicos',
+                                tag: 'Built with FletBox · on Apklis',
+                                detailPath: '/install/servicios',
+                                web: {
+                                    desc: 'Its public listing lives on Apklis; the same FletBox bundle also runs as web/PWA.',
+                                    label: 'Open on Apklis',
+                                    onPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk)
+                                },
+                                android: {
+                                    desc: 'Download it from Apklis — a gastronomy services app made with FletBox.',
+                                    label: 'Download APK',
+                                    onPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk)
+                                },
+                                ios: {
+                                    desc: 'Planned: the same FletBox bundle for the iOS simulator; a device IPA needs Apple certificates.',
+                                    label: 'Copy commands',
+                                    onPress: () => copyText('flet-box build ios')
+                                }
+                            }),
+                            appCard({
+                                icon: 'music_note',
+                                name: 'Guantanamera',
+                                tag: 'Built with FletBox · on Apklis',
+                                detailPath: '/install/guantanamera',
+                                web: {
+                                    desc: 'Its public listing lives on Apklis; the same FletBox bundle also runs as web/PWA.',
+                                    label: 'Open on Apklis',
+                                    onPress: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk)
+                                },
+                                android: {
+                                    desc: 'Download it from Apklis — another app made with the same FletBox technology.',
+                                    label: 'Download APK',
+                                    onPress: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk)
+                                },
+                                ios: {
+                                    desc: 'Planned: the same FletBox bundle for the iOS simulator; a device IPA needs Apple certificates.',
+                                    label: 'Copy commands',
+                                    onPress: () => copyText('flet-box build ios')
                                 }
                             })
                         ]
@@ -1556,11 +1630,14 @@ const APP_DETAILS = {
         },
         android: {
             title: 'Install on Android',
-            desc: 'The docs ship as an installable PWA (standalone manifest), so Android gets a real home-screen app — no store needed.',
-            steps: ['Open the docs in Android Chrome', 'Tap ⋮ (menu)', 'Choose Add to Home screen', 'Launch FletBox Docs from your home screen'],
-            assets: [{ label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-docs/manifest.json' }],
-            ctaLabel: 'Open in Chrome first',
-            onCta: () => open(DOCS),
+            desc: 'Native Android app published on Apklis — download it from the store, or install the PWA from Chrome without the store.',
+            steps: ['Open the Apklis listing (Download APK below)', 'Tap Install', 'Launch FletBox Docs from your home screen'],
+            assets: [
+                { label: 'Apklis listing', value: DOWNLOAD_LINKS.docsAndroidApk },
+                { label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-docs/manifest.json' }
+            ],
+            ctaLabel: DOWNLOAD_LINKS.docsAndroidApk ? 'Download APK' : 'Open in Chrome first',
+            onCta: () => open(DOWNLOAD_LINKS.docsAndroidApk || DOCS),
             copyLabel: 'Copy steps',
             copyText: 'Android: open https://kuko53348.github.io/flet-box-docs/ in Chrome, tap ⋮ and choose Add to Home screen.'
         },
@@ -1627,6 +1704,7 @@ const APP_DETAILS = {
             desc: 'The complete Studio in the browser. Connect your API server (Node or Python) to unlock saving and publishing.',
             assets: [
                 { label: 'Live URL', value: STUDIO },
+                { label: 'Templates', value: TEMPLATES_URL },
                 { label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-UI/manifest.json' }
             ]
         },
@@ -1753,6 +1831,124 @@ const APP_DETAILS = {
             },
             copyLabel: 'Copy steps',
             copyText: 'iOS (planned): npx flet-box create store-app, cd store-app, npm install, then flet-box build ios.'
+        }
+    },
+    templates: {
+        icon: 'style',
+        name: 'Templates',
+        tag: 'Full-screen screens · inside Studio',
+        intro: 'Complete screens by category — onboarding, paywalls, chat, settings and more — ready to apply in Studio. Applying a template always creates a new screen; your current screen is never overwritten.',
+        url: TEMPLATES_URL,
+        urlText: 'kuko53348.github.io/flet-box-UI/templates',
+        from: '#059669',
+        to: '#84cc16',
+        modesSub: 'Open the templates on the web, or reach them from Studio installed on Android and iOS.',
+        web: {
+            desc: 'The template library in the browser: browse by category and apply any screen to your project in Studio.',
+            assets: [
+                { label: 'Live URL', value: TEMPLATES_URL },
+                { label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-UI/manifest.json' }
+            ]
+        },
+        android: {
+            title: 'Install via Studio on Android',
+            desc: 'Templates ship inside Studio: install Studio on Android (real APK or PWA), open it and go to Templates from the rail.',
+            steps: ['Install Studio on Android (see its Android modes)', 'Open Studio', 'Go to Templates and pick a category', 'Apply — it creates a new screen, never overwrites yours'],
+            assets: [{ label: 'Studio guide (this site)', value: '/install/studio' }],
+            ctaLabel: 'See Studio Android modes',
+            onCta: () => navigate('/install/studio'),
+            copyLabel: 'Copy steps',
+            copyText: 'Android: install Studio (APK or PWA), open Studio and go to Templates.'
+        },
+        ios: {
+            title: 'Install via Studio on iOS',
+            desc: 'Same library from Studio on iOS: install it as a PWA from Safari, or run the simulator build.',
+            steps: ['Install Studio on iOS (see its iOS modes)', 'Open Studio', 'Go to Templates and pick a category', 'Apply — it creates a new screen, never overwrites yours'],
+            assets: [{ label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-UI/manifest.json' }],
+            ctaLabel: 'See Studio iOS modes',
+            onCta: () => navigate('/install/studio'),
+            copyLabel: 'Copy steps',
+            copyText: 'iOS: install Studio (PWA or simulator build), open Studio and go to Templates.'
+        }
+    },
+    servicios: {
+        icon: 'restaurant',
+        name: 'Servicios Gastronómicos',
+        tag: 'Built with FletBox · on Apklis',
+        intro: 'Servicios Gastronómicos — a gastronomy services app made with the same FletBox technology: one codebase shipped to Android through Apklis, and ready for web and iOS from the same bundle.',
+        url: DOWNLOAD_LINKS.serviciosAndroidApk,
+        urlText: 'apklis.cu/application/com.fletbox.servicios.gastronomicos',
+        from: '#f97316',
+        to: '#dc2626',
+        webCtaLabel: 'Open on Apklis',
+        webOnPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk),
+        modesSub: 'Download the Android app on Apklis today; the same bundle targets iOS next.',
+        web: {
+            desc: 'Its public listing lives on Apklis. The same FletBox bundle also runs in the browser as a web/PWA app.',
+            assets: [{ label: 'Apklis listing', value: DOWNLOAD_LINKS.serviciosAndroidApk }]
+        },
+        android: {
+            title: 'Download on Android (Apklis)',
+            desc: 'Published on Apklis, the Cuban Android store — tap Install in the listing and launch it from your home screen.',
+            steps: ['Open the Apklis listing (Download APK below)', 'Tap Install', 'Launch Servicios Gastronómicos from your home screen'],
+            assets: [
+                { label: 'Apklis listing', value: DOWNLOAD_LINKS.serviciosAndroidApk },
+                { label: 'Package', value: 'com.fletbox.servicios.gastronomicos' }
+            ],
+            ctaLabel: 'Download APK',
+            onCta: () => open(DOWNLOAD_LINKS.serviciosAndroidApk),
+            copyLabel: 'Copy link',
+            copyText: DOWNLOAD_LINKS.serviciosAndroidApk
+        },
+        ios: {
+            title: 'Install on iOS (planned)',
+            desc: 'The same FletBox bundle builds for the iOS simulator. Installing on a real iPhone requires your Apple certificates.',
+            lines: ['flet-box build ios'],
+            assets: [{ label: 'Simulator build', value: 'App.app (unsigned, simulator)' }],
+            ctaLabel: 'Copy build commands',
+            onCta: () => copyText('flet-box build ios'),
+            copyLabel: 'Copy steps',
+            copyText: 'iOS (planned): build the same bundle with flet-box build ios.'
+        }
+    },
+    guantanamera: {
+        icon: 'music_note',
+        name: 'Guantanamera',
+        tag: 'Built with FletBox · on Apklis',
+        intro: 'Guantanamera — another app made with the same FletBox technology, published on Apklis for Android and ready for web and iOS from the same bundle.',
+        url: DOWNLOAD_LINKS.guantanameraAndroidApk,
+        urlText: 'apklis.cu/application/com.fletbox.guantanamera',
+        from: '#0ea5e9',
+        to: '#2563eb',
+        webCtaLabel: 'Open on Apklis',
+        webOnPress: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk),
+        modesSub: 'Download the Android app on Apklis today; the same bundle targets iOS next.',
+        web: {
+            desc: 'Its public listing lives on Apklis. The same FletBox bundle also runs in the browser as a web/PWA app.',
+            assets: [{ label: 'Apklis listing', value: DOWNLOAD_LINKS.guantanameraAndroidApk }]
+        },
+        android: {
+            title: 'Download on Android (Apklis)',
+            desc: 'Published on Apklis, the Cuban Android store — tap Install in the listing and launch it from your home screen.',
+            steps: ['Open the Apklis listing (Download APK below)', 'Tap Install', 'Launch Guantanamera from your home screen'],
+            assets: [
+                { label: 'Apklis listing', value: DOWNLOAD_LINKS.guantanameraAndroidApk },
+                { label: 'Package', value: 'com.fletbox.guantanamera' }
+            ],
+            ctaLabel: 'Download APK',
+            onCta: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk),
+            copyLabel: 'Copy link',
+            copyText: DOWNLOAD_LINKS.guantanameraAndroidApk
+        },
+        ios: {
+            title: 'Install on iOS (planned)',
+            desc: 'The same FletBox bundle builds for the iOS simulator. Installing on a real iPhone requires your Apple certificates.',
+            lines: ['flet-box build ios'],
+            assets: [{ label: 'Simulator build', value: 'App.app (unsigned, simulator)' }],
+            ctaLabel: 'Copy build commands',
+            onCta: () => copyText('flet-box build ios'),
+            copyLabel: 'Copy steps',
+            copyText: 'iOS (planned): build the same bundle with flet-box build ios.'
         }
     }
 };
@@ -2000,6 +2196,122 @@ const previewContent = (key) => {
             ]
         });
     }
+    if (key === 'templates') {
+        return Column({
+            gap: 8,
+            alignItems: 'stretch',
+            children: [
+                Row({
+                    gap: 8,
+                    alignItems: 'stretch',
+                    children: [
+                        Container({
+                            flex: 1,
+                            height: 64,
+                            padding: 12,
+                            borderRadius: 12,
+                            backgroundColor: colors.glass,
+                            child: Column({
+                                gap: 8,
+                                children: [previewBar('80%'), previewBar('55%')]
+                            })
+                        }),
+                        Container({
+                            flex: 1,
+                            height: 64,
+                            padding: 12,
+                            borderRadius: 12,
+                            backgroundColor: colors.glass,
+                            child: Column({
+                                gap: 8,
+                                children: [previewBar('70%'), previewBar('45%')]
+                            })
+                        })
+                    ]
+                }),
+                Container({
+                    width: '100%',
+                    padding: 12,
+                    borderRadius: 12,
+                    backgroundColor: colors.onSecondary,
+                    alignItems: 'center',
+                    child: Text({ text: 'Apply as new screen', size: 12, weight: '700', color: colors.secondary })
+                })
+            ]
+        });
+    }
+    if (key === 'servicios') {
+        const dishTile = (label, cta) => Container({
+            flex: 1,
+            padding: 12,
+            borderRadius: 12,
+            backgroundColor: colors.glass,
+            child: Column({
+                gap: 8,
+                alignItems: 'flex-start',
+                children: [
+                    Icon({ name: 'restaurant', size: 20, color: colors.text }),
+                    Text({ text: label, size: 12, weight: '700', color: colors.onSecondary }),
+                    Container({
+                        padding: 8,
+                        borderRadius: 999,
+                        backgroundColor: colors.onSecondary,
+                        child: Text({ text: cta, size: 12, weight: '700', color: colors.secondary })
+                    })
+                ]
+            })
+        });
+        return Column({
+            gap: 8,
+            alignItems: 'stretch',
+            children: [
+                Row({
+                    gap: 8,
+                    alignItems: 'stretch',
+                    children: [dishTile('Plato del día', 'Pedir'), dishTile('Ver menú', 'Pedir')]
+                })
+            ]
+        });
+    }
+    if (key === 'guantanamera') {
+        return Column({
+            gap: 8,
+            alignItems: 'stretch',
+            children: [
+                Row({
+                    gap: 12,
+                    alignItems: 'center',
+                    children: [
+                        Container({
+                            width: 52,
+                            height: 52,
+                            borderRadius: 16,
+                            backgroundColor: colors.glass,
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            child: Icon({ name: 'music_note', size: 24, color: colors.text })
+                        }),
+                        Column({
+                            gap: 4,
+                            flex: 1,
+                            children: [
+                                Text({ text: 'Guantanamera', size: 14, weight: '700', color: colors.onSecondary }),
+                                previewBar('80%')
+                            ]
+                        })
+                    ]
+                }),
+                Container({
+                    width: '100%',
+                    padding: 12,
+                    borderRadius: 12,
+                    backgroundColor: colors.onSecondary,
+                    alignItems: 'center',
+                    child: Text({ text: 'Escuchar', size: 12, weight: '700', color: colors.secondary })
+                })
+            ]
+        });
+    }
     // docs (por defecto): página del libro con sus líneas y su chip de código
     return Column({
         gap: 12,
@@ -2237,10 +2549,16 @@ const routes = {
     '/install/studio': () => AppDetailPage('studio'),
     '/install/runner': () => AppDetailPage('runner'),
     '/install/store': () => AppDetailPage('store'),
+    '/install/servicios': () => AppDetailPage('servicios'),
+    '/install/guantanamera': () => AppDetailPage('guantanamera'),
+    '/install/templates': () => AppDetailPage('templates'),
     '/404': Landing
 };
 
 const pageKeyFromPath = (path) => {
+    if (path.endsWith('/install/templates')) return 'templates';
+    if (path.endsWith('/install/guantanamera')) return 'guantanamera';
+    if (path.endsWith('/install/servicios')) return 'servicios';
     if (path.endsWith('/install/store')) return 'store';
     if (path.endsWith('/install/runner')) return 'runner';
     if (path.endsWith('/install/docs')) return 'docs';
@@ -2265,7 +2583,7 @@ const AppRoot = () => {
     }
     const page = pageHook.valueOf();
     if (page === 'install') return InstallPage();
-    if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'store') return AppDetailPage(page);
+    if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'templates' || page === 'servicios' || page === 'guantanamera') return AppDetailPage(page);
     return Landing();
 };
 
