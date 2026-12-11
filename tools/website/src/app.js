@@ -717,103 +717,6 @@ const terminalCard = (title, lines, note, action) => Container({
     })
 });
 
-// Una fila de modo dentro de la tarjeta de una app: Web / Android / iOS.
-const modeRow = (icon, title, desc, label, onPress) => Container({
-    width: '100%',
-    padding: 12,
-    borderRadius: 16,
-    backgroundColor: colors.background,
-    border: `1px solid ${colors.border}`,
-    child: Row({
-        gap: 12,
-        alignItems: 'center',
-        children: [
-            Container({
-                width: 40,
-                height: 40,
-                borderRadius: 12,
-                backgroundColor: colors.primaryBg,
-                alignItems: 'center',
-                justifyContent: 'center',
-                child: Icon({ name: icon, size: 20, color: colors.primary })
-            }),
-            Column({
-                gap: 4,
-                flex: 1,
-                children: [
-                    Text({ text: title, size: 14, weight: '700', color: colors.text }),
-                    Text({ text: desc, size: 12, color: colors.textSecondary })
-                ]
-            }),
-            Button({
-                text: label,
-                variant: 'outlined',
-                size: 'small',
-                height: 40,
-                borderRadius: 12,
-                color: colors.text,
-                borderColor: colors.border,
-                onPress
-            })
-        ]
-    })
-});
-
-// Tarjeta de app con sus tres modos: web, Android install e iOS install.
-const appCard = ({ icon, name, tag, detailPath, web, android, ios }) => Container({
-    flex: 1,
-    minWidth: 300,
-    padding: 24,
-    borderRadius: 20,
-    backgroundColor: colors.surface,
-    border: `1px solid ${colors.border}`,
-    boxShadow: `0 12px 32px ${colors.shadow}`,
-    child: Column({
-        gap: 16,
-        children: [
-            Row({
-                gap: 12,
-                alignItems: 'center',
-                children: [
-                    Container({
-                        width: 48,
-                        height: 48,
-                        borderRadius: 16,
-                        backgroundColor: colors.primary,
-                        bgImage: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`,
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        child: Icon({ name: icon, size: 24, color: colors.onPrimary })
-                    }),
-                    Column({
-                        gap: 4,
-                        flex: 1,
-                        children: [
-                            Text({ text: name, size: 18, weight: '700', color: colors.text }),
-                            Text({ text: tag, size: 12, color: colors.textSecondary })
-                        ]
-                    })
-                ]
-            }),
-            modeRow('web', 'Web app', web.desc, web.label || 'Open', web.onPress || (() => open(web.url))),
-            modeRow('android', 'Android install', android.desc, android.label, android.onPress),
-            modeRow('apple', 'iOS install', ios.desc, ios.label, ios.onPress),
-            Container({
-                alignItems: 'flex-start',
-                child: Button({
-                    text: 'See the 3 versions',
-                    iconRight: 'arrow_forward',
-                    size: 'small',
-                    height: 40,
-                    borderRadius: 12,
-                    gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-                    onPress: () => navigate(detailPath)
-                })
-            })
-        ]
-    })
-});
-
 const endpointRow = (method, path, desc) => Container({
     width: '100%',
     padding: 12,
@@ -1264,6 +1167,120 @@ const expoHero = () => {
     });
 };
 
+// ---------------------------------------------------------- selector de apps
+// Un selector compacto: eliges la app y la plataforma y el panel se
+// completa en esta misma página (preview + descarga de esa versión),
+// en vez de desplegar las ocho tarjetas una tras otra.
+const APP_SELECTOR_KEYS = ['docs', 'gallery', 'studio', 'runner', 'store', 'templates', 'servicios', 'guantanamera'];
+
+const PLATFORMS = [
+    { key: 'web', label: 'Web', icon: 'web' },
+    { key: 'android', label: 'Android', icon: 'android' },
+    { key: 'ios', label: 'iOS', icon: 'apple' }
+];
+
+const PLATFORM_PATHS = {
+    docs: '/install/docs',
+    gallery: '/install/gallery',
+    studio: '/install/studio',
+    runner: '/install/runner',
+    store: '/install/store',
+    templates: '/install/templates',
+    servicios: '/install/servicios',
+    guantanamera: '/install/guantanamera'
+};
+
+const appSelector = () => {
+    const [appHook, setApp] = useState('lp.selApp', 'docs');
+    const [platHook, setPlat] = useState('lp.selPlatform', 'web');
+    const appKey = String(appHook.valueOf() || 'docs');
+    const platKey = String(platHook.valueOf() || 'web');
+    const app = APP_DETAILS[appKey] || APP_DETAILS.docs;
+    const plat = PLATFORMS.find((item) => item.key === platKey) || PLATFORMS[0];
+    const data = platKey === 'web' ? app.web : platKey === 'android' ? app.android : app.ios;
+    const appChip = (keyName) => {
+        const item = APP_DETAILS[keyName];
+        const selected = appKey === keyName;
+        return Button({
+            text: item.name,
+            iconLeft: item.icon,
+            size: 'small',
+            height: 40,
+            borderRadius: 999,
+            variant: selected ? 'filled' : 'outlined',
+            gradient: selected ? 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)' : undefined,
+            color: selected ? undefined : colors.text,
+            borderColor: colors.border,
+            onPress: () => setApp(keyName)
+        });
+    };
+    const platButton = (item) => Button({
+        text: item.label,
+        iconLeft: item.icon,
+        size: 'small',
+        height: 40,
+        borderRadius: 999,
+        variant: platKey === item.key ? 'filled' : 'outlined',
+        gradient: platKey === item.key ? 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)' : undefined,
+        color: platKey === item.key ? undefined : colors.text,
+        borderColor: colors.border,
+        onPress: () => setPlat(item.key)
+    });
+    return Column({
+        gap: 24,
+        alignItems: 'stretch',
+        children: [
+            sectionHead('Your apps', 'Pick an app and a platform.', 'The panel below completes itself with that version — preview, download steps and assets — all on this same page.', 'left'),
+            Row({
+                gap: 8,
+                wrap: true,
+                children: APP_SELECTOR_KEYS.map(appChip)
+            }),
+            Row({
+                gap: 8,
+                wrap: true,
+                alignItems: 'center',
+                children: [
+                    ...PLATFORMS.map(platButton),
+                    Container({ flex: 1 }),
+                    Button({
+                        text: 'Open introduction page',
+                        iconRight: 'arrow_forward',
+                        variant: 'outlined',
+                        size: 'small',
+                        height: 40,
+                        borderRadius: 999,
+                        color: colors.text,
+                        borderColor: colors.border,
+                        onPress: () => navigate(PLATFORM_PATHS[appKey])
+                    })
+                ]
+            }),
+            Row({
+                gap: 16,
+                wrap: true,
+                alignItems: 'stretch',
+                children: [
+                    appVisual(app, appKey),
+                    detailModeCard({
+                        icon: plat.icon,
+                        platform: plat.label.toUpperCase(),
+                        title: platKey === 'web' ? 'Web app' : data.title,
+                        desc: data.desc,
+                        steps: data.steps,
+                        lines: data.lines,
+                        assets: data.assets,
+                        ctaLabel: platKey === 'web' ? (app.webCtaLabel || 'Open the web app') : data.ctaLabel,
+                        onCta: platKey === 'web' ? (app.webOnPress || (() => open(app.url))) : data.onCta,
+                        copyLabel: platKey === 'web' ? 'Copy URL' : data.copyLabel,
+                        copyValue: platKey === 'web' ? app.url : data.copyText
+                    })
+                ]
+            })
+        ]
+    });
+};
+
 const installContent = () => Container({
     width: '100%',
     maxWidth: 1152,
@@ -1274,189 +1291,7 @@ const installContent = () => Container({
         alignItems: 'stretch',
         children: [
             expoHero(),
-            Column({
-                gap: 32,
-                alignItems: 'stretch',
-                children: [
-                    sectionHead('Your apps', 'Each app, every mode.', 'Every app, three platforms — open on the web, or install them on Android and iOS.', 'left'),
-                    Row({
-                        gap: 16,
-                        wrap: true,
-                        alignItems: 'stretch',
-                        children: [
-                            appCard({
-                                icon: 'menu_book',
-                                name: 'Documentation',
-                                tag: 'The FletBox book · installable PWA',
-                                detailPath: '/install/docs',
-                                web: { desc: 'Read it in the browser, no install needed.', url: DOCS },
-                                android: {
-                                    desc: 'Native Android app on Apklis — or install the PWA from Chrome.',
-                                    label: DOWNLOAD_LINKS.docsAndroidApk ? 'Download APK' : 'Copy steps',
-                                    onPress: () => {
-                                        if (DOWNLOAD_LINKS.docsAndroidApk) open(DOWNLOAD_LINKS.docsAndroidApk);
-                                        else copyText('Android: open the FletBox Docs in Chrome, tap ⋮ and choose Add to Home screen.');
-                                    }
-                                },
-                                ios: {
-                                    desc: 'Installable PWA: open it in Safari, then Share → Add to Home Screen.',
-                                    label: 'Copy steps',
-                                    onPress: () => copyText('iOS: open the FletBox Docs in Safari, tap Share and choose Add to Home Screen.')
-                                }
-                            }),
-                            appCard({
-                                icon: 'play_arrow',
-                                name: 'Live gallery',
-                                tag: '66 widgets · 1029 examples · PWA',
-                                detailPath: '/install/gallery',
-                                web: { desc: 'Every widget rendered live, with the exact code underneath.', url: GALLERY },
-                                android: {
-                                    desc: 'Installable PWA: open it in Android Chrome, then ⋮ → Add to Home screen.',
-                                    label: 'Copy steps',
-                                    onPress: () => copyText('Android: open the FletBox Live gallery in Chrome, tap ⋮ and choose Add to Home screen.')
-                                },
-                                ios: {
-                                    desc: 'Installable PWA: open it in Safari, then Share → Add to Home Screen.',
-                                    label: 'Copy steps',
-                                    onPress: () => copyText('iOS: open the FletBox Live gallery in Safari, tap Share and choose Add to Home Screen.')
-                                }
-                            }),
-                            appCard({
-                                icon: 'touch_app',
-                                name: 'Studio',
-                                tag: 'Drag-and-drop builder · Web + APK',
-                                detailPath: '/install/studio',
-                                web: { desc: 'The full builder in the browser — projects, events, datasets and marketplace.', url: STUDIO },
-                                android: {
-                                    desc: 'Real APK via Capacitor: run the Android workflow on GitHub and download the debug artifact, or build locally with flet-box build android.',
-                                    label: DOWNLOAD_LINKS.studioAndroidApk ? 'Download APK' : 'Build APK',
-                                    onPress: () => open(DOWNLOAD_LINKS.studioAndroidApk || STUDIO_ACTIONS)
-                                },
-                                ios: {
-                                    desc: 'Simulator build from the same workflow (choose iOS). A device IPA needs your Apple certificates.',
-                                    label: DOWNLOAD_LINKS.studioIos ? 'Download iOS build' : 'Build iOS',
-                                    onPress: () => open(DOWNLOAD_LINKS.studioIos || STUDIO_ACTIONS)
-                                }
-                            }),
-                            appCard({
-                                icon: 'rocket_launch',
-                                name: 'FletBox Runner',
-                                tag: 'Expo-style project wrapper · Web + APK + iOS',
-                                detailPath: '/install/runner',
-                                web: {
-                                    desc: 'Runs locally with run-spa — no public deployment yet. Your saved projects stay on this device.',
-                                    label: 'Copy setup',
-                                    onPress: () => copyText('cd fletbox-runner && npm install && npm run dev')
-                                },
-                                android: {
-                                    desc: 'Real Capacitor APK (com.fletbox.runner): build it locally with flet-box build android.',
-                                    label: DOWNLOAD_LINKS.runnerAndroidApk ? 'Download APK' : 'Copy commands',
-                                    onPress: () => {
-                                        if (DOWNLOAD_LINKS.runnerAndroidApk) open(DOWNLOAD_LINKS.runnerAndroidApk);
-                                        else copyText('cd fletbox-runner && npm install && npm run android:init && npm run android:sync && flet-box build android');
-                                    }
-                                },
-                                ios: {
-                                    desc: 'Same Capacitor project for the iOS simulator; a device IPA needs Apple certificates.',
-                                    label: DOWNLOAD_LINKS.runnerIos ? 'Download iOS build' : 'Copy commands',
-                                    onPress: () => {
-                                        if (DOWNLOAD_LINKS.runnerIos) open(DOWNLOAD_LINKS.runnerIos);
-                                        else copyText('cd fletbox-runner && npm install && npm run ios:init && npm run ios:sync && flet-box build ios');
-                                    }
-                                }
-                            }),
-                            appCard({
-                                icon: 'shopping_bag',
-                                name: 'Store (SPA)',
-                                tag: 'Single-page store · Coming next',
-                                detailPath: '/install/store',
-                                web: {
-                                    desc: 'Coming next: the store as a single-page FletBox app. Today its marketplace lives inside Studio.',
-                                    label: 'Open Studio',
-                                    onPress: () => open(STUDIO)
-                                },
-                                android: {
-                                    desc: 'Planned: the same SPA bundle packaged as a real Capacitor APK (flet-box build android).',
-                                    label: DOWNLOAD_LINKS.storeAndroidApk ? 'Download APK' : 'Copy commands',
-                                    onPress: () => {
-                                        if (DOWNLOAD_LINKS.storeAndroidApk) open(DOWNLOAD_LINKS.storeAndroidApk);
-                                        else copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build android');
-                                    }
-                                },
-                                ios: {
-                                    desc: 'Planned: the same bundle for the iOS simulator; a device IPA needs Apple certificates.',
-                                    label: DOWNLOAD_LINKS.storeIos ? 'Download iOS build' : 'Copy commands',
-                                    onPress: () => {
-                                        if (DOWNLOAD_LINKS.storeIos) open(DOWNLOAD_LINKS.storeIos);
-                                        else copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios');
-                                    }
-                                }
-                            }),
-                            appCard({
-                                icon: 'style',
-                                name: 'Templates',
-                                tag: 'Full-screen screens · inside Studio',
-                                detailPath: '/install/templates',
-                                web: {
-                                    desc: 'Full-screen templates by category, ready to apply as a new screen in Studio.',
-                                    url: TEMPLATES_URL
-                                },
-                                android: {
-                                    desc: 'Via Studio on Android: install Studio (APK or PWA), open Templates from its rail and apply to a new screen.',
-                                    label: 'Copy steps',
-                                    onPress: () => copyText('Android: install Studio (APK or PWA), open Studio and go to Templates.')
-                                },
-                                ios: {
-                                    desc: 'Via Studio on iOS: install Studio (PWA or simulator build) and open Templates from there.',
-                                    label: 'Copy steps',
-                                    onPress: () => copyText('iOS: install Studio (PWA or simulator build), open Studio and go to Templates.')
-                                }
-                            }),
-                            appCard({
-                                icon: 'restaurant',
-                                name: 'Servicios Gastronómicos',
-                                tag: 'Real app built with FletBox · on Apklis',
-                                detailPath: '/install/servicios',
-                                web: {
-                                    desc: 'Its public listing lives on Apklis; the same FletBox bundle also runs as web/PWA.',
-                                    label: 'Open on Apklis',
-                                    onPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk)
-                                },
-                                android: {
-                                    desc: 'Download it from Apklis (37 downloads) — a real Varadero gastronomy course app.',
-                                    label: 'Download APK',
-                                    onPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk)
-                                },
-                                ios: {
-                                    desc: 'Planned: the same FletBox bundle for the iOS simulator; a device IPA needs Apple certificates.',
-                                    label: 'Copy commands',
-                                    onPress: () => copyText('flet-box build ios')
-                                }
-                            }),
-                            appCard({
-                                icon: 'music_note',
-                                name: 'Guantanamera',
-                                tag: 'Real app built with FletBox · Varadero restaurant',
-                                detailPath: '/install/guantanamera',
-                                web: {
-                                    desc: 'The restaurant website in 10 languages: cover, menu (/menu) and reservations.',
-                                    url: 'https://kuko53348.github.io/guantanamera/'
-                                },
-                                android: {
-                                    desc: 'Download it from Apklis (6 downloads) — the Varadero restaurant app.',
-                                    label: 'Download APK',
-                                    onPress: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk)
-                                },
-                                ios: {
-                                    desc: 'Planned: the same FletBox bundle for the iOS simulator; a device IPA needs Apple certificates.',
-                                    label: 'Copy commands',
-                                    onPress: () => copyText('flet-box build ios')
-                                }
-                            })
-                        ]
-                    })
-                ]
-            }),
+            appSelector(),
             Column({
                 gap: 32,
                 alignItems: 'stretch',

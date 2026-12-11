@@ -11,7 +11,8 @@ to this page, a phone mockup and store-style install badges),
 with per-app modes for Documentation, Live gallery, Studio, FletBox
 Runner, Templates and the coming-next Store (SPA) (Web app, Android install, iOS
 install), framework install commands, Studio APK builds and the Studio
-API (Node + Python FastAPI) endpoints. Each app card opens its own
+API (Node + Python FastAPI) endpoints. A selector (app + platform) completes the chosen version
+on the same page, keeping /install short; each app also opens its own
 introduction page (`/install/docs`, `/install/gallery`,
 `/install/studio`, `/install/runner`, `/install/store`,
 `/install/templates`, `/install/servicios`,
