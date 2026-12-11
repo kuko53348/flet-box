@@ -105,6 +105,24 @@ const logoTile = (size = 40) => Container({
     child: Icon({ name: 'rocket_launch', size: 24, color: colors.onPrimary })
 });
 
+const avatarCircle = (from, to, initial) => Container({
+    width: 32,
+    height: 32,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+    bgImage: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`,
+    alignItems: 'center',
+    justifyContent: 'center',
+    child: Text({ text: initial, size: 12, weight: '700', color: colors.onPrimary })
+});
+
+const divider = () => Container({
+    width: '100%',
+    height: 2,
+    borderRadius: 999,
+    bgImage: `linear-gradient(90deg, transparent 0%, ${colors.primary}55 50%, transparent 100%)`
+});
+
 const navLink = (label, url) => Button({
     text: label,
     variant: 'text',
@@ -137,7 +155,7 @@ const sectionHead = (eye, title, sub, align = 'center') => Column({
     alignItems: align === 'center' ? 'center' : 'flex-start',
     children: [
         eyebrow(eye),
-        Text({ text: title, size: 32, weight: '700', color: colors.text, align }),
+        Text({ text: title, size: 40, weight: '700', color: colors.text, align }),
         Text({ text: sub, size: 16, color: colors.textSecondary, align })
     ]
 });
@@ -284,7 +302,31 @@ const hero = () => Container({
                                 })
                             ]
                         }),
-                        installCard()
+                        installCard(),
+                        Row({
+                            gap: 12,
+                            alignItems: 'center',
+                            wrap: true,
+                            children: [
+                                Row({
+                                    gap: 8,
+                                    children: [
+                                        avatarCircle('#f97316', '#dc2626', 'S'),
+                                        avatarCircle('#0ea5e9', '#2563eb', 'G'),
+                                        avatarCircle('#7c3aed', '#2563eb', 'D')
+                                    ]
+                                }),
+                                Column({
+                                    gap: 4,
+                                    flex: 1,
+                                    children: [
+                                        Text({ text: 'Real apps shipped with FletBox', size: 14, weight: '700', color: colors.text }),
+                                        Text({ text: 'Servicios Gastronómicos · Guantanamera · Docs', size: 12, color: colors.textSecondary })
+                                    ]
+                                }),
+                                routeLink('See projects', '/projects')
+                            ]
+                        })
                     ]
                 })
             }),
@@ -317,7 +359,7 @@ const statCard = (value, label) => Container({
         gap: 4,
         alignItems: 'center',
         children: [
-            Text({ text: value, size: 32, weight: '700', color: colors.primary, align: 'center' }),
+            Text({ text: value, size: 40, weight: '700', color: colors.primary, align: 'center' }),
             Text({ text: label, size: 12, color: colors.textSecondary, align: 'center' })
         ]
     })
@@ -512,6 +554,7 @@ const homeContent = () => Container({
                 alignItems: 'stretch',
                 children: [
                     hero(),
+                    divider(),
                     Row({
                         gap: 16,
                         wrap: true,
@@ -522,6 +565,7 @@ const homeContent = () => Container({
                             statCard('0', 'runtime dependencies')
                         ]
                     }),
+                    divider(),
                     Column({
                         gap: 32,
                         alignItems: 'stretch',
@@ -591,6 +635,7 @@ const homeContent = () => Container({
                             })
                         ]
                     }),
+                    divider(),
                     Column({
                         gap: 32,
                         alignItems: 'stretch',
@@ -783,7 +828,20 @@ const sourcePoint = (icon, title, desc) => Container({
     })
 });
 
-const sourceSection = () => Column({
+let sourceFetched = false;
+
+const sourceSection = () => {
+    const [codeHook, setCode] = useState('lp.sourceCode', SOURCE_EXCERPT);
+    if (!sourceFetched && typeof window !== 'undefined') {
+        sourceFetched = true;
+        fetch(new URL('src/app.js', window.location.href))
+            .then((r) => (r.ok ? r.text() : ''))
+            .then((text) => {
+                if (text && text.includes('const appSelector')) setCode(text);
+            })
+            .catch (() => {});
+    }
+    return Column({
     gap: 32,
     alignItems: 'stretch',
     children: [
@@ -799,10 +857,10 @@ const sourceSection = () => Column({
                     borderRadius: 16,
                     boxShadow: `0 24px 48px ${colors.shadow}`,
                     child: CodeViewer({
-                        code: SOURCE_EXCERPT,
-                        title: 'tools/website/src/app.js',
+                        code: String(codeHook.valueOf() || SOURCE_EXCERPT),
+                        title: '/src/app.js',
                         showLineNumbers: true,
-                        maxHeight: 440
+                        maxHeight: 640
                     })
                 }),
                 Container({
@@ -851,7 +909,8 @@ const sourceSection = () => Column({
             })
         })
     ]
-});
+    });
+};
 
 // ---------------------------------------------------------- hero estilo Expo Go
 // Titular centrado, tabs por plataforma, mockup de teléfono con un mini
@@ -1266,6 +1325,7 @@ const installContent = () => Container({
         children: [
             expoHero(),
             appSelector(),
+            divider(),
             Column({
                 gap: 32,
                 alignItems: 'stretch',
@@ -1312,6 +1372,7 @@ const installContent = () => Container({
                     })
                 ]
             }),
+            divider(),
             sourceSection(),
             Container({
                 padding: 32,
