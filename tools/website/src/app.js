@@ -1439,7 +1439,7 @@ const installContent = () => Container({
                             appCard({
                                 icon: 'restaurant',
                                 name: 'Servicios Gastronómicos',
-                                tag: 'Built with FletBox · on Apklis',
+                                tag: 'Real app built with FletBox · on Apklis',
                                 detailPath: '/install/servicios',
                                 web: {
                                     desc: 'Its public listing lives on Apklis; the same FletBox bundle also runs as web/PWA.',
@@ -1447,7 +1447,7 @@ const installContent = () => Container({
                                     onPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk)
                                 },
                                 android: {
-                                    desc: 'Download it from Apklis — a gastronomy services app made with FletBox.',
+                                    desc: 'Download it from Apklis (37 downloads) — a real Varadero gastronomy course app.',
                                     label: 'Download APK',
                                     onPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk)
                                 },
@@ -1460,15 +1460,14 @@ const installContent = () => Container({
                             appCard({
                                 icon: 'music_note',
                                 name: 'Guantanamera',
-                                tag: 'Built with FletBox · on Apklis',
+                                tag: 'Real app built with FletBox · Varadero restaurant',
                                 detailPath: '/install/guantanamera',
                                 web: {
-                                    desc: 'Its public listing lives on Apklis; the same FletBox bundle also runs as web/PWA.',
-                                    label: 'Open on Apklis',
-                                    onPress: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk)
+                                    desc: 'The restaurant website in 10 languages: cover, menu (/menu) and reservations.',
+                                    url: 'https://kuko53348.github.io/guantanamera/'
                                 },
                                 android: {
-                                    desc: 'Download it from Apklis — another app made with the same FletBox technology.',
+                                    desc: 'Download it from Apklis (6 downloads) — the Varadero restaurant app.',
                                     label: 'Download APK',
                                     onPress: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk)
                                 },
@@ -1874,8 +1873,8 @@ const APP_DETAILS = {
     servicios: {
         icon: 'restaurant',
         name: 'Servicios Gastronómicos',
-        tag: 'Built with FletBox · on Apklis',
-        intro: 'Servicios Gastronómicos — a gastronomy services app made with the same FletBox technology: one codebase shipped to Android through Apklis, and ready for web and iOS from the same bundle.',
+        tag: 'Real app built with FletBox · Varadero gastronomy course',
+        intro: 'Servicios Gastronómicos — a real course app for gastronomy students and workers in Varadero: “El secreto de los maestros”, based on the 7 missions of the Cuban salon, with XP and ranks from “Mochila” to “Ayudante de salón”. Not a programming tutorial: a working product, developed by Frank Medina Reyes and published on Apklis.',
         url: DOWNLOAD_LINKS.serviciosAndroidApk,
         urlText: 'apklis.cu/application/com.fletbox.servicios.gastronomicos',
         from: '#f97316',
@@ -1884,16 +1883,20 @@ const APP_DETAILS = {
         webOnPress: () => open(DOWNLOAD_LINKS.serviciosAndroidApk),
         modesSub: 'Download the Android app on Apklis today; the same bundle targets iOS next.',
         web: {
-            desc: 'Its public listing lives on Apklis. The same FletBox bundle also runs in the browser as a web/PWA app.',
-            assets: [{ label: 'Apklis listing', value: DOWNLOAD_LINKS.serviciosAndroidApk }]
+            desc: 'Its public listing lives on Apklis (37 downloads). The same FletBox bundle also runs in the browser as a web/PWA app.',
+            assets: [
+                { label: 'Apklis listing', value: DOWNLOAD_LINKS.serviciosAndroidApk },
+                { label: 'Descargas', value: '37 · v1.0 · 10 MB · Apklis' }
+            ]
         },
         android: {
             title: 'Download on Android (Apklis)',
-            desc: 'Published on Apklis, the Cuban Android store — tap Install in the listing and launch it from your home screen.',
+            desc: 'Published on Apklis (v1.0 · 10 MB · 37 downloads) — tap Install in the listing and launch it from your home screen.',
             steps: ['Open the Apklis listing (Download APK below)', 'Tap Install', 'Launch Servicios Gastronómicos from your home screen'],
             assets: [
                 { label: 'Apklis listing', value: DOWNLOAD_LINKS.serviciosAndroidApk },
-                { label: 'Package', value: 'com.fletbox.servicios.gastronomicos' }
+                { label: 'Package', value: 'com.fletbox.servicios.gastronomicos' },
+                { label: 'Descargas', value: '37 · v1.0 · 10 MB · Apklis' }
             ],
             ctaLabel: 'Download APK',
             onCta: () => open(DOWNLOAD_LINKS.serviciosAndroidApk),
@@ -1914,26 +1917,28 @@ const APP_DETAILS = {
     guantanamera: {
         icon: 'music_note',
         name: 'Guantanamera',
-        tag: 'Built with FletBox · on Apklis',
-        intro: 'Guantanamera — another app made with the same FletBox technology, published on Apklis for Android and ready for web and iOS from the same bundle.',
-        url: DOWNLOAD_LINKS.guantanameraAndroidApk,
-        urlText: 'apklis.cu/application/com.fletbox.guantanamera',
+        tag: 'Real app built with FletBox · Varadero restaurant',
+        intro: 'Guantanamera — the website of a Cuban restaurant in Varadero (Plaza América, two minutes from the beach, through the blue door): cover, menu (/menu) and thank-you (/developer) pages in 10 languages, always as buttons, never a dropdown. Reservations: (53 45) 668181 · @guantanamera397. Developed by Frank Medina Reyes and published on Apklis.',
+        url: 'https://kuko53348.github.io/guantanamera/',
+        urlText: 'kuko53348.github.io/guantanamera',
         from: '#0ea5e9',
         to: '#2563eb',
-        webCtaLabel: 'Open on Apklis',
-        webOnPress: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk),
         modesSub: 'Download the Android app on Apklis today; the same bundle targets iOS next.',
         web: {
-            desc: 'Its public listing lives on Apklis. The same FletBox bundle also runs in the browser as a web/PWA app.',
-            assets: [{ label: 'Apklis listing', value: DOWNLOAD_LINKS.guantanameraAndroidApk }]
+            desc: 'The restaurant website: cover, menu (/menu) and reservations — in 10 languages (EN ES FR PT IT DE ZH RU TR HI), always as buttons, never a dropdown.',
+            assets: [
+                { label: 'Live URL', value: 'https://kuko53348.github.io/guantanamera/' },
+                { label: 'Apklis listing', value: DOWNLOAD_LINKS.guantanameraAndroidApk }
+            ]
         },
         android: {
             title: 'Download on Android (Apklis)',
-            desc: 'Published on Apklis, the Cuban Android store — tap Install in the listing and launch it from your home screen.',
+            desc: 'Published on Apklis (v1.0 · 7 MB · 6 downloads) — tap Install in the listing and launch it from your home screen.',
             steps: ['Open the Apklis listing (Download APK below)', 'Tap Install', 'Launch Guantanamera from your home screen'],
             assets: [
                 { label: 'Apklis listing', value: DOWNLOAD_LINKS.guantanameraAndroidApk },
-                { label: 'Package', value: 'com.fletbox.guantanamera' }
+                { label: 'Package', value: 'com.fletbox.guantanamera' },
+                { label: 'Descargas', value: '6 · v1.0 · 7 MB · Apklis' }
             ],
             ctaLabel: 'Download APK',
             onCta: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk),
@@ -2268,7 +2273,7 @@ const previewContent = (key) => {
                 Row({
                     gap: 8,
                     alignItems: 'stretch',
-                    children: [dishTile('Plato del día', 'Pedir'), dishTile('Ver menú', 'Pedir')]
+                    children: [dishTile('7 misiones', 'Entrar'), dishTile('XP y rangos', 'Subir')]
                 })
             ]
         });
@@ -2289,14 +2294,14 @@ const previewContent = (key) => {
                             backgroundColor: colors.glass,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            child: Icon({ name: 'music_note', size: 24, color: colors.text })
+                            child: Icon({ name: 'restaurant', size: 24, color: colors.text })
                         }),
                         Column({
                             gap: 4,
                             flex: 1,
                             children: [
                                 Text({ text: 'Guantanamera', size: 14, weight: '700', color: colors.onSecondary }),
-                                previewBar('80%')
+                                Text({ text: 'Plaza América · Varadero', size: 12, color: colors.onSecondary })
                             ]
                         })
                     ]
@@ -2307,7 +2312,7 @@ const previewContent = (key) => {
                     borderRadius: 12,
                     backgroundColor: colors.onSecondary,
                     alignItems: 'center',
-                    child: Text({ text: 'Escuchar', size: 12, weight: '700', color: colors.secondary })
+                    child: Text({ text: 'Ver la carta · Reservar', size: 12, weight: '700', color: colors.secondary })
                 })
             ]
         });
@@ -2569,7 +2574,7 @@ const pageKeyFromPath = (path) => {
 };
 
 const pageFromLocation = () => pageKeyFromPath(
-    typeof window !== 'undefined' ? window.location.pathname : ''
+    (typeof window !== 'undefined' ? window.location.pathname : '').replace(/\/+$/, '')
 );
 
 let popstateWired = false;
