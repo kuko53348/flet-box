@@ -4,7 +4,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 
-export const Column = (props = {}) => {
+export const Column = (props = {}, childrenArg) => {
   const {
     display = "flex",
     flexDirection = "column",
@@ -27,6 +27,9 @@ export const Column = (props = {}) => {
     width: width,
     height: height,
     boxSizing: boxSizing,
+    ...(childrenArg !== undefined && rest.child === undefined && rest.children === undefined
+      ? { children: Array.isArray(childrenArg) ? childrenArg : [childrenArg] }
+      : {}),
     ...rest,
   });
 };

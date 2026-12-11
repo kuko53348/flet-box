@@ -84,10 +84,14 @@ const bindReactiveProps = (widget, props) => {
  *   the value is not a string.
  * @param {Object} [customProps={}] - Additional props merged on top of any
  *   props already present in a config object passed as `tag`.
+ * @param {HTMLElement|HTMLElement[]} [childrenArg] - Positional children, the
+ *   spelling hand-written code reaches for first. Only used when the props
+ *   carry no `child`/`children` of their own — without it those nodes were
+ *   silently dropped and the widget came out empty.
  * @returns {HTMLElement} The constructed widget element, extended with reactive
  *   accessors, lifecycle hooks, and `update` / `getProps` methods.
  */
-export function WidgetFactory(tag, customProps = {}) {
+export function WidgetFactory(tag, customProps = {}, childrenArg) {
   // ============================================================
   // 1. NORMALIZE TAG AND PROPS
   // ============================================================
@@ -139,6 +143,17 @@ export function WidgetFactory(tag, customProps = {}) {
     finalProps.children !== undefined
   ) {
     delete finalProps.child;
+  }
+
+  if (
+    childrenArg !== undefined &&
+    finalProps.child === undefined &&
+    finalProps.children === undefined
+  ) {
+    finalProps = {
+      ...finalProps,
+      children: Array.isArray(childrenArg) ? childrenArg : [childrenArg],
+    };
   }
 
   // ============================================================

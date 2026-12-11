@@ -29,7 +29,7 @@ const ALIGNMENTS = {
   "bottom-right": ["flex-end", "flex-end"],
 };
 
-export const Stack = (props = {}) => {
+export const Stack = (props = {}, childrenArg) => {
   const {
     // Default layout
     position = "relative",
@@ -61,6 +61,9 @@ export const Stack = (props = {}) => {
     flexDirection: "column",
     justifyContent: preset[0],
     alignItems: preset[1],
+    ...(childrenArg !== undefined && rest.child === undefined && rest.children === undefined
+      ? { children: Array.isArray(childrenArg) ? childrenArg : [childrenArg] }
+      : {}),
     ...rest,
   });
 

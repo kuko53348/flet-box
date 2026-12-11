@@ -6,7 +6,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { border, SHADOW_LEVELS } from "../tools/index.js";
 
-export const Card = (props = {}) => {
+export const Card = (props = {}, childrenArg) => {
   const {
     elevation = 2,
     padding = 16,
@@ -34,6 +34,9 @@ export const Card = (props = {}) => {
     // explicit `shadow`/`boxShadow` in `rest` still wins over the scale.
     boxShadow: SHADOW_LEVELS[elevation] ?? SHADOW_LEVELS[2],
     border: showBorder ? border(borderWidth, borderStyle, borderColor) : "none",
+    ...(childrenArg !== undefined && rest.child === undefined && rest.children === undefined
+      ? { children: Array.isArray(childrenArg) ? childrenArg : [childrenArg] }
+      : {}),
     ...rest,
   });
 };

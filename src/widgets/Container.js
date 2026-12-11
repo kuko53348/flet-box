@@ -6,7 +6,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 
-export const Container = (props = {}) => {
+export const Container = (props = {}, childrenArg) => {
   const {
     display = "flex",
     flexDirection = "column",
@@ -49,6 +49,9 @@ export const Container = (props = {}) => {
     overflow: overflow,
     boxSizing: boxSizing,
     backgroundColor: bgColor,
+    ...(childrenArg !== undefined && rest.child === undefined && rest.children === undefined
+      ? { children: Array.isArray(childrenArg) ? childrenArg : [childrenArg] }
+      : {}),
     ...flexDefaults,
     ...expandProps,
     ...rest,

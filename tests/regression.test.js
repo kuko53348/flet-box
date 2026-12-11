@@ -7421,6 +7421,25 @@ async function run() {
     lv.remove();
   });
 
+  await t("Positional children: Container(props, [nodes]) no longer drops them silently", async() => {
+    // The React-ish spelling Widget({...}, [children]) was silently ignored:
+    // the widget came out empty with no warning — the single most confusing
+    // failure when hand-writing prototypes. Factory and layout widgets now
+    // accept positional children when props carry none of their own.
+    const box = mount(W.Container({ padding: 8 }, [W.Text({ text: "hola posicional" })]));
+    await wait(30);
+    ok(box.textContent.includes("hola posicional"), `positional child vanished: "${box.textContent}"`);
+    const col = mount(W.Column({ gap: 4 }, [W.Text({ text: "en columna" })]));
+    await wait(30);
+    ok(col.textContent.includes("en columna"), "Column positional child vanished");
+    const explicit = mount(W.Container({ padding: 8, child: W.Text({ text: "de props" }) }, [W.Text({ text: "posicional" })]));
+    await wait(30);
+    ok(explicit.textContent.includes("de props") && !explicit.textContent.includes("posicional"), "explicit child prop should win over positional");
+    box.remove();
+    col.remove();
+    explicit.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
