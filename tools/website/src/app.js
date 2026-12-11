@@ -795,9 +795,9 @@ const appCard = ({ icon, name, tag, detailPath, web, android, ios }) => Containe
                     })
                 ]
             }),
-            modeRow('language', 'Web app', web.desc, web.label || 'Open', web.onPress || (() => open(web.url))),
-            modeRow('smartphone', 'Android install', android.desc, android.label, android.onPress),
-            modeRow('devices', 'iOS install', ios.desc, ios.label, ios.onPress),
+            modeRow('web', 'Web app', web.desc, web.label || 'Open', web.onPress || (() => open(web.url))),
+            modeRow('android', 'Android install', android.desc, android.label, android.onPress),
+            modeRow('apple', 'iOS install', ios.desc, ios.label, ios.onPress),
             Container({
                 alignItems: 'flex-start',
                 child: Button({
@@ -2424,7 +2424,7 @@ const AppDetailPage = (key) => {
                             alignItems: 'stretch',
                             children: [
                                 detailModeCard({
-                                    icon: 'language',
+                                    icon: 'web',
                                     platform: 'WEB',
                                     title: 'Web app',
                                     desc: app.web.desc,
@@ -2435,7 +2435,7 @@ const AppDetailPage = (key) => {
                                     copyValue: app.url
                                 }),
                                 detailModeCard({
-                                    icon: 'smartphone',
+                                    icon: 'android',
                                     platform: 'ANDROID',
                                     title: app.android.title,
                                     desc: app.android.desc,
@@ -2448,7 +2448,7 @@ const AppDetailPage = (key) => {
                                     copyValue: app.android.copyText
                                 }),
                                 detailModeCard({
-                                    icon: 'devices',
+                                    icon: 'apple',
                                     platform: 'IOS',
                                     title: app.ios.title,
                                     desc: app.ios.desc,
