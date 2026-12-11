@@ -1014,8 +1014,8 @@ const phoneMockup = () => Container({
                             Text({ text: '9:41', size: 12, weight: '700', color: colors.text }),
                             Text({ text: 'FletBox Runner', size: 18, weight: '700', color: colors.text }),
                             Text({ text: 'Your projects, full-screen', size: 12, color: colors.textSecondary }),
-                            phoneRow('#7c3aed', '#2563eb', 'Studio en la web', 'github.io/flet-box-UI'),
-                            phoneRow('#db2777', '#f59e0b', 'Galería de widgets', 'github.io/flet-box-widgets'),
+                            phoneRow('#7c3aed', '#2563eb', 'Studio on the web', 'github.io/flet-box-UI'),
+                            phoneRow('#db2777', '#f59e0b', 'Widget gallery', 'github.io/flet-box-widgets'),
                             phoneRow('#059669', '#0ea5e9', 'Docs FletBox', 'github.io/flet-box-docs'),
                             Button({
                                 text: 'Open',
@@ -1687,7 +1687,7 @@ const APP_DETAILS = {
             desc: 'Its public listing lives on Apklis (37 downloads). The same FletBox bundle also runs in the browser as a web/PWA app.',
             assets: [
                 { label: 'Apklis listing', value: DOWNLOAD_LINKS.serviciosAndroidApk },
-                { label: 'Descargas', value: '37 · v1.0 · 10 MB · Apklis' }
+                { label: 'Downloads', value: '37 · v1.0 · 10 MB · Apklis' }
             ]
         },
         android: {
@@ -1697,7 +1697,7 @@ const APP_DETAILS = {
             assets: [
                 { label: 'Apklis listing', value: DOWNLOAD_LINKS.serviciosAndroidApk },
                 { label: 'Package', value: 'com.fletbox.servicios.gastronomicos' },
-                { label: 'Descargas', value: '37 · v1.0 · 10 MB · Apklis' }
+                { label: 'Downloads', value: '37 · v1.0 · 10 MB · Apklis' }
             ],
             ctaLabel: 'Download APK',
             onCta: () => open(DOWNLOAD_LINKS.serviciosAndroidApk),
@@ -1739,7 +1739,7 @@ const APP_DETAILS = {
             assets: [
                 { label: 'Apklis listing', value: DOWNLOAD_LINKS.guantanameraAndroidApk },
                 { label: 'Package', value: 'com.fletbox.guantanamera' },
-                { label: 'Descargas', value: '6 · v1.0 · 7 MB · Apklis' }
+                { label: 'Downloads', value: '6 · v1.0 · 7 MB · Apklis' }
             ],
             ctaLabel: 'Download APK',
             onCta: () => open(DOWNLOAD_LINKS.guantanameraAndroidApk),
@@ -1954,8 +1954,8 @@ const previewContent = (key) => {
             gap: 8,
             alignItems: 'stretch',
             children: [
-                phoneRow('#7c3aed', '#2563eb', 'Studio en la web', 'github.io/flet-box-UI'),
-                phoneRow('#db2777', '#f59e0b', 'Galería de widgets', 'github.io/flet-box-widgets'),
+                phoneRow('#7c3aed', '#2563eb', 'Studio on the web', 'github.io/flet-box-UI'),
+                phoneRow('#db2777', '#f59e0b', 'Widget gallery', 'github.io/flet-box-widgets'),
                 phoneRow('#059669', '#0ea5e9', 'Docs FletBox', 'github.io/flet-box-docs')
             ]
         });
@@ -2074,7 +2074,7 @@ const previewContent = (key) => {
                 Row({
                     gap: 8,
                     alignItems: 'stretch',
-                    children: [dishTile('7 misiones', 'Entrar'), dishTile('XP y rangos', 'Subir')]
+                    children: [dishTile('7 missions', 'Start'), dishTile('XP & ranks', 'Level up')]
                 })
             ]
         });
@@ -2113,7 +2113,7 @@ const previewContent = (key) => {
                     borderRadius: 12,
                     backgroundColor: colors.onSecondary,
                     alignItems: 'center',
-                    child: Text({ text: 'Ver la carta · Reservar', size: 12, weight: '700', color: colors.secondary })
+                    child: Text({ text: 'See the menu · Book a table', size: 12, weight: '700', color: colors.secondary })
                 })
             ]
         });
@@ -2478,7 +2478,7 @@ const ProjectsPage = () => pageShell(Container({
                             gap: 0,
                             children: [
                                 Text({ text: 'Real apps,', size: 48, weight: '700', lineHeight: 1.2, color: colors.text }),
-                                Text({ text: 'hecho con FletBox.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary })
+                                Text({ text: 'made with FletBox.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary })
                             ]
                         }),
                         Text({
