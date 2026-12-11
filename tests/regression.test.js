@@ -7891,6 +7891,32 @@ async function run() {
     zone.remove();
   });
 
+  await t("FloatingActionButton: iconSize and actionIconSize size the glyphs", async() => {
+    // The speed dial had no way to shrink its glyphs: mini or nothing. The
+    // main icon and the radial action icons now take explicit sizes, and
+    // the main one stays live through update().
+    const fab = mount(W.FloatingActionButton({
+      icon: "grid_view",
+      iconSize: 18,
+      actionIconSize: 13,
+      actions: [
+        { icon: "add", label: "Añadir", onPress: () => {} },
+        { icon: "edit", label: "Editar", onPress: () => {} },
+      ],
+    }));
+    await wait(60);
+    const mainIcon = fab.querySelector(".material-icons");
+    ok(mainIcon && getComputedStyle(mainIcon).fontSize === "18px", `main glyph at ${mainIcon && getComputedStyle(mainIcon).fontSize}, expected 18px`);
+    const dial = fab.querySelector("[data-fb-speed-dial-action]");
+    ok(!!dial, "radial action button missing");
+    const actionIcon = dial.querySelector(".material-icons");
+    ok(actionIcon && getComputedStyle(actionIcon).fontSize === "13px", `action glyph at ${actionIcon && getComputedStyle(actionIcon).fontSize}, expected 13px`);
+    fab.update({ iconSize: 22 });
+    await wait(30);
+    ok(getComputedStyle(mainIcon).fontSize === "22px", `live iconSize update missed: ${getComputedStyle(mainIcon).fontSize}`);
+    fab.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

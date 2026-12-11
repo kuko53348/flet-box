@@ -1460,6 +1460,10 @@ declare module 'flet-box' {
     elevation?: number;
     mini?: boolean;
     extended?: boolean;
+    /** Glyph size of the main button's icon (default 24, or 20 when mini). */
+    iconSize?: number;
+    /** Glyph size for radial speed-dial action icons (default the mini size, 20). */
+    actionIconSize?: number;
     disabled?: boolean;
     margin?: number;
   }

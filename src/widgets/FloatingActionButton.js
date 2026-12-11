@@ -33,6 +33,8 @@ export const FloatingActionButton = (props = {}) => {
     padding = 12,
     mini = false,
     extended = false,
+    iconSize: iconSizeProp,
+    actionIconSize,
     disabled = false,
     ...rest
   } = props;
@@ -46,7 +48,9 @@ export const FloatingActionButton = (props = {}) => {
   // 48 and 40 are both scale steps, and both clear the Fitts floor: the mini FAB
   // sits exactly on it, which is as small as a floating target may get.
   const size = mini ? 40 : 48;
-  const iconSize = mini ? 20 : 24;
+  // Icon glyph size: 24 (20 mini) by default; iconSize overrides it for the
+  // main button, actionIconSize for the radial speed-dial items.
+  let fabIconSize = iconSizeProp ?? (mini ? 20 : 24);
 
   const makeIconNode = (value) =>
     value && typeof value === "object" && "nodeType" in value
@@ -55,7 +59,7 @@ export const FloatingActionButton = (props = {}) => {
           padding,
           borderRadius,
           name: typeof value === "string" ? value : "add",
-          size: iconSize,
+          size: fabIconSize,
           color: foregroundColor,
         });
   let iconNode = makeIconNode(fabIcon);
@@ -152,11 +156,15 @@ export const FloatingActionButton = (props = {}) => {
   // The FAB's own state: without this, any factory update cleared the press
   // handler (assignProps re-applies _originalProps, which never held it) and
   // `label` wiped the button to bare text through the text-prop route.
-  const FAB_PROP_KEYS = ["icon", "label", "onPress", "disabled", "actions"];
+  const FAB_PROP_KEYS = ["icon", "label", "onPress", "disabled", "actions", "iconSize", "actionIconSize"];
   const applyFabProps = (next) => {
     if (next.icon !== undefined) {
       fabIcon = next.icon;
       syncIcon();
+    }
+    if (next.iconSize !== undefined) {
+      fabIconSize = next.iconSize;
+      if (iconNode?.classList?.contains("material-icons")) iconNode.update({ size: fabIconSize });
     }
     if (next.label !== undefined) {
       fabLabel = next.label;
@@ -224,6 +232,7 @@ export const FloatingActionButton = (props = {}) => {
         : FloatingActionButton({
             icon: action.icon,
             mini: true,
+            iconSize: actionIconSize,
             disabled: action.disabled,
             backgroundColor: action.backgroundColor ?? backgroundColor,
             foregroundColor: action.foregroundColor ?? foregroundColor,

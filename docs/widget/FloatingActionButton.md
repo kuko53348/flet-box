@@ -33,6 +33,8 @@ const add = FloatingActionButton({
 | `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
 | `mini` | `boolean` | Renders the small variant of the floating action button. |
 | `extended` | `boolean` | Extends the FAB to show a label next to the icon. |
+| `iconSize` | `number` | Size of the field icons. |
+| `actionIconSize` | `number` | Size of the action icon. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `margin` | `number` | Space outside the widget, between it and its neighbors. |
 
