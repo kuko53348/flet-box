@@ -179,6 +179,7 @@ const navBar = () => Container({
                 routeLink('Live gallery', '/install/gallery'),
                 routeLink('Studio', '/install/studio'),
                 routeLink('Templates', '/install/templates'),
+                routeLink('Projects', '/projects'),
                 routeLink('Install', '/install'),
                 navLink('GitHub', GITHUB_REPO),
                 Button({
@@ -755,6 +756,7 @@ const SOURCE_EXCERPT = `import {
 const routes = {
     '/': Landing,
     '/install': InstallPage,
+    '/projects': ProjectsPage,
     '/install/docs': () => AppDetailPage('docs'),
     '/install/runner': () => AppDetailPage('runner'),
     '/install/store': () => AppDetailPage('store'),
@@ -769,6 +771,7 @@ const AppRoot = () => {
     currentPageSetter = setPage;
     const page = pageHook.valueOf();
     if (page === 'install') return InstallPage();
+    if (page === 'projects') return ProjectsPage();
     if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'servicios' || page === 'guantanamera') {
         return AppDetailPage(page);
     }
@@ -2347,9 +2350,224 @@ const AppDetailPage = (key) => {
     }));
 };
 
+// ---------------------------------------------------------- /projects
+// El almacén: proyectos terminados hechos con FletBox (apps reales de
+// negocio publicadas en Apklis), presentados como fichas de tienda.
+const MADE_PROJECTS = [
+    {
+        key: 'servicios',
+        apk: DOWNLOAD_LINKS.serviciosAndroidApk,
+        downloads: '37 downloads',
+        size: '10 MB',
+        version: 'v1.0',
+        category: 'Education · Food & drink',
+        blurb: 'The 7 missions of the Cuban salon as an interactive course with XP and ranks — for gastronomy students and workers in Varadero.'
+    },
+    {
+        key: 'guantanamera',
+        apk: DOWNLOAD_LINKS.guantanameraAndroidApk,
+        web: 'https://kuko53348.github.io/guantanamera/',
+        downloads: '6 downloads',
+        size: '7 MB',
+        version: 'v1.0',
+        category: 'Travel · Lifestyle',
+        blurb: 'The restaurant at Plaza América: cover, menu and reservations in 10 languages, two minutes from the beach in Varadero.'
+    }
+];
+
+const storeCard = (project) => {
+    const app = APP_DETAILS[project.key];
+    const statPill = (text) => Container({
+        padding: 8,
+        borderRadius: 999,
+        backgroundColor: colors.primaryBg,
+        child: Text({ text, size: 12, weight: '700', color: colors.primary })
+    });
+    return Container({
+        flex: 1,
+        minWidth: 340,
+        borderRadius: 24,
+        overflow: 'hidden',
+        backgroundColor: colors.surface,
+        border: `1px solid ${colors.border}`,
+        boxShadow: `0 12px 32px ${colors.shadow}`,
+        child: Column({
+            children: [
+                Container({
+                    width: '100%',
+                    padding: 24,
+                    backgroundColor: colors.secondary,
+                    bgImage: `linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
+                    child: previewContent(project.key)
+                }),
+                Container({
+                    width: '100%',
+                    padding: 24,
+                    child: Column({
+                        gap: 12,
+                        children: [
+                            Row({
+                                gap: 12,
+                                alignItems: 'center',
+                                children: [
+                                    Column({
+                                        gap: 4,
+                                        flex: 1,
+                                        children: [
+                                            Text({ text: app.name, size: 20, weight: '700', color: colors.text }),
+                                            Text({ text: 'by Frank Medina Reyes · on Apklis', size: 12, color: colors.textSecondary })
+                                        ]
+                                    }),
+                                    statPill(project.version)
+                                ]
+                            }),
+                            Text({ text: project.blurb, size: 14, color: colors.textSecondary }),
+                            Row({
+                                gap: 8,
+                                wrap: true,
+                                children: [statPill(project.downloads), statPill(project.size), statPill(project.category)]
+                            }),
+                            Row({
+                                gap: 12,
+                                wrap: true,
+                                children: [
+                                    Button({
+                                        text: 'Download APK',
+                                        iconLeft: 'android',
+                                        height: 48,
+                                        borderRadius: 16,
+                                        gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                                        onPress: () => open(project.apk)
+                                    }),
+                                    Button({
+                                        text: 'See its page',
+                                        iconRight: 'arrow_forward',
+                                        variant: 'outlined',
+                                        height: 48,
+                                        borderRadius: 16,
+                                        color: colors.text,
+                                        borderColor: colors.border,
+                                        onPress: () => navigate(PLATFORM_PATHS[project.key])
+                                    }),
+                                    ...(project.web ? [Button({
+                                        text: 'Website',
+                                        iconLeft: 'web',
+                                        variant: 'outlined',
+                                        height: 48,
+                                        borderRadius: 16,
+                                        color: colors.text,
+                                        borderColor: colors.border,
+                                        onPress: () => open(project.web)
+                                    })] : [])
+                                ]
+                            })
+                        ]
+                    })
+                })
+            ]
+        })
+    });
+};
+
+const ProjectsPage = () => pageShell(Container({
+    width: '100%',
+    maxWidth: 1152,
+    alignSelf: 'center',
+    padding: 24,
+    child: Column({
+        gap: 64,
+        alignItems: 'stretch',
+        children: [
+            Container({
+                width: '100%',
+                paddingTop: 96,
+                child: Column({
+                    gap: 16,
+                    alignItems: 'flex-start',
+                    children: [
+                        pill('MADE WITH FLETBOX', true),
+                        Column({
+                            gap: 0,
+                            children: [
+                                Text({ text: 'Real apps,', size: 48, weight: '700', lineHeight: 1.2, color: colors.text }),
+                                Text({ text: 'hecho con FletBox.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary })
+                            ]
+                        }),
+                        Text({
+                            text: 'A little storehouse of finished apps built with the same technology — a gastronomy course in Varadero and a restaurant by the beach — published by their author on Apklis and ready to download.',
+                            size: 16,
+                            color: colors.textSecondary
+                        }),
+                        Row({
+                            gap: 12,
+                            wrap: true,
+                            children: [
+                                Button({
+                                    text: 'Install the framework',
+                                    iconRight: 'arrow_forward',
+                                    height: 48,
+                                    borderRadius: 16,
+                                    gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                                    onPress: () => navigate('/install')
+                                }),
+                                Button({
+                                    text: 'See the live gallery',
+                                    iconLeft: 'play_arrow',
+                                    variant: 'outlined',
+                                    height: 48,
+                                    borderRadius: 16,
+                                    color: colors.text,
+                                    borderColor: colors.border,
+                                    onPress: () => open(GALLERY)
+                                })
+                            ]
+                        })
+                    ]
+                })
+            }),
+            Row({
+                gap: 16,
+                wrap: true,
+                alignItems: 'stretch',
+                children: MADE_PROJECTS.map(storeCard)
+            }),
+            Container({
+                padding: 24,
+                borderRadius: 20,
+                backgroundColor: colors.surface,
+                border: `1px solid ${colors.border}`,
+                boxShadow: `0 12px 32px ${colors.shadow}`,
+                child: Column({
+                    gap: 12,
+                    alignItems: 'flex-start',
+                    children: [
+                        Text({ text: 'Also made with FletBox', size: 18, weight: '700', color: colors.text }),
+                        Text({
+                            text: 'The framework’s own apps — documentation, builder, runner and templates — built and shipped with the same codebase.',
+                            size: 14,
+                            color: colors.textSecondary
+                        }),
+                        Row({
+                            gap: 8,
+                            wrap: true,
+                            children: [
+                                routeLink('Documentation', '/install/docs'),
+                                routeLink('Studio', '/install/studio'),
+                                routeLink('FletBox Runner', '/install/runner'),
+                                routeLink('Templates', '/install/templates')
+                            ]
+                        })
+                    ]
+                })
+            })
+        ]
+    })
+}));
+
 const routes = {
     '/': Landing,
     '/install': InstallPage,
+    '/projects': ProjectsPage,
     '/install/docs': () => AppDetailPage('docs'),
     '/install/gallery': () => AppDetailPage('gallery'),
     '/install/studio': () => AppDetailPage('studio'),
@@ -2371,6 +2589,7 @@ const pageKeyFromPath = (path) => {
     if (path.endsWith('/install/gallery')) return 'gallery';
     if (path.endsWith('/install/studio')) return 'studio';
     if (path.endsWith('/install')) return 'install';
+    if (path.endsWith('/projects')) return 'projects';
     return 'home';
 };
 
@@ -2389,6 +2608,7 @@ const AppRoot = () => {
     }
     const page = pageHook.valueOf();
     if (page === 'install') return InstallPage();
+    if (page === 'projects') return ProjectsPage();
     if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'templates' || page === 'servicios' || page === 'guantanamera') return AppDetailPage(page);
     return Landing();
 };

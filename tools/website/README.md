@@ -20,7 +20,8 @@ introduction page (`/install/docs`, `/install/gallery`,
 platform cards, their download steps and real assets (live URLs, PWA
 manifests, build commands/artifacts) — including Servicios
 Gastronómicos and Guantanamera, real apps made with FletBox and published
-on Apklis with their direct download links wired. The website itself is 100%
+on Apklis with their direct download links wired. `/projects` is the storehouse page of finished apps made with FletBox
+(Servicios Gastronómicos, Guantanamera). The website itself is 100%
 FletBox — see the source-code section at the bottom of `/install`.
 
 ## Run it locally
