@@ -5,10 +5,18 @@ sample, features, widget categories, quick start) built **with FletBox
 itself**, importing `'flet-box'` like any generated app (see the
 `npm link` step below).
 
-Pages (framework router): `/` landing and `/install` — the install hub
-with per-app modes for Documentation, Live gallery and Studio (Web app,
-Android install, iOS install), framework install commands, Studio APK
-builds and the Studio API (Node + Python FastAPI) endpoints.
+Pages (framework router): `/` landing and `/install` — the install hub,
+whose hero follows the Expo Go pattern (platform tabs, a scannable QR
+to this page, a phone mockup and store-style install badges),
+with per-app modes for Documentation, Live gallery, Studio, FletBox
+Runner and the coming-next Store (SPA) (Web app, Android install, iOS
+install), framework install commands, Studio APK builds and the Studio
+API (Node + Python FastAPI) endpoints. Each app card opens its own
+introduction page (`/install/docs`, `/install/gallery`,
+`/install/studio`, `/install/runner`, `/install/store`) with the three
+platform cards, their download steps and real assets (live URLs, PWA
+manifests, build commands/artifacts). The website itself is 100%
+FletBox — see the source-code section at the bottom of `/install`.
 
 ## Run it locally
 

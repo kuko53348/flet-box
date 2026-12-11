@@ -9,6 +9,7 @@ import {
     Column,
     Container,
     Icon,
+    QRCode,
     Row,
     SnackBar,
     Text,
@@ -104,7 +105,7 @@ const navLink = (label, url) => Button({
 let currentPageSetter = null;
 const navigate = (path) => {
     goTo(path);
-    currentPageSetter?. (path === '/install' ? 'install' : 'home');
+    currentPageSetter?. (pageKeyFromPath(path));
 };
 
 const routeLink = (label, path) => Button({
@@ -743,7 +744,7 @@ const modeRow = (icon, title, desc, label, onPress) => Container({
 });
 
 // Tarjeta de app con sus tres modos: web, Android install e iOS install.
-const appCard = ({ icon, name, tag, web, android, ios }) => Container({
+const appCard = ({ icon, name, tag, detailPath, web, android, ios }) => Container({
     flex: 1,
     minWidth: 300,
     padding: 24,
@@ -778,9 +779,21 @@ const appCard = ({ icon, name, tag, web, android, ios }) => Container({
                     })
                 ]
             }),
-            modeRow('language', 'Web app', web.desc, 'Open', () => open(web.url)),
+            modeRow('language', 'Web app', web.desc, web.label || 'Open', web.onPress || (() => open(web.url))),
             modeRow('smartphone', 'Android install', android.desc, android.label, android.onPress),
-            modeRow('devices', 'iOS install', ios.desc, ios.label, ios.onPress)
+            modeRow('devices', 'iOS install', ios.desc, ios.label, ios.onPress),
+            Container({
+                alignItems: 'flex-start',
+                child: Button({
+                    text: 'See the 3 versions',
+                    iconRight: 'arrow_forward',
+                    size: 'small',
+                    height: 40,
+                    borderRadius: 12,
+                    gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                    onPress: () => navigate(detailPath)
+                })
+            })
         ]
     })
 });
@@ -811,38 +824,335 @@ const endpointRow = (method, path, desc) => Container({
     })
 });
 
-const installContent = () => Container({
+// ---------------------------------------------------------- código fuente
+// Introducción al código de esta misma página: todo está construido con
+// FletBox. El excerpt es literal de este archivo (imports, rutas, AppRoot).
+const SOURCE_EXCERPT = `import {
+    Button, CodeViewer, Column, Container,
+    Icon, Row, SnackBar, Text,
+    clipboard, colors, goTo, runApp, useState
+} from 'flet-box';
+
+const routes = {
+    '/': Landing,
+    '/install': InstallPage,
+    '/install/docs': () => AppDetailPage('docs'),
+    '/install/runner': () => AppDetailPage('runner'),
+    '/install/store': () => AppDetailPage('store'),
+    '/404': Landing
+};
+
+const AppRoot = () => {
+    const [pageHook, setPage] = useState('lp.page', pageFromLocation());
+    currentPageSetter = setPage;
+    const page = pageHook.valueOf();
+    if (page === 'install') return InstallPage();
+    if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store') {
+        return AppDetailPage(page);
+    }
+    return Landing();
+};
+
+runApp(AppRoot, 'root', true, routes);`;
+
+const sourcePoint = (icon, title, desc) => Container({
     width: '100%',
-    maxWidth: 1152,
-    alignSelf: 'center',
-    padding: 24,
-    child: Column({
-        gap: 64,
-        alignItems: 'stretch',
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    border: `1px solid ${colors.border}`,
+    boxShadow: `0 12px 32px ${colors.shadow}`,
+    child: Row({
+        gap: 12,
+        alignItems: 'center',
         children: [
             Container({
-                width: '100%',
-                paddingTop: 96,
-                child: Column({
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                backgroundColor: colors.primaryBg,
+                alignItems: 'center',
+                justifyContent: 'center',
+                child: Icon({ name: icon, size: 20, color: colors.primary })
+            }),
+            Column({
+                gap: 4,
+                flex: 1,
+                children: [
+                    Text({ text: title, size: 14, weight: '700', color: colors.text }),
+                    Text({ text: desc, size: 14, color: colors.textSecondary })
+                ]
+            })
+        ]
+    })
+});
+
+const sourceSection = () => Column({
+    gap: 32,
+    alignItems: 'stretch',
+    children: [
+        sectionHead('Source code', 'This page is 100% FletBox.', 'No React, no Vue, no CDN: one HTML shell and one JavaScript file that imports the framework like any generated app. What you see is the source.', 'left'),
+        Row({
+            gap: 16,
+            wrap: true,
+            alignItems: 'stretch',
+            children: [
+                Container({
+                    flex: 1,
+                    minWidth: 320,
+                    borderRadius: 16,
+                    boxShadow: `0 24px 48px ${colors.shadow}`,
+                    child: CodeViewer({
+                        code: SOURCE_EXCERPT,
+                        title: 'tools/website/src/app.js',
+                        showLineNumbers: true,
+                        maxHeight: 440
+                    })
+                }),
+                Container({
+                    flex: 1,
+                    minWidth: 300,
+                    child: Column({
+                        gap: 16,
+                        alignItems: 'stretch',
+                        children: [
+                            sourcePoint('code', 'One file does everything', 'Landing, /install and the per-app pages all live in src/app.js of this repo (tools/website).'),
+                            sourcePoint('extension', 'Framework imports only', 'Widgets come from the flet-box package itself — Button, Row, Column, CodeViewer, SnackBar — the same API your apps use.'),
+                            sourcePoint('devices', 'Any surface, same code', 'This page ships as a single-file bundle built with flet-box createBundle, PWA shell included.'),
+                            Row({
+                                gap: 16,
+                                wrap: true,
+                                alignItems: 'stretch',
+                                children: [
+                                    terminalCard('Run this page locally', [
+                                        'cd tools/website',
+                                        'npm link flet-box',
+                                        'node ../../bin/cli.js run-spa --port 9090'
+                                    ], 'Then open http://localhost:9090 — this install page lives at /install.', { label: 'Framework repository', url: GITHUB_REPO })
+                                ]
+                            })
+                        ]
+                    })
+                })
+            ]
+        }),
+        Container({
+            width: '100%',
+            padding: 24,
+            borderRadius: 20,
+            backgroundColor: colors.surface,
+            border: `1px solid ${colors.border}`,
+            boxShadow: `0 12px 32px ${colors.shadow}`,
+            child: Column({
+                gap: 12,
+                children: [
+                    Text({ text: 'Repository tree', size: 18, weight: '700', color: colors.text }),
+                    Text({ text: 'tools/website/index.html — shell + importmap (flet-box → node_modules)', size: 12, fontFamily: MONO, color: colors.textSecondary }),
+                    Text({ text: 'tools/website/src/app.js — landing, /install and per-app pages', size: 12, fontFamily: MONO, color: colors.textSecondary }),
+                    Text({ text: 'tools/website/manifest.json — PWA install (Android & iOS home screen)', size: 12, fontFamily: MONO, color: colors.textSecondary }),
+                    Text({ text: 'tools/website/service-worker.js — offline shell', size: 12, fontFamily: MONO, color: colors.textSecondary })
+                ]
+            })
+        })
+    ]
+});
+
+// ---------------------------------------------------------- hero estilo Expo Go
+// Titular centrado, tabs por plataforma, mockup de teléfono con un mini
+// Runner funcional, QR escaneable a esta misma página y badges de
+// instalación. El destino del QR cambia con el tab (en el emulador
+// Android, 10.0.2.2 alcanza la máquina anfitriona).
+const INSTALL_TABS = {
+    android: {
+        label: 'Android',
+        caption: 'Scan with your Android phone',
+        urlFor: (origin) => `${origin}/install`,
+        steps: [
+            'Scan the QR with your Android phone camera',
+            'Open this install page on the device',
+            'Pick your app Android version below'
+        ]
+    },
+    ios: {
+        label: 'iOS',
+        caption: 'Scan with your iPhone',
+        urlFor: (origin) => `${origin}/install`,
+        steps: [
+            'Scan the QR with your iPhone camera',
+            'Open this install page in Safari',
+            'Install the PWA, or build the Studio app below'
+        ]
+    },
+    emulator: {
+        label: 'Android Emulator',
+        caption: 'Open in the Android Emulator',
+        urlFor: (origin) => `${origin.replace('localhost', '10.0.2.2')}/install`,
+        steps: [
+            'Start run-spa on your PC (port 9090)',
+            'Open the Android Emulator browser',
+            'Visit the QR address — 10.0.2.2 reaches your machine'
+        ]
+    },
+    simulator: {
+        label: 'iOS Simulator',
+        caption: 'Open in the iOS Simulator',
+        urlFor: (origin) => `${origin}/install`,
+        steps: [
+            'Start run-spa on your PC (port 9090)',
+            'Open the iOS Simulator browser',
+            'Visit the QR address — localhost is your machine'
+        ]
+    }
+};
+
+const storeBadge = (icon, small, big, onPress) => Container({
+    onClick: onPress,
+    padding: '8px 16px',
+    borderRadius: 16,
+    backgroundColor: colors.secondary,
+    child: Row({
+        gap: 12,
+        alignItems: 'center',
+        children: [
+            Icon({ name: icon, size: 24, color: colors.onSecondary }),
+            Column({
+                gap: 0,
+                children: [
+                    Text({ text: small, size: 12, color: colors.onSecondary }),
+                    Text({ text: big, size: 16, weight: '700', color: colors.onSecondary })
+                ]
+            })
+        ]
+    })
+});
+
+const phoneRow = (from, to, name, host) => Container({
+    width: '100%',
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    border: `1px solid ${colors.border}`,
+    child: Row({
+        gap: 12,
+        alignItems: 'center',
+        children: [
+            Container({
+                width: 36,
+                height: 36,
+                borderRadius: 12,
+                backgroundColor: colors.primary,
+                bgImage: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`,
+                alignItems: 'center',
+                justifyContent: 'center',
+                child: Text({ text: name.charAt(0), size: 14, weight: '700', color: colors.onPrimary })
+            }),
+            Column({
+                gap: 4,
+                flex: 1,
+                children: [
+                    Text({ text: name, size: 14, weight: '600', color: colors.text, lineClamp: 1 }),
+                    Text({ text: host, size: 12, color: colors.textSecondary, lineClamp: 1 })
+                ]
+            })
+        ]
+    })
+});
+
+const phoneMockup = () => Container({
+    width: 300,
+    padding: 12,
+    borderRadius: 24,
+    backgroundColor: colors.secondary,
+    boxShadow: `0 24px 48px ${colors.shadow}`,
+    child: Container({
+        width: '100%',
+        borderRadius: 16,
+        overflow: 'hidden',
+        backgroundColor: colors.surface,
+        child: Column({
+            children: [
+                Container({
+                    width: '100%',
+                    padding: 16,
+                    child: Column({
+                        gap: 12,
+                        children: [
+                            Text({ text: '9:41', size: 12, weight: '700', color: colors.text }),
+                            Text({ text: 'FletBox Runner', size: 18, weight: '700', color: colors.text }),
+                            Text({ text: 'Your projects, full-screen', size: 12, color: colors.textSecondary }),
+                            phoneRow('#7c3aed', '#2563eb', 'Studio en la web', 'github.io/flet-box-UI'),
+                            phoneRow('#db2777', '#f59e0b', 'Galería de widgets', 'github.io/flet-box-widgets'),
+                            phoneRow('#059669', '#0ea5e9', 'Docs FletBox', 'github.io/flet-box-docs'),
+                            Button({
+                                text: 'Open',
+                                iconLeft: 'play_arrow',
+                                height: 40,
+                                borderRadius: 12,
+                                gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                                onPress: () => open(STUDIO)
+                            })
+                        ]
+                    })
+                }),
+                Container({
+                    width: '100%',
+                    padding: 12,
+                    borderTop: `1px solid ${colors.border}`,
+                    alignItems: 'center',
+                    child: Text({ text: 'Scan · Install · Go', size: 12, color: colors.textSecondary })
+                })
+            ]
+        })
+    })
+});
+
+const expoHero = () => {
+    const [tabHook, setTab] = useState('lp.installTab', 'android');
+    const tabKey = String(tabHook.valueOf() || 'android');
+    const tab = INSTALL_TABS[tabKey] || INSTALL_TABS.android;
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'http://localhost:9090';
+    const targetUrl = tab.urlFor(origin);
+    const tabButton = (keyName) => Button({
+        text: INSTALL_TABS[keyName].label,
+        variant: tabKey === keyName ? 'filled' : 'outlined',
+        size: 'small',
+        height: 40,
+        borderRadius: 999,
+        gradient: tabKey === keyName ? 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)' : undefined,
+        color: tabKey === keyName ? undefined : colors.text,
+        borderColor: colors.border,
+        onPress: () => setTab(keyName)
+    });
+    return Container({
+        width: '100%',
+        paddingTop: 96,
+        child: Column({
+            gap: 32,
+            alignItems: 'center',
+            children: [
+                Column({
                     gap: 16,
-                    alignItems: 'flex-start',
+                    alignItems: 'center',
                     children: [
-                        eyebrow('Install FletBox'),
+                        pill('INSTALL FLETBOX · FOR EVERY PLATFORM', true),
                         Column({
                             gap: 0,
+                            alignItems: 'center',
                             children: [
-                                Text({ text: 'Install once.', size: 48, weight: '700', lineHeight: 1.2, color: colors.text }),
-                                Text({ text: 'Open everywhere.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary })
+                                Text({ text: 'Install once.', size: 48, weight: '700', lineHeight: 1.2, color: colors.text, align: 'center' }),
+                                Text({ text: 'Open everywhere.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary, align: 'center' })
                             ]
                         }),
                         Text({
-                            text: 'Web, PWA, APK or API — pick a surface and copy the commands. The documentation, the live widget gallery and Studio are always one click away.',
+                            text: 'Web, PWA, APK or API — scan the code with your phone, or pick a platform. The documentation, the live gallery and Studio are always one click away.',
                             size: 16,
-                            color: colors.textSecondary
+                            color: colors.textSecondary,
+                            align: 'center'
                         }),
                         Row({
                             gap: 12,
                             wrap: true,
+                            justifyContent: 'center',
                             children: [
                                 Button({
                                     text: 'Open the documentation',
@@ -851,16 +1161,6 @@ const installContent = () => Container({
                                     borderRadius: 16,
                                     gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
                                     onPress: () => open(DOCS)
-                                }),
-                                Button({
-                                    text: 'Open the live gallery',
-                                    iconLeft: 'play_arrow',
-                                    variant: 'outlined',
-                                    height: 48,
-                                    borderRadius: 16,
-                                    color: colors.text,
-                                    borderColor: colors.border,
-                                    onPress: () => open(GALLERY)
                                 }),
                                 Button({
                                     text: 'Open Studio',
@@ -875,13 +1175,114 @@ const installContent = () => Container({
                             ]
                         })
                     ]
+                }),
+                Row({
+                    gap: 8,
+                    wrap: true,
+                    justifyContent: 'center',
+                    children: Object.keys(INSTALL_TABS).map(tabButton)
+                }),
+                Row({
+                    gap: 48,
+                    wrap: true,
+                    alignItems: 'flex-start',
+                    justifyContent: 'center',
+                    children: [
+                        phoneMockup(),
+                        Container({
+                            width: 300,
+                            padding: 24,
+                            borderRadius: 24,
+                            backgroundColor: colors.surface,
+                            border: `1px solid ${colors.border}`,
+                            boxShadow: `0 24px 48px ${colors.shadow}`,
+                            child: Column({
+                                gap: 16,
+                                alignItems: 'center',
+                                children: [
+                                    Text({ text: tab.caption, size: 18, weight: '700', color: colors.text, align: 'center' }),
+                                    Container({
+                                        padding: 16,
+                                        borderRadius: 16,
+                                        backgroundColor: colors.background,
+                                        border: `1px solid ${colors.border}`,
+                                        child: QRCode({
+                                            value: targetUrl,
+                                            size: 180,
+                                            errorCorrection: 'M',
+                                            bgColor: '#ffffff',
+                                            fgColor: '#09090b'
+                                        })
+                                    }),
+                                    Text({ text: targetUrl, size: 12, fontFamily: MONO, color: colors.textSecondary, align: 'center' }),
+                                    Button({
+                                        text: 'Copy URL',
+                                        iconLeft: 'content_copy',
+                                        variant: 'outlined',
+                                        size: 'small',
+                                        height: 40,
+                                        borderRadius: 12,
+                                        color: colors.text,
+                                        borderColor: colors.border,
+                                        onPress: () => copyText(targetUrl)
+                                    }),
+                                    storeBadge('smartphone', 'GET THE', 'Android APK', () => navigate('/install/studio')),
+                                    storeBadge('devices', 'INSTALL ON', 'iOS Simulator', () => navigate('/install/studio'))
+                                ]
+                            })
+                        })
+                    ]
+                }),
+                Row({
+                    gap: 16,
+                    wrap: true,
+                    alignItems: 'stretch',
+                    children: tab.steps.map((step, i) => Container({
+                        flex: 1,
+                        minWidth: 240,
+                        padding: 16,
+                        borderRadius: 16,
+                        backgroundColor: colors.surface,
+                        border: `1px solid ${colors.border}`,
+                        child: Row({
+                            gap: 12,
+                            alignItems: 'center',
+                            children: [
+                                Container({
+                                    width: 32,
+                                    height: 32,
+                                    borderRadius: 999,
+                                    backgroundColor: colors.primary,
+                                    bgImage: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`,
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    child: Text({ text: String(i + 1), size: 14, weight: '700', color: colors.onPrimary })
+                                }),
+                                Text({ text: step, size: 14, color: colors.textSecondary, flex: 1 })
+                            ]
+                        })
+                    }))
                 })
-            }),
+            ]
+        })
+    });
+};
+
+const installContent = () => Container({
+    width: '100%',
+    maxWidth: 1152,
+    alignSelf: 'center',
+    padding: 24,
+    child: Column({
+        gap: 64,
+        alignItems: 'stretch',
+        children: [
+            expoHero(),
             Column({
                 gap: 32,
                 alignItems: 'stretch',
                 children: [
-                    sectionHead('Your apps', 'Each app, every mode.', 'Documentation, the live gallery and Studio — open on the web, or install them on Android and iOS.', 'left'),
+                    sectionHead('Your apps', 'Each app, every mode.', 'Documentation, the live gallery, Studio and Runner — open on the web, or install them on Android and iOS.', 'left'),
                     Row({
                         gap: 16,
                         wrap: true,
@@ -891,6 +1292,7 @@ const installContent = () => Container({
                                 icon: 'menu_book',
                                 name: 'Documentation',
                                 tag: 'The FletBox book · installable PWA',
+                                detailPath: '/install/docs',
                                 web: { desc: 'Read it in the browser, no install needed.', url: DOCS },
                                 android: {
                                     desc: 'Installable PWA: open it in Android Chrome, then ⋮ → Add to Home screen.',
@@ -907,6 +1309,7 @@ const installContent = () => Container({
                                 icon: 'play_arrow',
                                 name: 'Live gallery',
                                 tag: '66 widgets · 1029 examples · PWA',
+                                detailPath: '/install/gallery',
                                 web: { desc: 'Every widget rendered live, with the exact code underneath.', url: GALLERY },
                                 android: {
                                     desc: 'Installable PWA: open it in Android Chrome, then ⋮ → Add to Home screen.',
@@ -923,6 +1326,7 @@ const installContent = () => Container({
                                 icon: 'touch_app',
                                 name: 'Studio',
                                 tag: 'Drag-and-drop builder · Web + APK',
+                                detailPath: '/install/studio',
                                 web: { desc: 'The full builder in the browser — projects, events, datasets and marketplace.', url: STUDIO },
                                 android: {
                                     desc: 'Real APK via Capacitor: run the Android workflow on GitHub and download the debug artifact, or build locally with flet-box build android.',
@@ -933,6 +1337,48 @@ const installContent = () => Container({
                                     desc: 'Simulator build from the same workflow (choose iOS). A device IPA needs your Apple certificates.',
                                     label: 'Build iOS',
                                     onPress: () => open(STUDIO_ACTIONS)
+                                }
+                            }),
+                            appCard({
+                                icon: 'rocket_launch',
+                                name: 'FletBox Runner',
+                                tag: 'Expo-style project wrapper · Web + APK + iOS',
+                                detailPath: '/install/runner',
+                                web: {
+                                    desc: 'Runs locally with run-spa — no public deployment yet. Your saved projects stay on this device.',
+                                    label: 'Copy setup',
+                                    onPress: () => copyText('cd fletbox-runner && npm install && npm run dev')
+                                },
+                                android: {
+                                    desc: 'Real Capacitor APK (com.fletbox.runner): build it locally with flet-box build android.',
+                                    label: 'Copy commands',
+                                    onPress: () => copyText('cd fletbox-runner && npm install && npm run android:init && npm run android:sync && flet-box build android')
+                                },
+                                ios: {
+                                    desc: 'Same Capacitor project for the iOS simulator; a device IPA needs Apple certificates.',
+                                    label: 'Copy commands',
+                                    onPress: () => copyText('cd fletbox-runner && npm install && npm run ios:init && npm run ios:sync && flet-box build ios')
+                                }
+                            }),
+                            appCard({
+                                icon: 'shopping_bag',
+                                name: 'Store (SPA)',
+                                tag: 'Single-page store · Coming next',
+                                detailPath: '/install/store',
+                                web: {
+                                    desc: 'Coming next: the store as a single-page FletBox app. Today its marketplace lives inside Studio.',
+                                    label: 'Open Studio',
+                                    onPress: () => open(STUDIO)
+                                },
+                                android: {
+                                    desc: 'Planned: the same SPA bundle packaged as a real Capacitor APK (flet-box build android).',
+                                    label: 'Copy commands',
+                                    onPress: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build android')
+                                },
+                                ios: {
+                                    desc: 'Planned: the same bundle for the iOS simulator; a device IPA needs Apple certificates.',
+                                    label: 'Copy commands',
+                                    onPress: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios')
                                 }
                             })
                         ]
@@ -1029,6 +1475,7 @@ const installContent = () => Container({
                     })
                 ]
             }),
+            sourceSection(),
             Container({
                 padding: 32,
                 borderRadius: 24,
@@ -1063,16 +1510,571 @@ const installContent = () => Container({
 
 const InstallPage = () => pageShell(installContent());
 
+// ---------------------------------------------------------- detalle de app
+// Página de introducción de cada app con sus 3 versiones (Web / Android /
+// iOS): forma de descarga honesta por plataforma y sus assets reales.
+const APP_DETAILS = {
+    docs: {
+        icon: 'menu_book',
+        name: 'Documentation',
+        tag: 'The FletBox book · installable PWA',
+        intro: 'The complete FletBox book: guides and a page per widget with every prop explained — readable offline once installed.',
+        url: DOCS,
+        urlText: 'kuko53348.github.io/flet-box-docs',
+        from: '#7c3aed',
+        to: '#2563eb',
+        modesSub: 'Read it in the browser, or pin it to your home screen as an app on Android and iOS.',
+        web: {
+            desc: 'The full book in your browser. No account, no install — every page has a shareable link.',
+            assets: [
+                { label: 'Live URL', value: DOCS },
+                { label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-docs/manifest.json' }
+            ]
+        },
+        android: {
+            title: 'Install on Android',
+            desc: 'The docs ship as an installable PWA (standalone manifest), so Android gets a real home-screen app — no store needed.',
+            steps: ['Open the docs in Android Chrome', 'Tap ⋮ (menu)', 'Choose Add to Home screen', 'Launch FletBox Docs from your home screen'],
+            assets: [{ label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-docs/manifest.json' }],
+            ctaLabel: 'Open in Chrome first',
+            onCta: () => open(DOCS),
+            copyLabel: 'Copy steps',
+            copyText: 'Android: open https://kuko53348.github.io/flet-box-docs/ in Chrome, tap ⋮ and choose Add to Home screen.'
+        },
+        ios: {
+            title: 'Install on iOS',
+            desc: 'The same PWA on iPhone and iPad through Safari — it opens standalone and full-screen, like a native app.',
+            steps: ['Open the docs in Safari', 'Tap Share', 'Choose Add to Home Screen', 'Launch FletBox Docs from your home screen'],
+            assets: [{ label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-docs/manifest.json' }],
+            ctaLabel: 'Open in Safari first',
+            onCta: () => open(DOCS),
+            copyLabel: 'Copy steps',
+            copyText: 'iOS: open https://kuko53348.github.io/flet-box-docs/ in Safari, tap Share and choose Add to Home Screen.'
+        }
+    },
+    gallery: {
+        icon: 'play_arrow',
+        name: 'Live gallery',
+        tag: '66 widgets · 1029 examples · PWA',
+        intro: 'Every exported widget rendered live in your browser, each variant with the exact call that produced it underneath.',
+        url: GALLERY,
+        urlText: 'kuko53348.github.io/flet-box-widgets-exemples',
+        from: '#db2777',
+        to: '#f59e0b',
+        modesSub: 'Explore the widgets on the web, or pin the gallery to your home screen as an app.',
+        web: {
+            desc: 'Search 66 widgets and 1029 live examples, with property tables and code included on every page.',
+            assets: [
+                { label: 'Live URL', value: GALLERY },
+                { label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-widgets-exemples/manifest.json' }
+            ]
+        },
+        android: {
+            title: 'Install on Android',
+            desc: 'Installable PWA with a standalone manifest: one tap from Chrome puts the whole widget set on your home screen.',
+            steps: ['Open the gallery in Android Chrome', 'Tap ⋮ (menu)', 'Choose Add to Home screen', 'Launch the gallery from your home screen'],
+            assets: [{ label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-widgets-exemples/manifest.json' }],
+            ctaLabel: 'Open in Chrome first',
+            onCta: () => open(GALLERY),
+            copyLabel: 'Copy steps',
+            copyText: 'Android: open https://kuko53348.github.io/flet-box-widgets-exemples/ in Chrome, tap ⋮ and choose Add to Home screen.'
+        },
+        ios: {
+            title: 'Install on iOS',
+            desc: 'The same PWA on iPhone and iPad through Safari — standalone and full-screen, like a native app.',
+            steps: ['Open the gallery in Safari', 'Tap Share', 'Choose Add to Home Screen', 'Launch the gallery from your home screen'],
+            assets: [{ label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-widgets-exemples/manifest.json' }],
+            ctaLabel: 'Open in Safari first',
+            onCta: () => open(GALLERY),
+            copyLabel: 'Copy steps',
+            copyText: 'iOS: open https://kuko53348.github.io/flet-box-widgets-exemples/ in Safari, tap Share and choose Add to Home Screen.'
+        }
+    },
+    studio: {
+        icon: 'touch_app',
+        name: 'Studio',
+        tag: 'Drag-and-drop builder · Web + APK',
+        intro: 'A full drag-and-drop app builder that works like the FletBox CLI without leaving the app: projects, events, datasets and marketplace, exported as runnable folders.',
+        url: STUDIO,
+        urlText: 'kuko53348.github.io/flet-box-UI',
+        from: '#0891b2',
+        to: '#7c3aed',
+        modesSub: 'Build in the browser, carry it in your pocket as an APK, or run it in the iOS simulator.',
+        web: {
+            desc: 'The complete Studio in the browser. Connect your API server (Node or Python) to unlock saving and publishing.',
+            assets: [
+                { label: 'Live URL', value: STUDIO },
+                { label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-UI/manifest.json' }
+            ]
+        },
+        android: {
+            title: 'Download the APK',
+            desc: 'Studio for Android is a real Capacitor build: run the manual Android workflow on GitHub and download the debug artifact from the run page — or build it locally.',
+            lines: ['flet-box build android', 'flet-box run-native android'],
+            assets: [
+                { label: 'APK artifact', value: 'flet-box-ui-android-debug/app-debug.apk' },
+                { label: 'Workflow', value: STUDIO_ACTIONS }
+            ],
+            ctaLabel: 'Open the Android workflow',
+            onCta: () => open(STUDIO_ACTIONS),
+            copyLabel: 'Copy build commands',
+            copyText: 'cd flet-box-UI && npm install && flet-box build android'
+        },
+        ios: {
+            title: 'Install on iOS (simulator)',
+            desc: 'The same workflow builds an unsigned iOS simulator app. Installing on a real iPhone requires your Apple certificates.',
+            lines: ['flet-box build ios', 'flet-box run-native ios'],
+            assets: [
+                { label: 'Simulator artifact', value: 'flet-box-ui-ios-simulator/App.app' },
+                { label: 'Workflow', value: STUDIO_ACTIONS }
+            ],
+            ctaLabel: 'Open the iOS workflow',
+            onCta: () => open(STUDIO_ACTIONS),
+            copyLabel: 'Copy build commands',
+            copyText: 'cd flet-box-UI && npm install && flet-box build ios'
+        }
+    },
+    runner: {
+        icon: 'rocket_launch',
+        name: 'FletBox Runner',
+        tag: 'Expo-style project wrapper · Web + APK + iOS',
+        intro: 'Your Expo Go for FletBox: save project addresses on the device and open any FletBox project full-screen on your phone, with a debug bar to reload, resize and copy the address.',
+        url: 'http://localhost:8000/',
+        urlText: 'localhost:8000 · run-spa',
+        from: '#7c3aed',
+        to: '#0891b2',
+        webCtaLabel: 'Copy local setup',
+        webOnPress: () => copyText('cd fletbox-runner && npm install && npm run dev'),
+        modesSub: 'Run it locally in the browser, or install it on Android and iOS as a real Capacitor app.',
+        web: {
+            desc: 'Runs locally with run-spa — there is no public deployment yet, and your saved projects stay on this device (localStorage).',
+            assets: [
+                { label: 'Local dev URL', value: 'http://localhost:8000/' },
+                { label: 'Bundle output', value: 'npm run build → www/' }
+            ]
+        },
+        android: {
+            title: 'Install on Android (APK)',
+            desc: 'A real Capacitor app (com.fletbox.runner): init the Android platform, sync the bundle and build a debug APK with the framework CLI.',
+            lines: ['npm run android:init', 'npm run android:sync', 'flet-box build android'],
+            assets: [
+                { label: 'APK artifact', value: 'app-debug.apk (Capacitor debug build)' },
+                { label: 'App ID', value: 'com.fletbox.runner' }
+            ],
+            ctaLabel: 'Copy build commands',
+            onCta: () => copyText('cd fletbox-runner && npm install && npm run android:init && npm run android:sync && flet-box build android'),
+            copyLabel: 'Copy steps',
+            copyText: 'Android: cd fletbox-runner, npm install, npm run android:init, npm run android:sync, then flet-box build android.'
+        },
+        ios: {
+            title: 'Install on iOS (simulator)',
+            desc: 'The same Capacitor project builds for the iOS simulator. Installing on a real iPhone requires your Apple certificates.',
+            lines: ['npm run ios:init', 'npm run ios:sync', 'flet-box build ios'],
+            assets: [
+                { label: 'Simulator build', value: 'App.app (unsigned, simulator)' },
+                { label: 'App ID', value: 'com.fletbox.runner' }
+            ],
+            ctaLabel: 'Copy build commands',
+            onCta: () => copyText('cd fletbox-runner && npm install && npm run ios:init && npm run ios:sync && flet-box build ios'),
+            copyLabel: 'Copy steps',
+            copyText: 'iOS: cd fletbox-runner, npm install, npm run ios:init, npm run ios:sync, then flet-box build ios.'
+        }
+    },
+    store: {
+        icon: 'shopping_bag',
+        name: 'Store (SPA)',
+        tag: 'Single-page store · Coming next',
+        intro: 'The next FletBox app: a store built as a single-page application — catalog, product, cart and checkout in one FletBox codebase, shipped to web, Android and iOS from the same bundle.',
+        url: STUDIO,
+        urlText: 'Next · SPA store',
+        from: '#f59e0b',
+        to: '#db2777',
+        webCtaLabel: "See today's marketplace",
+        webOnPress: () => open(STUDIO),
+        modesSub: 'One FletBox SPA for the storefront — web first, then the same bundle as an Android APK and an iOS app.',
+        web: {
+            desc: 'Coming next: catalog, product pages, cart and checkout without page reloads. Today the marketplace already lives inside Studio, with components and templates you can publish and reuse.',
+            assets: [
+                { label: 'Format', value: 'SPA · single-file bundle (www/)' },
+                { label: 'Available today', value: 'Marketplace inside Studio' }
+            ]
+        },
+        android: {
+            title: 'Android install (planned)',
+            desc: 'The same SPA packaged with Capacitor into a real APK: create the app, install dependencies and build with the framework CLI.',
+            lines: ['flet-box build android'],
+            assets: [{ label: 'APK artifact', value: 'app-debug.apk (Capacitor debug build)' }],
+            ctaLabel: 'Copy build commands',
+            onCta: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build android'),
+            copyLabel: 'Copy steps',
+            copyText: 'Android (planned): npx flet-box create store-app, cd store-app, npm install, then flet-box build android.'
+        },
+        ios: {
+            title: 'iOS install (planned)',
+            desc: 'The same bundle builds for the iOS simulator. Installing on a real iPhone requires your Apple certificates.',
+            lines: ['flet-box build ios'],
+            assets: [{ label: 'Simulator build', value: 'App.app (unsigned, simulator)' }],
+            ctaLabel: 'Copy build commands',
+            onCta: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios'),
+            copyLabel: 'Copy steps',
+            copyText: 'iOS (planned): npx flet-box create store-app, cd store-app, npm install, then flet-box build ios.'
+        }
+    }
+};
+
+const assetRow = (label, value) => Container({
+    width: '100%',
+    padding: 12,
+    borderRadius: 12,
+    backgroundColor: colors.background,
+    border: `1px solid ${colors.border}`,
+    child: Row({
+        gap: 8,
+        alignItems: 'center',
+        children: [
+            Column({
+                gap: 4,
+                flex: 1,
+                children: [
+                    Text({ text: label.toUpperCase(), size: 12, weight: '700', color: colors.textSecondary }),
+                    Text({ text: value, size: 12, fontFamily: MONO, color: colors.text, lineClamp: 1 })
+                ]
+            }),
+            Button({
+                icon: 'content_copy',
+                'aria-label': `Copy ${label}`,
+                variant: 'text',
+                width: 40,
+                height: 40,
+                minWidth: 40,
+                padding: 0,
+                borderRadius: 12,
+                color: colors.textSecondary,
+                onPress: () => copyText(value)
+            })
+        ]
+    })
+});
+
+const stepsList = (steps) => Column({
+    gap: 12,
+    children: steps.map((step, i) => Row({
+        gap: 12,
+        alignItems: 'center',
+        children: [
+            Container({
+                width: 24,
+                height: 24,
+                borderRadius: 999,
+                backgroundColor: colors.primaryBg,
+                alignItems: 'center',
+                justifyContent: 'center',
+                child: Text({ text: String(i + 1), size: 12, weight: '700', color: colors.primary })
+            }),
+            Text({ text: step, size: 14, color: colors.textSecondary, flex: 1 })
+        ]
+    }))
+});
+
+const detailModeCard = ({ icon, platform, title, desc, steps, lines, assets, ctaLabel, onCta, copyLabel, copyValue }) => Container({
+    flex: 1,
+    minWidth: 300,
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: colors.surface,
+    border: `1px solid ${colors.border}`,
+    boxShadow: `0 12px 32px ${colors.shadow}`,
+    child: Column({
+        gap: 16,
+        children: [
+            Row({
+                gap: 12,
+                alignItems: 'center',
+                children: [
+                    Container({
+                        width: 48,
+                        height: 48,
+                        borderRadius: 16,
+                        backgroundColor: colors.primaryBg,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        child: Icon({ name: icon, size: 24, color: colors.primary })
+                    }),
+                    Column({
+                        gap: 4,
+                        flex: 1,
+                        children: [
+                            Text({ text: title, size: 18, weight: '700', color: colors.text }),
+                            Text({ text: platform, size: 12, weight: '700', color: colors.textSecondary })
+                        ]
+                    })
+                ]
+            }),
+            Text({ text: desc, size: 14, color: colors.textSecondary }),
+            ...(steps ? [stepsList(steps)] : []),
+            ...(lines ? [Column({ gap: 8, children: lines.map(commandRow) })] : []),
+            ...(assets ? [Column({ gap: 8, children: assets.map((a) => assetRow(a.label, a.value)) })] : []),
+            Container({
+                alignItems: 'flex-start',
+                child: Column({
+                    gap: 8,
+                    alignItems: 'flex-start',
+                    children: [
+                        Button({
+                            text: ctaLabel,
+                            iconRight: 'arrow_forward',
+                            height: 48,
+                            borderRadius: 16,
+                            gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                            onPress: onCta
+                        }),
+                        ...(copyLabel ? [Button({
+                            text: copyLabel,
+                            variant: 'outlined',
+                            size: 'small',
+                            height: 40,
+                            borderRadius: 12,
+                            color: colors.text,
+                            borderColor: colors.border,
+                            onPress: () => copyText(copyValue)
+                        })] : [])
+                    ]
+                })
+            })
+        ]
+    })
+});
+
+const appVisual = (app) => Container({
+    flex: 1,
+    minWidth: 320,
+    height: 320,
+    padding: 24,
+    borderRadius: 24,
+    backgroundColor: colors.secondary,
+    bgImage: `radial-gradient(90% 130% at 90% 0%, rgba(255,255,255,0.30) 0%, transparent 55%), linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
+    boxShadow: `0 24px 48px ${colors.shadow}`,
+    child: Column({
+        gap: 16,
+        alignItems: 'flex-start',
+        children: [
+            Row({
+                gap: 8,
+                children: [
+                    Container({ width: 12, height: 12, borderRadius: 999, backgroundColor: colors.glass }),
+                    Container({ width: 12, height: 12, borderRadius: 999, backgroundColor: colors.glass }),
+                    Container({ width: 12, height: 12, borderRadius: 999, backgroundColor: colors.glass })
+                ]
+            }),
+            Container({
+                width: 64,
+                height: 64,
+                borderRadius: 20,
+                backgroundColor: colors.glass,
+                alignItems: 'center',
+                justifyContent: 'center',
+                child: Icon({ name: app.icon, size: 32, color: colors.text })
+            }),
+            Column({
+                gap: 4,
+                children: [
+                    Text({ text: app.name, size: 32, weight: '700', color: colors.onSecondary }),
+                    Text({ text: app.tag, size: 14, color: colors.onSecondary })
+                ]
+            }),
+            Container({
+                padding: 8,
+                borderRadius: 999,
+                backgroundColor: colors.glass,
+                child: Text({ text: app.urlText, size: 12, fontFamily: MONO, color: colors.text })
+            })
+        ]
+    })
+});
+
+const AppDetailPage = (key) => {
+    const app = APP_DETAILS[key];
+    return pageShell(Container({
+        width: '100%',
+        maxWidth: 1152,
+        alignSelf: 'center',
+        padding: 24,
+        child: Column({
+            gap: 64,
+            alignItems: 'stretch',
+            children: [
+                Container({
+                    width: '100%',
+                    paddingTop: 96,
+                    child: Row({
+                        gap: 48,
+                        wrap: true,
+                        alignItems: 'center',
+                        children: [
+                            Container({
+                                flex: 1,
+                                minWidth: 320,
+                                child: Column({
+                                    gap: 16,
+                                    alignItems: 'flex-start',
+                                    children: [
+                                        pill(app.tag.toUpperCase(), true),
+                                        Text({ text: app.name, size: 48, weight: '700', lineHeight: 1.2, color: colors.text }),
+                                        Text({ text: app.intro, size: 16, color: colors.textSecondary }),
+                                        Row({
+                                            gap: 12,
+                                            wrap: true,
+                                            children: [
+                                                Button({
+                                                    text: app.webCtaLabel || 'Open the web app',
+                                                    iconRight: 'arrow_forward',
+                                                    height: 48,
+                                                    borderRadius: 16,
+                                                    gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                                                    onPress: app.webOnPress || (() => open(app.url))
+                                                }),
+                                                Button({
+                                                    text: 'All installs',
+                                                    iconLeft: 'arrow_back',
+                                                    variant: 'outlined',
+                                                    height: 48,
+                                                    borderRadius: 16,
+                                                    color: colors.text,
+                                                    borderColor: colors.border,
+                                                    onPress: () => navigate('/install')
+                                                })
+                                            ]
+                                        })
+                                    ]
+                                })
+                            }),
+                            appVisual(app)
+                        ]
+                    })
+                }),
+                Column({
+                    gap: 32,
+                    alignItems: 'stretch',
+                    children: [
+                        sectionHead('Three versions', 'One app, three platforms.', app.modesSub, 'left'),
+                        Row({
+                            gap: 16,
+                            wrap: true,
+                            alignItems: 'stretch',
+                            children: [
+                                detailModeCard({
+                                    icon: 'language',
+                                    platform: 'WEB',
+                                    title: 'Web app',
+                                    desc: app.web.desc,
+                                    assets: app.web.assets,
+                                    ctaLabel: app.webCtaLabel || 'Open the web app',
+                                    onCta: app.webOnPress || (() => open(app.url)),
+                                    copyLabel: 'Copy URL',
+                                    copyValue: app.url
+                                }),
+                                detailModeCard({
+                                    icon: 'smartphone',
+                                    platform: 'ANDROID',
+                                    title: app.android.title,
+                                    desc: app.android.desc,
+                                    steps: app.android.steps,
+                                    lines: app.android.lines,
+                                    assets: app.android.assets,
+                                    ctaLabel: app.android.ctaLabel,
+                                    onCta: app.android.onCta,
+                                    copyLabel: app.android.copyLabel,
+                                    copyValue: app.android.copyText
+                                }),
+                                detailModeCard({
+                                    icon: 'devices',
+                                    platform: 'IOS',
+                                    title: app.ios.title,
+                                    desc: app.ios.desc,
+                                    steps: app.ios.steps,
+                                    lines: app.ios.lines,
+                                    assets: app.ios.assets,
+                                    ctaLabel: app.ios.ctaLabel,
+                                    onCta: app.ios.onCta,
+                                    copyLabel: app.ios.copyLabel,
+                                    copyValue: app.ios.copyText
+                                })
+                            ]
+                        })
+                    ]
+                }),
+                Container({
+                    padding: 32,
+                    borderRadius: 24,
+                    backgroundColor: colors.secondary,
+                    bgImage: `radial-gradient(90% 160% at 95% 0%, rgba(255,255,255,0.28) 0%, transparent 55%), linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
+                    boxShadow: `0 24px 48px ${colors.shadow}`,
+                    child: Column({
+                        gap: 16,
+                        alignItems: 'flex-start',
+                        children: [
+                            Text({ text: 'Start with the web version.', size: 32, weight: '700', color: colors.onSecondary }),
+                            Text({
+                                text: 'It opens instantly in any browser. Install it on Android or iOS whenever you want it on your home screen.',
+                                size: 16,
+                                color: colors.onSecondary
+                            }),
+                            Row({
+                                gap: 12,
+                                wrap: true,
+                                children: [
+                                    Button({
+                                        text: app.webCtaLabel || 'Open the web app',
+                                        iconRight: 'arrow_forward',
+                                        height: 48,
+                                        borderRadius: 16,
+                                        bgColor: colors.onSecondary,
+                                        textColor: colors.secondary,
+                                        onPress: app.webOnPress || (() => open(app.url))
+                                    }),
+                                    Button({
+                                        text: 'All installs',
+                                        iconLeft: 'arrow_back',
+                                        variant: 'outlined',
+                                        height: 48,
+                                        borderRadius: 16,
+                                        color: colors.onSecondary,
+                                        borderColor: colors.onSecondary,
+                                        onPress: () => navigate('/install')
+                                    })
+                                ]
+                            })
+                        ]
+                    })
+                })
+            ]
+        })
+    }));
+};
+
 const routes = {
     '/': Landing,
     '/install': InstallPage,
+    '/install/docs': () => AppDetailPage('docs'),
+    '/install/gallery': () => AppDetailPage('gallery'),
+    '/install/studio': () => AppDetailPage('studio'),
+    '/install/runner': () => AppDetailPage('runner'),
+    '/install/store': () => AppDetailPage('store'),
     '/404': Landing
 };
 
-const pageFromLocation = () => (
-    typeof window !== 'undefined' && window.location.pathname.endsWith('/install')
-        ? 'install'
-        : 'home'
+const pageKeyFromPath = (path) => {
+    if (path.endsWith('/install/store')) return 'store';
+    if (path.endsWith('/install/runner')) return 'runner';
+    if (path.endsWith('/install/docs')) return 'docs';
+    if (path.endsWith('/install/gallery')) return 'gallery';
+    if (path.endsWith('/install/studio')) return 'studio';
+    if (path.endsWith('/install')) return 'install';
+    return 'home';
+};
+
+const pageFromLocation = () => pageKeyFromPath(
+    typeof window !== 'undefined' ? window.location.pathname : ''
 );
 
 let popstateWired = false;
@@ -1084,7 +2086,10 @@ const AppRoot = () => {
         popstateWired = true;
         window.addEventListener('popstate', () => setPage(pageFromLocation()));
     }
-    return pageHook.valueOf() === 'install' ? InstallPage() : Landing();
+    const page = pageHook.valueOf();
+    if (page === 'install') return InstallPage();
+    if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'store') return AppDetailPage(page);
+    return Landing();
 };
 
 runApp(AppRoot, 'root', true, routes);
