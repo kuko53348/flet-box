@@ -11,7 +11,7 @@
   ],
   "src/widgets/Chart.js": [
     "left: `${Math.max(4, Math.min(hit.x - tw / 2, cw - tw - 4))}px`",
-    "top: `${Math.max(4, hit.y - th - 10)}px`"
+    "top: `${Math.min(Math.max(4, hit.y - th - 10), Math.max(4, ch - t"
   ],
   "src/widgets/DraggBox.js": [
     "top: \"-1000px\"",

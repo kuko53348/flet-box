@@ -7440,6 +7440,425 @@ async function run() {
     explicit.remove();
   });
 
+  await t("Chart: empty, NaN, flat and single-point data paint a sane scale", async() => {
+    // Math.max(...[]) used to hand the scale ±Infinity (NaN grid labels), one
+    // NaN poisoned every series, a flat line pinned to the axis and a lone
+    // point divided by zero and painted nothing.
+    const empty = mount(W.Chart({ type: "line", data: [], width: 320, height: 200, animated: false }));
+    await wait(60);
+    ok(!empty.textContent.includes("NaN"), "empty chart printed NaN axis labels");
+    empty.remove();
+    const nan = mount(W.Chart({ type: "bar", data: [1, NaN, 3], width: 320, height: 200, animated: false }));
+    await wait(60);
+    ok(nan.querySelector("canvas"), "a NaN value blanked the chart");
+    nan.remove();
+    const flat = mount(W.Chart({ type: "line", data: [7, 7, 7], labels: ["a", "b", "c"], width: 320, height: 200, animated: false }));
+    await wait(120);
+    const fc = flat.querySelector("canvas");
+    const fr = fc.getBoundingClientRect();
+    fc.dispatchEvent(new MouseEvent("mousemove", { clientX: fr.left + 160, clientY: fr.top + 100, bubbles: true }));
+    await wait(30);
+    const tip = [...flat.querySelectorAll("div")].find((d) => d.style.position === "absolute" && d.style.display === "block");
+    ok(tip && tip.textContent.includes("7"), `flat line hover should still report 7: ${tip && tip.textContent}`);
+    flat.remove();
+    const single = mount(W.Chart({ type: "line", data: [5], width: 320, height: 200, animated: false }));
+    await wait(120);
+    const sc = single.querySelector("canvas");
+    const alpha = sc.getContext("2d").getImageData(0, 0, sc.width, sc.height).data;
+    ok(alpha.some((v, i) => i % 4 === 3 && v > 0), "a single-point line painted nothing at all");
+    single.remove();
+  });
+
+  await t("Calendar: arrows cross months keeping focus; impossible dates rejected", async() => {
+    const cal = mount(W.Calendar({ value: "2026-01-31" }));
+    await wait(40);
+    const start = [...cal.querySelectorAll("button")].find((b) => b.getAttribute("data-date") === "2026-01-31");
+    start.focus();
+    start.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await wait(30);
+    ok(cal.getValue() === "2026-02-01", `ArrowRight into February landed on ${cal.getValue()}`);
+    ok(document.activeElement?.getAttribute("data-date") === "2026-02-01", "focus did not follow the day into February");
+    cal.remove();
+    const bad = mount(W.Calendar({ value: "2026-02-30" }));
+    await wait(30);
+    ok(bad.getValue() === null, `2026-02-30 was accepted as ${bad.getValue()}`);
+    bad.remove();
+  });
+
+  await t("DataTable: natural sort, opt-out survives updateColumns, click reports original index", async() => {
+    const seen = [];
+    const table = mount(W.DataTable({
+      columns: [{ key: "n", label: "Nombre" }, { key: "v", label: "Valor" }],
+      rows: [{ n: "A", v: 10 }, { n: "B", v: 30 }, { n: "C", v: 20 }],
+      onRowClick: (row, index) => seen.push(index),
+    }));
+    await wait(40);
+    const ths = [...table.querySelectorAll("th")];
+    ths[1].click();
+    await wait(30);
+    table.querySelector("tbody tr").click();
+    await wait(20);
+    ok(seen[0] === 0, `ascending first row (A) reported index ${seen[0]}, not its data index 0`);
+    ths[1].click();
+    await wait(30);
+    table.querySelector("tbody tr").click();
+    await wait(20);
+    ok(seen[1] === 1, `descending first row (B) reported index ${seen[1]}, not its data index 1`);
+    table.updateColumns([{ key: "n", label: "Nombre" }]);
+    await wait(30);
+    ok(table.querySelector("tbody tr").textContent.includes("A"), "removing the sorted column did not restore data order");
+    ok(!table.querySelector("[aria-sort]"), "aria-sort survived the column removal");
+    table.remove();
+
+    const nat = mount(W.DataTable({
+      columns: [{ key: "s", label: "S" }],
+      rows: [{ s: "row10" }, { s: "row2" }, { s: "row1" }],
+    }));
+    await wait(40);
+    nat.querySelector("th").click();
+    await wait(30);
+    const order = [...nat.querySelectorAll("tbody tr")].map((r) => r.textContent.trim());
+    ok(order[0] === "row1" && order[1] === "row2", `natural sort gave ${order.join(", ")}, row10 still beats row2`);
+    nat.remove();
+  });
+
+  await t("ListView: element children beat a custom renderItem; string children render", async() => {
+    const lv = mount(W.ListView({
+      height: 160, itemSize: 44, expand: false,
+      data: [1, 2, 3],
+      renderItem: (item) => W.Text({ text: `custom:${item}` }),
+    }));
+    await wait(150);
+    lv.update({ children: [W.Text({ text: "elemento real" })] });
+    await wait(150);
+    ok(lv.textContent.includes("elemento real"), `children were fed to the stale renderItem: ${lv.textContent.slice(0, 60)}`);
+    lv.remove();
+    const plain = mount(W.ListView({ height: 120, itemSize: 44, expand: false, children: ["fila de texto"] }));
+    await wait(150);
+    ok(plain.textContent.includes("fila de texto"), "string children did not render as text");
+    plain.remove();
+  });
+
+  await t("Pagination: NaN current mounts page 1; alias precedence; shrink to one page empties", async() => {
+    const nan = mount(W.Pagination({ totalItems: 100, pageSize: 10, currentPage: NaN }));
+    await wait(30);
+    ok(nan.getPage() === 1, `NaN currentPage landed on ${nan.getPage()}`);
+    nan.remove();
+    const p = mount(W.Pagination({ totalItems: 100, pageSize: 10, currentPage: 9 }));
+    await wait(30);
+    p.update({ current: 1, currentPage: 3 });
+    await wait(30);
+    ok(p.getPage() === 3, `currentPage should override current, landed on ${p.getPage()}`);
+    p.update({ totalItems: 5 });
+    await wait(30);
+    ok(p.querySelectorAll("button").length === 0, "shrinking to a single page left live Prev/Next buttons");
+    p.remove();
+  });
+
+  await t("Heatmap: leap day shades; its impossible neighbour does not", async() => {
+    const heat = mount(W.Heatmap({
+      data: { "2024-02-29": 5, "2024-02-30": 5 },
+      weeks: 2, endDate: "2024-03-01",
+    }));
+    await wait(40);
+    const cells = [...heat.querySelectorAll("[data-date]")];
+    const byDate = (d) => cells.find((c) => c.getAttribute("data-date") === d);
+    const hot = byDate("2024-02-29");
+    const mar1 = byDate("2024-03-01");
+    const empty = byDate("2024-02-27");
+    ok(hot && mar1 && empty, `leap render missing cells: hot=${!!hot} mar1=${!!mar1}`);
+    ok(hot.style.backgroundColor !== empty.style.backgroundColor, "the leap day was not shaded by its value");
+    ok(mar1.style.backgroundColor === empty.style.backgroundColor, "2024-02-30 rolled over and shaded Mar 1");
+    heat.remove();
+  });
+
+  await t("CircularChart: the top-right quadrant hits its slice", async() => {
+    let hit = -1;
+    const stage = document.createElement("div");
+    stage.style.cssText = "position:absolute;left:0;top:0;width:600px;";
+    document.body.appendChild(stage);
+    const cc = W.CircularChart({
+      data: [{ label: "A", value: 50 }, { label: "B", value: 50 }],
+      size: 180, animate: false,
+      onClick: (slice, index) => { hit = index; },
+    });
+    stage.appendChild(cc);
+    await wait(150);
+    const canvas = cc.querySelector("canvas");
+    // The draw that publishes the slices lands on an animation frame; poll
+    // briefly instead of racing it.
+    for (let attempt = 0; attempt < 24 && hit === -1; attempt += 1) {
+      const rectNow = canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new MouseEvent("click", {
+        clientX: rectNow.left + rectNow.width / 2 + rectNow.width * 0.3,
+        clientY: rectNow.top + rectNow.height / 2 - rectNow.height * 0.3,
+        bubbles: true,
+      }));
+      await wait(50);
+    }
+    await wait(30);
+    ok(hit === 0, `top-right quadrant reported slice ${hit}, expected 0`);
+    stage.remove();
+  });
+
+  await t("Sparkline/MiniBars: flat series mid-height; max 0 still draws", async() => {
+    const spark = mount(W.Sparkline({ data: [5, 5, 5], width: 100, height: 40 }));
+    await wait(40);
+    const lineD = [...spark.querySelectorAll("path")].map((p) => p.getAttribute("d") || "").find((d) => d.length > 0);
+    const ys = [...(lineD || "").matchAll(/[ML] ([\d.]+) ([\d.]+)/g)].map((m) => Number(m[2]));
+    ok(ys.length >= 2 && ys.every((y) => Math.abs(y - 20) <= 4), `flat sparkline pinned to an edge: ys=${ys.join(",")}`);
+    spark.remove();
+    const bars = mount(W.MiniBars({ data: [1, 2], max: 0, height: 60 }));
+    await wait(40);
+    const drawn = [...bars.querySelectorAll("div")].filter((d) => d.getBoundingClientRect().height > 4);
+    ok(drawn.length > 0, "max:0 made every bar invisible");
+    bars.remove();
+  });
+
+  await t("Gauge/Rings/CircularBar/ProgressBar/Funnel: degenerate props stay sane", async() => {
+    const gauge = mount(W.Gauge({ value: 5, max: 10, label: "Nivel", showValue: false }));
+    await wait(40);
+    ok(gauge.getAttribute("role") === "progressbar", "gauge carries no progressbar role");
+    ok(gauge.getAttribute("aria-valuenow") === "5", `gauge aria-valuenow=${gauge.getAttribute("aria-valuenow")}`);
+    const shown = [...gauge.querySelectorAll("span")].find((s) => s.textContent.trim() === "5");
+    ok(shown && shown.style.display === "none", "showValue:false still printed the number");
+    gauge.update({ value: 8 });
+    await wait(30);
+    ok(gauge.getAttribute("aria-valuenow") === "8", "gauge aria did not track update({value})");
+    gauge.remove();
+
+    const rings = mount(W.Rings({ data: [null, null], max: 0, defaultColors: [] }));
+    await wait(40);
+    ok(rings.querySelector("svg")?.getAttribute("aria-hidden") === "true", "nameless rings still posed as an image");
+    rings.remove();
+
+    const circ = mount(W.CircularBar({ value: -10, max: 100, animationDuration: 0 }));
+    await wait(40);
+    ok(circ.getAttribute("aria-valuenow") === "0", `a negative CircularBar announced ${circ.getAttribute("aria-valuenow")}, not 0`);
+    circ.remove();
+
+    const bar = mount(W.ProgressBar({ value: 40, max: 100 }));
+    await wait(30);
+    bar.update({ label: "Cargando" });
+    await wait(30);
+    const lab = [...bar.querySelectorAll("span")].find((s) => s.textContent.trim() === "Cargando");
+    ok(lab && getComputedStyle(lab).display !== "none", "update({label}) never produced a visible label");
+    bar.remove();
+  });
+
+  await t("Input: validate() paints the fresh verdict; setValue('') hides clear; disabled drops trailing buttons", async() => {
+    const input = mount(W.Input({ validation: "email", value: "bad", clearable: true, label: "Correo" }));
+    await wait(40);
+    input.validate();
+    await wait(20);
+    ok(input.textContent.includes("Invalid email"), `invalid verdict not painted: "${input.textContent.slice(0, 80)}"`);
+    input.setValue("a@b.co");
+    input.validate();
+    await wait(20);
+    const visibleStale = [...input.querySelectorAll("*")].some((e) =>
+      e.children.length === 0 && (e.textContent || "").includes("Invalid email") && e.getBoundingClientRect().width > 0);
+    ok(!visibleStale, "stale invalid message stayed visible after a now-valid value");
+    const clearBtn = [...input.querySelectorAll("button")].find((b) =>
+      ((b.getAttribute("aria-label") || b.title || "") + " " + b.textContent).toLowerCase().includes("clear"));
+    ok(!!clearBtn, "clear button not found");
+    input.setValue("");
+    await wait(20);
+    ok(clearBtn.style.display === "none", "clear button stayed visible over an empty field");
+    input.setValue("x@y.co");
+    input.update({ disabled: true });
+    await wait(20);
+    ok(clearBtn.disabled === true, "trailing button stayed tabbable while disabled");
+    input.update({ disabled: false });
+    await wait(20);
+    ok(clearBtn.disabled === false, "trailing button did not come back on enable");
+    input.remove();
+  });
+
+  await t("Switch/Radio: disabled is announced at build and on update", async() => {
+    const sw = mount(W.Switch({ label: "WiFi", disabled: true }));
+    await wait(30);
+    ok(sw.getAttribute("aria-disabled") === "true", "a switch built disabled announced nothing");
+    sw.update({ disabled: false });
+    await wait(20);
+    ok(sw.getAttribute("aria-disabled") === null, "enabling the switch left aria-disabled behind");
+    sw.remove();
+    const rg = mount(W.Radio({ label: "Opción", disabled: true }));
+    await wait(20);
+    ok(rg.getAttribute("aria-disabled") === "true", "a radio built disabled announced nothing");
+    rg.remove();
+  });
+
+  await t("Radio group: a disabled selected sibling yields to a new choice", async() => {
+    const gName = "guard-group";
+    const first = mount(W.Radio({ name: gName, label: "Primera", selected: true, disabled: true }));
+    const second = mount(W.Radio({ name: gName, label: "Segunda" }));
+    await wait(40);
+    second.click();
+    await wait(30);
+    const checked = [...document.querySelectorAll(`[data-radio-group="${gName}"]`)]
+      .filter((r) => r.getAttribute("aria-checked") === "true");
+    ok(checked.length === 1 && checked[0] === second, `group ended with ${checked.length} checked, not exactly the new one`);
+    first.remove();
+    second.remove();
+  });
+
+  await t("Dropdown: ArrowDown wraps past the last row; Enter after shrinking options is safe", async() => {
+    const dd = mount(W.Dropdown({ options: ["Uno", "Dos", "Tres"], placeholder: "Elige" }));
+    await wait(40);
+    const selector = dd.querySelector('[role="combobox"]') || dd.querySelector("input") || dd;
+    selector.click();
+    await wait(60);
+    for (let i = 0; i < 5; i += 1) {
+      selector.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+      await wait(20);
+    }
+    const activeId = selector.getAttribute("aria-activedescendant");
+    ok(activeId && document.getElementById(activeId), `activedescendant points nowhere (${activeId}) after wrapping`);
+    dd.update({ options: ["Solo"] });
+    await wait(40);
+    selector.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    await wait(30);
+    ok(dd.value === "Solo" || dd.value === null || dd.value === undefined, `Enter after shrink picked a ghost row: ${dd.value}`);
+    dd.remove();
+  });
+
+  await t("Slider: disabled leaves tab order; PageUp snaps to step; setValue works while disabled", async() => {
+    const slider = mount(W.Slider({ min: 0, max: 100, step: 3, value: 0 }));
+    await wait(40);
+    slider.dispatchEvent(new KeyboardEvent("keydown", { key: "PageUp", bubbles: true }));
+    await wait(30);
+    ok(slider.getValue() > 0 && slider.getValue() % 3 === 0, `PageUp landed off the step grid: ${slider.getValue()}`);
+    slider.update({ disabled: true });
+    await wait(20);
+    ok(slider.tabIndex === -1, "a disabled slider stayed a tab stop");
+    ok(slider.getAttribute("aria-disabled") === "true", "a disabled slider announced nothing");
+    slider.setValue(30);
+    await wait(20);
+    ok(slider.getValue() === 30, `programmatic setValue on a disabled slider was refused: ${slider.getValue()}`);
+    slider.remove();
+  });
+
+  await t("Button/ButtonGroup: disabled is unfocusable; the group keeps focus and arrows skip", async() => {
+    const btn = mount(W.Button({ text: "Guardar", disabled: true }));
+    await wait(20);
+    ok(btn.disabled === true, "a disabled Button stayed focusable");
+    btn.update({ disabled: false });
+    await wait(20);
+    ok(btn.disabled === false, "re-enabled Button stayed disabled");
+    btn.remove();
+
+    const group = mount(W.ButtonGroup({
+      items: [
+        { value: "a", label: "Uno" },
+        { value: "b", label: "Dos" },
+        { value: "c", label: "Tres", disabled: true },
+      ],
+      value: "a",
+    }));
+    await wait(40);
+    const segments = [...group.querySelectorAll("button")];
+    ok(segments.filter((s) => s.tabIndex === 0).length === 1, "the group did not keep a single tab stop");
+    segments[1].click();
+    await wait(30);
+    ok(group.contains(document.activeElement), "pressing a segment threw focus out of the group");
+    document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    await wait(30);
+    ok(document.activeElement?.textContent.includes("Uno"), `ArrowRight should wrap past the disabled segment to Uno, focus is on "${document.activeElement?.textContent}"`);
+    group.remove();
+  });
+
+  await t("Rating: readOnly ignores the user setter but update({value}) still paints", async() => {
+    // Documented split: setValue() is the user-intent write (respects
+    // readOnly, fires onChange); update({value}) / the value setter are
+    // programmatic paints and land even on a read-only rating.
+    let changes = 0;
+    const rating = mount(W.Rating({ value: 2, readOnly: true, onChange: () => { changes += 1; } }));
+    await wait(40);
+    rating.setValue(4);
+    await wait(30);
+    ok(rating.getValue() === 2, `read-only setValue moved the value to ${rating.getValue()}`);
+    rating.update({ value: 4 });
+    await wait(30);
+    ok(rating.getValue() === 4, `programmatic update({value}) did not paint: ${rating.getValue()}`);
+    ok(changes === 0, "a programmatic paint fired onChange");
+    rating.remove();
+  });
+
+  await t("Stepper: pressing the current step is silent; empty steps draw no Next", async() => {
+    let calls = 0;
+    const stepper = mount(W.Stepper({
+      steps: [
+        { label: "Envío", content: W.Text({ text: "Dirección" }) },
+        { label: "Pago", content: W.Text({ text: "Tarjeta" }) },
+      ],
+      activeStep: 0,
+      onStepChange: () => { calls += 1; },
+    }));
+    await wait(40);
+    const current = stepper.querySelector('[aria-current="step"]');
+    ok(!!current, "the current step carries no aria-current");
+    current.click();
+    await wait(30);
+    ok(calls === 0, `pressing the current step fired onStepChange ${calls} time(s)`);
+    stepper.remove();
+    const empty = mount(W.Stepper({ steps: [] }));
+    await wait(30);
+    const labels = [...empty.querySelectorAll("button")].map((b) => b.textContent.trim());
+    ok(!labels.includes("Next"), `empty steps drew a live Next button: ${labels.join(", ")}`);
+    empty.remove();
+  });
+
+  await t("Modal: Escape closes only the top of the stack", async() => {
+    const one = W.Modal({ title: "Uno", content: W.Text({ text: "primero" }) });
+    const two = W.Modal({ title: "Dos", content: W.Text({ text: "segundo" }) });
+    one.open();
+    two.open();
+    await wait(80);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await wait(80);
+    ok(two.isOpen === false, "the top modal did not close on Escape");
+    ok(one.isOpen === true, "Escape closed every open modal, not just the top one");
+    one.close();
+    await wait(30);
+  });
+
+  await t("AlertDialog: a throwing onConfirm still closes the dialog", async() => {
+    const dlg = W.AlertDialog({
+      title: "Borrar proyecto",
+      message: "Se borrarán sus tareas.",
+      confirmText: "Eliminar",
+      onConfirm: () => { throw new Error("boom"); },
+    });
+    dlg.open();
+    await wait(80);
+    const dialogEl = dlg.modal.getElement();
+    const accept = [...dialogEl.querySelectorAll("button")].find((b) => b.textContent.trim() === "Eliminar");
+    ok(!!accept, "confirm button not found");
+    accept.click();
+    await wait(700);
+    ok(dlg.modal.isOpen === false, "the dialog stayed open because onConfirm threw");
+  });
+
+  await t("SnackBar: removing the bar by hand cancels its timers", async() => {
+    let closes = 0;
+    const bar = W.SnackBar({ message: "Guardado", duration: 150, onClose: () => { closes += 1; } });
+    bar.show();
+    await wait(50);
+    bar.getElement().remove();
+    await wait(320);
+    ok(closes === 0, `onClose fired ${closes} time(s) for a bar already removed`);
+  });
+
+  await t("BottomSheet: updateTitle keeps the aria-label in sync", async() => {
+    const sheet = W.BottomSheet({ title: "Compartir", content: W.Text({ text: "contenido" }) });
+    mount(sheet.getElement());
+    await wait(30);
+    sheet.updateTitle("Enviar enlace");
+    await wait(20);
+    ok(!!sheet.getElement().querySelector('[aria-label="Enviar enlace"]'), "aria-label still names the old title");
+    sheet.destroy();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
