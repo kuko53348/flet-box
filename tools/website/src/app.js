@@ -253,8 +253,7 @@ const installCard = () => Container({
 const hero = () => Container({
     width: '100%',
     paddingTop: 96,
-    bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
-    child: Row({
+        child: Row({
         gap: 48,
         wrap: true,
         alignItems: 'center',
@@ -488,6 +487,7 @@ const pageShell = (content) => Column({
     width: '100%',
     minHeight: '100dvh',
     backgroundColor: colors.background,
+    bgImage: `radial-gradient(1100px 560px at 88% 0%, ${colors.primary}4d 0%, transparent 70%), radial-gradient(900px 500px at 0% 0%, ${colors.secondary}40 0%, transparent 70%)`,
     children: [
         navBar(),
         content,
@@ -1074,8 +1074,7 @@ const expoHero = () => {
     return Container({
         width: '100%',
         paddingTop: 96,
-        bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
-        child: Column({
+                child: Column({
             gap: 32,
             alignItems: 'center',
             children: [
@@ -2208,8 +2207,7 @@ const AppDetailPage = (key) => {
                 Container({
                     width: '100%',
                     paddingTop: 96,
-                    bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
-                    child: Row({
+                                        child: Row({
                         gap: 48,
                         wrap: true,
                         alignItems: 'center',
@@ -2485,8 +2483,7 @@ const ProjectsPage = () => pageShell(Container({
             Container({
                 width: '100%',
                 paddingTop: 96,
-                bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
-                child: Column({
+                                child: Column({
                     gap: 16,
                     alignItems: 'flex-start',
                     children: [
