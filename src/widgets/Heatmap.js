@@ -14,15 +14,23 @@ import { composeUpdate } from "../utils/composeUpdate.js";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-const DAY = 86400000;
+// Calendar arithmetic, never epoch milliseconds: +86400000ms across a
+// spring-forward skips a whole day (Mar 7 23:00 + 24h lands on Mar 9).
+const addDays = (date, n) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + n);
 
 const parseISODate = (v) => {
   if (v instanceof Date) return Number.isNaN(v.getTime()) ? null : new Date(v.getFullYear(), v.getMonth(), v.getDate());
   if (typeof v === "string") {
     const m = v.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (!m) return null;
-    const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-    return Number.isNaN(d.getTime()) ? null : d;
+    const y = Number(m[1]);
+    const mo = Number(m[2]) - 1;
+    const dnum = Number(m[3]);
+    const d = new Date(y, mo, dnum);
+    // Feb 30 / month 13 roll over into another month instead of failing;
+    // the value would silently land on the wrong day. A leap Feb 29
+    // (2024) still parses, a non-leap one (2026) does not.
+    return d.getFullYear() === y && d.getMonth() === mo && d.getDate() === dnum ? d : null;
   }
   return null;
 };
@@ -118,20 +126,32 @@ export const Heatmap = (props = {}) => {
     const max = Math.max(0, ...values.values());
     // Grid ends at `end`, starts on the first weekday `weeks` columns back.
     const startOffset = (end.getDay() - firstDow + 7) % 7;
-    const lastColStart = new Date(end.getTime() - startOffset * DAY);
-    const firstColStart = new Date(lastColStart.getTime() - (weekCount - 1) * 7 * DAY);
+    const lastColStart = addDays(end, - startOffset);
+    const firstColStart = addDays(lastColStart, - (weekCount - 1) * 7);
     const gap = 3;
 
     const nodes = [];
     if (current.showMonthLabels) {
       const head = WidgetFactory({ tag: "div", position: "relative", height: toREM(16), width: "100%" });
-      let lastMonth = -1;
+      // Absolute month key (year matters across >12 month ranges), and a
+      // month is labelled at the column that contains its first in-range
+      // day — including a 1st that falls mid-column and in the last,
+      // partly-future column. Future placeholder days never open a label.
+      let lastMonthKey = -1;
       for (let w = 0; w < weekCount; w++) {
-        const weekDate = new Date(firstColStart.getTime() + w * 7 * DAY);
-        // Name the month of the column's first in-range day.
-        const probe = new Date(weekDate.getTime() + ((firstDow - weekDate.getDay() + 7) % 7) * DAY);
-        if (probe.getMonth() !== lastMonth) {
-          lastMonth = probe.getMonth();
+        const weekDate = addDays(firstColStart, w * 7);
+        let probe = null;
+        for (let k = 0; k < 7; k++) {
+          const cand = addDays(weekDate, k);
+          if (cand > end) break;
+          const key = cand.getFullYear() * 12 + cand.getMonth();
+          if (key !== lastMonthKey) {
+            lastMonthKey = key;
+            probe = cand;
+            break;
+          }
+        }
+        if (probe) {
           let name = `${probe.getFullYear()}`;
           try {
             name = new Intl.DateTimeFormat(loc, { month: "short" }).format(probe).replace(/\./g, "");
@@ -158,7 +178,7 @@ export const Heatmap = (props = {}) => {
       gap: toREM(gap),
     });
     for (let i = 0; i < weekCount * 7; i++) {
-      const day = new Date(firstColStart.getTime() + i * DAY);
+      const day = addDays(firstColStart, i);
       const iso = isoOf(day);
       const value = values.get(iso) || 0;
       const future = day > end;

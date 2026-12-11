@@ -54,17 +54,21 @@ export const DataTable = (props = {}) => {
     (Array.isArray(list) ? list : []).map((col, index) =>
       typeof col === "string"
         ? { key: col, label: col }
-        : {
-            ...col,
-            key: col.key ?? String(index),
-            label: col.label ?? String(col.key ?? index),
-          },
+        : col && typeof col === "object"
+          ? {
+              ...col,
+              key: col.key ?? String(index),
+              label: col.label ?? String(col.key ?? index),
+            }
+          : { key: String(index), label: String(index) },
     );
   const normalizeRows = (list, cols) =>
     (Array.isArray(list) ? list : []).map((row) =>
       Array.isArray(row)
         ? Object.fromEntries(cols.map((col, i) => [col.key, row[i]]))
-        : row,
+        : row == null
+          ? {}
+          : row,
     );
 
   let columnList = normalizeColumns(columns);
@@ -75,21 +79,35 @@ export const DataTable = (props = {}) => {
   // direction is announced with an arrow and aria-sort; sorting is a view
   // over rowList, so updateData keeps the active order.
   let sortState = { key: null, dir: 1 };
-  const cellValue = (row, col, colIndex) =>
-    row[col.key] !== undefined ? row[col.key] : Object.values(row)[colIndex];
+  const cellValue = (row, col, colIndex) => {
+    if (row == null) return undefined;
+    return row[col.key] !== undefined ? row[col.key] : Object.values(row)[colIndex];
+  };
+  // One collator for the table, not one per comparison: localeCompare with
+  // options builds an Intl.Collator on every call of a large sort.
+  let collator = null;
+  try {
+    collator = typeof Intl !== "undefined" ? new Intl.Collator(undefined, { numeric: true }) : null;
+  } catch (e) { collator = null; }
   const compareValues = (a, b) => {
     const na = Number(a);
     const nb = Number(b);
     if (a !== "" && b !== "" && a != null && b != null && Number.isFinite(na) && Number.isFinite(nb)) {
       return na - nb;
     }
-    return String(a ?? "").localeCompare(String(b ?? ""));
+    const sa = String(a ?? "");
+    const sb = String(b ?? "");
+    // numeric: "row10" must sort after "row2", not before it.
+    return collator ? collator.compare(sa, sb) : sa.localeCompare(sb, undefined, { numeric: true });
   };
   const sortedRows = (list) => {
     if (!sortable || !sortState.key) return list;
     const colIndex = columnList.findIndex((c) => c.key === sortState.key);
     if (colIndex < 0) return list;
     const col = columnList[colIndex];
+    // A column can lose its sortable opt-in via updateColumns while it is the
+    // active sort key: it must stop sorting, not keep a hidden active sort.
+    if (!columnSortable(col)) return list;
     return [...list].sort(
       (ra, rb) => sortState.dir * compareValues(cellValue(ra, col, colIndex), cellValue(rb, col, colIndex)),
     );
@@ -144,6 +162,7 @@ export const DataTable = (props = {}) => {
     headerCells = [];
     for (const col of columnList) {
       const th = document.createElement("th");
+      th.setAttribute("scope", "col");
       th.appendChild(document.createTextNode(typeof col === "string" ? col : col.label));
       const arrow = document.createElement("span");
       th.appendChild(arrow);
@@ -167,6 +186,15 @@ export const DataTable = (props = {}) => {
       if (columnSortable(col)) {
         th.style.cursor = "pointer";
         th.addEventListener("click", () => toggleSort(col.key));
+        // A sortable header that only a mouse can operate is a sort the
+        // keyboard never gets: make it a tab stop with Enter/Space activation.
+        th.tabIndex = 0;
+        th.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggleSort(col.key);
+          }
+        });
       }
       headerCells.push({ th, arrow, col });
       headerRow.appendChild(th);
@@ -187,6 +215,9 @@ export const DataTable = (props = {}) => {
   const buildBody = () => {
     const body = document.createElement("tbody");
     sortedRows(rowList).forEach((row, index) => {
+      // `index` is the displayed (sorted) position, used for striping; the
+      // click callback reports the row's index in the caller's data instead.
+      const originalIndex = rowList.indexOf(row);
       const tr = document.createElement("tr");
 
       // Row background color (striped or normal)
@@ -211,7 +242,7 @@ export const DataTable = (props = {}) => {
       // Row click handler
       if (onRowClick) {
         tr.style.cursor = "pointer";
-        tr.addEventListener("click", () => onRowClick(row, index));
+        tr.addEventListener("click", () => onRowClick(row, originalIndex >= 0 ? originalIndex : index));
       }
 
       // Cells
@@ -242,7 +273,8 @@ export const DataTable = (props = {}) => {
           col.format &&
           typeof col.format === "function"
         ) {
-          td.textContent = col.format(value, row);
+          const formatted = col.format(value, row);
+          td.textContent = formatted == null ? "" : String(formatted);
         }
 
         tr.appendChild(td);
@@ -273,6 +305,14 @@ export const DataTable = (props = {}) => {
   // Update table columns
   container.updateColumns = (newColumns) => {
     columnList = normalizeColumns(newColumns);
+
+    // The sorted column may be gone, or newly opted out of sorting: drop the
+    // stale sort state here, so no arrow/aria-sort survives on the new header
+    // and re-adding the key later does not resurrect a forgotten sort.
+    const activeCol = columnList.find((c) => c.key === sortState.key);
+    if (sortState.key && (!activeCol || !columnSortable(activeCol))) {
+      sortState = { key: null, dir: 1 };
+    }
 
     const newThead = buildHeader();
     table.replaceChild(newThead, thead);

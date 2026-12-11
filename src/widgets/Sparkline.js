@@ -65,17 +65,20 @@ const linePath = (points, smooth) => {
 export const Sparkline = (props = {}) => {
   const {
     data = [],
-    width = 120,
-    height = 32,
+    width: widthProp = 120,
+    height: heightProp = 32,
     color = colors.primary,
     fillColor = null,
     lineWidth = 2,
     smooth = false,
     min,
     max,
-    label = null,
+    label: labelProp = null,
     ...rest
   } = props;
+  let width = widthProp;
+  let height = heightProp;
+  let label = labelProp;
 
   let current = { data: cleanSeries(data), color, fillColor, lineWidth, smooth, min, max };
 
@@ -88,23 +91,34 @@ export const Sparkline = (props = {}) => {
     ...rest,
   });
 
-  if (label) {
-    root.setAttribute("role", "img");
-    root.setAttribute("aria-label", String(label));
-  } else {
-    root.setAttribute("aria-hidden", "true");
-  }
+  const applyLabel = () => {
+    if (label) {
+      root.setAttribute("role", "img");
+      root.setAttribute("aria-label", String(label));
+      root.removeAttribute("aria-hidden");
+    } else {
+      root.setAttribute("aria-hidden", "true");
+      root.removeAttribute("aria-label");
+      root.removeAttribute("role");
+    }
+  };
+  applyLabel();
 
   // The factory builds HTML elements; SVG needs its own namespace, which is the
   // documented exception for what the engine cannot express.
   const svg = document.createElementNS(SVG_NS, "svg");
-  const iw = typeof width === "number" && width > 0 ? width : 120;
-  const ih = typeof height === "number" && height > 0 ? height : 32;
-  svg.setAttribute("viewBox", `0 0 ${iw} ${ih}`);
+  let iw = typeof width === "number" && width > 0 ? width : 120;
+  let ih = typeof height === "number" && height > 0 ? height : 32;
   svg.setAttribute("preserveAspectRatio", "none");
-  svg.style.width = typeof width === "number" ? toREM(width) : width;
-  svg.style.height = typeof height === "number" ? toREM(height) : height;
   svg.style.overflow = "visible";
+  const applySvgSize = () => {
+    iw = typeof width === "number" && width > 0 ? width : iw;
+    ih = typeof height === "number" && height > 0 ? height : ih;
+    svg.setAttribute("viewBox", `0 0 ${iw} ${ih}`);
+    svg.style.width = typeof width === "number" ? toREM(width) : typeof width === "string" ? width : toREM(iw);
+    svg.style.height = typeof height === "number" ? toREM(height) : typeof height === "string" ? height : toREM(ih);
+  };
+  applySvgSize();
   const area = document.createElementNS(SVG_NS, "path");
   const line = document.createElementNS(SVG_NS, "path");
   line.setAttribute("fill", "none");
@@ -121,17 +135,26 @@ export const Sparkline = (props = {}) => {
       line.setAttribute("d", "");
       return;
     }
-    const lo = Number.isFinite(Number(current.min)) ? Number(current.min) : Math.min(...values);
-    const hi = Number.isFinite(Number(current.max)) ? Number(current.max) : Math.max(...values);
-    const span = hi - lo || 1;
+    let lo = Number.isFinite(Number(current.min)) ? Number(current.min) : Math.min(...values);
+    let hi = Number.isFinite(Number(current.max)) ? Number(current.max) : Math.max(...values);
+    if (hi < lo)[lo, hi] = [hi, lo];
+    // A flat series has no span: widening by ±1 puts it mid-height instead
+    // of pinned to the bottom edge by the old `|| 1` fallback.
+    if (hi === lo) { lo -= 1; hi += 1; }
+    const span = hi - lo;
     const inset = Math.max(1, current.lineWidth / 2);
     const usableW = Math.max(1, iw - inset * 2);
     const usableH = Math.max(1, ih - inset * 2);
     const step = values.length > 1 ? usableW / (values.length - 1) : 0;
-    const points = values.map((value, index) => ({
-      x: inset + index * step,
-      y: inset + (1 - (value - lo) / span) * usableH,
-    }));
+    const points = values.map((value, index) => {
+      // Values beyond a caller-supplied min/max clamp to the edge instead of
+      // extrapolating the path outside the viewBox.
+      const frac = Math.min(1, Math.max(0, (value - lo) / span));
+      return {
+        x: inset + index * step,
+        y: inset + (1 - frac) * usableH,
+      };
+    });
     const d = linePath(points, current.smooth);
     line.setAttribute("d", d);
     line.setAttribute("stroke", current.color);
@@ -144,11 +167,15 @@ export const Sparkline = (props = {}) => {
   };
   render();
 
-  composeUpdate(root, ["data", "color", "fillColor", "lineWidth", "smooth", "min", "max"], (next) => {
+  composeUpdate(root, ["data", "color", "fillColor", "lineWidth", "smooth", "min", "max", "width", "height", "label"], (next) => {
     if (next.data !== undefined) current.data = cleanSeries(next.data);
     for (const key of ["color", "fillColor", "lineWidth", "smooth", "min", "max"]) {
       if (next[key] !== undefined) current[key] = next[key];
     }
+    if (next.width !== undefined) width = next.width;
+    if (next.height !== undefined) height = next.height;
+    if (next.width !== undefined || next.height !== undefined) applySvgSize();
+    if (next.label !== undefined) { label = next.label; applyLabel(); }
     if (next.lineWidth !== undefined) line.style.strokeWidth = toREM(current.lineWidth);
     render();
   });

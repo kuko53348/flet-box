@@ -31,23 +31,27 @@ export const RadarChart = (props = {}) => {
   const {
     data = [],
     max,
-    size = 220,
-    levels = 4,
+    size: sizeProp = 220,
+    levels,
     color = colors.primary,
     trackColor = colors.border,
     showLabels = true,
-    labelSize = 12,
+    labelSize,
     label: labelProp = null,
     ...rest
   } = props;
   let label = labelProp;
+  const saneSize = (v) => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 220);
+  let size = saneSize(sizeProp);
 
   let current = {
-    data: Array.isArray(data) ? data.filter((d) => d && Number.isFinite(Number(d.value))) : [],
+    data: Array.isArray(data) ? data.filter((d) => d && typeof d === "object" && Number.isFinite(Number(d.value))) : [],
     max,
     color,
     trackColor,
     showLabels: Boolean(showLabels),
+    levels: levels ?? 4,
+    labelSize: labelSize ?? 12,
   };
 
   const root = WidgetFactory({
@@ -71,12 +75,13 @@ export const RadarChart = (props = {}) => {
     const ceiling = Number.isFinite(Number(current.max)) && Number(current.max) > 0
       ? Number(current.max)
       : Math.max(1, ...items.map((d) => Number(d.value) || 0));
+    const labelPx = Number.isFinite(Number(current.labelSize)) && Number(current.labelSize) > 0 ? Number(current.labelSize) : 12;
     const hasLabels = current.showLabels && items.length > 0;
-    const pad = hasLabels ? Math.max(28, labelSize * 2.4) : 12;
+    const pad = hasLabels ? Math.max(28, labelPx * 2.4) : 12;
     const cx = size / 2;
     const cy = size / 2;
     const radius = Math.max(1, size / 2 - pad);
-    const ringCount = Math.max(1, Math.floor(levels) || 1);
+    const ringCount = Math.max(1, Math.floor(Number(current.levels)) || 1);
 
     const point = (index, fraction) => {
       const angle = - Math.PI / 2 + (index * 2 * Math.PI) / Math.max(1, items.length);
@@ -142,10 +147,10 @@ export const RadarChart = (props = {}) => {
         const p = point(i, 1.22);
         const anchor = Math.cos(p.angle) > 0.35 ? "start" : Math.cos(p.angle) < -0.35 ? "end" : "middle";
         const t = mk("text", {
-          x: p.x.toFixed(1), y: (p.y + labelSize * 0.36).toFixed(1),
+          x: p.x.toFixed(1), y: (p.y + labelPx * 0.36).toFixed(1),
           "text-anchor": anchor,
           "font-family": "sans-serif",
-          "font-size": labelSize,
+          "font-size": labelPx,
           fill: colors.textSecondary,
         });
         t.textContent = String(d.label ?? "");
@@ -160,15 +165,17 @@ export const RadarChart = (props = {}) => {
     // the svg may not be in the document yet and reports zero widths.
     if (labelEls.length) {
       const mctx = document.createElement("canvas").getContext("2d");
-      mctx.font = `${labelSize}px sans-serif`;
-      for (const t of labelEls) {
-        const w = mctx.measureText(t.textContent).width + 4;
-        const anchor = t.getAttribute("text-anchor");
-        let x = parseFloat(t.getAttribute("x"));
-        if (anchor === "start" && x + w > size - 2) x = size - 2 - w;
-        else if (anchor === "end" && x - w < 2) x = 2 + w;
-        else if (anchor === "middle") x = Math.max(w / 2 + 2, Math.min(x, size - w / 2 - 2));
-        t.setAttribute("x", x.toFixed(1));
+      if (mctx) {
+        mctx.font = `${labelPx}px sans-serif`;
+        for (const t of labelEls) {
+          const w = mctx.measureText(t.textContent).width + 4;
+          const anchor = t.getAttribute("text-anchor");
+          let x = parseFloat(t.getAttribute("x"));
+          if (anchor === "start" && x + w > size - 2) x = size - 2 - w;
+          else if (anchor === "end" && x - w < 2) x = 2 + w;
+          else if (anchor === "middle") x = Math.max(w / 2 + 2, Math.min(x, size - w / 2 - 2));
+          t.setAttribute("x", x.toFixed(1));
+        }
       }
     }
 
@@ -179,16 +186,25 @@ export const RadarChart = (props = {}) => {
     } else {
       svg.setAttribute("aria-hidden", "true");
       svg.removeAttribute("aria-label");
+      svg.removeAttribute("role");
     }
   };
   paint();
 
-  composeUpdate(root, ["data", "max", "color", "trackColor", "showLabels", "label"], (next) => {
-    if (next.data !== undefined) current.data = Array.isArray(next.data) ? next.data.filter((d) => d && Number.isFinite(Number(d.value))) : [];
+  composeUpdate(root, ["data", "max", "color", "trackColor", "showLabels", "label", "levels", "labelSize", "size"], (next) => {
+    if (next.data !== undefined) current.data = Array.isArray(next.data) ? next.data.filter((d) => d && typeof d === "object" && Number.isFinite(Number(d.value))) : [];
     if (next.max !== undefined) current.max = next.max;
     if (next.color !== undefined) current.color = next.color;
     if (next.trackColor !== undefined) current.trackColor = next.trackColor;
     if (next.showLabels !== undefined) current.showLabels = Boolean(next.showLabels);
+    if (next.levels !== undefined) current.levels = next.levels;
+    if (next.labelSize !== undefined) current.labelSize = next.labelSize;
+    if (next.size !== undefined) {
+      size = saneSize(next.size);
+      root.style.width = toREM(size);
+      root.style.height = toREM(size);
+      svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
+    }
     if (next.label !== undefined) label = next.label;
     paint();
   });

@@ -39,16 +39,21 @@ export const KanbanBoard = (props = {}) => {
   const {
     columns = [],
     renderItem = (item) => Text({ text: String(item.title ?? item) }),
-    onMove,
+    onMove: onMoveProp,
     label = "Board",
-    columnWidth = 260,
-    gap = 12,
+    columnWidth: columnWidthProp = 260,
+    gap: gapProp = 12,
     ...rest
   } = props;
+  let onMove = onMoveProp;
+  let columnWidth = columnWidthProp;
+  let gap = gapProp;
+  const saneColumns = (list) =>
+    (Array.isArray(list) ? list : []).filter((c) => c && typeof c === "object");
 
   const group = `kanban-${++boardCount}`;
   let current = {
-    columns: Array.isArray(columns) ? columns : [],
+    columns: saneColumns(columns),
     renderItem,
   };
 
@@ -74,8 +79,19 @@ export const KanbanBoard = (props = {}) => {
         width: "100%",
         minHeight: items.length ? 0 : 72,
         children: items.length
-          ? items.map((item) =>
-              DraggBox({
+          ? items.map((item) => {
+              // One throwing renderer painted a blank board; fall back to the
+              // item's own title for that card only.
+              let rendered;
+              try {
+                rendered = current.renderItem(item, column);
+              } catch (err) {
+                console.error("KanbanBoard renderItem:", err);
+                rendered = Text({
+                  text: item && typeof item === "object" ? String(item.title ?? "") : String(item ?? ""),
+                });
+              }
+              return DraggBox({
                 group,
                 data: { item, from: column.id },
                 cloneOnDrag: true,
@@ -87,10 +103,10 @@ export const KanbanBoard = (props = {}) => {
                   backgroundColor: colors.surface,
                   border: `1px solid ${colors.border}`,
                   boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
-                  child: current.renderItem(item, column),
+                  child: rendered,
                 }),
-              }),
-            )
+              });
+            })
           : [
               Text({
                 text: "Drop a card here",
@@ -151,9 +167,18 @@ export const KanbanBoard = (props = {}) => {
   };
   paint();
 
-  composeUpdate(board, ["columns", "renderItem"], (next) => {
-    if (next.columns !== undefined) current.columns = Array.isArray(next.columns) ? next.columns : [];
+  composeUpdate(board, ["columns", "renderItem", "onMove", "label", "columnWidth", "gap"], (next) => {
+    if (next.columns !== undefined) current.columns = saneColumns(next.columns);
     if (next.renderItem !== undefined) current.renderItem = next.renderItem;
+    if (next.onMove !== undefined) onMove = next.onMove;
+    if (next.label !== undefined) {
+      board.setAttribute("aria-label", String(next.label ?? "Board"));
+    }
+    if (next.columnWidth !== undefined) columnWidth = next.columnWidth;
+    if (next.gap !== undefined) {
+      gap = next.gap;
+      board.style.gap = toREM(gap);
+    }
     paint();
   });
 

@@ -22,6 +22,8 @@ const RING_KEYS = [
   "trackColor",
   "startAngle",
   "defaultColors",
+  "label",
+  "centerContent",
 ];
 
 /**
@@ -61,13 +63,20 @@ export const Rings = (props = {}) => {
       colors.info,
     ],
     centerContent = null,
-    label = null,
+    label: labelProp = null,
     ...rest
   } = props;
+  let label = labelProp;
+  const saneMax = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) && n > 0 ? n : 100;
+  };
+  const saneData = (list) =>
+    (Array.isArray(list) ? list : []).filter((d) => d && typeof d === "object");
 
   let current = {
-    data: Array.isArray(data) ? data : [],
-    max: Number(max) || 100,
+    data: saneData(data),
+    max: saneMax(max),
     thickness,
     gap,
     rounded,
@@ -101,18 +110,33 @@ export const Rings = (props = {}) => {
       .join(", ");
 
   const applyName = () => {
-    svg.setAttribute("role", "img");
-    svg.setAttribute("aria-label", label ? String(label) : summary());
+    const name = label ? String(label) : summary();
+    if (name) {
+      svg.setAttribute("role", "img");
+      svg.setAttribute("aria-label", name);
+      svg.removeAttribute("aria-hidden");
+    } else {
+      // An empty img role announces nothing; no rings and no label is decor.
+      svg.setAttribute("aria-hidden", "true");
+      svg.removeAttribute("aria-label");
+      svg.removeAttribute("role");
+    }
   };
 
   const paint = () => {
     svg.replaceChildren();
     const center = size / 2;
-    const outer = Math.max(1, center - current.thickness / 2 - 1);
+    const thick = Number.isFinite(Number(current.thickness)) && Number(current.thickness) > 0 ? Number(current.thickness) : 10;
+    const gapNow = Number.isFinite(Number(current.gap)) && Number(current.gap) >= 0 ? Number(current.gap) : 6;
+    const startNow = Number.isFinite(Number(current.startAngle)) ? Number(current.startAngle) : -90;
+    const palette = Array.isArray(current.defaultColors) && current.defaultColors.length
+      ? current.defaultColors
+      : [colors.primary];
+    const outer = Math.max(1, center - thick / 2 - 1);
     const ringCount = current.data.length;
-    const fitStep = ringCount > 1 ? (outer - Math.max(1, current.thickness)) / (ringCount - 1) : 0;
-    const step = Math.max(1, Math.min(Number(current.thickness) + Number(current.gap), fitStep > 0 ? fitStep : Number(current.thickness) + Number(current.gap)));
-    const ceiling = Math.max(1, Number(current.max) || 100);
+    const fitStep = ringCount > 1 ? (outer - Math.max(1, thick)) / (ringCount - 1) : 0;
+    const step = Math.max(1, Math.min(thick + gapNow, fitStep > 0 ? fitStep : thick + gapNow));
+    const ceiling = saneMax(current.max);
 
     current.data.forEach((ring, index) => {
       const radius = Math.max(1, outer - index * step);
@@ -121,8 +145,8 @@ export const Rings = (props = {}) => {
         cy: String(center),
         r: String(radius),
         fill: "none",
-        "stroke-width": String(current.thickness),
-        transform: `rotate(${current.startAngle} ${center} ${center})`,
+        "stroke-width": String(thick),
+        transform: `rotate(${startNow} ${center} ${center})`,
       };
 
       const track = document.createElementNS(SVG_NS, "circle");
@@ -137,7 +161,7 @@ export const Rings = (props = {}) => {
       // pathLength normalises the circumference to 100, so the dash is the
       // percentage itself and every ring is drawn in the same units.
       arc.setAttribute("pathLength", "100");
-      arc.setAttribute("stroke", ring.color || current.defaultColors[index % current.defaultColors.length]);
+      arc.setAttribute("stroke", ring.color || palette[index % palette.length]);
       // Two decimals keep a 55 from printing as 55.00000000000001.
       arc.setAttribute("stroke-dasharray", `${Number((share * 100).toFixed(2))} 100`);
       if (current.rounded) arc.setAttribute("stroke-linecap", "round");
@@ -147,26 +171,36 @@ export const Rings = (props = {}) => {
   };
   paint();
 
-  if (centerContent) {
-    root.appendChild(
-      WidgetFactory({
-        tag: "div",
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        pointerEvents: "none",
-        child: typeof centerContent === "string" ? Text({ text: centerContent }) : centerContent,
-      }),
-    );
-  }
+  let centerEl = null;
+  const buildCenter = (content) => {
+    if (centerEl) {
+      centerEl.remove();
+      centerEl = null;
+    }
+    if (!content) return;
+    centerEl = WidgetFactory({
+      tag: "div",
+      position: "absolute",
+      inset: 0,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      pointerEvents: "none",
+      child: typeof content === "string" ? Text({ text: content }) : content,
+    });
+    root.appendChild(centerEl);
+  };
+  buildCenter(centerContent);
 
   composeUpdate(root, RING_KEYS, (next) => {
-    if (next.data !== undefined) current.data = Array.isArray(next.data) ? next.data : [];
+    if (next.data !== undefined) current.data = saneData(next.data);
+    if (next.max !== undefined) current.max = saneMax(next.max);
     for (const key of RING_KEYS.slice(1)) {
+      if (key === "max" || key === "label" || key === "centerContent") continue;
       if (next[key] !== undefined) current[key] = next[key];
     }
+    if (next.label !== undefined) label = next.label;
+    if (next.centerContent !== undefined) buildCenter(next.centerContent);
     paint();
   });
 

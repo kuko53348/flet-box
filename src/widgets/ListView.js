@@ -136,8 +136,28 @@ export const ListView = (props = {}) => {
   const normalizeChildren = (v) =>
     v == null ? [] : Array.isArray(v) ? [...v] : [v];
   const initialChildren = normalizeChildren(children ?? child);
-  if (initialChildren.length && !renderItem) renderItem = identityRender;
-  let _data = initialChildren.length ? [...initialChildren] : [...data];
+  const isNodeLike = (v) => v && typeof v === "object" && "nodeType" in v;
+  // Element children ARE the rows: keeping a custom renderItem here fed it
+  // element objects where it expects data items, so every row rendered the
+  // wrong thing (or the Error fallback). Plain-data children still go
+  // through a custom renderItem when one was supplied.
+  if (initialChildren.length && (!renderItem || initialChildren.some(isNodeLike))) renderItem = identityRender;
+  let _data = initialChildren.length
+    ? [...initialChildren]
+    : Array.isArray(data)
+      ? [...data]
+      : data == null
+        ? []
+        : [data];
+  // Non-finite/non-positive sizes collapse slotHeight() to NaN/0 and the
+  // whole window math with it; normalise once, as update() already did.
+  if (!Number.isFinite(Number(itemSize)) || Number(itemSize) <= 0) itemSize = 60;
+  else itemSize = Number(itemSize);
+  if (!Number.isFinite(Number(gap)) || Number(gap) < 0) gap = 0;
+  else gap = Number(gap);
+  if (!Number.isFinite(Number(bufferSize)) || Number(bufferSize) < 0) bufferSize = 5;
+  else bufferSize = Math.floor(Number(bufferSize));
+  crossAxisCount = Math.max(1, Math.floor(Number(crossAxisCount)) || 1);
   let _refreshing = false;
   let itemCache = new Map(); // index → rendered element, capped to avoid unbounded growth
   let visibleStart = 0,
@@ -150,6 +170,7 @@ export const ListView = (props = {}) => {
     footerElement = null,
     emptyElement = null;
   let refreshIndicator = null;
+  let ptrHandlers = null;
   let isGridMode = wrapItems;
   let cols = isGridMode ? Math.max(1, crossAxisCount) : 1;
 
@@ -169,7 +190,7 @@ export const ListView = (props = {}) => {
     const root = parseFloat(getComputedStyle(document.documentElement).fontSize);
     return root > 0 ? root / getBaseFontSize() : 1;
   };
-  const slotHeight = () => (itemSize + gap) * unitPx();
+  const slotHeight = () => Math.max(1, (itemSize + gap) * unitPx());
   const gapHeight = () => gap * unitPx();
 
   /** @returns {number} Total number of rows (accounting for grid columns). */
@@ -254,15 +275,23 @@ export const ListView = (props = {}) => {
 
     for (let i = start; i < end; i++) {
       let itemEl = itemCache.get(i);
+      if (itemEl) {
+        // Refresh recency: Map order is insertion order, so without this the
+        // rows the reader keeps returning to were the first evicted.
+        itemCache.delete (i);
+        itemCache.set(i, itemEl);
+      }
       if (!itemEl) {
         try {
           itemEl = renderItem(_data[i], i);
-          // Evict the oldest cached item when the cache exceeds 200 entries
-          if (itemCache.size > 200) {
+          itemCache.set(i, itemEl);
+          // Evict least-recently-used entries once past the cap. In children
+          // mode the element itself lives in _data, so eviction only drops
+          // the cached wrapper reference, never the caller's node.
+          while (itemCache.size > 200) {
             const firstKey = itemCache.keys().next().value;
             itemCache.delete (firstKey);
           }
-          itemCache.set(i, itemEl);
         } catch (err) {
           console.error("Error in renderItem:", err);
           itemEl = document.createElement("div");
@@ -270,7 +299,7 @@ export const ListView = (props = {}) => {
           itemEl.style.padding = toREM(8);
         }
       }
-      if (!itemEl) continue;
+      if (itemEl == null) continue;
 
       const wrapper = document.createElement("div");
       wrapper.style.position = "absolute";
@@ -305,7 +334,10 @@ export const ListView = (props = {}) => {
         wrapper.style.display = "grid";
         wrapper.style.gridTemplateRows = "minmax(0, 1fr)";
       }
-      wrapper.appendChild(itemEl);
+      // renderItem/children can hand back a string or number; appendChild on
+      // a non-Node throws and took the whole window down with it.
+      const isNode = itemEl && typeof itemEl === "object" && "nodeType" in itemEl;
+      wrapper.appendChild(isNode ? itemEl : document.createTextNode(String(itemEl)));
       fragment.appendChild(wrapper);
     }
 
@@ -415,7 +447,10 @@ export const ListView = (props = {}) => {
    * The `onRefresh` callback receives a `done()` function to call when loading is complete.
    */
   const setupPullToRefresh = () => {
-    if (!onRefresh) return;
+    // Idempotent: update({onRefresh}) before mount sets this up, and onMount
+    // calls it again — without the guard two indicators and two listener
+    // sets stacked, firing onRefresh twice per pull.
+    if (!onRefresh || refreshIndicator) return;
     refreshIndicator = document.createElement("div");
     refreshIndicator.style.display = "flex";
     refreshIndicator.style.justifyContent = "center";
@@ -457,7 +492,7 @@ export const ListView = (props = {}) => {
     const onTouchEnd = () => {
       if (pulling && !_refreshing) {
         const h = refreshIndicator?.offsetHeight || 0;
-        if (h >= 60) {
+        if (h >= 60 && onRefresh) {
           // Threshold met — trigger the refresh
           _refreshing = true;
           refreshIndicator.style.height = toREM(60);
@@ -477,12 +512,28 @@ export const ListView = (props = {}) => {
     scrollContainer.addEventListener("touchstart", onTouchStart);
     scrollContainer.addEventListener("touchmove", onTouchMove);
     scrollContainer.addEventListener("touchend", onTouchEnd);
+    ptrHandlers = { onTouchStart, onTouchMove, onTouchEnd };
 
     element.onUnmount(() => {
       scrollContainer.removeEventListener("touchstart", onTouchStart);
       scrollContainer.removeEventListener("touchmove", onTouchMove);
       scrollContainer.removeEventListener("touchend", onTouchEnd);
     });
+  };
+
+  /** Removes the pull indicator and its listeners (onRefresh turned off). */
+  const teardownPullToRefresh = () => {
+    if (ptrHandlers) {
+      scrollContainer.removeEventListener("touchstart", ptrHandlers.onTouchStart);
+      scrollContainer.removeEventListener("touchmove", ptrHandlers.onTouchMove);
+      scrollContainer.removeEventListener("touchend", ptrHandlers.onTouchEnd);
+      ptrHandlers = null;
+    }
+    if (refreshIndicator) {
+      refreshIndicator.remove();
+      refreshIndicator = null;
+    }
+    _refreshing = false;
   };
 
   // ---- Public methods ----
@@ -492,7 +543,7 @@ export const ListView = (props = {}) => {
    * @param {Array} newData - The new array of data items.
    */
   const updateData = (newData) => {
-    _data = [...newData];
+    _data = Array.isArray(newData) ? [...newData] : newData == null ? [] : [newData];
     itemCache.clear();
     // The dataset changed but the viewport did not, so the previous window
     // bounds would make `renderVisibleItems()` bail out and leave the OLD rows
@@ -561,11 +612,11 @@ export const ListView = (props = {}) => {
       }
       // Nullish/non-finite sizes keep the current value: slotHeight() with a
       // null itemSize collapsed the whole list to nothing.
-      if (next.itemSize !== undefined && next.itemSize !== null && Number.isFinite(Number(next.itemSize))) {
+      if (next.itemSize !== undefined && next.itemSize !== null && Number.isFinite(Number(next.itemSize)) && Number(next.itemSize) > 0) {
         itemSize = Number(next.itemSize);
         layoutChanged = true;
       }
-      if (next.gap !== undefined && next.gap !== null && Number.isFinite(Number(next.gap))) {
+      if (next.gap !== undefined && next.gap !== null && Number.isFinite(Number(next.gap)) && Number(next.gap) >= 0) {
         gap = Number(next.gap);
         layoutChanged = true;
       }
@@ -591,6 +642,7 @@ export const ListView = (props = {}) => {
         const hadRefresh = Boolean(onRefresh);
         onRefresh = next.onRefresh;
         if (!hadRefresh && onRefresh) setupPullToRefresh();
+        else if (hadRefresh && !onRefresh) teardownPullToRefresh();
       }
       if (next.ListHeaderComponent !== undefined) {
         ListHeaderComponent = next.ListHeaderComponent;
@@ -612,7 +664,11 @@ export const ListView = (props = {}) => {
       }
       if (next.children !== undefined || next.child !== undefined) {
         const items = normalizeChildren(next.children ?? next.child);
-        if (!renderItem || renderItem === identityRender) renderItem = identityRender;
+        // Element children are rows as-is (see construction): force the
+        // identity renderer so a stale custom renderItem never receives
+        // element objects as if they were data. Plain-data children keep a
+        // custom renderer; an empty swap just clears.
+        if (items.length && (!renderItem || items.some(isNodeLike))) renderItem = identityRender;
         updateData(items);
       } else if (next.data !== undefined) updateData(next.data ?? []);
     },

@@ -5,6 +5,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { toREM } from "../utils/units.js";
 
 export const CircularBar = (props = {}) => {
   let {
@@ -98,12 +99,15 @@ export const CircularBar = (props = {}) => {
   };
 
   const getCenter = () => currentWidth / 2;
-  const getRadius = () => (currentWidth - strokeWidth) / 2;
+  // ctx.arc throws on a negative radius (stroke wider than a tiny box).
+  const getRadius = () => Math.max(0, (currentWidth - strokeWidth) / 2);
 
   const getGradient = () => {
     if (!gradient) return color;
     if (typeof gradient === "string") return gradient;
     if (Array.isArray(gradient)) {
+      if (!gradient.length) return color;
+      if (gradient.length === 1) return gradient[0];
       // CSS angle convention: 0deg points up and angles grow clockwise, so the
       // default 135deg keeps the historical top-left to bottom-right sweep.
       const rad = (gradientAngle * Math.PI) / 180;
@@ -152,12 +156,13 @@ export const CircularBar = (props = {}) => {
     ctx.stroke();
 
     // Inner ring (optional)
-    if (innerStrokeWidth > 0 && innerColor) {
+    const innerR = getRadius() - innerStrokeWidth / 2;
+    if (innerStrokeWidth > 0 && innerColor && innerR > 0) {
       ctx.beginPath();
       ctx.arc(
         getCenter(),
         getCenter(),
-        getRadius() - innerStrokeWidth / 2,
+        innerR,
         0,
         Math.PI * 2,
       );
@@ -195,8 +200,9 @@ export const CircularBar = (props = {}) => {
     // Inner circle radius (where the stroke goes)
     const r = getRadius();
     const center = getCenter();
+    const safeMax = max > 0 ? max : 1;
     markers.forEach((m) => {
-      const angle = (m.value / max) * Math.PI * 2 - Math.PI / 2;
+      const angle = (Math.min(Math.max(Number(m.value) || 0, 0), safeMax) / safeMax) * Math.PI * 2 - Math.PI / 2;
       const x = center + r * Math.cos(angle);
       const y = center + r * Math.sin(angle);
       ctx.beginPath();
@@ -245,10 +251,11 @@ export const CircularBar = (props = {}) => {
 
   const drawStatic = () => {
     if (!ctx || !canvas) return;
-    currentValue = value;
     // Guard: max === 0 would produce Infinity radians → canvas draws nothing.
+    // A negative value used to arc almost a full circle (end < start wraps).
     const safeMax = max > 0 ? max : 1;
-    const angle = (value / safeMax) * Math.PI * 2;
+    currentValue = Math.min(Math.max(Number(value) || 0, 0), safeMax);
+    const angle = (currentValue / safeMax) * Math.PI * 2;
     ctx.clearRect(0, 0, currentWidth, currentWidth);
     drawBackground();
     drawProgress(angle);
@@ -264,10 +271,14 @@ export const CircularBar = (props = {}) => {
       return;
     }
     const elapsed = timestamp - startTime;
-    const progress = Math.min(1, elapsed / animationDuration);
-    currentValue = progress * value;
+    // A non-positive duration divided into a negative progress that never
+    // reached 1: the loop ran forever drawing backwards. Treat it as instant.
+    const duration = Number(animationDuration) > 0 ? Number(animationDuration) : 0;
+    const progress = duration > 0 ? Math.min(1, elapsed / duration) : 1;
     // Guard: max === 0 → Infinity radians.
     const safeMax = max > 0 ? max : 1;
+    const target = Math.min(Math.max(Number(value) || 0, 0), safeMax);
+    currentValue = progress * target;
     const angle = (currentValue / safeMax) * Math.PI * 2;
     ctx.clearRect(0, 0, currentWidth, currentWidth);
     drawBackground();
@@ -277,7 +288,7 @@ export const CircularBar = (props = {}) => {
     if (progress < 1 && animate) {
       animationId = requestAnimationFrame(drawFrame);
     } else {
-      currentValue = value;
+      currentValue = target;
       if (onComplete) onComplete();
       animationId = null;
     }
@@ -307,7 +318,7 @@ export const CircularBar = (props = {}) => {
         onClick({
           value: currentValue,
           max,
-          percent: (currentValue / max) * 100,
+          percent: (currentValue / (max > 0 ? max : 1)) * 100,
         }),
       );
     if (onHover) {
@@ -322,6 +333,8 @@ export const CircularBar = (props = {}) => {
   };
 
   const initWidget = () => {
+    const ariaMax = Number(max) > 0 ? Number(max) : 0;
+    const ariaNow = Math.min(Math.max(Number(value) || 0, 0), ariaMax);
     container = WidgetFactory({
       tag: "div",
       widgetName: "CircularBar",
@@ -330,12 +343,14 @@ export const CircularBar = (props = {}) => {
       // means, and they are cheap to keep true.
       role: "progressbar",
       "aria-valuemin": "0",
-      "aria-valuemax": String(max),
-      "aria-valuenow": String(Math.min(value, max)),
+      "aria-valuemax": String(ariaMax),
+      "aria-valuenow": String(ariaNow),
       ...(label ? { "aria-label": label } : null),
       display: isFixedSize ? "inline-block" : "block",
-      width: isFixedSize ? `${fixedSize}px` : "100%",
-      height: isFixedSize ? `${fixedSize}px` : "auto",
+      // Through toREM like every other box: a bare px size ignored the
+      // reader's base font while the ring text around it scaled.
+      width: isFixedSize ? toREM(fixedSize) : "100%",
+      height: isFixedSize ? toREM(fixedSize) : "auto",
       ...rest,
     });
     canvas = document.createElement("canvas");
@@ -366,9 +381,10 @@ export const CircularBar = (props = {}) => {
   container.updateValue = (newValue, newMax = null) => {
     if (newMax !== null) {
       max = newMax;
-      container.setAttribute("aria-valuemax", String(max));
+      container.setAttribute("aria-valuemax", String(Number(max) > 0 ? Number(max) : 0));
     }
-    value = Math.min(Math.max(newValue, 0), max);
+    const safeMax = Number(max) > 0 ? Number(max) : 0;
+    value = Math.min(Math.max(Number(newValue) || 0, 0), safeMax);
     // The announced value is the target of the animation, not the frame it is
     // drawing: a reader who hears the sweep would hear a different number every
     // time they asked.

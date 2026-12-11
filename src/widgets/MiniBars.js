@@ -42,9 +42,10 @@ export const MiniBars = (props = {}) => {
     highlightColor = null,
     radius = 2,
     max,
-    label = null,
+    label: labelProp = null,
     ...rest
   } = props;
+  let label = labelProp;
 
   let current = {
     data: cleanSeries(data),
@@ -52,6 +53,9 @@ export const MiniBars = (props = {}) => {
     highlightColor,
     radius,
     max,
+    width,
+    height,
+    gap,
   };
 
   const root = WidgetFactory({
@@ -65,29 +69,39 @@ export const MiniBars = (props = {}) => {
     ...rest,
   });
 
-  if (label) {
-    root.setAttribute("role", "img");
-    root.setAttribute("aria-label", String(label));
-  } else {
-    root.setAttribute("aria-hidden", "true");
-  }
+  const applyLabel = () => {
+    if (label) {
+      root.setAttribute("role", "img");
+      root.setAttribute("aria-label", String(label));
+      root.removeAttribute("aria-hidden");
+    } else {
+      root.setAttribute("aria-hidden", "true");
+      root.removeAttribute("aria-label");
+      root.removeAttribute("role");
+    }
+  };
+  applyLabel();
 
   const render = () => {
     const values = current.data;
-    const ceiling = Number.isFinite(Number(current.max))
+    // A ceiling of 0/negative made every share <= 0 (all bars invisible);
+    // only a positive caller ceiling overrides the series maximum.
+    const ceiling = Number.isFinite(Number(current.max)) && Number(current.max) > 0
       ? Number(current.max)
       : Math.max(1, ...values);
-    const peak = Math.max(...values);
+    const peak = values.length ? Math.max(...values) : 0;
+    const unitH = Number(current.height) > 0 ? Number(current.height) : 32;
+    const rad = Math.max(0, Number(current.radius) || 0);
     const bars = values.map((value) => {
-      const share = Math.min(Math.max(value / (ceiling || 1), 0), 1);
+      const share = Math.min(Math.max(value / ceiling, 0), 1);
       return WidgetFactory({
         tag: "div",
         flex: 1,
         minWidth: 0,
-        height: toREM(Math.max(0, share) * height),
+        height: toREM(Math.max(0, share) * unitH),
         backgroundColor:
           current.highlightColor && value === peak ? current.highlightColor : current.color,
-        borderRadius: toREM(current.radius),
+        borderRadius: toREM(rad),
         transition: "height 200ms ease, background-color 200ms ease",
       });
     });
@@ -95,11 +109,15 @@ export const MiniBars = (props = {}) => {
   };
   render();
 
-  composeUpdate(root, ["data", "color", "highlightColor", "radius", "max"], (next) => {
+  composeUpdate(root, ["data", "color", "highlightColor", "radius", "max", "width", "height", "gap", "label"], (next) => {
     if (next.data !== undefined) current.data = cleanSeries(next.data);
-    for (const key of ["color", "highlightColor", "radius", "max"]) {
+    for (const key of ["color", "highlightColor", "radius", "max", "width", "height", "gap"]) {
       if (next[key] !== undefined) current[key] = next[key];
     }
+    if (next.width !== undefined) root.style.width = toREM(current.width);
+    if (next.height !== undefined) root.style.height = toREM(current.height);
+    if (next.gap !== undefined) root.style.gap = toREM(current.gap);
+    if (next.label !== undefined) { label = next.label; applyLabel(); }
     render();
   });
 

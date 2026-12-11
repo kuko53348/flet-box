@@ -45,10 +45,11 @@ export const FunnelChart = (props = {}) => {
   let label = labelProp;
 
   let current = {
-    data: Array.isArray(data) ? data.filter((d) => d && Number.isFinite(Number(d.value))) : [],
+    data: Array.isArray(data) ? data.filter((d) => d && typeof d === "object" && Number.isFinite(Number(d.value))) : [],
     color,
     showPercent: Boolean(showPercent),
     showValue: Boolean(showValue),
+    barHeight,
   };
 
   const root = Column({
@@ -60,14 +61,18 @@ export const FunnelChart = (props = {}) => {
 
   const paint = () => {
     const items = current.data;
-    const top = Math.max(1, ...items.map((d) => Number(d.value) || 0));
+    // Largest clamped stage is the 100% base (the first stage by the funnel
+    // convention). Clamping before the max keeps a negative or zero first
+    // stage from dragging the base to <= 0 and dividing by it.
+    const top = Math.max(1, ...items.map((d) => Math.max(0, Number(d.value) || 0)));
+    const barH = Number(current.barHeight) > 0 ? Number(current.barHeight) : 24;
     const nodes = items.map((entry, i) => {
       const value = Math.max(0, Number(entry.value) || 0);
       const pct = Math.round((value / top) * 100);
       const fill = entry.color || current.color || SEQUENCE[i % SEQUENCE.length]();
       const bar = WidgetFactory({
         tag: "div",
-        height: toREM(barHeight),
+        height: toREM(barH),
         borderRadius: toREM(8),
         backgroundColor: colors.primaryBg,
         overflow: "hidden",
@@ -82,7 +87,9 @@ export const FunnelChart = (props = {}) => {
         }),
       });
       const right = [];
-      if (current.showValue) right.push(Text({ text: String(entry.value), size: 14, weight: "700", color: colors.text }));
+      // The clamped value, so a negative stage cannot sit beside "0 %" as if
+      // the two agreed.
+      if (current.showValue) right.push(Text({ text: String(value), size: 14, weight: "700", color: colors.text }));
       if (current.showPercent) right.push(Text({ text: `${pct} %`, size: 12, weight: "600", color: colors.textSecondary }));
       return Column({
         gap: 4,
@@ -111,9 +118,10 @@ export const FunnelChart = (props = {}) => {
   };
   paint();
 
-  composeUpdate(root, ["data", "color", "showPercent", "showValue", "label"], (next) => {
-    if (next.data !== undefined) current.data = Array.isArray(next.data) ? next.data.filter((d) => d && Number.isFinite(Number(d.value))) : [];
+  composeUpdate(root, ["data", "color", "showPercent", "showValue", "label", "barHeight"], (next) => {
+    if (next.data !== undefined) current.data = Array.isArray(next.data) ? next.data.filter((d) => d && typeof d === "object" && Number.isFinite(Number(d.value))) : [];
     if (next.color !== undefined) current.color = next.color;
+    if (next.barHeight !== undefined) current.barHeight = next.barHeight;
     if (next.showPercent !== undefined) current.showPercent = Boolean(next.showPercent);
     if (next.showValue !== undefined) current.showValue = Boolean(next.showValue);
     if (next.label !== undefined) label = next.label;

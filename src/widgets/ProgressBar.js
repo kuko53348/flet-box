@@ -28,9 +28,11 @@ export const ProgressBar = (props = {}) => {
     ...rest
   } = props;
 
-  let progressValue = Math.min(Math.max(value, 0), max);
+  // A negative max clamped the value below zero (aria-valuenow="-5").
+  const safeMaxOf = (v) => (Number(v) > 0 ? Number(v) : 0);
+  let progressValue = Math.min(Math.max(Number(value) || 0, 0), safeMaxOf(max));
   // Guard against max === 0 to avoid NaN% in the fill and the aria attribute.
-  let percentage = max > 0 ? (progressValue / max) * 100 : 0;
+  let percentage = safeMaxOf(max) > 0 ? (progressValue / safeMaxOf(max)) * 100 : 0;
   const finalBorderRadius =
     borderRadius !== undefined ? borderRadius : height / 2;
   const isColumn = valuePosition === "top" || valuePosition === "bottom";
@@ -96,32 +98,32 @@ export const ProgressBar = (props = {}) => {
   // Build children array for main container
   const children = [];
 
+  // The label span always exists in its slot (hidden without a label): a
+  // span created only when a label was passed at construction could never
+  // appear later, so update({label}) changed aria-label but showed nothing.
+  let labelElRef = null;
+  const makeLabelSpan = () => {
+    labelElRef = WidgetFactory({
+      tag: "span",
+      textContent: label ?? "",
+      fontSize: "12px",
+      color: colors.textSecondary,
+      whiteSpace: "nowrap",
+      display: label ? undefined : "none",
+    });
+    return labelElRef;
+  };
+
   // Label (left or top)
-  if (label && (valuePosition === "left" || valuePosition === "top")) {
-    children.push(
-      WidgetFactory({
-        tag: "span",
-        textContent: label,
-        fontSize: "12px",
-        color: colors.textSecondary,
-        whiteSpace: "nowrap",
-      }),
-    );
+  if (valuePosition === "left" || valuePosition === "top") {
+    children.push(makeLabelSpan());
   }
 
   children.push(track);
 
   // Label (right or bottom)
-  if (label && (valuePosition === "right" || valuePosition === "bottom")) {
-    children.push(
-      WidgetFactory({
-        tag: "span",
-        textContent: label,
-        fontSize: "12px",
-        color: colors.textSecondary,
-        whiteSpace: "nowrap",
-      }),
-    );
+  if (valuePosition === "right" || valuePosition === "bottom") {
+    children.push(makeLabelSpan());
   }
 
   // Value percentage.
@@ -158,7 +160,7 @@ export const ProgressBar = (props = {}) => {
     // fill width is drawn from.
     role: "progressbar",
     "aria-valuemin": "0",
-    "aria-valuemax": String(max),
+    "aria-valuemax": String(safeMaxOf(max)),
     // An indeterminate bar has no progress to report — giving it a number would be
     // a confident lie, so it is left to `aria-busy` and the label.
     ...(indeterminate
@@ -177,8 +179,9 @@ export const ProgressBar = (props = {}) => {
   // Public methods
   const updateProgress = (newValue) => {
     if (indeterminate) return;
-    progressValue = Math.min(Math.max(newValue, 0), max);
-    percentage = max > 0 ? (progressValue / max) * 100 : 0;
+    const safeMax = safeMaxOf(max);
+    progressValue = Math.min(Math.max(Number(newValue) || 0, 0), safeMax);
+    percentage = safeMax > 0 ? (progressValue / safeMax) * 100 : 0;
     fill.style.width = `${percentage}%`;
     // The announced number has to be the drawn number: a reader kept on the build
     // value would hear "0%" while the bar filled.
@@ -201,20 +204,24 @@ export const ProgressBar = (props = {}) => {
 
   // `value`/`max`/`label` through update() follow the same paths as the
   // imperative setters instead of landing as junk props on the container.
-  composeUpdate(container, ["value", "max", "label"], (next) => {
+  composeUpdate(container, ["value", "max", "label", "color", "height", "width"], (next) => {
     if (next.max !== undefined) {
       max = next.max;
-      container.setAttribute("aria-valuemax", String(max));
+      container.setAttribute("aria-valuemax", String(safeMaxOf(max)));
     }
     if (next.value !== undefined) updateProgress(next.value);
     else if (next.max !== undefined) updateProgress(progressValue);
+    if (next.color !== undefined) fill.style.backgroundColor = next.color;
+    if (next.height !== undefined) track.style.height = toREM(next.height);
+    if (next.width !== undefined) container.style.width = toREM(next.width);
     if (next.label !== undefined) {
       if (next.label) container.setAttribute("aria-label", String(next.label));
       else container.removeAttribute("aria-label");
-      delete container._originalProps.label;
+      if (labelElRef) {
+        labelElRef.textContent = next.label == null ? "" : String(next.label);
+        labelElRef.style.display = next.label ? "" : "none";
+      }
     }
-    if (next.value !== undefined) delete container._originalProps.value;
-    if (next.max !== undefined) delete container._originalProps.max;
   });
 
   return container;

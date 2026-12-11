@@ -63,6 +63,9 @@ export const CircularChart = (props = {}) => {
   let isSemi = semiCircle !== null;
   let canvasWidth;
   let canvasHeight;
+  // Live, not a construction-time const: update({size}) can move a fluid
+  // chart to fixed (or back), and updateCanvasSize branches on this.
+  let isFixedSize = false;
   const syncDerived = () => {
     let start = startAngle;
     let end = endAngle;
@@ -80,6 +83,7 @@ export const CircularChart = (props = {}) => {
     // Sin radio interno explícito queda null: cada dibujo lo deriva del radio
     // REAL del canvas (que puede estirar más allá del size nominal).
     isSemi = semiCircle !== null;
+    isFixedSize = size !== null && size !== undefined;
     const diameter = size || 200;
     const radius = diameter / 2;
     canvasWidth = diameter;
@@ -101,8 +105,7 @@ export const CircularChart = (props = {}) => {
   let currentWidth = canvasWidth;
   let currentHeight = canvasHeight;
   let hoveredIndex = -1;
-
-  const isFixedSize = size !== null && size !== undefined;
+  let activeAnimate = animate;
 
   const updateCanvasSize = () => {
     if (!canvas) return;
@@ -159,21 +162,27 @@ export const CircularChart = (props = {}) => {
         return currentHeight / 2;
     }
   };
-  const getRadiusVal = () => Math.min(currentWidth, currentHeight);
+  // A semicircle's canvas is halved on one axis: its radius spans the FULL
+  // other axis (min() drew the arc at half size, floating in the middle).
+  const getRadiusVal = () => (isSemi ? Math.max(currentWidth, currentHeight) : Math.min(currentWidth, currentHeight));
 
   const computeAngles = (values) => {
     if (!values || values.length === 0) return [];
-    const total = values.reduce((sum, v) => sum + (v || 0), 0);
+    // Negative slices clamped to 0 before totalling: raw, a negative share
+    // produced a backwards angle that canvas arc() swept around almost the
+    // whole circle, plus a total smaller than its own parts.
+    const clamped = values.map((v) => Math.max(0, Number(v) || 0));
+    const total = clamped.reduce((sum, v) => sum + v, 0);
     if (total === 0) return [];
     let start = finalStartAngle;
     const slices = [];
-    for (let i = 0; i < values.length; i++) {
-      const angle = (values[i] / total) * (finalEndAngle - finalStartAngle);
+    for (let i = 0; i < clamped.length; i++) {
+      const angle = (clamped[i] / total) * (finalEndAngle - finalStartAngle);
       slices.push({
         start,
         end: start + angle,
-        value: values[i] || 0,
-        original: data[i] || { value: values[i] },
+        value: clamped[i],
+        original: data[i] || { value: clamped[i] },
       });
       start += angle;
     }
@@ -283,7 +292,7 @@ export const CircularChart = (props = {}) => {
       // FIX [CC-2]: percent was computed as value / (end-start) * 100, which
       // divides by the slice's radian angle (~0.002 for small slices) and gives
       // nonsense like 4775%. Divide by the total instead.
-      const total = data.reduce((s, d) => s + (d?.value || 0), 0);
+      const total = data.reduce((s, d) => s + Math.max(0, Number(d?.value) || 0), 0);
       const percent = total > 0 ? Math.round((slice.value / total) * 100) : 0;
       if (percent < 4) return;
       ctx.textAlign = "center";
@@ -361,23 +370,26 @@ export const CircularChart = (props = {}) => {
       return;
     }
     const elapsed = timestamp - startTime;
-    const progress = Math.min(1, elapsed / animationDuration);
+    // duration <= 0 made progress negative forever (a backwards loop that
+    // never completes); treat it as instant.
+    const duration = Number(animationDuration) > 0 ? Number(animationDuration) : 0;
+    const progress = duration > 0 ? Math.min(1, elapsed / duration) : 1;
 
     if (data && data.length > 0) {
       for (let i = 0; i < data.length; i++) {
-        const targetValue = data[i]?.value || 0;
+        const targetValue = Math.max(0, Number(data[i]?.value) || 0);
         currentData[i] = targetValue * progress;
       }
     }
     currentSlices = computeAngles(currentData);
     draw();
 
-    if (progress < 1 && animate) {
+    if (progress < 1 && activeAnimate) {
       animationId = requestAnimationFrame(updateAnimation);
     } else {
       if (data && data.length > 0) {
         for (let i = 0; i < data.length; i++) {
-          currentData[i] = data[i]?.value || 0;
+          currentData[i] = Math.max(0, Number(data[i]?.value) || 0);
         }
       }
       currentSlices = computeAngles(currentData);
@@ -387,9 +399,13 @@ export const CircularChart = (props = {}) => {
     }
   };
 
-  const startAnimation = () => {
+  // `forceAnimate` is per-run, never written back to the `animate` prop:
+  // updateData(data, false) used to flip the prop off for every later redraw.
+  const startAnimation = (forceAnimate) => {
     if (animationId) cancelAnimationFrame(animationId);
     if (!ctx || !canvas) return;
+    const useAnimate = forceAnimate !== undefined ? Boolean(forceAnimate) : animate;
+    activeAnimate = useAnimate;
     if (data && data.length > 0) {
       currentData = data.map(() => 0);
     } else {
@@ -397,13 +413,13 @@ export const CircularChart = (props = {}) => {
     }
     currentSlices = computeAngles(currentData);
 
-    if (animate && data && data.length > 0) {
+    if (useAnimate && data && data.length > 0) {
       startTime = null;
       animationId = requestAnimationFrame(updateAnimation);
     } else {
       if (data && data.length > 0) {
         for (let i = 0; i < data.length; i++) {
-          currentData[i] = data[i]?.value || 0;
+          currentData[i] = Math.max(0, Number(data[i]?.value) || 0);
         }
       }
       currentSlices = computeAngles(currentData);
@@ -428,16 +444,20 @@ export const CircularChart = (props = {}) => {
     if (distance > r) return -1;
     const innerR = finalInnerRadius !== null ? finalInnerRadius : Math.max(0, r - strokeWidth);
     if (innerR > 0 && distance < innerR) return -1;
-    let angle = Math.atan2(dy, dx);
-    if (angle < 0) angle += Math.PI * 2;
-    let adjusted = angle - finalStartAngle;
-    if (adjusted < 0) adjusted += Math.PI * 2;
+    const TWO_PI = Math.PI * 2;
+    const norm = (a) => ((a % TWO_PI) + TWO_PI) % TWO_PI;
+    // Offsets from finalStartAngle, wrapped into [0, 2π). The old code only
+    // unwrapped negatives, so pointers past the start+2π seam (the whole
+    // top-right quadrant of a default chart, and most semicircles) computed
+    // an offset beyond every slice and hit nothing. Slice offsets themselves
+    // are monotonic from finalStartAngle, so they need no wrap at all.
+    let adjusted = norm(Math.atan2(dy, dx) - finalStartAngle);
+    const span = finalEndAngle - finalStartAngle;
+    if (span < TWO_PI - 1e-6 && adjusted > span + 0.01) return -1;
     for (let i = 0; i < currentSlices.length; i++) {
       const slice = currentSlices[i];
-      let start = slice.start - finalStartAngle;
-      if (start < 0) start += Math.PI * 2;
-      let end = slice.end - finalStartAngle;
-      if (end < 0) end += Math.PI * 2;
+      const start = slice.start - finalStartAngle;
+      const end = slice.end - finalStartAngle;
       if (adjusted >= start - 0.01 && adjusted <= end + 0.01) return i;
     }
     return -1;
@@ -453,6 +473,14 @@ export const CircularChart = (props = {}) => {
     const idx = getSliceIndex(mouseX, mouseY);
     if (idx !== -1 && currentSlices[idx]) {
       onClick(currentSlices[idx].original, idx);
+    }
+  };
+
+  const handleCanvasMouseleave = () => {
+    if (hoveredIndex !== -1) {
+      hoveredIndex = -1;
+      if (onHover) onHover(null, -1);
+      draw();
     }
   };
 
@@ -492,8 +520,8 @@ export const CircularChart = (props = {}) => {
       tag: "div",
       widgetName: "CircularChart",
       display: isFixedSize ? "inline-block" : "block",
-      width: isFixedSize ? `${canvasWidth}px` : "100%",
-      height: isFixedSize ? `${canvasHeight}px` : "auto",
+      width: isFixedSize ? toREM(canvasWidth) : "100%",
+      height: isFixedSize ? toREM(canvasHeight) : "auto",
       position: "relative",
       overflow: "hidden",
       borderRadius:
@@ -517,13 +545,7 @@ export const CircularChart = (props = {}) => {
     canvas.setAttribute("aria-label", chartSummary());
     canvas.addEventListener("click", handleCanvasClick);
     canvas.addEventListener("mousemove", handleCanvasMousemove);
-    canvas.addEventListener("mouseleave", () => {
-      if (hoveredIndex !== -1) {
-        hoveredIndex = -1;
-        if (onHover) onHover(null, -1);
-        draw();
-      }
-    });
+    canvas.addEventListener("mouseleave", handleCanvasMouseleave);
 
     container.appendChild(canvas);
     // A widget centre is DOM, not a canvas drawing: it sits in the hole over
@@ -562,13 +584,14 @@ export const CircularChart = (props = {}) => {
 
   initWidget();
 
-  const updateData = (newData, animateUpdate = true) => {
+  const updateData = (newData, animateUpdate) => {
     if (!Array.isArray(newData)) return;
     data = newData;
     // New numbers on the drawing, and new numbers in the sentence that says them.
     if (canvas) canvas.setAttribute("aria-label", chartSummary());
-    animate = animateUpdate;
-    startAnimation();
+    // Per-run flag only: omitted means "use the animate prop", and the prop
+    // itself is never rewritten by an imperative update.
+    startAnimation(animateUpdate);
   };
 
   const redraw = () => {
@@ -658,9 +681,10 @@ export const CircularChart = (props = {}) => {
     if (next.size !== undefined) {
       size = next.size;
       syncDerived();
-      if (size !== null && size !== undefined) {
-        container.style.width = `${canvasWidth}px`;
-        container.style.height = `${canvasHeight}px`;
+      container.style.display = isFixedSize ? "inline-block" : "block";
+      if (isFixedSize) {
+        container.style.width = toREM(canvasWidth);
+        container.style.height = toREM(canvasHeight);
       } else {
         container.style.width = "100%";
         container.style.height = "auto";
@@ -683,6 +707,7 @@ export const CircularChart = (props = {}) => {
     if (canvas) {
       canvas.removeEventListener("click", handleCanvasClick);
       canvas.removeEventListener("mousemove", handleCanvasMousemove);
+      canvas.removeEventListener("mouseleave", handleCanvasMouseleave);
       canvas.remove();
     }
     if (container && container.parentNode)

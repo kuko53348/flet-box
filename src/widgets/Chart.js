@@ -169,7 +169,11 @@ export const Chart = (props = {}) => {
       if (Array.isArray(item)) {
         return { open: item[0], high: item[1], low: item[2], close: item[3] };
       }
-      return item;
+      // A null/garbage entry used to crash drawCandle on item.close; it now
+      // draws as a flat candle at zero instead of taking the chart down.
+      return item && typeof item === "object"
+        ? item
+        : { open: 0, high: 0, low: 0, close: 0 };
     });
   };
 
@@ -181,20 +185,36 @@ export const Chart = (props = {}) => {
    */
   const getMinMaxValues = () => {
     let minVal, maxVal;
+    // One pass, finite values only: Math.max(...[]) on empty data gave
+    // -Infinity/Infinity (NaN grid labels), one NaN poisoned the whole scale,
+    // and spreading a long series blew the argument limit.
+    const scan = (vals) => {
+      let lo = Infinity;
+      let hi = - Infinity;
+      for (const v of vals) {
+        if (Number.isFinite(v)) {
+          if (v < lo) lo = v;
+          if (v > hi) hi = v;
+        }
+      }
+      return Number.isFinite(lo) ? { lo, hi } : null;
+    };
     if (type === "candle" && !currentSeries.length) {
       const candleData = normalizeCandleData();
-      const highs = candleData.map((d) => d.high);
-      const lows = candleData.map((d) => d.low);
-      maxVal = Math.max(...highs);
-      minVal = Math.min(...lows);
+      const found = scan(candleData.flatMap((d) => [Number(d.high), Number(d.low)]));
+      if (!found) return { maxValue: 1, minValue: 0 };
+      maxVal = found.hi;
+      minVal = found.lo;
     } else {
       // One scale for every series: two lines drawn on their own scales cross
       // where the data does not.
       const values = currentSeries.length
         ? currentSeries.flatMap((entry) => (Array.isArray(entry.data) ? entry.data : [])).map(Number)
-        : data;
-      maxVal = Math.max(...values);
-      minVal = Math.min(...values);
+        : data.map(Number);
+      const found = scan(values);
+      if (!found) return { maxValue: 1, minValue: 0 };
+      maxVal = found.hi;
+      minVal = found.lo;
     }
     // Bars are measured from zero: if the scale started at the smallest
     // value instead, `getYPosition(0)` fell below the axis and every bar
@@ -210,7 +230,9 @@ export const Chart = (props = {}) => {
       };
     }
     const range = maxVal - minVal;
-    const paddingRange = range * 0.1;
+    // A flat series has range 0: padding by 10% of nothing left max === min,
+    // so getYPosition pinned every point to the bottom axis.
+    const paddingRange = range > 0 ? range * 0.1 : Math.abs(maxVal) * 0.1 || 1;
     return {
       maxValue: maxVal + paddingRange,
       // Do NOT clamp to 0. With all-negative data that inverts the range
@@ -290,7 +312,9 @@ export const Chart = (props = {}) => {
       if (showValues) {
         ctx.fillStyle = textColor;
         ctx.font = "11px sans-serif";
-        ctx.fillText(value, x + barWidth / 2 - 5, y - 2);
+        // A negative bar hangs below the baseline, so its value belongs under
+        // the tip, not above it (inside the bar).
+        ctx.fillText(value, x + barWidth / 2 - 5, value >= 0 ? y - 2 : y + 14);
       }
       // Bars are data points too: `showLabels` used to be ignored here
       // unless `showValues` was on, so the documented default drew no
@@ -330,12 +354,19 @@ export const Chart = (props = {}) => {
     const gradient = options.gradient ?? areaGradient;
     const gradientColors = options.areaGradientColors ?? areaGradientColors;
     const availableWidth = canvasWidth - pad.left - pad.right;
-    const step = availableWidth / (values.length - 1);
+    // One point divides by (length - 1) = 0, putting x at NaN and losing the
+    // point entirely; a lone point sits at the left edge instead.
+    const step = values.length > 1 ? availableWidth / (values.length - 1) : 0;
     const points = [];
+    // The draw-in grows the line from the bottom axis. Scaling the raw value
+    // toward 0 instead started an all-negative series above the canvas (0 is
+    // past its maximum) and a positive one from far below its own range.
+    const baselineY = chartHeight - pad.bottom;
 
     values.forEach((value, index) => {
       const x = pad.left + index * step;
-      const y = getYPosition(value * animScale, minValue, maxValue, chartHeight);
+      const settledY = getYPosition(value, minValue, maxValue, chartHeight);
+      const y = baselineY + (settledY - baselineY) * animScale;
       points.push({ x, y, value, label: labels[index] });
       hoverPoints.push({
         x,
@@ -345,6 +376,24 @@ export const Chart = (props = {}) => {
       });
     });
 
+    if (points.length === 1) {
+      // A single point is still a reading: draw its dot, value and label
+      // instead of returning before any of them is painted.
+      const point = points[0];
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(point.x, point.y, 2, 0, 2 * Math.PI);
+      ctx.fill();
+      if (showValues) {
+        ctx.fillStyle = textColor;
+        ctx.font = "11px sans-serif";
+        ctx.fillText(point.value, point.x - 5, point.y - 4);
+      }
+      if (showLabels && point.label) {
+        drawXLabel(ctx, point.label, point.x, canvasWidth, chartHeight);
+      }
+      return;
+    }
     if (points.length < 2) return;
 
     // Fill the area under the line when rendering an area chart
@@ -592,7 +641,7 @@ export const Chart = (props = {}) => {
         useFixedWidth = false;
         const availableWidth = containerWidth - pad.left - pad.right;
         const totalSpacing = (data.length - 1) * candleSpacing;
-        let newCandleWidth = (availableWidth - totalSpacing) / data.length;
+        let newCandleWidth = (availableWidth - totalSpacing) / Math.max(1, data.length);
         newCandleWidth = Math.max(2, newCandleWidth);
         dynamicCandleWidth = newCandleWidth;
         dynamicCandleSpacing = candleSpacing;
@@ -736,7 +785,10 @@ export const Chart = (props = {}) => {
     const th = tooltipEl.offsetHeight;
     const cw = canvasRef?.width || rect.width;
     tooltipEl.style.left = `${Math.max(4, Math.min(hit.x - tw / 2, cw - tw - 4))}px`;
-    tooltipEl.style.top = `${Math.max(4, hit.y - th - 10)}px`;
+    // Clamp both edges: a point near the top clamped down to 4 could still run
+    // past the bottom on a short canvas.
+    const ch = canvasRef?.height || rect.height;
+    tooltipEl.style.top = `${Math.min(Math.max(4, hit.y - th - 10), Math.max(4, ch - th - 4))}px`;
   });
   canvas.addEventListener("mouseleave", hideTooltip);
 
@@ -792,16 +844,16 @@ export const Chart = (props = {}) => {
   let drawTimeout;
   const handleScroll = () => {
     if (drawTimeout) clearTimeout(drawTimeout);
-    drawTimeout = setTimeout(draw, 16);
+    drawTimeout = setTimeout(() => drawWithOverflow(), 16);
   };
 
-  if (isCandle) {
-    scrollContainer.addEventListener("scroll", handleScroll);
-  }
+  // Always listen: update({type:"candle"}) switches a bar chart to candles at
+  // runtime, and a listener added only for a construction-time candle chart
+  // would never arrive — the wide canvas then never redraws on scroll.
+  scrollContainer.addEventListener("scroll", handleScroll);
 
-  // Automatically redraw when the container is resized
-  const resizeObserver = new ResizeObserver(() => draw());
-  resizeObserver.observe(scrollContainer);
+  // Automatically redraw when the container is resized (wired to
+  // drawWithOverflow below, once it exists).
 
   /**
    * Updates the scroll container's overflow mode after a draw, since
@@ -821,6 +873,11 @@ export const Chart = (props = {}) => {
     draw();
     updateOverflow();
   };
+
+  // A resize may flip a candle chart between fixed-width scrolling and
+  // fitting, so it must go through drawWithOverflow, not bare draw().
+  const resizeObserver = new ResizeObserver(() => drawWithOverflow());
+  resizeObserver.observe(scrollContainer);
 
   // Draw-in animation: values grow from the baseline over ~450ms (ease-out)
   // the first time the chart paints and whenever its data is replaced.
@@ -915,7 +972,16 @@ export const Chart = (props = {}) => {
       showLabels: (v) => { showLabels = v; },
       showValues: (v) => { showValues = v; },
       showTooltip: (v) => { showTooltip = Boolean(v); if (!showTooltip) hideTooltip(); },
-      animated: (v) => { animated = Boolean(v); if (!animated) animScale = 1; },
+      // Turning animation off mid-flight must also cancel the pending frame:
+      // the step loop recomputes animScale every frame and would undo the 1.
+      animated: (v) => {
+        animated = Boolean(v);
+        if (!animated) {
+          animScale = 1;
+          if (animRaf) cancelAnimationFrame(animRaf);
+          animRaf = 0;
+        }
+      },
       smooth: (v) => { smooth = v; },
       areaGradient: (v) => { areaGradient = v; },
       areaGradientColors: (v) => { areaGradientColors = v; },
@@ -963,9 +1029,7 @@ export const Chart = (props = {}) => {
     if (initialDrawTimeout) clearTimeout(initialDrawTimeout);
     resizeObserver?.disconnect();
     window.removeEventListener("resize", handleWindowResize);
-    if (isCandle) {
-      scrollContainer.removeEventListener("scroll", handleScroll);
-    }
+    scrollContainer.removeEventListener("scroll", handleScroll);
   });
 
   return container;

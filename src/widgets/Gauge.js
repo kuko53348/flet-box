@@ -47,11 +47,15 @@ export const Gauge = (props = {}) => {
 
   // Owned keys are live state: update({min/max/color/trackColor/suffix})
   // repaints with the new values instead of being stripped and dropped.
-  let currentMin = min;
-  let currentMax = max;
+  let currentMin = Number(min) || 0;
+  let currentMax = Number(max) || 0;
+  if (currentMax < currentMin) currentMax = currentMin;
   let currentColor = color;
   let currentTrackColor = trackColor;
   let currentSuffix = suffix;
+  let currentThickness = Number(thickness) > 0 ? Number(thickness) : 10;
+  let currentLabel = label;
+  let showValueState = Boolean(showValue);
   const clamp = (next) => Math.min(Math.max(Number(next) || 0, currentMin), currentMax);
   let currentValue = clamp(value);
 
@@ -129,29 +133,52 @@ export const Gauge = (props = {}) => {
 
   const paint = () => {
     const fraction = (currentValue - currentMin) / (currentMax - currentMin || 1);
+    // Thickness is live state: radius/circumference follow it on every paint.
+    const liveRadius = Math.max(1, (size - Math.max(0, currentThickness)) / 2);
+    const liveCircumference = 2 * Math.PI * liveRadius;
+    for (const circle of [track, progress]) {
+      circle.setAttribute("r", String(liveRadius));
+      circle.style.strokeWidth = toREM(currentThickness);
+    }
+    track.setAttribute("stroke-dasharray", `${liveCircumference * ARC} ${liveCircumference}`);
     progress.setAttribute(
       "stroke-dasharray",
-      `${circumference * ARC * Math.min(Math.max(fraction, 0), 1)} ${circumference}`,
+      `${liveCircumference * ARC * Math.min(Math.max(fraction, 0), 1)} ${liveCircumference}`,
     );
     progress.setAttribute("stroke", currentColor);
     track.setAttribute("stroke", currentTrackColor);
     readoutValue.textContent = `${Math.round(currentValue)}${currentSuffix}`;
+    // showValue false hides the number even when a caption keeps the readout
+    // visible (paint used to print it anyway, above the caption).
+    readoutValue.style.display = showValueState ? "" : "none";
+    if (labelSpan) {
+      labelSpan.textContent = currentLabel == null ? "" : String(currentLabel);
+      labelSpan.style.display = currentLabel ? "" : "none";
+    }
+    readout.style.display = showValueState || currentLabel ? "flex" : "none";
+    // The arc alone says nothing to a reader: announce the same min/max/now
+    // the dasharray is drawn from, kept true on every paint.
+    root.setAttribute("role", "progressbar");
+    root.setAttribute("aria-valuemin", String(currentMin));
+    root.setAttribute("aria-valuemax", String(currentMax));
+    root.setAttribute("aria-valuenow", String(currentValue));
+    if (currentLabel) root.setAttribute("aria-label", String(currentLabel));
+    else root.removeAttribute("aria-label");
   };
   paint();
 
-  composeUpdate(root, ["value", "min", "max", "color", "trackColor", "suffix", "label"], (next) => {
+  composeUpdate(root, ["value", "min", "max", "color", "trackColor", "suffix", "label", "showValue", "thickness"], (next) => {
     if (next.min !== undefined) currentMin = Number(next.min) || 0;
     if (next.max !== undefined) currentMax = Number(next.max) || 0;
+    if (currentMax < currentMin) currentMax = currentMin;
     if (next.color !== undefined) currentColor = next.color;
     if (next.trackColor !== undefined) currentTrackColor = next.trackColor;
+    if (next.thickness !== undefined) currentThickness = Number(next.thickness) > 0 ? Number(next.thickness) : 10;
     if (next.suffix !== undefined) currentSuffix = next.suffix;
+    if (next.showValue !== undefined) showValueState = Boolean(next.showValue);
     if (next.value !== undefined) currentValue = clamp(next.value);
     else currentValue = clamp(currentValue);
-    if (next.label !== undefined && labelSpan) {
-      labelSpan.textContent = next.label == null ? "" : String(next.label);
-      labelSpan.style.display = next.label ? "" : "none";
-      readout.style.display = showValue || next.label ? "flex" : "none";
-    }
+    if (next.label !== undefined) currentLabel = next.label;
     paint();
   });
 

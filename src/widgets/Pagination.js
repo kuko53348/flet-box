@@ -34,27 +34,38 @@ export const Pagination = (props = {}) => {
   // FIX [PAGINATION-1]: pageSize:0 → division by zero → totalPages=Infinity.
   // maxButtons:0 → getPageNumbers returns [] but the ellipsis logic still adds
   // boundary buttons. Guard both.
-  let safePageSize = pageSize > 0 ? pageSize : 1;
-  let safeMaxButtons = maxButtons > 0 ? maxButtons : 1;
+  const rawSafePageSize = (v) => (v > 0 ? Math.max(1, Math.floor(v)) : 1);
+  const rawSafeMaxButtons = (v) => (v > 0 ? Math.max(1, Math.floor(v)) : 1);
+  let safePageSize = rawSafePageSize(pageSize);
+  let safeMaxButtons = rawSafeMaxButtons(maxButtons);
   let totalPages = Math.ceil(totalItems / safePageSize);
   if (totalPages <= 1) return null;
 
   // `current` is accepted as an alias for `currentPage`: it is the name
   // every other pager uses, and silently ignoring it left demos painted on
   // page 1 while their caption said page 2.
-  let current = Math.min(Math.max(currentPage ?? currentAlias ?? 1, 1), totalPages);
+  // NaN and fractions are not pages: Math.max(NaN, 1) is NaN, which used to
+  // leave the strip with no numbers and no active button at all.
+  const clampPage = (v) => {
+    const n = Math.floor(Number(v));
+    if (!Number.isFinite(n)) return 1;
+    return Math.min(Math.max(n, 1), Math.max(1, totalPages));
+  };
+  let current = clampPage(currentPage ?? currentAlias ?? 1);
 
   const recomputePages = () => {
-    safePageSize = pageSize > 0 ? pageSize : 1;
+    safePageSize = rawSafePageSize(pageSize);
     totalPages = Math.ceil(totalItems / safePageSize);
-    current = Math.min(Math.max(current, 1), Math.max(1, totalPages));
+    current = clampPage(current);
   };
 
   const handlePageChange = (page) => {
     if (disabled) return;
-    if (page === current) return;
-    if (page < 1 || page > totalPages) return;
-    current = page;
+    const target = Math.floor(Number(page));
+    if (!Number.isFinite(target)) return;
+    if (target === current) return;
+    if (target < 1 || target > totalPages) return;
+    current = target;
     if (onPageChange) onPageChange(current);
     // The strip is the only thing that says which page you are on: leaving it
     // painted on page 1 after reporting page 2 is a control that lies.
@@ -175,6 +186,14 @@ export const Pagination = (props = {}) => {
   });
 
   const render = () => {
+    // Construction returns null for a single page, so a shrink through
+    // update() must empty the strip the same way: painting page 1 of 1 (or a
+    // live Next button over zero pages) contradicts the constructor.
+    if (totalPages <= 1) {
+      strip.update({ children: [] });
+      container.update({ children: [strip] });
+      return;
+    }
     const buttons = [];
     const pageNumbers = getPageNumbers();
     // First button
@@ -281,15 +300,18 @@ export const Pagination = (props = {}) => {
       if (changed) recomputePages();
       if (next.maxButtons !== undefined) {
         maxButtons = next.maxButtons;
-        safeMaxButtons = maxButtons > 0 ? maxButtons : 1;
+        safeMaxButtons = rawSafeMaxButtons(maxButtons);
+        changed = true;
+      }
+      // The alias applies first and currentPage overrides it, matching the
+      // constructor's `currentPage ?? current`: the reverse order let
+      // update({current, currentPage}) land on the alias instead.
+      if (next.current !== undefined) {
+        current = clampPage(next.current);
         changed = true;
       }
       if (next.currentPage !== undefined) {
-        current = Math.min(Math.max(next.currentPage, 1), Math.max(1, totalPages));
-        changed = true;
-      }
-      if (next.current !== undefined) {
-        current = Math.min(Math.max(next.current, 1), Math.max(1, totalPages));
+        current = clampPage(next.currentPage);
         changed = true;
       }
       if (next.disabled !== undefined) { disabled = Boolean(next.disabled); changed = true; }

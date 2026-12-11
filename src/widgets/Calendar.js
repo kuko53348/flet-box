@@ -29,14 +29,16 @@ const parseDay = (v) => {
     const y = Number(v.year ?? v.y);
     const m = Number(v.month ?? v.m);
     const d = Number(v.day ?? v.d ?? 1);
-    if (!y || !(m >= 0 && m <= 11) || !(d >= 1 && d <= 31)) return null;
+    // Day 31 passes a bare range check in February, and Feb 30/Feb 31 then
+    // round-tripped as literal ISO strings no cell ever matches.
+    if (!Number.isInteger(y) || !Number.isInteger(m) || !Number.isInteger(d) || !(m >= 0 && m <= 11) || !(d >= 1 && d <= daysInMonth(y, m))) return null;
     return { y, m, d };
   }
   if (typeof v === "string") {
     const match = v.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
     if (!match) return null;
     const day = { y: Number(match[1]), m: Number(match[2]) - 1, d: Number(match[3]) };
-    return day.m >= 0 && day.m <= 11 && day.d >= 1 && day.d <= 31 ? day : null;
+    return day.m >= 0 && day.m <= 11 && day.d >= 1 && day.d <= daysInMonth(day.y, day.m) ? day : null;
   }
   return null;
 };
@@ -52,7 +54,7 @@ const parseMonth = (v) => {
   if (typeof v === "object") {
     const y = Number(v.year ?? v.y);
     const m = Number(v.month ?? v.m);
-    return y && m >= 0 && m <= 11 ? { y, m } : null;
+    return Number.isInteger(y) && Number.isInteger(m) && y && m >= 0 && m <= 11 ? { y, m } : null;
   }
   return null;
 };
@@ -61,6 +63,12 @@ const sameDay = (a, b) => a && b && a.y === b.y && a.m === b.m && a.d === b.d;
 const monthIndex = ({ y, m }) => y * 12 + m;
 const daysInMonth = (y, m) => new Date(y, m + 1, 0).getDate();
 const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+/** Weekday 0–6 (0 = Sunday); nullish/non-numeric input keeps the fallback. */
+const normalizeDow = (v, fallback = 1) => {
+  if (v == null) return fallback;
+  const n = Number(v);
+  return Number.isFinite(n) ? ((Math.floor(n) % 7) + 7) % 7 : fallback;
+};
 
 /**
  * A month calendar.
@@ -118,7 +126,7 @@ export const Calendar = (props = {}) => {
   }).filter(Boolean));
   let minDay = parseDay(min);
   let maxDay = parseDay(max);
-  let firstDow = ((Number(firstDayOfWeek) || 0) + 7) % 7;
+  let firstDow = normalizeDow(firstDayOfWeek, 1);
   let pressHandler = onSelect || onPress;
   let monthHandler = onMonthChange;
   let showNav = Boolean(showHeader);
@@ -177,6 +185,10 @@ export const Calendar = (props = {}) => {
   const selectDay = (day) => {
     if (isDisabled || outOfBounds(day)) return;
     selected = day;
+    // Keyboard arrows (and PageUp/PageDown) step into the neighbouring
+    // month: without following, render() repaints the old month, the new
+    // selection is nowhere on screen and the handler's refocus finds nothing.
+    if (day.y !== view.y || day.m !== view.m) view = { y: day.y, m: day.m };
     render();
     if (pressHandler) pressHandler(isoOf(day));
   };
@@ -344,7 +356,7 @@ export const Calendar = (props = {}) => {
       }
       if (next.min !== undefined) { minDay = parseDay(next.min); changed = true; }
       if (next.max !== undefined) { maxDay = parseDay(next.max); changed = true; }
-      if (next.firstDayOfWeek !== undefined) { firstDow = ((Number(next.firstDayOfWeek) || 0) + 7) % 7; changed = true; }
+      if (next.firstDayOfWeek !== undefined) { firstDow = normalizeDow(next.firstDayOfWeek, firstDow); changed = true; }
       if (next.locale !== undefined && next.locale) { locale = next.locale; changed = true; }
       if (next.showHeader !== undefined) { showNav = Boolean(next.showHeader); changed = true; }
       if (next.disabled !== undefined) { isDisabled = Boolean(next.disabled); changed = true; }
