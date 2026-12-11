@@ -27,6 +27,17 @@ const GITHUB_REPO = 'https://github.com/kuko53348/flet-box';
 const NPM = 'https://www.npmjs.com/package/flet-box';
 const STUDIO_REPO = 'https://github.com/kuko53348/flet-box-UI';
 const STUDIO_ACTIONS = 'https://github.com/kuko53348/flet-box-UI/actions/workflows/build-native.yml';
+// Links de descarga directa por plataforma (los pasa el usuario).
+// Vacío = aún no hay enlace público: los botones caen al workflow de
+// build o a copiar los comandos. Al rellenar uno, descarga directo.
+const DOWNLOAD_LINKS = {
+    studioAndroidApk: '',
+    studioIos: '',
+    runnerAndroidApk: '',
+    runnerIos: '',
+    storeAndroidApk: '',
+    storeIos: ''
+};
 const STUDIO_API_NODE = 'https://github.com/kuko53348/flet-box-UI/tree/main/tools/flet-box-ui-server';
 const STUDIO_API_PYTHON = 'https://github.com/kuko53348/flet-box-UI/tree/main/flet-box-ui-server-python';
 const VERSION = 'v1.1.6';
@@ -160,9 +171,9 @@ const navBar = () => Container({
                 }),
                 pill(VERSION),
                 Container({ flex: 1 }),
-                navLink('Docs', DOCS),
-                navLink('Live gallery', GALLERY),
-                navLink('Studio', STUDIO),
+                routeLink('Docs', '/install/docs'),
+                routeLink('Live gallery', '/install/gallery'),
+                routeLink('Studio', '/install/studio'),
                 routeLink('Install', '/install'),
                 navLink('GitHub', GITHUB_REPO),
                 Button({
@@ -456,8 +467,8 @@ const pageShell = (content) => Column({
                                     alignItems: 'flex-start',
                                     children: [
                                         Text({ text: 'FRAMEWORK', size: 12, weight: '700', color: colors.textSecondary }),
-                                        navLink('Documentation', DOCS),
-                                        navLink('Live gallery', GALLERY),
+                                        routeLink('Documentation', '/install/docs'),
+                                        routeLink('Live gallery', '/install/gallery'),
                                         routeLink('Install', '/install'),
                                         navLink('npm package', NPM)
                                     ]
@@ -1330,13 +1341,13 @@ const installContent = () => Container({
                                 web: { desc: 'The full builder in the browser — projects, events, datasets and marketplace.', url: STUDIO },
                                 android: {
                                     desc: 'Real APK via Capacitor: run the Android workflow on GitHub and download the debug artifact, or build locally with flet-box build android.',
-                                    label: 'Build APK',
-                                    onPress: () => open(STUDIO_ACTIONS)
+                                    label: DOWNLOAD_LINKS.studioAndroidApk ? 'Download APK' : 'Build APK',
+                                    onPress: () => open(DOWNLOAD_LINKS.studioAndroidApk || STUDIO_ACTIONS)
                                 },
                                 ios: {
                                     desc: 'Simulator build from the same workflow (choose iOS). A device IPA needs your Apple certificates.',
-                                    label: 'Build iOS',
-                                    onPress: () => open(STUDIO_ACTIONS)
+                                    label: DOWNLOAD_LINKS.studioIos ? 'Download iOS build' : 'Build iOS',
+                                    onPress: () => open(DOWNLOAD_LINKS.studioIos || STUDIO_ACTIONS)
                                 }
                             }),
                             appCard({
@@ -1351,13 +1362,19 @@ const installContent = () => Container({
                                 },
                                 android: {
                                     desc: 'Real Capacitor APK (com.fletbox.runner): build it locally with flet-box build android.',
-                                    label: 'Copy commands',
-                                    onPress: () => copyText('cd fletbox-runner && npm install && npm run android:init && npm run android:sync && flet-box build android')
+                                    label: DOWNLOAD_LINKS.runnerAndroidApk ? 'Download APK' : 'Copy commands',
+                                    onPress: () => {
+                                        if (DOWNLOAD_LINKS.runnerAndroidApk) open(DOWNLOAD_LINKS.runnerAndroidApk);
+                                        else copyText('cd fletbox-runner && npm install && npm run android:init && npm run android:sync && flet-box build android');
+                                    }
                                 },
                                 ios: {
                                     desc: 'Same Capacitor project for the iOS simulator; a device IPA needs Apple certificates.',
-                                    label: 'Copy commands',
-                                    onPress: () => copyText('cd fletbox-runner && npm install && npm run ios:init && npm run ios:sync && flet-box build ios')
+                                    label: DOWNLOAD_LINKS.runnerIos ? 'Download iOS build' : 'Copy commands',
+                                    onPress: () => {
+                                        if (DOWNLOAD_LINKS.runnerIos) open(DOWNLOAD_LINKS.runnerIos);
+                                        else copyText('cd fletbox-runner && npm install && npm run ios:init && npm run ios:sync && flet-box build ios');
+                                    }
                                 }
                             }),
                             appCard({
@@ -1372,13 +1389,19 @@ const installContent = () => Container({
                                 },
                                 android: {
                                     desc: 'Planned: the same SPA bundle packaged as a real Capacitor APK (flet-box build android).',
-                                    label: 'Copy commands',
-                                    onPress: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build android')
+                                    label: DOWNLOAD_LINKS.storeAndroidApk ? 'Download APK' : 'Copy commands',
+                                    onPress: () => {
+                                        if (DOWNLOAD_LINKS.storeAndroidApk) open(DOWNLOAD_LINKS.storeAndroidApk);
+                                        else copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build android');
+                                    }
                                 },
                                 ios: {
                                     desc: 'Planned: the same bundle for the iOS simulator; a device IPA needs Apple certificates.',
-                                    label: 'Copy commands',
-                                    onPress: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios')
+                                    label: DOWNLOAD_LINKS.storeIos ? 'Download iOS build' : 'Copy commands',
+                                    onPress: () => {
+                                        if (DOWNLOAD_LINKS.storeIos) open(DOWNLOAD_LINKS.storeIos);
+                                        else copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios');
+                                    }
                                 }
                             })
                         ]
@@ -1615,8 +1638,8 @@ const APP_DETAILS = {
                 { label: 'APK artifact', value: 'flet-box-ui-android-debug/app-debug.apk' },
                 { label: 'Workflow', value: STUDIO_ACTIONS }
             ],
-            ctaLabel: 'Open the Android workflow',
-            onCta: () => open(STUDIO_ACTIONS),
+            ctaLabel: DOWNLOAD_LINKS.studioAndroidApk ? 'Download APK' : 'Open the Android workflow',
+            onCta: () => open(DOWNLOAD_LINKS.studioAndroidApk || STUDIO_ACTIONS),
             copyLabel: 'Copy build commands',
             copyText: 'cd flet-box-UI && npm install && flet-box build android'
         },
@@ -1628,8 +1651,8 @@ const APP_DETAILS = {
                 { label: 'Simulator artifact', value: 'flet-box-ui-ios-simulator/App.app' },
                 { label: 'Workflow', value: STUDIO_ACTIONS }
             ],
-            ctaLabel: 'Open the iOS workflow',
-            onCta: () => open(STUDIO_ACTIONS),
+            ctaLabel: DOWNLOAD_LINKS.studioIos ? 'Download iOS build' : 'Open the iOS workflow',
+            onCta: () => open(DOWNLOAD_LINKS.studioIos || STUDIO_ACTIONS),
             copyLabel: 'Copy build commands',
             copyText: 'cd flet-box-UI && npm install && flet-box build ios'
         }
@@ -1661,8 +1684,11 @@ const APP_DETAILS = {
                 { label: 'APK artifact', value: 'app-debug.apk (Capacitor debug build)' },
                 { label: 'App ID', value: 'com.fletbox.runner' }
             ],
-            ctaLabel: 'Copy build commands',
-            onCta: () => copyText('cd fletbox-runner && npm install && npm run android:init && npm run android:sync && flet-box build android'),
+            ctaLabel: DOWNLOAD_LINKS.runnerAndroidApk ? 'Download APK' : 'Copy build commands',
+            onCta: () => {
+                if (DOWNLOAD_LINKS.runnerAndroidApk) open(DOWNLOAD_LINKS.runnerAndroidApk);
+                else copyText('cd fletbox-runner && npm install && npm run android:init && npm run android:sync && flet-box build android');
+            },
             copyLabel: 'Copy steps',
             copyText: 'Android: cd fletbox-runner, npm install, npm run android:init, npm run android:sync, then flet-box build android.'
         },
@@ -1674,8 +1700,11 @@ const APP_DETAILS = {
                 { label: 'Simulator build', value: 'App.app (unsigned, simulator)' },
                 { label: 'App ID', value: 'com.fletbox.runner' }
             ],
-            ctaLabel: 'Copy build commands',
-            onCta: () => copyText('cd fletbox-runner && npm install && npm run ios:init && npm run ios:sync && flet-box build ios'),
+            ctaLabel: DOWNLOAD_LINKS.runnerIos ? 'Download iOS build' : 'Copy build commands',
+            onCta: () => {
+                if (DOWNLOAD_LINKS.runnerIos) open(DOWNLOAD_LINKS.runnerIos);
+                else copyText('cd fletbox-runner && npm install && npm run ios:init && npm run ios:sync && flet-box build ios');
+            },
             copyLabel: 'Copy steps',
             copyText: 'iOS: cd fletbox-runner, npm install, npm run ios:init, npm run ios:sync, then flet-box build ios.'
         }
@@ -1704,8 +1733,11 @@ const APP_DETAILS = {
             desc: 'The same SPA packaged with Capacitor into a real APK: create the app, install dependencies and build with the framework CLI.',
             lines: ['flet-box build android'],
             assets: [{ label: 'APK artifact', value: 'app-debug.apk (Capacitor debug build)' }],
-            ctaLabel: 'Copy build commands',
-            onCta: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build android'),
+            ctaLabel: DOWNLOAD_LINKS.storeAndroidApk ? 'Download APK' : 'Copy build commands',
+            onCta: () => {
+                if (DOWNLOAD_LINKS.storeAndroidApk) open(DOWNLOAD_LINKS.storeAndroidApk);
+                else copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build android');
+            },
             copyLabel: 'Copy steps',
             copyText: 'Android (planned): npx flet-box create store-app, cd store-app, npm install, then flet-box build android.'
         },
@@ -1714,8 +1746,11 @@ const APP_DETAILS = {
             desc: 'The same bundle builds for the iOS simulator. Installing on a real iPhone requires your Apple certificates.',
             lines: ['flet-box build ios'],
             assets: [{ label: 'Simulator build', value: 'App.app (unsigned, simulator)' }],
-            ctaLabel: 'Copy build commands',
-            onCta: () => copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios'),
+            ctaLabel: DOWNLOAD_LINKS.storeIos ? 'Download iOS build' : 'Copy build commands',
+            onCta: () => {
+                if (DOWNLOAD_LINKS.storeIos) open(DOWNLOAD_LINKS.storeIos);
+                else copyText('npx flet-box create store-app && cd store-app && npm install && flet-box build ios');
+            },
             copyLabel: 'Copy steps',
             copyText: 'iOS (planned): npx flet-box create store-app, cd store-app, npm install, then flet-box build ios.'
         }
@@ -1845,10 +1880,151 @@ const detailModeCard = ({ icon, platform, title, desc, steps, lines, assets, cta
     })
 });
 
-const appVisual = (app) => Container({
+const previewBar = (width) => Container({
+    width,
+    height: 10,
+    borderRadius: 999,
+    backgroundColor: colors.glass
+});
+
+// Mini UI de cada app: lo que trata cada una, en una vista previa.
+const previewContent = (key) => {
+    if (key === 'gallery') {
+        return Row({
+            gap: 8,
+            wrap: true,
+            children: [['code', 'Button'], ['bolt', 'State'], ['devices', 'Layout'], ['language', 'Media'], ['smartphone', 'Mobile'], ['touch_app', 'Canvas']].map(([icon, label]) => Container({
+                width: 84,
+                padding: 12,
+                borderRadius: 12,
+                backgroundColor: colors.glass,
+                child: Column({
+                    gap: 8,
+                    alignItems: 'center',
+                    children: [
+                        Icon({ name: icon, size: 20, color: colors.text }),
+                        Text({ text: label, size: 12, color: colors.onSecondary, align: 'center' })
+                    ]
+                })
+            }))
+        });
+    }
+    if (key === 'studio') {
+        return Row({
+            gap: 12,
+            alignItems: 'stretch',
+            children: [
+                Column({
+                    gap: 8,
+                    flex: 1,
+                    children: [
+                        Container({ width: '100%', height: 48, borderRadius: 12, backgroundColor: colors.glass }),
+                        Container({
+                            width: '100%',
+                            height: 48,
+                            borderRadius: 12,
+                            backgroundColor: colors.glass,
+                            bgImage: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`
+                        }),
+                        Container({ width: '100%', height: 48, borderRadius: 12, backgroundColor: colors.glass })
+                    ]
+                }),
+                Container({
+                    width: 120,
+                    padding: 12,
+                    borderRadius: 12,
+                    backgroundColor: colors.glass,
+                    child: Column({
+                        gap: 8,
+                        children: [
+                            previewBar('100%'),
+                            Container({ width: '100%', height: 32, borderRadius: 12, border: `1px solid ${colors.glassBorder}` }),
+                            Container({ width: '100%', height: 32, borderRadius: 12, border: `1px solid ${colors.glassBorder}` }),
+                            Container({ width: '100%', height: 32, borderRadius: 12, border: `1px solid ${colors.glassBorder}` })
+                        ]
+                    })
+                })
+            ]
+        });
+    }
+    if (key === 'runner') {
+        return Column({
+            gap: 8,
+            alignItems: 'stretch',
+            children: [
+                phoneRow('#7c3aed', '#2563eb', 'Studio en la web', 'github.io/flet-box-UI'),
+                phoneRow('#db2777', '#f59e0b', 'Galería de widgets', 'github.io/flet-box-widgets'),
+                phoneRow('#059669', '#0ea5e9', 'Docs FletBox', 'github.io/flet-box-docs')
+            ]
+        });
+    }
+    if (key === 'store') {
+        const productTile = (price) => Container({
+            flex: 1,
+            padding: 12,
+            borderRadius: 12,
+            backgroundColor: colors.glass,
+            child: Column({
+                gap: 8,
+                alignItems: 'flex-start',
+                children: [
+                    Icon({ name: 'shopping_bag', size: 20, color: colors.text }),
+                    previewBar('100%'),
+                    previewBar('70%'),
+                    Container({
+                        padding: 8,
+                        borderRadius: 999,
+                        backgroundColor: colors.onSecondary,
+                        child: Text({ text: price, size: 12, weight: '700', color: colors.secondary })
+                    })
+                ]
+            })
+        });
+        return Column({
+            gap: 8,
+            alignItems: 'stretch',
+            children: [
+                Row({
+                    gap: 8,
+                    alignItems: 'stretch',
+                    children: [productTile('$24'), productTile('$49')]
+                }),
+                Container({
+                    width: '100%',
+                    padding: 12,
+                    borderRadius: 12,
+                    backgroundColor: colors.onSecondary,
+                    alignItems: 'center',
+                    child: Text({ text: 'Checkout', size: 14, weight: '700', color: colors.secondary })
+                })
+            ]
+        });
+    }
+    // docs (por defecto): página del libro con sus líneas y su chip de código
+    return Column({
+        gap: 12,
+        alignItems: 'stretch',
+        children: [
+            Text({ text: 'Getting started', size: 18, weight: '700', color: colors.onSecondary }),
+            previewBar('100%'),
+            previewBar('92%'),
+            previewBar('78%'),
+            Container({
+                padding: 8,
+                borderRadius: 999,
+                backgroundColor: colors.glass,
+                alignSelf: 'flex-start',
+                child: Text({ text: 'npm install flet-box', size: 12, fontFamily: MONO, color: colors.text })
+            }),
+            previewBar('88%'),
+            previewBar('64%')
+        ]
+    });
+};
+
+const appVisual = (app, key) => Container({
     flex: 1,
     minWidth: 320,
-    height: 320,
     padding: 24,
     borderRadius: 24,
     backgroundColor: colors.secondary,
@@ -1882,6 +2058,7 @@ const appVisual = (app) => Container({
                     Text({ text: app.tag, size: 14, color: colors.onSecondary })
                 ]
             }),
+            previewContent(key),
             Container({
                 padding: 8,
                 borderRadius: 999,
@@ -1948,7 +2125,7 @@ const AppDetailPage = (key) => {
                                     ]
                                 })
                             }),
-                            appVisual(app)
+                            appVisual(app, key)
                         ]
                     })
                 }),
