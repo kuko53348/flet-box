@@ -431,7 +431,6 @@ const pageShell = (content) => Column({
     width: '100%',
     minHeight: '100dvh',
     backgroundColor: colors.background,
-    bgImage: `radial-gradient(80% 40% at 85% -5%, ${colors.primary}26 0%, transparent 60%), radial-gradient(70% 35% at 0% 8%, ${colors.secondary}21 0%, transparent 60%)`,
     children: [
         navBar(),
         content,
@@ -1025,27 +1024,6 @@ const INSTALL_TABS = {
     }
 };
 
-const storeBadge = (icon, small, big, onPress) => Container({
-    onClick: onPress,
-    padding: '8px 16px',
-    borderRadius: 16,
-    backgroundColor: colors.secondary,
-    child: Row({
-        gap: 12,
-        alignItems: 'center',
-        children: [
-            Icon({ name: icon, size: 24, color: colors.onSecondary }),
-            Column({
-                gap: 0,
-                children: [
-                    Text({ text: small, size: 12, color: colors.onSecondary }),
-                    Text({ text: big, size: 16, weight: '700', color: colors.onSecondary })
-                ]
-            })
-        ]
-    })
-});
-
 const phoneRow = (from, to, name, host) => Container({
     width: '100%',
     padding: 12,
@@ -1246,8 +1224,6 @@ const expoHero = () => {
                                         borderColor: colors.border,
                                         onPress: () => copyText(targetUrl)
                                     }),
-                                    storeBadge('smartphone', 'GET THE', 'Android APK', () => navigate('/install/studio')),
-                                    storeBadge('devices', 'INSTALL ON', 'iOS Simulator', () => navigate('/install/studio'))
                                 ]
                             })
                         })
@@ -1575,26 +1551,25 @@ const installContent = () => Container({
             Container({
                 padding: 32,
                 borderRadius: 24,
-                backgroundColor: colors.secondary,
-                bgImage: 'radial-gradient(90% 160% at 95% 0%, rgba(255,255,255,0.28) 0%, transparent 55%), linear-gradient(135deg, #7c3aed 0%, #2563eb 55%, #0891b2 100%)',
-                boxShadow: `0 24px 48px ${colors.shadow}`,
+                backgroundColor: colors.surface,
+                border: `1px solid ${colors.border}`,
+                boxShadow: `0 12px 32px ${colors.shadow}`,
                 child: Column({
                     gap: 16,
                     alignItems: 'flex-start',
                     children: [
-                        Text({ text: 'Your first screen is a minute away.', size: 32, weight: '700', color: colors.onSecondary }),
+                        Text({ text: 'Your first screen is a minute away.', size: 32, weight: '700', color: colors.text }),
                         Text({
                             text: 'Install the package, open the gallery to see what is possible, and let Studio drag the rest into place.',
                             size: 16,
-                            color: colors.onSecondary
+                            color: colors.textSecondary
                         }),
                         Button({
                             text: 'Back to the overview',
                             iconLeft: 'arrow_back',
                             height: 48,
                             borderRadius: 16,
-                            bgColor: colors.onSecondary,
-                            textColor: colors.secondary,
+                            gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
                             onPress: () => navigate('/')
                         })
                     ]
@@ -2345,20 +2320,12 @@ const appVisual = (app, key) => Container({
     padding: 24,
     borderRadius: 24,
     backgroundColor: colors.secondary,
-    bgImage: `radial-gradient(90% 130% at 90% 0%, rgba(255,255,255,0.30) 0%, transparent 55%), linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
+    bgImage: `linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
     boxShadow: `0 24px 48px ${colors.shadow}`,
     child: Column({
         gap: 16,
         alignItems: 'flex-start',
         children: [
-            Row({
-                gap: 8,
-                children: [
-                    Container({ width: 12, height: 12, borderRadius: 999, backgroundColor: colors.glass }),
-                    Container({ width: 12, height: 12, borderRadius: 999, backgroundColor: colors.glass }),
-                    Container({ width: 12, height: 12, borderRadius: 999, backgroundColor: colors.glass })
-                ]
-            }),
             Container({
                 width: 64,
                 height: 64,
@@ -2500,18 +2467,18 @@ const AppDetailPage = (key) => {
                 Container({
                     padding: 32,
                     borderRadius: 24,
-                    backgroundColor: colors.secondary,
-                    bgImage: `radial-gradient(90% 160% at 95% 0%, rgba(255,255,255,0.28) 0%, transparent 55%), linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
+                    backgroundColor: colors.surface,
+                    border: `1px solid ${colors.border}`,
                     boxShadow: `0 24px 48px ${colors.shadow}`,
                     child: Column({
                         gap: 16,
                         alignItems: 'flex-start',
                         children: [
-                            Text({ text: 'Start with the web version.', size: 32, weight: '700', color: colors.onSecondary }),
+                            Text({ text: 'Start with the web version.', size: 32, weight: '700', color: colors.text }),
                             Text({
                                 text: 'It opens instantly in any browser. Install it on Android or iOS whenever you want it on your home screen.',
                                 size: 16,
-                                color: colors.onSecondary
+                                color: colors.textSecondary
                             }),
                             Row({
                                 gap: 12,
@@ -2522,8 +2489,7 @@ const AppDetailPage = (key) => {
                                         iconRight: 'arrow_forward',
                                         height: 48,
                                         borderRadius: 16,
-                                        bgColor: colors.onSecondary,
-                                        textColor: colors.secondary,
+                                        gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
                                         onPress: app.webOnPress || (() => open(app.url))
                                     }),
                                     Button({
@@ -2532,8 +2498,8 @@ const AppDetailPage = (key) => {
                                         variant: 'outlined',
                                         height: 48,
                                         borderRadius: 16,
-                                        color: colors.onSecondary,
-                                        borderColor: colors.onSecondary,
+                                        color: colors.text,
+                                        borderColor: colors.border,
                                         onPress: () => navigate('/install')
                                     })
                                 ]
