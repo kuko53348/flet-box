@@ -718,35 +718,6 @@ const terminalCard = (title, lines, note, action) => Container({
     })
 });
 
-const endpointRow = (method, path, desc) => Container({
-    width: '100%',
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: colors.background,
-    border: `1px solid ${colors.border}`,
-    child: Row({
-        gap: 12,
-        alignItems: 'center',
-        children: [
-            Container({
-                width: 88,
-                child: Text({ text: method, size: 12, weight: '700', fontFamily: MONO, color: colors.primary })
-            }),
-            Column({
-                gap: 4,
-                flex: 1,
-                children: [
-                    Text({ text: path, size: 14, fontFamily: MONO, color: colors.text }),
-                    Text({ text: desc, size: 12, color: colors.textSecondary })
-                ]
-            })
-        ]
-    })
-});
-
-// ---------------------------------------------------------- código fuente
-// Introducción al código de esta misma página: todo está construido con
-// FletBox. El excerpt es literal de este archivo (imports, rutas, AppRoot).
 const SOURCE_EXCERPT = `import {
     Button, CodeViewer, Column, Container,
     Icon, Row, SnackBar, Text,
@@ -1338,50 +1309,6 @@ const installContent = () => Container({
                                 'npm run android:sync'
                             ], 'Then run flet-box build android inside flet-box-UI — or start the manual Android workflow on GitHub and download the debug artifact from the run page.', { label: 'Open the Android workflow', url: STUDIO_ACTIONS })
                         ]
-                    })
-                ]
-            }),
-            Column({
-                gap: 32,
-                alignItems: 'stretch',
-                children: [
-                    sectionHead('Studio API', 'One API, two servers.', 'Node and Python (FastAPI) serve the same routes and disk format: state, components, templates and scaffold export.', 'left'),
-                    Row({
-                        gap: 16,
-                        wrap: true,
-                        alignItems: 'stretch',
-                        children: [
-                            terminalCard('API · Node.js', [
-                                'cd tools/flet-box-ui-server',
-                                'npm install',
-                                'npm run dev'
-                            ], 'Serves the Studio and the API at http://127.0.0.1:8787.', { label: 'Node server source', url: STUDIO_API_NODE }),
-                            terminalCard('API · Python FastAPI', [
-                                'cd flet-box-ui-server-python',
-                                'python3 -m venv .venv && source .venv/bin/activate',
-                                'pip install -r requirements.txt',
-                                'uvicorn app:app --port 8787'
-                            ], 'Same endpoints and files on disk. Deploys free on PythonAnywhere (deploy_pythonanywhere.sh).', { label: 'Python server source', url: STUDIO_API_PYTHON })
-                        ]
-                    }),
-                    Container({
-                        padding: 24,
-                        borderRadius: 20,
-                        backgroundColor: colors.surface,
-                        border: `1px solid ${colors.border}`,
-                        boxShadow: `0 12px 32px ${colors.shadow}`,
-                        child: Column({
-                            gap: 12,
-                            children: [
-                                Text({ text: 'Endpoints', size: 18, weight: '700', color: colors.text }),
-                                endpointRow('GET', '/api/health', 'Server status and disk roots'),
-                                endpointRow('GET · PUT', '/api/state', 'Read and save projects, screens and modular code'),
-                                endpointRow('POST', '/api/export-scaffold', 'Prepare the official runnable project structure'),
-                                endpointRow('GET · POST', '/api/components', 'Marketplace components and their code'),
-                                endpointRow('GET · POST', '/api/templates', 'Full-screen templates and their code'),
-                                endpointRow('GET', '/docs', 'The server documentation page')
-                            ]
-                        })
                     })
                 ]
             }),
