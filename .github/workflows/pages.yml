@@ -1,0 +1,62 @@
+name: Deploy website to Pages
+
+# Publica la landing del framework (tools/website/) en
+# https://kuko53348.github.io/flet-box/
+# El bundle DEBE construirse dentro de tools/website/: desde la raíz,
+# `createBundle tools/website/www` empaquetaría la demo interna del repo.
+
+on:
+  push:
+    branches: [refactory, main]
+    paths:
+      - 'tools/website/**'
+      - 'src/**'
+      - '.github/workflows/pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build the website bundle
+        working-directory: tools/website
+        run: node ../../bin/cli.js createBundle www
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: tools/website/www
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

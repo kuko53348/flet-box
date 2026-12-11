@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="./src/assets/fonts/icons.css">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" href="./src/assets/icon-192.png" sizes="192x192" type="image/png">
+
+    <title>FletBox — Build real interfaces in pure JavaScript</title>
+    <meta name="description" content="FletBox is a vanilla-JavaScript UI framework: declarative widgets, reactive state, zero dependencies. Web, PWA, Android and iOS from the same code.">
+    <meta name="theme-color" content="#18181b">
+    <meta property="og:title" content="FletBox — Build real interfaces in pure JavaScript">
+    <meta property="og:description" content="Declarative widgets, reactive state, zero dependencies. One file per screen, every platform.">
+    <meta property="og:image" content="./src/assets/icon-512.png">
+
+    <style>
+        * { -webkit-text-size-adjust: 100%; }
+        body { margin: 0; padding: 0; font-family: system-ui, sans-serif; background: #09090b; }
+    </style>
+    <script type="importmap">
+        {
+            "imports": {
+                "flet-box": "../../../src/index.js"
+            }
+        }
+    </script>
+</head>
+<body>
+    <div id="root"></div>
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('./service-worker.js')
+                .then(reg => console.log('Service Worker registered', reg))
+                .catch(err => console.log('Service Worker registration error', err));
+        }
+    </script>
+    <script type="module" src="src/app.js"></script>
+</body>
+</html>
