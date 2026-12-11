@@ -7859,6 +7859,38 @@ async function run() {
     sheet.destroy();
   });
 
+  await t("DroppBox: accept predicate gates highlight and drop", async() => {
+    // A zone that only takes one payload kind declined nothing: every drag
+    // painted active and dropped, leaving the caller to sort it out (and the
+    // band on screen to lie about what fits). The predicate now gates both
+    // paths: no highlight, no drop, for a declined payload.
+    let dropped = null;
+    const zone = mount(W.DroppBox({
+      accept: (data) => data?.name === "AppBar",
+      onDrop: (data) => { dropped = data; },
+      child: W.Text({ text: "zona" }),
+      width: 200, height: 60,
+    }));
+    await wait(40);
+    const idleBorder = zone.style.borderColor;
+    window.__dragData = { group: "default", data: { name: "Text" } };
+    zone.dispatchEvent(new Event("dragenter", { bubbles: true }));
+    await wait(20);
+    ok(zone.style.borderColor === idleBorder, "a declined payload still painted the zone active");
+    zone.dispatchEvent(new Event("drop", { bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(dropped === null, "a declined payload still dropped");
+    window.__dragData = { group: "default", data: { name: "AppBar" } };
+    zone.dispatchEvent(new Event("dragenter", { bubbles: true }));
+    await wait(20);
+    ok(zone.style.borderColor !== idleBorder, "an accepted payload did not paint the zone active");
+    zone.dispatchEvent(new Event("drop", { bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(dropped?.name === "AppBar", `accepted payload did not drop: ${JSON.stringify(dropped)}`);
+    window.__dragData = null;
+    zone.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

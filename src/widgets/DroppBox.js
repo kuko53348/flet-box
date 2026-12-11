@@ -16,6 +16,11 @@ export const DroppBox = (props = {}) => {
     onDragLeave,
     onDragOver,
     acceptGroups = ["default"],
+    // Optional payload predicate: (data, dragData) => boolean. A zone that
+    // only takes one kind of payload (a chrome band that only fits its own
+    // bar) declines the rest here — no highlight, no drop — instead of
+    // accepting the drag and sorting it out in onDrop.
+    accept = null,
     disabled = false,
 
     // Normal styles
@@ -102,10 +107,17 @@ export const DroppBox = (props = {}) => {
     return null;
   };
 
-  const isValidDrag = () => {
-    const dragData = getDragData();
-    if (!dragData) return false;
-    return acceptGroups.includes(dragData.group);
+  const isValidDrag = (dragDataArg) => {
+    const dragData = dragDataArg || getDragData();
+    if (!dragData || !acceptGroups.includes(dragData.group)) return false;
+    if (typeof accept === "function") {
+      try {
+        return Boolean(accept(dragData.data, dragData));
+      } catch {
+        return false;
+      }
+    }
+    return true;
   };
 
   const consumeEvent = (e) => {
@@ -185,7 +197,7 @@ export const DroppBox = (props = {}) => {
   wrapper.addEventListener("fletbox:dragover", (e) => {
     if (disabled) return;
     const dragData = e.detail?.dragData;
-    if (!dragData || !acceptGroups.includes(dragData.group)) return;
+    if (!isValidDrag(dragData)) return;
     if (!isActive) {
       isActive = true;
       applyActiveStyles();
@@ -202,7 +214,7 @@ export const DroppBox = (props = {}) => {
   wrapper.addEventListener("fletbox:drop", (e) => {
     if (disabled) return;
     const dragData = e.detail?.dragData;
-    if (!dragData || !acceptGroups.includes(dragData.group)) return;
+    if (!isValidDrag(dragData)) return;
     if (isActive) {
       isActive = false;
       removeActiveStyles();
@@ -223,7 +235,7 @@ export const DroppBox = (props = {}) => {
       removeActiveStyles();
     }
 
-    if (!dragData || !acceptGroups.includes(dragData.group)) {
+    if (!isValidDrag(dragData)) {
       return;
     }
 
@@ -239,6 +251,7 @@ export const DroppBox = (props = {}) => {
     [
       "disabled",
       "acceptGroups",
+      "accept",
       "onDrop",
       "onDragEnter",
       "onDragLeave",
@@ -249,6 +262,7 @@ export const DroppBox = (props = {}) => {
     (next) => {
       if (next.disabled !== undefined) disabled = Boolean(next.disabled);
       if (next.acceptGroups !== undefined) acceptGroups = next.acceptGroups;
+      if (next.accept !== undefined) accept = next.accept;
       if (next.onDrop !== undefined) onDrop = next.onDrop;
       if (next.onDragEnter !== undefined) onDragEnter = next.onDragEnter;
       if (next.onDragLeave !== undefined) onDragLeave = next.onDragLeave;

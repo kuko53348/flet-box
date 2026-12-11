@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 518075,
-    "gzip": 161805,
-    "brotli": 135484,
+    "raw": 518131,
+    "gzip": 161848,
+    "brotli": 135479,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 23414,
@@ -33,7 +33,7 @@
       "src/widget-factory/assignProps.js": 4851,
       "src/widgets/CircularBar.js": 4700,
       "src/core/runApp.js": 4635,
-      "src/widgets/Rating.js": 4623,
+      "src/widgets/Rating.js": 4606,
       "src/widgets/Menu.js": 4564,
       "src/widgets/TreeView.js": 4404,
       "src/widgets/DataTable.js": 4292,
@@ -56,7 +56,7 @@
       "src/widgets/Text.js": 3175,
       "src/animations/animate.js": 3152,
       "src/widgets/Skeleton.js": 3136,
-      "src/widgets/DroppBox.js": 2966,
+      "src/widgets/DroppBox.js": 3039,
       "src/widgets/Badge.js": 2951,
       "src/widgets/ProgressBar.js": 2934,
       "src/animations/easings.js": 2930,

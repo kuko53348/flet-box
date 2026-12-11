@@ -1967,6 +1967,8 @@ declare module 'flet-box' {
     onDragLeave?: (event: DragEvent) => void;
     onDragOver?: (event: DragEvent) => void;
     acceptGroups?: string[];
+    /** Payload gate: return false to decline a drag entirely (no highlight, no drop). */
+    accept?: (data: any, dragData: any) => boolean;
     disabled?: boolean;
     bgColor?: Color;
     borderRadius?: number;

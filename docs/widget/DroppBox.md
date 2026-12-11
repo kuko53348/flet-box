@@ -28,6 +28,7 @@ const zone = DroppBox({
 | `onDragLeave` | `(event: DragEvent) => void` | Fired when a dragged item leaves the target. |
 | `onDragOver` | `(event: DragEvent) => void` | Fired continuously while an item is dragged over the target. |
 | `acceptGroups` | `string[]` | Drag groups this target accepts. |
+| `accept` | `(data: any, dragData: any) => boolean` | The `accept` value for the widget. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
