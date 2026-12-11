@@ -1,6 +1,7 @@
 // FletBox landing page — la web grande del framework (estilo reactnative.dev),
-// construida con el propio FletBox (importa el framework por ruta relativa
-// desde tools/). Se publica en GitHub Pages desde este repo
+// construida con el propio FletBox (importa 'flet-box' como cualquier app
+// generada: en local vía node_modules/flet-box enlazado al raíz del repo).
+// Se publica en GitHub Pages desde este repo
 // (workflow pages.yml): https://kuko53348.github.io/flet-box/
 import {
     Button,
@@ -14,7 +15,7 @@ import {
     clipboard,
     colors,
     runApp
-} from '../../../src/index.js';
+} from 'flet-box';
 
 const DOCS = 'https://kuko53348.github.io/flet-box-docs/';
 const GALLERY = 'https://kuko53348.github.io/flet-box-widgets-exemples/';

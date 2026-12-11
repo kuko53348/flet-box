@@ -6,12 +6,23 @@ itself**, importing the framework by relative path (`../../src/index.js`).
 
 ## Run it locally
 
-From the framework repo root, serve the repo and open `/tools/website/`:
+Like any generated FletBox app: link this repo's framework into
+`node_modules/flet-box` **once**, then use `run-spa` inside this folder.
 
 ```bash
-python3 -m http.server 8765
-# -> http://localhost:8765/tools/website/
+cd tools/website
+npm link flet-box                      # -> node_modules/flet-box = repo root
+node ../../bin/cli.js run-spa --port 9090
+# -> http://localhost:9090
 ```
+
+Without the link the page stays blank: the importmap resolves
+`flet-box` to `./node_modules/flet-box/src/index.js`, and `run-spa`
+only serves this folder.
+
+Serving the repo root also works (`python3 -m http.server 8765`, open
+`/tools/website/`) — but it still needs the link above for the module
+to resolve.
 
 ## Build the bundle
 
