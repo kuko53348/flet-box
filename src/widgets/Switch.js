@@ -127,6 +127,10 @@ export const Switch = (props = {}) => {
     ...rest,
   });
 
+  // Announced state must match the painted one, at build and on update:
+  // without it a disabled switch is tabbable and read as operable.
+  if (isDisabled) switchContainer.setAttribute("aria-disabled", "true");
+
   // Handle click — always attached, guarded at press time so `disabled` can
   // change live. Routed through the factory props: `assignProps` clears
   // `onclick` on every update and only re-applies handlers present in the
@@ -174,6 +178,9 @@ export const Switch = (props = {}) => {
       isDisabled = Boolean(next.disabled);
       switchContainer.style.cursor = isDisabled ? "not-allowed" : "pointer";
       switchContainer.style.opacity = isDisabled ? "0.5" : "1";
+      if (isDisabled) switchContainer.setAttribute("aria-disabled", "true");
+      else switchContainer.removeAttribute("aria-disabled");
+      if (labelEl) labelEl.style.color = isDisabled ? colors.textDisabled : colors.text;
     }
     if (next.onToggle !== undefined) pressHandler = next.onToggle;
     if (next.onPress !== undefined) pressHandler = next.onPress;

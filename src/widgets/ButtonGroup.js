@@ -71,9 +71,20 @@ export const ButtonGroup = (props = {}) => {
     return SEAM_RADIUS;
   };
 
+  let btnRefs = [];
+
   const rebuild = () => {
     group.replaceChildren();
     group.style.gap = toREM(isJoined ? 0 : 8);
+    // Roving tabindex: a radiogroup is one Tab stop, and the arrows move
+    // inside it (see the key handler below). The stop sits on the selected
+    // segment, or the first enabled one when nothing is selected.
+    const tabbableIndex = (() => {
+      const selectedIdx = choices.findIndex((it) => it.value === current && !off && it.disabled !== true);
+      if (selectedIdx >= 0) return selectedIdx;
+      return choices.findIndex((it) => !off && it.disabled !== true);
+    })();
+    btnRefs = [];
     choices.forEach((item, index) => {
       const selected = item.value === current;
       const button = Button({
@@ -90,14 +101,19 @@ export const ButtonGroup = (props = {}) => {
         "aria-checked": String(selected),
         "aria-label": item.ariaLabel || item.label || item.value,
         disabled: off || item.disabled === true,
+        tabIndex: index === tabbableIndex ? 0 : -1,
         onPress: () => {
           if (off || item.disabled === true) return;
           const changed = current !== item.value;
           current = item.value;
           rebuild();
+          // Rebuild replaced every button, the pressed one included: put
+          // focus back on its replacement instead of dropping it on <body>.
+          btnRefs[index]?.focus?. ();
           if (changed && typeof changeHandler === "function") changeHandler(item.value, item);
         },
       });
+      btnRefs.push(button);
       group.appendChild(
         Container({
           flex: 1,
@@ -118,6 +134,35 @@ export const ButtonGroup = (props = {}) => {
   });
 
   rebuild();
+
+  // Arrow keys move the selection (and focus) segment to segment, skipping
+  // disabled ones and wrapping at the ends — the radiogroup contract the
+  // role promises. Home/End jump to the first/last enabled segment.
+  const onGroupKeyDown = (event) => {
+    const keys = ["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp", "Home", "End"];
+    if (!keys.includes(event.key) || off) return;
+    const enabled = choices.map((it, i) => (it.disabled === true ? -1 : i)).filter((i) => i >= 0);
+    if (!enabled.length) return;
+    const focusedIdx = btnRefs.indexOf(document.activeElement);
+    const from = focusedIdx >= 0 ? focusedIdx : enabled.indexOf(choices.findIndex((it) => it.value === current));
+    let targetPos;
+    if (event.key === "Home") targetPos = 0;
+    else if (event.key === "End") targetPos = enabled.length - 1;
+    else {
+      const dir = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+      const curPos = enabled.indexOf(from >= 0 ? from : enabled[0]);
+      targetPos = (curPos + dir + enabled.length) % enabled.length;
+    }
+    const target = enabled[targetPos];
+    event.preventDefault();
+    const changed = current !== choices[target].value;
+    current = choices[target].value;
+    rebuild();
+    btnRefs[target]?.focus?. ();
+    if (changed && typeof changeHandler === "function") changeHandler(current, choices[target]);
+  };
+  group.addEventListener("keydown", onGroupKeyDown);
+  group.onUnmount(() => group.removeEventListener("keydown", onGroupKeyDown));
 
   composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label", "onChange"], (next) => {
     if (next.onChange !== undefined) changeHandler = next.onChange;

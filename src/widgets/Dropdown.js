@@ -402,6 +402,9 @@ export const Dropdown = (inputProps = {}) => {
     if (top + menuHeight > viewportHeight) {
       top = "auto";
       bottom = viewportHeight - selectorRect.top + 4;
+      // On a short viewport neither side fits whole: keep the flipped menu
+      // on screen instead of letting its top edge run past the viewport.
+      bottom = Math.max(8, Math.min(bottom, viewportHeight - 8 - menuHeight));
     }
 
     menuElement.style.position = "fixed";
@@ -472,7 +475,9 @@ export const Dropdown = (inputProps = {}) => {
       backgroundColor: currentBgColor,
       borderRadius: currentBorderRadius, // same borderRadius
       boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
-      maxHeight: "250px",
+      // Capped by the viewport too, so the flip calculation above always
+      // has a menu that can fit on the shorter side.
+      maxHeight: "min(250px, calc(100vh - 16px))",
       overflowY: "auto",
       margin: 0,
       padding: 0,
@@ -609,7 +614,9 @@ export const Dropdown = (inputProps = {}) => {
     switch (e.key) {
       case "ArrowDown":
         e.preventDefault();
-        setActive(activeIndex + 1);
+        // Wrap like ArrowUp does at the top: clamping at the last row made
+        // the two arrow keys disagree about the ends of the list.
+        if (total > 0) setActive((activeIndex + 1) % total);
         break;
       case "ArrowUp":
         e.preventDefault();
@@ -657,9 +664,11 @@ export const Dropdown = (inputProps = {}) => {
   // Public API and reactivity
   const update = (newProps) => {
     let needsDisplayUpdate = false;
+    let optionsChanged = false;
     if (newProps.options !== undefined) {
       currentOptions = [...newProps.options];
       needsDisplayUpdate = true;
+      optionsChanged = true;
     }
     if (newProps.value !== undefined && newProps.value !== selectedValue) {
       selectedValue = newProps.value;
@@ -741,6 +750,13 @@ export const Dropdown = (inputProps = {}) => {
         closeMenu();
         openMenu();
       }
+    }
+    // An open listbox keeps the rows it was built with: replacing `options`
+    // under it left stale rows (and an `activeIndex` past the new end).
+    // Rebuild in the new mode rather than patching nodes one by one.
+    if (optionsChanged && isOpen) {
+      closeMenu();
+      openMenu();
     }
     if (needsDisplayUpdate) {
       syncControlState();

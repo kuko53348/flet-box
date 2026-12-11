@@ -141,7 +141,7 @@ export const Radio = (props = {}) => {
       .querySelectorAll(`[data-radio-group="${selectorName}"]`)
       .forEach((otherRadio) => {
         if (otherRadio !== radio && otherRadio.unselect) {
-          otherRadio.unselect();
+          otherRadio.unselect(true);
         }
       });
   };
@@ -219,6 +219,7 @@ export const Radio = (props = {}) => {
       radio.style.opacity = isDisabled ? "0.5" : "1";
       if (isDisabled) radio.setAttribute("aria-disabled", "true");
       else radio.removeAttribute("aria-disabled");
+      if (labelEl) labelEl.style.color = isDisabled ? colors.textDisabled : colors.text;
       updateUI(internalSelected);
     }
     if (next.onSelect !== undefined) pressHandler = next.onSelect;
@@ -237,8 +238,10 @@ export const Radio = (props = {}) => {
     }
   };
 
-  radio.unselect = () => {
-    if (!isDisabled && internalSelected) {
+  // `force` is the group path: clearing siblings must succeed even on a
+  // disabled-but-selected radio, or the group ends up with two selections.
+  radio.unselect = (force = false) => {
+    if ((!isDisabled || force) && internalSelected) {
       internalSelected = false;
       updateUI(false);
       if (pressHandler) pressHandler(false);

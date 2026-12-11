@@ -116,6 +116,7 @@ export const FloatingActionButton = (props = {}) => {
   // keyboard path at all.
   const priorOnClick = typeof button.onclick === "function" ? button.onclick : null;
   let toggleMenu = null;
+  let collapseMenu = null;
   const armPress = () => {
     if (fabDisabled) {
       button.onclick = null;
@@ -166,6 +167,9 @@ export const FloatingActionButton = (props = {}) => {
       fabDisabled = Boolean(next.disabled);
       button.style.cursor = fabDisabled ? "not-allowed" : "pointer";
       button.style.opacity = fabDisabled ? "0.6" : "1";
+      // Disabling must not leave an expanded dial (and its live actions)
+      // floating over a button that no longer answers.
+      if (fabDisabled) collapseMenu?. ();
     }
     // `actions` is a construction-time structure (the speed dial is built
     // once); owning the key keeps it from landing as a junk attribute.
@@ -329,16 +333,18 @@ export const FloatingActionButton = (props = {}) => {
       stackPosition(menuPanel, { position: "stack", right: 0, bottom: size + 12 });
     }
 
-    if (!fabDisabled) {
-      button.setAttribute("data-fb-speed-dial-trigger", "");
-      toggleMenu = () => setExpanded(!expanded);
-      button.addEventListener("mouseenter", () => {
-        button.style.transform = "scale(1.05)";
-      });
-      button.addEventListener("mouseleave", () => {
-        button.style.transform = "scale(1)";
-      });
-    }
+    // Assigned unconditionally: gating this on the construction-time
+    // disabled state meant a dial built disabled stayed dead forever —
+    // `update({disabled:false})` re-armed the press around a null toggle.
+    button.setAttribute("data-fb-speed-dial-trigger", "");
+    toggleMenu = () => setExpanded(!expanded);
+    collapseMenu = () => setExpanded(false);
+    button.addEventListener("mouseenter", () => {
+      if (!fabDisabled) button.style.transform = "scale(1.05)";
+    });
+    button.addEventListener("mouseleave", () => {
+      if (!fabDisabled) button.style.transform = "scale(1)";
+    });
     armPress();
 
     const menu = Stack({
@@ -366,14 +372,12 @@ export const FloatingActionButton = (props = {}) => {
 
   armPress();
 
-  if (!fabDisabled) {
-    button.addEventListener("mouseenter", () => {
-      button.style.transform = "scale(1.05)";
-    });
-    button.addEventListener("mouseleave", () => {
-      button.style.transform = "scale(1)";
-    });
-  }
+  button.addEventListener("mouseenter", () => {
+    if (!fabDisabled) button.style.transform = "scale(1.05)";
+  });
+  button.addEventListener("mouseleave", () => {
+    if (!fabDisabled) button.style.transform = "scale(1)";
+  });
 
   return button;
 };

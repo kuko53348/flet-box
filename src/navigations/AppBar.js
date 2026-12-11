@@ -302,12 +302,19 @@ export const AppBar = (props = {}) => {
   // scrolls down past the threshold, and restores it on scroll-up.
   if (hideOnScroll) {
     let lastScrollY = 0;
+    let hideTimer = null;
     const handleScroll = () => {
       const currentScrollY = window.scrollY;
       if (currentScrollY > lastScrollY && currentScrollY > scrollThreshold) {
         appBar.style.transform = "translateY(-100%)";
         appBar.style.opacity = "0";
+        // Off-screen is not unfocusable: after the slide-out, visibility
+        // takes the bar (and its controls) off the Tab path entirely.
+        if (hideTimer) clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => { appBar.style.visibility = "hidden"; }, 300);
       } else if (currentScrollY < lastScrollY) {
+        if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+        appBar.style.visibility = "";
         appBar.style.transform = "translateY(0)";
         appBar.style.opacity = "1";
       }
@@ -319,8 +326,10 @@ export const AppBar = (props = {}) => {
     // through the lifecycle observer, which never calls `_cleanup` — so without
     // `onUnmount` this listener (and the detached bar) stayed alive forever.
     // `removeEventListener` is idempotent, so running both is harmless.
-    const removeScroll = () =>
+    const removeScroll = () => {
       window.removeEventListener("scroll", handleScroll);
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    };
     appBar._cleanupScroll = removeScroll;
     appBar.onUnmount(removeScroll);
   }

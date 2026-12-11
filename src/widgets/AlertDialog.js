@@ -117,8 +117,10 @@ export const AlertDialog = (props = {}) => {
         variant: "text",
         color: colors.dangerStrong,
         onPress: () => {
-          if (onCancel) onCancel();
-          closeModal();
+          // The dialog closes after the callback, even when it throws —
+          // otherwise a failing handler left the alert open and unclosable
+          // by the very button that was pressed.
+          try { if (onCancel) onCancel(); } finally { closeModal(); }
         },
       }),
     );
@@ -130,8 +132,7 @@ export const AlertDialog = (props = {}) => {
       variant: "filled",
       bgColor: variantStyle.confirm,
       onPress: () => {
-        if (onConfirm) onConfirm();
-        closeModal();
+        try { if (onConfirm) onConfirm(); } finally { closeModal(); }
       },
     }),
   );

@@ -276,6 +276,17 @@ export function SnackBar(options = {}) {
     announcer.textContent = text;
   });
 
+  // Removing the bar from the DOM by hand must stop its timers too:
+  // otherwise the auto-close timeout (and the onClose it carries) fired
+  // for a toast that was already gone, and the announcer outlived the bar.
+  snackbar.onUnmount(() => {
+    if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
+    if (removeTimer) { clearTimeout(removeTimer); removeTimer = null; }
+    if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+    closed = true;
+    if (announcer.parentNode) announcer.parentNode.removeChild(announcer);
+  });
+
   document.body.appendChild(snackbar);
   document.body.appendChild(announcer);
   // Force reflow

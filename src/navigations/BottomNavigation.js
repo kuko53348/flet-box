@@ -200,6 +200,7 @@ export const BottomNavigation = (props = {}) => {
 
     const currentPath = getCurrentPath();
     const previousIndex = activeIndex;
+    let foundSelected = false;
 
     buttons.forEach((btnData, idx) => {
       // Action-only tabs have no page to highlight: they must not resolve as
@@ -214,8 +215,12 @@ export const BottomNavigation = (props = {}) => {
         btnData.labelWidget.style.fontWeight = isSelected ? "500" : "400";
       }
 
-      if (isSelected) activeIndex = idx;
+      if (isSelected) { activeIndex = idx; foundSelected = true; }
     });
+
+    // A route no tab owns highlights nothing: keeping the previous tab's
+    // `aria-current` (and plate) announced a page the reader had left.
+    if (!foundSelected) activeIndex = -1;
 
     markActive(activeIndex);
     movePill(activeIndex);
@@ -223,7 +228,8 @@ export const BottomNavigation = (props = {}) => {
     // Fire only when the route actually moved the selection. A consumer that
     // navigates from `onTabChange` (the normal case) would otherwise recurse:
     // route change -> callback -> goTo -> route change, until the stack blows.
-    if (activeIndex !== previousIndex && onTabChange) onTabChange(activeIndex);
+    // `-1` (no tab owns this route) is not a selection to report.
+    if (activeIndex >= 0 && activeIndex !== previousIndex && onTabChange) onTabChange(activeIndex);
   };
 
   // ========== BUILD TAB BUTTONS ==========

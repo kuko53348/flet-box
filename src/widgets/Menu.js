@@ -192,6 +192,10 @@ export const Menu = (inputProps = {}) => {
    *  one place a pixel is the truth (viewport geometry), not a frozen size. */
   const positionPanel = () => {
     if (!panel) return;
+    // Cap by the viewport before measuring: on a short screen a 320-tall
+    // panel anchored above its trigger had its top clamped to 8px and its
+    // last items painted past the bottom edge, unreachable.
+    panel.style.maxHeight = `${Math.max(0, Math.min(320, window.innerHeight - 16))}px`;
     const rect = trigger.getBoundingClientRect();
     const panelRect = panel.getBoundingClientRect();
     const left =

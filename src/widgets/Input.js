@@ -451,6 +451,10 @@ export const Input = (props = {}) => {
       // attribute on the container div while the field stayed editable.
       if (props.disabled !== undefined) {
         disabled = Boolean(props.disabled);
+        for (const btn of trailingButtons) {
+          btn.disabled = disabled;
+          btn.style.cursor = disabled ? "not-allowed" : "pointer";
+        }
         if (inputElement) {
           inputElement.disabled = disabled;
           inputElement.style.color = disabled ? colors.textDisabled : colors.text;
@@ -636,9 +640,16 @@ export const Input = (props = {}) => {
   // — measured 20×17px for `👁` against 12.2px for the `✕` beside it, so one row
   // of trailing controls carried three different optical sizes and a glyph that
   // could not follow the theme.
+  // Every trailing <button> created below, so a later `update({disabled})`
+  // can take them off the Tab path too — guarding the click alone left a
+  // disabled field's clear/reveal buttons focusable and announced as live.
+  const trailingButtons = [];
+
   const makeTrailingButton = (iconName, label, onPress) => {
     const btn = document.createElement("button");
     btn.type = "button";
+    btn.disabled = Boolean(disabled);
+    trailingButtons.push(btn);
     btn.setAttribute("aria-label", label);
     btn.appendChild(Icon({ name: iconName, size: 16, color: colors.textSecondary }));
     btn.style.width = toREM(TAP_MINIMUM);
@@ -781,12 +792,10 @@ export const Input = (props = {}) => {
    * @param {string} newValue - The value to set.
    */
   container.setValue = (newValue) => {
-    currentValue = newValue;
-    setNativeValue(newValue);
-    const result = validateValue(newValue);
-    isValid = result.valid;
-    validationMessage = result.message;
-    updateValidationUI(isValid);
+    // Same path as `update({value})`: it coerces null, drops the clear
+    // button when the field empties, and repaints validation. The bespoke
+    // body here left `reset()` showing a clear button over an empty field.
+    syncExternalValue(newValue);
   };
 
   /** @returns {boolean} Whether the current value passes all validation rules. */
@@ -799,6 +808,11 @@ export const Input = (props = {}) => {
    */
   container.validate = () => {
     const result = validateValue(currentValue);
+    // `updateValidationUI` paints the icon/message from `isValid`, not from
+    // its argument — storing the verdict first is what makes `validate()`
+    // repaint the field it just judged instead of the previous one.
+    isValid = result.valid;
+    validationMessage = result.message;
     updateValidationUI(result.valid);
     return result;
   };

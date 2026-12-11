@@ -427,7 +427,10 @@ export const Slider = (props = {}) => {
   }
 
   function setValue(newVal, triggerChange = true, triggerEnd = false) {
-    if (disabled) return;
+    // No disabled guard here: the gesture paths (drag, keys) check it
+    // themselves, and a programmatic set on a disabled slider must still
+    // land — `update({value})` already did, so the setter and the update
+    // disagreed about the same write.
     let clamped = Math.min(Math.max(newVal, currentMin), currentMax);
     if (clamped === currentValue) return;
     currentValue = clamped;
@@ -523,8 +526,13 @@ export const Slider = (props = {}) => {
   // is announced to a keyboard user as something they cannot move. One step for an
   // arrow, a coarse one for Page keys, the ends for Home and End — the same set a
   // native range input answers.
-  const bigStep = () =>
-    Math.max(currentStep, (currentMax - currentMin) / 10);
+  // Snapped to the step grid: a raw tenth (10 on a step-3 slider) landed
+  // the value off-grid, and every arrow key after it stayed off-grid too.
+  const bigStep = () => {
+    const tenth = (currentMax - currentMin) / 10;
+    if (!(currentStep > 0)) return Math.max(0, tenth);
+    return Math.max(currentStep, Math.round(tenth / currentStep) * currentStep);
+  };
 
   const onKeyDown = (e) => {
     if (disabled) return;
@@ -597,13 +605,26 @@ export const Slider = (props = {}) => {
         needsUpdate = true;
       }
     };
-    assign("disabled", (v) => { disabled = v; });
+    assign("disabled", (v) => {
+      disabled = Boolean(v);
+      container.tabIndex = disabled ? -1 : 0;
+      container.setAttribute("aria-disabled", String(disabled));
+      container.style.opacity = disabled ? "0.5" : "1";
+      track.style.cursor = disabled ? "not-allowed" : "pointer";
+      thumb.style.cursor = disabled ? "not-allowed" : "grab";
+      if (disabled && dragging) onEnd();
+    });
     assign("width", (v) => { width = v; container.style.width = typeof v === "number" ? toREM(v) : v; });
     assign("height", (v) => { height = v; });
-    assign("thumbSize", (v) => { thumbSize = v; });
-    assign("color", (v) => { color = v; });
-    assign("trackColor", (v) => { trackColor = v; });
-    assign("thumbColor", (v) => { thumbColor = v; });
+    assign("thumbSize", (v) => {
+      thumbSize = v;
+      thumbSizeNum = typeof v === "number" ? v : 24;
+      thumb.style.width = toREM(thumbSizeNum);
+      thumb.style.height = toREM(thumbSizeNum);
+    });
+    assign("color", (v) => { color = v; fill.style.backgroundColor = v; });
+    assign("trackColor", (v) => { trackColor = v; track.style.backgroundColor = v; });
+    assign("thumbColor", (v) => { thumbColor = v; thumb.style.backgroundColor = v; });
     assign("orientation", (v) => { orientation = v; });
     assign("inverted", (v) => { inverted = v; });
     assign("showValue", (v) => { showValue = v; });
@@ -611,10 +632,32 @@ export const Slider = (props = {}) => {
     assign("valueSuffix", (v) => { valueSuffix = v; });
     assign("showMarks", (v) => { showMarks = v; });
     assign("marks", (v) => { marks = v; });
-    assign("striped", (v) => { striped = v; });
-    assign("animatedStripes", (v) => { animatedStripes = v; });
-    assign("stripeColor", (v) => { stripeColor = v; });
-    assign("glow", (v) => { glow = v; });
+    assign("striped", (v) => {
+      striped = v;
+      if (striped) {
+        fill.style.backgroundImage = `repeating-linear-gradient(45deg, ${stripeColor} 0px, ${stripeColor} 8px, transparent 8px, transparent 16px)`;
+        fill.style.backgroundSize = "16px 16px";
+        if (animatedStripes) { fill.style.animation = "slider-stripes 0.5s linear infinite"; markMotionLoop(fill); }
+      } else {
+        fill.style.backgroundImage = "";
+        fill.style.backgroundSize = "";
+        if (!glow) fill.style.animation = "";
+      }
+    });
+    assign("animatedStripes", (v) => {
+      animatedStripes = v;
+      if (striped && animatedStripes) { fill.style.animation = "slider-stripes 0.5s linear infinite"; markMotionLoop(fill); }
+      else if (!glow) fill.style.animation = "";
+    });
+    assign("stripeColor", (v) => {
+      stripeColor = v;
+      if (striped) fill.style.backgroundImage = `repeating-linear-gradient(45deg, ${stripeColor} 0px, ${stripeColor} 8px, transparent 8px, transparent 16px)`;
+    });
+    assign("glow", (v) => {
+      glow = v;
+      if (glow) { fill.style.animation = "slider-glow 1.5s ease-in-out infinite"; markMotionLoop(fill); }
+      else if (!(striped && animatedStripes)) fill.style.animation = "";
+    });
     if (newProps.onPress !== undefined || newProps.onChanged !== undefined) {
       effectiveOnChange = newProps.onPress ?? newProps.onChanged;
     }

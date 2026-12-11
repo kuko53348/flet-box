@@ -232,11 +232,26 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   // ever running (state rebuild, route change, plain removeChild of the host).
   // `_cleanup` is not called on that path, so release the document listener and
   // any pending animation timer through the lifecycle hook too.
+  // Every drag listener `open()` may have armed, in one place: close,
+  // destroy and unmount all have to release the same set or the document
+  // keeps the sheet's closures for the page's lifetime.
+  const removeDragListeners = () => {
+    if (!dragHandle) return;
+    dragHandle.removeEventListener("mousedown", onTouchStart);
+    dragHandle.removeEventListener("mouseup", onTouchEnd);
+    document.removeEventListener("mousemove", onTouchMove);
+    document.removeEventListener("mouseup", onTouchEnd);
+    dragHandle.removeEventListener("touchstart", onTouchStart);
+    dragHandle.removeEventListener("touchmove", onTouchMove);
+    dragHandle.removeEventListener("touchend", onTouchEnd);
+  };
+
   overlay.onUnmount(() => {
     if (closeTimer) {
       clearTimeout(closeTimer);
       closeTimer = null;
     }
+    removeDragListeners();
     document.removeEventListener("keydown", handleKeyDown);
     releaseFocusScope();
   });
@@ -248,6 +263,14 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     startY = e.touches ? e.touches[0].clientY : e.clientY;
     currentY = startY;
     sheetContainer.style.transition = "none";
+    // A mouse drag leaves the handle behind, so it is tracked on the
+    // document. Re-arming here (addEventListener dedupes) is what keeps
+    // every drag after the first one tracking: `onTouchEnd` removes the
+    // document pair, and only `open()` used to add it back.
+    if (!e.touches) {
+      document.addEventListener("mousemove", onTouchMove);
+      document.addEventListener("mouseup", onTouchEnd);
+    }
   };
 
   const onTouchMove = (e) => {
@@ -265,6 +288,14 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
 
   const onTouchEnd = (e) => {
     e.stopPropagation();
+    // The mouseup that ends a drag reaches this handler twice (handle,
+    // then document). The second call must not resurrect a sheet the
+    // first one just closed by snapping it back to translateY(0).
+    if (!isOpen) {
+      document.removeEventListener("mousemove", onTouchMove);
+      document.removeEventListener("mouseup", onTouchEnd);
+      return;
+    }
     document.removeEventListener("mousemove", onTouchMove);
     document.removeEventListener("mouseup", onTouchEnd);
     sheetContainer.style.transition = `transform ${animationDuration}ms ease`;
@@ -323,15 +354,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     if (onClose) onClose();
     document.removeEventListener("keydown", handleKeyDown);
 
-    if (closeOnDragDown && dragHandle) {
-      dragHandle.removeEventListener("mousedown", onTouchStart);
-      dragHandle.removeEventListener("mouseup", onTouchEnd);
-      document.removeEventListener("mousemove", onTouchMove);
-      document.removeEventListener("mouseup", onTouchEnd);
-      dragHandle.removeEventListener("touchstart", onTouchStart);
-      dragHandle.removeEventListener("touchmove", onTouchMove);
-      dragHandle.removeEventListener("touchend", onTouchEnd);
-    }
+    if (closeOnDragDown) removeDragListeners();
   };
 
   const toggle = () => {
@@ -340,6 +363,10 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   };
 
   const destroy = () => {
+    // Same teardown as close() plus the pending hide: a destroyed-while-open
+    // sheet used to leave its document drag listeners (and timer) behind.
+    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    removeDragListeners();
     if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
     releaseFocusScope();
     document.removeEventListener("keydown", handleKeyDown);
@@ -363,6 +390,9 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   const updateTitle = (newTitle) => {
     if (titleElement) {
       titleElement.textContent = newTitle ?? "";
+      // Keep the dialog's accessible name in step with the visible title.
+      if (typeof newTitle === "string" && newTitle) sheetContainer.setAttribute("aria-label", newTitle);
+      else sheetContainer.removeAttribute("aria-label");
       return;
     }
     if (typeof newTitle !== "string" || !newTitle) return;

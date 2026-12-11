@@ -296,6 +296,9 @@ export const Button = (props = {}) => {
 
   const button = WidgetFactory(buttonProps);
   button.setAttribute("type", "button");
+  // The native property, not just `onclick: null`: without it a disabled
+  // button stayed a Tab stop that announced itself as operable.
+  button.disabled = Boolean(disabled);
 
   // `text`/`disabled`/`onPress` are owned here: letting them reach the factory
   // root turned update({text}) into a textContent wipe of the whole pill.
@@ -386,6 +389,7 @@ export const Button = (props = {}) => {
     }
     if (next.disabled !== undefined) {
       disabled = Boolean(next.disabled);
+      button.disabled = disabled;
       button.style.opacity = disabled ? "0.6" : "1";
       button.style.cursor = disabled ? "not-allowed" : "pointer";
       button.onclick = disabled ? null : onPress || null;

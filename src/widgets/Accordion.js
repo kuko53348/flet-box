@@ -312,8 +312,32 @@ export const Accordion = (props = {}) => {
    *
    * @param {boolean} [triggerCallback=true] - Whether to fire the `onToggle` callback.
    */
+  // Snap an in-flight animation to its end state. A controlled
+  // `update({expanded})` (or a second toggle) landing mid-animation used
+  // to be dropped by the `isAnimating` guard, leaving the panel showing
+  // the opposite of what the caller just asked for.
+  const finishPendingAnimation = () => {
+    if (animTimer1 !== null) { clearTimeout(animTimer1); animTimer1 = null; }
+    if (animTimer2 !== null) { clearTimeout(animTimer2); animTimer2 = null; }
+    if (settleHeightTimer !== null) { clearTimeout(settleHeightTimer); settleHeightTimer = null; }
+    isAnimating = false;
+    if (!contentWrapper) return;
+    if (isExpanded) {
+      contentWrapper.style.display = "block";
+      contentInner.style.display = "block";
+      setHeight("auto", true);
+      contentWrapper.style.overflow = "visible";
+    } else {
+      contentWrapper.style.display = "none";
+      contentWrapper.style.overflow = "";
+      contentInner.style.display = "";
+      setHeight("0px", true);
+    }
+  };
+
   const expand = (triggerCallback = true) => {
-    if (currentDisabled || isAnimating) return;
+    if (currentDisabled) return;
+    if (isAnimating) finishPendingAnimation();
     if (isExpanded) return;
 
     isAnimating = true;
@@ -328,8 +352,11 @@ export const Accordion = (props = {}) => {
     const expandCb = currentOnPress || currentOnToggle;
     if (triggerCallback && expandCb) expandCb(true);
 
-    // Make the content visible before measuring it
+    // Make the content visible before measuring it. Overflow is clipped
+    // for the whole trip: a finished expand leaves it "visible", and the
+    // next one animated with the content spilling outside the panel.
     contentWrapper.style.display = "block";
+    contentWrapper.style.overflow = "hidden";
     contentInner.style.display = "block";
 
     // Force a reflow so the browser registers the block display before we animate
@@ -359,7 +386,8 @@ export const Accordion = (props = {}) => {
    * @param {boolean} [triggerCallback=true] - Whether to fire the `onToggle` callback.
    */
   const collapse = (triggerCallback = true) => {
-    if (currentDisabled || isAnimating) return;
+    if (currentDisabled) return;
+    if (isAnimating) finishPendingAnimation();
     if (!isExpanded) return;
 
     isAnimating = true;
@@ -396,7 +424,9 @@ export const Accordion = (props = {}) => {
    * No-ops when disabled or mid-animation.
    */
   const toggle = () => {
-    if (currentDisabled || isAnimating) return;
+    if (currentDisabled) return;
+    // Direction follows the state the press is heading to (`isExpanded`
+    // flips at press time), so a mid-flight toggle reverses the trip.
     if (isExpanded) collapse();
     else expand();
   };

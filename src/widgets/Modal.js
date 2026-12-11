@@ -17,6 +17,10 @@ import { Icon } from "./Icon.js";
 
 import { toREM } from "../utils/units.js";
 
+// Open modals, bottom first. Escape must close only the topmost: every
+// open instance used to hear the same keydown and dismiss together.
+const openModalStack = [];
+
 const ModalOverlay = ({
   closeOnOverlayClick,
   onClose,
@@ -346,11 +350,18 @@ export const Modal = (props = {}) => {
   // that opened the dialog when it closes. The release is idempotent, so close
   // and unmount can both call it.
   let releaseFocusScope = () => {};
+  const stackToken = {};
+
+  const removeFromStack = () => {
+    const i = openModalStack.indexOf(stackToken);
+    if (i >= 0) openModalStack.splice(i, 1);
+  };
 
   // Handlers
   const handleClose = () => {
     if (!isOpen) return;
     isOpen = false;
+    removeFromStack();
     if (modalBody) {
       modalBody.style.transform = "scale(0.9)";
       modalBody.style.opacity = "0";
@@ -386,11 +397,14 @@ export const Modal = (props = {}) => {
     }
     if (onOpen) onOpen();
     if (closeOnEsc) document.addEventListener("keydown", handleKeyDown);
+    if (!openModalStack.includes(stackToken)) openModalStack.push(stackToken);
     releaseFocusScope = trapFocus(modalBody);
   };
 
   const handleKeyDown = (e) => {
-    if (e.key === "Escape" && isOpen) handleClose();
+    if (e.key !== "Escape" || !isOpen) return;
+    if (openModalStack[openModalStack.length - 1] !== stackToken) return;
+    handleClose();
   };
 
   // Build modal UI
@@ -470,6 +484,7 @@ export const Modal = (props = {}) => {
       clearTimeout(closeTimer);
       closeTimer = null;
     }
+    removeFromStack();
     if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
     releaseFocusScope();
   });
@@ -487,6 +502,10 @@ export const Modal = (props = {}) => {
     getElement: () => overlay,
     toggle: () => (isOpen ? handleClose() : handleOpen()),
     destroy: () => {
+      // The pending hide timer must die with the instance, not fire into
+      // the detached overlay 300 ms later.
+      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      removeFromStack();
       if (overlay && overlay.parentNode)
         overlay.parentNode.removeChild(overlay);
       if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
@@ -510,6 +529,13 @@ export const Modal = (props = {}) => {
           contentElement.appendChild(
             Text({ text: newContent, size: 14, color: colors.text }),
           );
+        } else if (Array.isArray(newContent)) {
+          // Construction accepts an array; dropping it here emptied the dialog.
+          newContent.forEach((item) => {
+            if (item instanceof HTMLElement) contentElement.appendChild(item);
+            else if (typeof item === "string")
+              contentElement.appendChild(Text({ text: item, size: 14, color: colors.text }));
+          });
         }
       }
     },

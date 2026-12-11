@@ -355,7 +355,11 @@ export const Tabs = (props = {}) => {
       ...(variant === "slider"
         ? {
             top: "4px",
-            left: "4px",
+            // 0, not the wrapper's 4px padding: `updateSliderPosition`
+            // translates by the button's offset from the wrapper's border
+            // box, which already includes that padding — adding it again
+            // here parked the thumb 4px right of the active tab.
+            left: "0",
             height: "calc(100% - 8px)",
             backgroundColor: buttonColor,
             borderRadius: 20,

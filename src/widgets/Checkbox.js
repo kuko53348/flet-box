@@ -249,6 +249,7 @@ export const Checkbox = (props = {}) => {
       checkbox.style.opacity = isDisabled ? "0.5" : "1";
       if (isDisabled) checkbox.setAttribute("aria-disabled", "true");
       else checkbox.removeAttribute("aria-disabled");
+      if (labelEl) labelEl.style.color = isDisabled ? colors.textDisabled : colors.text;
       updateUI(internalChecked);
     }
     if (next.onCheck !== undefined) pressHandler = next.onCheck;

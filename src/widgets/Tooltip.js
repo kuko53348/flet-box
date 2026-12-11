@@ -290,6 +290,9 @@ export const Tooltip = (props = {}) => {
       positionTooltip(childRect, tooltipRect);
 
       requestAnimationFrame(() => {
+        // A blur/leave landing between the delay and this frame already
+        // hid the bubble; painting it back here resurrected it.
+        if (!isVisible) return;
         tooltip.style.opacity = "1";
         tooltip.style.visibility = "visible";
       });

@@ -201,6 +201,9 @@ export const Badge = (props = {}) => {
         badgeElement.style.minWidth = toREM(currentSize);
         badgeElement.style.height = toREM(currentSize);
         badgeElement.style.borderRadius = toREM(currentSize);
+        // The pill's side padding is part of its size: leaving the
+        // construction padding behind clipped a grown "99+" at its border.
+        badgeElement.style.padding = `0 ${toREM(Math.max(currentSize / 3, 4))}`;
       }
       if (badgeTextEl) badgeTextEl.update({ size: currentSize * 0.55 });
     }
@@ -229,6 +232,11 @@ export const Badge = (props = {}) => {
   if (!validChild) {
     console.warn("Badge: child must be an HTMLElement");
     buildPill();
+    // The stacked path releases the theme subscription on unmount; the
+    // bare-pill path leaked it for the page's lifetime.
+    badgeElement.onUnmount(() => {
+      if (unsubscribeTheme) unsubscribeTheme();
+    });
     composeUpdate(badgeElement, BADGE_PROP_KEYS, applyBadgeProps);
     badgeElement.updateValue = (newValue) => applyBadgeProps({ value: newValue });
     return badgeElement;

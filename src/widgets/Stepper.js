@@ -58,12 +58,21 @@ export const Stepper = (props = {}) => {
   let stepsContainer = null;
   let contentContainer = null;
   let navContainer = null;
+  let stepEls = [];
 
   const goToStep = (index) => {
     if (index < 0 || index >= currentSteps.length) return;
+    // Pressing the step you are already on is not a change: firing
+    // `onStepChange` for it made callers re-render/unlock on every tap.
+    if (index === currentStep) return;
+    // `updateUI` rebuilds the whole track, destroying the pressed step
+    // (and the nav button) under the keyboard — remember focus was inside
+    // and restore it onto the new active step afterwards.
+    const hadFocus = container?.contains?. (document.activeElement);
     currentStep = index;
     if (stepChangeHandler) stepChangeHandler(currentStep);
     updateUI();
+    if (hadFocus) stepEls[currentStep]?.focus?. ();
   };
 
   const next = () => goToStep(currentStep + 1);
@@ -77,6 +86,7 @@ export const Stepper = (props = {}) => {
     while (stepsContainer.firstChild) {
       stepsContainer.removeChild(stepsContainer.firstChild);
     }
+    stepEls = [];
 
     // Calculatesteste if we need to wrap or scroll
     const stepWidth = 80;
@@ -197,8 +207,7 @@ export const Stepper = (props = {}) => {
         onclick: () => goToStep(idx),
       };
 
-      stepsContainer.appendChild(
-        vertical
+      const stepEl = vertical
           ? Row({
               alignItems: "stretch",
               gap: 12,
@@ -240,8 +249,9 @@ export const Stepper = (props = {}) => {
               minWidth: needsWrap ? `${wrapStepMin}px` : "0",
               ...press,
               children: [indicator, label].filter(Boolean),
-            }),
-      );
+            });
+      stepEls[idx] = stepEl;
+      stepsContainer.appendChild(stepEl);
 
       // Only the horizontal track links its markers; a vertical list is already
       // read in order, and its connector lives under the marker.
@@ -314,15 +324,19 @@ export const Stepper = (props = {}) => {
       // One filled call, not a filled call per branch: the last step swaps the
       // label, the plate and the handler, and never paints two primaries.
       const isLast = currentStep === currentSteps.length - 1;
-      buttons.push(
-        Button({
-          text: isLast ? labels.finish : labels.next,
-          variant: "filled",
-          borderRadius: 0,
-          bgColor: isLast ? colors.successPlate : colors.primary,
-          onPress: isLast ? finish : next,
-        }),
-      );
+      // No steps, no primary action: with an empty list `isLast` was false
+      // (0 !== -1) and a live Next button sat under an empty track.
+      if (currentSteps.length) {
+        buttons.push(
+          Button({
+            text: isLast ? labels.finish : labels.next,
+            variant: "filled",
+            borderRadius: 0,
+            bgColor: isLast ? colors.successPlate : colors.primary,
+            onPress: isLast ? finish : next,
+          }),
+        );
+      }
 
       const navRow = JoinedGroup({
         joined: true,
