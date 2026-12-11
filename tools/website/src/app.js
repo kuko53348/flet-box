@@ -253,6 +253,7 @@ const installCard = () => Container({
 const hero = () => Container({
     width: '100%',
     paddingTop: 96,
+    bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
     child: Row({
         gap: 48,
         wrap: true,
@@ -333,13 +334,19 @@ const hero = () => Container({
             Container({
                 flex: 1,
                 minWidth: 320,
+                padding: 2,
+                borderRadius: 18,
+                bgImage: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 55%, #0891b2 100%)',
                 boxShadow: `0 24px 48px ${colors.shadow}`,
-                borderRadius: 16,
-                child: CodeViewer({
+                child: Container({
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    child: CodeViewer({
                     code: SAMPLE,
                     title: 'src/app.js',
                     showLineNumbers: true,
                     maxHeight: 440
+                    })
                 })
             })
         ]
@@ -356,18 +363,24 @@ const statCard = (value, label) => Container({
     border: `1px solid ${colors.border}`,
     boxShadow: `0 12px 32px ${colors.shadow}`,
     child: Column({
-        gap: 4,
+        gap: 8,
         alignItems: 'center',
         children: [
+            Container({
+                width: 40,
+                height: 4,
+                borderRadius: 999,
+                bgImage: `linear-gradient(90deg, ${colors.primary} 0%, ${colors.secondary} 100%)`
+            }),
             Text({ text: value, size: 40, weight: '700', color: colors.primary, align: 'center' }),
             Text({ text: label, size: 12, color: colors.textSecondary, align: 'center' })
         ]
     })
 });
 
-const featureCard = (icon, title, body) => Container({
-    flex: 1,
-    minWidth: 260,
+const featureCard = (icon, title, body, from, to, wide = false) => Container({
+    flex: wide ? 2 : 1,
+    minWidth: wide ? 340 : 260,
     padding: 24,
     borderRadius: 20,
     backgroundColor: colors.surface,
@@ -381,7 +394,7 @@ const featureCard = (icon, title, body) => Container({
                 height: 48,
                 borderRadius: 16,
                 backgroundColor: colors.primary,
-                bgImage: `linear-gradient(135deg, ${colors.primary} 0%, ${colors.secondary} 100%)`,
+                bgImage: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`,
                 alignItems: 'center',
                 justifyContent: 'center',
                 child: Icon({ name: icon, size: 24, color: colors.onPrimary })
@@ -392,7 +405,7 @@ const featureCard = (icon, title, body) => Container({
     })
 });
 
-const categoryCard = (initials, title, count, desc) => Container({
+const categoryCard = (initials, title, count, desc, from, to) => Container({
     flex: 1,
     minWidth: 240,
     padding: 24,
@@ -412,10 +425,11 @@ const categoryCard = (initials, title, count, desc) => Container({
                         width: 44,
                         height: 44,
                         borderRadius: 12,
-                        backgroundColor: colors.primaryBg,
+                        backgroundColor: colors.primary,
+                        bgImage: `linear-gradient(135deg, ${from} 0%, ${to} 100%)`,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        child: Text({ text: initials, size: 14, weight: '700', color: colors.primary })
+                        child: Text({ text: initials, size: 14, weight: '700', color: colors.onPrimary })
                     }),
                     Text({ text: title, size: 16, weight: '700', color: colors.text, flex: 1 })
                 ]
@@ -576,12 +590,12 @@ const homeContent = () => Container({
                                 wrap: true,
                                 alignItems: 'stretch',
                                 children: [
-                                    featureCard('code', 'Declarative by default', 'A widget is a function call that returns a real DOM element. Props are the whole API: look it up in the cheatsheet, type it, done.'),
-                                    featureCard('bolt', 'Reactive state', 'Key-based useState with subscribers. Updates repaint only what changed, and scroll position and focus survive the repaint.'),
-                                    featureCard('devices', 'Runs everywhere', 'The same screen serves as a web app, an installable PWA, an Android APK and an iOS app through Capacitor.'),
-                                    featureCard('cloud_off', 'Offline by design', 'Zero runtime dependencies and no CDN. Everything an app needs ships inside the bundle it was built from.'),
-                                    featureCard('touch_app', 'Build by dragging', 'FletBox Studio edits the real component tree — drag, drop, copy — and every prop keeps a clickable control. Export is a runnable project folder.'),
-                                    featureCard('extension', 'Extensible widgets', 'Custom widgets follow the same factory pattern as the built-ins, with composeUpdate and lifecycle cleanup from day one.')
+                                    featureCard('code', 'Declarative by default', 'A widget is a function call that returns a real DOM element. Props are the whole API: look it up in the cheatsheet, type it, done.', '#7c3aed', '#2563eb', true),
+                                    featureCard('bolt', 'Reactive state', 'Key-based useState with subscribers. Updates repaint only what changed, and scroll position and focus survive the repaint.', '#f59e0b', '#db2777'),
+                                    featureCard('devices', 'Runs everywhere', 'The same screen serves as a web app, an installable PWA, an Android APK and an iOS app through Capacitor.', '#059669', '#0ea5e9'),
+                                    featureCard('cloud_off', 'Offline by design', 'Zero runtime dependencies and no CDN. Everything an app needs ships inside the bundle it was built from.', '#0891b2', '#7c3aed'),
+                                    featureCard('touch_app', 'Build by dragging', 'FletBox Studio edits the real component tree — drag, drop, copy — and every prop keeps a clickable control. Export is a runnable project folder.', '#ea580c', '#dc2626'),
+                                    featureCard('extension', 'Extensible widgets', 'Custom widgets follow the same factory pattern as the built-ins, with composeUpdate and lifecycle cleanup from day one.', '#65a30d', '#059669')
                                 ]
                             })
                         ]
@@ -596,10 +610,10 @@ const homeContent = () => Container({
                                 wrap: true,
                                 alignItems: 'stretch',
                                 children: [
-                                    categoryCard('LC', 'Layout & Containers', 9, 'Rows, columns, stacks and grids — the boxes everything else lives in.'),
-                                    categoryCard('BC', 'Basic content', 6, 'Text, images, icons, video and media primitives.'),
-                                    categoryCard('IA', 'Inputs & actions', 11, 'Buttons, fields, sliders, switches and pickers that work with keyboard and touch.'),
-                                    categoryCard('FO', 'Feedback & overlays', 9, 'Dialogs, sheets, snackbars and tooltips with focus, Escape and scroll handled.')
+                                    categoryCard('LC', 'Layout & Containers', 9, 'Rows, columns, stacks and grids — the boxes everything else lives in.', '#7c3aed', '#2563eb'),
+                                    categoryCard('BC', 'Basic content', 6, 'Text, images, icons, video and media primitives.', '#059669', '#0ea5e9'),
+                                    categoryCard('IA', 'Inputs & actions', 11, 'Buttons, fields, sliders, switches and pickers that work with keyboard and touch.', '#f59e0b', '#db2777'),
+                                    categoryCard('FO', 'Feedback & overlays', 9, 'Dialogs, sheets, snackbars and tooltips with focus, Escape and scroll handled.', '#0891b2', '#7c3aed')
                                 ]
                             }),
                             Container({
@@ -1060,6 +1074,7 @@ const expoHero = () => {
     return Container({
         width: '100%',
         paddingTop: 96,
+        bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
         child: Column({
             gap: 32,
             alignItems: 'center',
@@ -2146,7 +2161,7 @@ const appVisual = (app, key) => Container({
     padding: 24,
     borderRadius: 24,
     backgroundColor: colors.secondary,
-    bgImage: `linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
+    bgImage: `radial-gradient(90% 130% at 90% 0%, rgba(255,255,255,0.28) 0%, transparent 55%), linear-gradient(135deg, ${app.from} 0%, ${app.to} 100%)`,
     boxShadow: `0 24px 48px ${colors.shadow}`,
     child: Column({
         gap: 16,
@@ -2193,6 +2208,7 @@ const AppDetailPage = (key) => {
                 Container({
                     width: '100%',
                     paddingTop: 96,
+                    bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
                     child: Row({
                         gap: 48,
                         wrap: true,
@@ -2469,6 +2485,7 @@ const ProjectsPage = () => pageShell(Container({
             Container({
                 width: '100%',
                 paddingTop: 96,
+                bgImage: `radial-gradient(60% 50% at 85% 0%, ${colors.primary}30 0%, transparent 60%), radial-gradient(50% 40% at 0% 20%, ${colors.secondary}26 0%, transparent 60%)`,
                 child: Column({
                     gap: 16,
                     alignItems: 'flex-start',
