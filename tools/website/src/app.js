@@ -248,14 +248,44 @@ const installCard = () => Container({
     })
 });
 
+const codeGhost = (text, style) => Text({
+    text,
+    pos: 'absolute',
+    z: 0,
+    size: 32,
+    weight: '700',
+    fontFamily: MONO,
+    color: `${colors.primary}40`,
+    ...style
+});
+
+const glyphField = (items) => items.map(([text, style]) => codeGhost(text, style));
+
 const hero = () => Container({
     width: '100%',
     paddingTop: 128,
+    pos: 'relative',
+    overflow: 'hidden',
         child: Row({
         gap: 48,
         wrap: true,
         alignItems: 'center',
         children: [
+            ...glyphField([
+                ['</>', { top: 20, right: '5%' }],
+                ['//', { top: 36, left: '30%', size: 20, color: `${colors.secondary}2e` }],
+                [';', { top: 90, left: '8%', size: 28, color: `${colors.secondary}33` }],
+                ['{}', { top: '44%', left: '1%', size: 40, color: `${colors.secondary}33` }],
+                ['()', { top: '34%', left: '45%', size: 26, color: `${colors.primary}26` }],
+                ['[]', { top: 64, right: '2%', size: 28, color: `${colors.secondary}2e` }],
+                ['&&', { bottom: 24, left: '3%', size: 22, color: `${colors.primary}26` }],
+                ['::', { top: '70%', right: '1%', size: 24, color: `${colors.secondary}26` }],
+                ['=>', { bottom: 8, right: '26%', size: 24, color: `${colors.primary}2e` }],
+                ['++', { bottom: 40, left: '40%', size: 20, color: `${colors.primary}2e` }],
+                ['</>', { top: 14, left: '42%', size: 64, color: `${colors.primary}1f` }],
+                ['=>', { top: '52%', right: '1%', size: 56, color: `${colors.primary}26` }],
+                ['{}', { bottom: 6, left: '30%', size: 72, color: `${colors.secondary}1a` }]
+            ]),
             Container({
                 flex: 1,
                 minWidth: 272,
@@ -377,7 +407,7 @@ const statCard = (value, label) => Container({
 
 const featureCard = (icon, title, body, from, to, wide = false) => Container({
     flex: wide ? 2 : 1,
-    minWidth: wide ? 340 : 260,
+    minWidth: wide ? 272 : 260,
     padding: 24,
     borderRadius: 20,
     backgroundColor: colors.surface,
@@ -485,7 +515,8 @@ const pageShell = (content) => Column({
     width: '100%',
     minHeight: '100dvh',
     backgroundColor: colors.background,
-    bgImage: `radial-gradient(1100px 560px at 88% 0%, ${colors.primary}4d 0%, transparent 70%), radial-gradient(900px 500px at 0% 0%, ${colors.secondary}40 0%, transparent 70%)`,
+    bgImage: `radial-gradient(1100px 560px at 88% 0%, ${colors.primary}4d 0%, transparent 70%), radial-gradient(900px 500px at 0% 0%, ${colors.secondary}40 0%, transparent 70%), radial-gradient(circle at 1px 1px, ${colors.primary}26 1.5px, transparent 0)`,
+    backgroundSize: '100% 100%, 100% 100%, 26px 26px',
     children: [
         navBar(),
         content,
@@ -1073,10 +1104,27 @@ const expoHero = () => {
     return Container({
         width: '100%',
         paddingTop: 128,
+        pos: 'relative',
+        overflow: 'hidden',
                 child: Column({
             gap: 32,
             alignItems: 'center',
             children: [
+                ...glyphField([
+                    ['{}', { top: 88, left: '5%', size: 36, color: `${colors.secondary}33` }],
+                    ['</>', { top: 120, right: '4%' }],
+                    ['()', { top: 150, left: '10%', size: 28, color: `${colors.primary}26` }],
+                    ['[]', { top: 70, right: '12%', size: 26, color: `${colors.secondary}2e` }],
+                    ['//', { bottom: 120, left: '3%', size: 22, color: `${colors.primary}26` }],
+                    ['&&', { top: '52%', left: '2%', size: 24, color: `${colors.secondary}26` }],
+                    ['::', { top: '38%', right: '2%', size: 24, color: `${colors.primary}26` }],
+                    ['=>', { bottom: 60, right: '6%', size: 26, color: `${colors.primary}33` }],
+                    ['++', { bottom: 24, right: '38%', size: 20, color: `${colors.secondary}2e` }],
+                    [';', { top: 200, right: '18%', size: 28, color: `${colors.primary}2e` }],
+                    ['npm', { bottom: 16, left: '12%', size: 20, color: `${colors.primary}2e` }],
+                    ['{}', { top: 36, left: '42%', size: 72, color: `${colors.secondary}1a` }],
+                    ['</>', { bottom: 180, right: '3%', size: 88, color: `${colors.primary}1f` }]
+                ]),
                 Column({
                     gap: 16,
                     alignItems: 'center',
@@ -2207,11 +2255,23 @@ const AppDetailPage = (key) => {
                 Container({
                     width: '100%',
                     paddingTop: 128,
+                    pos: 'relative',
+                    overflow: 'hidden',
                                         child: Row({
                         gap: 48,
                         wrap: true,
                         alignItems: 'center',
                         children: [
+                    ...glyphField([
+                        ['</>', { top: 24, right: '5%' }],
+                        ['{}', { top: '40%', left: '1%', size: 36, color: `${colors.secondary}33` }],
+                        ['()', { top: 80, left: '30%', size: 24, color: `${colors.primary}26` }],
+                        ['[]', { bottom: 48, left: '6%', size: 28, color: `${colors.secondary}26` }],
+                        ['=>', { bottom: 12, right: '24%', size: 24, color: `${colors.primary}2e` }],
+                        ['//', { top: '64%', right: '2%', size: 22, color: `${colors.primary}2e` }],
+                        ['</>', { top: 36, right: '30%', size: 64, color: `${colors.primary}1f` }],
+                        ['{}', { bottom: 20, left: '2%', size: 72, color: `${colors.secondary}1a` }]
+                    ]),
                             Container({
                                 flex: 1,
                                 minWidth: 272,
@@ -2480,9 +2540,20 @@ const ProjectsPage = () => pageShell(Container({
         gap: 64,
         alignItems: 'stretch',
         children: [
+                    ...glyphField([
+                        ['{}', { top: 24, left: '4%', size: 36, color: `${colors.secondary}33` }],
+                        ['</>', { top: 60, right: '5%' }],
+                        ['=>', { bottom: 16, right: '18%', size: 24, color: `${colors.primary}2e` }],
+                        ['()', { bottom: 40, left: '8%', size: 28, color: `${colors.primary}26` }],
+                        ['//', { top: '52%', right: '2%', size: 22, color: `${colors.secondary}2e` }],
+                        ['{}', { top: 30, right: '30%', size: 64, color: `${colors.secondary}1a` }],
+                        ['</>', { bottom: 24, left: '30%', size: 56, color: `${colors.primary}1f` }]
+                    ]),
             Container({
                 width: '100%',
                 paddingTop: 128,
+                pos: 'relative',
+                overflow: 'hidden',
                                 child: Column({
                     gap: 16,
                     alignItems: 'flex-start',
