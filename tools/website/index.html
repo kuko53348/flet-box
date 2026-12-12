@@ -26,9 +26,7 @@
         .fb-reveal.fb-lift { transition: opacity .6s ease, transform .6s ease, box-shadow .25s ease; }
         .fb-lift:hover { transform: translateY(-3px); }
         /* Cortina circular entre pantallas (clip-path animado desde el clic). */
-        .fb-wipe { will-change: clip-path; }
         @media (prefers-reduced-motion: reduce) {
-            .fb-wipe { display: none; }
             .fb-reveal, .fb-lift { transition: none !important; }
             .fb-js .fb-reveal:not(.fb-in) { opacity: 1 !important; transform: none !important; }
             .fb-lift:hover { transform: none !important; }

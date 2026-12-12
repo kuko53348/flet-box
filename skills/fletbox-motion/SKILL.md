@@ -65,7 +65,7 @@ because the engine is what reads the preference.
 **Effects `AnimatedBox` knows:** `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`,
 `rotateY`, `rotateZ`, `skewX`, `skewY`, `translateX`, `translateY`, `translateZ`,
 `opacity`, `color`, `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`,
-`width`, `height`, `boxShadow`, `background`, `textGradient`. Anything outside that list
+`width`, `height`, `boxShadow`, `background`, `textGradient`, `clipPath`. Anything outside that list
 does nothing, silently. The spacing effects (margin and padding, per side) work as
 well — they are routed by prefix, so the gate cannot see them by name.
 

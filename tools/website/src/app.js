@@ -2738,23 +2738,11 @@ const AppRoot = () => {
         const atZero = `circle(0px at ${ox}px ${oy}px)`;
         setWipeOrigin({ x: ox, y: oy });
         goTo(path);
-        setWipe('pre');
-        requestAnimationFrame(() => requestAnimationFrame(async() => {
-            const first = document.querySelector('.fb-wipe');
-            if (!first || typeof first.animate !== 'function') {
-                setPage(key);
-                setWipe('idle');
-                return;
-            }
-            try {
-                await first.animate(
-                    [{ clipPath: atZero }, { clipPath: atMax }],
-                    { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
-                ).finished;
-            } catch { /* cancelada: se sigue al cambio de pagina */ }
+        setWipe('in');
+        setTimeout(() => {
             setPage(key);
             setWipe('idle');
-        }));
+        }, 680);
     };
     if (!popstateWired && typeof window !== 'undefined') {
         popstateWired = true;
@@ -2774,14 +2762,23 @@ const AppRoot = () => {
         width: '100%',
         children: [
             content,
-            ...(phase === 'idle' ? [] : [Container({
-                className: 'fb-wipe',
-                pos: 'fixed',
-                inset: 0,
-                z: 50,
-                pointerEvents: 'none',
-                bgImage: 'linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12))',
-                clipPath: phase === 'in' ? `circle(${wipeMaxR}px at ${origin.x}px ${origin.y}px)` : `circle(0px at ${origin.x}px ${origin.y}px)`
+            ...(phase === 'idle' ? [] : [AnimatedBox({
+                child: Container({
+                    pos: 'fixed',
+                    inset: 0,
+                    z: 50,
+                    pointerEvents: 'none',
+                    bgImage: 'linear-gradient(135deg, #0000001F 0%, #0000001F 100%)',
+                    clipPath: `circle(0px at ${origin.x}px ${origin.y}px)`
+                }),
+                animations: [{
+                    effect: 'clipPath',
+                    from: `circle(0px at ${origin.x}px ${origin.y}px)`,
+                    to: `circle(${wipeMaxR}px at ${origin.x}px ${origin.y}px)`,
+                    duration: 650
+                }],
+                timing: 'cubic-bezier(.22, 1, .36, 1)',
+                fillMode: 'forwards'
             })])
         ]
     });

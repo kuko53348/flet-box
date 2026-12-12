@@ -129,6 +129,8 @@ const effectMap = {
   // Shadow
   boxShadow: "boxShadow",
   elevation: "boxShadow",
+  // Clip reveal (circular page transitions)
+  clipPath: "clipPath",
   // Gradient
   gradient: "background",
   textGradient: "background",
@@ -153,6 +155,28 @@ const interpolateNumber = (from, to, t) => {
   const value = fromNum + (toNum - fromNum) * t;
   const unit = fromUnit || toUnit || "px";
   return `${value}${unit}`;
+};
+
+/**
+ * Interpolates between two `circle()` clip-paths (circular reveals): the
+ * radius blends numerically and the center is taken from `from`, which
+ * both ends share in a reveal. A percentage radius keeps its `%` unit.
+ *
+ * @param {string} from - Starting clip-path, e.g. `circle(0px at 120px 80px)`.
+ * @param {string} to - Ending clip-path with the same center.
+ * @param {number} t - Interpolation factor in [0, 1].
+ * @returns {string} Interpolated clip-path.
+ */
+const interpolateClipPath = (from, to, t) => {
+  const radiusOf = (v) => {
+    const m = String(v).match(/circle\(\s*([\d.]+)(px|%|rem|em)?/);
+    return m ? { value: parseFloat(m[1]), unit: m[2] || "px" } : { value: 0, unit: "px" };
+  };
+  const centerOf = (v) => String(v).match(/at\s+(.+)\)\s*$/s)?.[1]?.trim() || "50% 50%";
+  const a = radiusOf(from);
+  const b = radiusOf(to);
+  const radius = a.value + (b.value - a.value) * t;
+  return `circle(${radius}${b.unit} at ${centerOf(from)})`;
 };
 
 /**
@@ -478,6 +502,8 @@ const generateRule = (entries, span) => {
           value = interpolateBoxShadow(from, to, cycleColor);
         } else if (effect === "background") {
           value = interpolateGradient(from, to, cycleColor);
+        } else if (effect === "clipPath") {
+          value = interpolateClipPath(from, to, cycleColor);
         } else {
           const fromNum = parseFloat(from);
           const toNum = parseFloat(to);
@@ -507,6 +533,8 @@ const generateRule = (entries, span) => {
           value = interpolateBoxShadow(from, to, t);
         } else if (effect === "background") {
           value = interpolateGradient(from, to, t);
+        } else if (effect === "clipPath") {
+          value = interpolateClipPath(from, to, t);
         } else {
           if (noUnitEffects.has(effect)) {
             const fromNum = parseFloat(from);
@@ -573,6 +601,8 @@ const generateRule = (entries, span) => {
         styleParts.push(`box-shadow: ${value};`);
       } else if (effect === "background") {
         styleParts.push(`background: ${value};`);
+      } else if (effect === "clipPath") {
+        styleParts.push(`clip-path: ${value};`);
       }
     });
 
