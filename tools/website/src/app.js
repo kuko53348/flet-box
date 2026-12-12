@@ -26,7 +26,6 @@ const STUDIO = 'https://kuko53348.github.io/flet-box-UI/';
 const TEMPLATES_URL = 'https://kuko53348.github.io/flet-box-UI/templates';
 const GITHUB_REPO = 'https://github.com/kuko53348/flet-box';
 const NPM = 'https://www.npmjs.com/package/flet-box';
-const STUDIO_REPO = 'https://github.com/kuko53348/flet-box-UI';
 const STUDIO_ACTIONS = 'https://github.com/kuko53348/flet-box-UI/actions/workflows/build-native.yml';
 // Links de descarga directa por plataforma (los pasa el usuario).
 // Vacío = aún no hay enlace público: los botones caen al workflow de
@@ -42,8 +41,6 @@ const DOWNLOAD_LINKS = {
     serviciosAndroidApk: 'https://www.apklis.cu/application/com.fletbox.servicios.gastronomicos',
     guantanameraAndroidApk: 'https://www.apklis.cu/application/com.fletbox.guantanamera'
 };
-const STUDIO_API_NODE = 'https://github.com/kuko53348/flet-box-UI/tree/main/tools/flet-box-ui-server';
-const STUDIO_API_PYTHON = 'https://github.com/kuko53348/flet-box-UI/tree/main/flet-box-ui-server-python';
 const VERSION = 'v1.1.6';
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
 
@@ -178,6 +175,7 @@ const navBar = () => Container({
         padding: '8px 24px',
         child: Row({
             gap: 12,
+            wrap: true,
             alignItems: 'center',
             children: [
                 Container({
@@ -252,7 +250,7 @@ const installCard = () => Container({
 
 const hero = () => Container({
     width: '100%',
-    paddingTop: 96,
+    paddingTop: 128,
         child: Row({
         gap: 48,
         wrap: true,
@@ -260,7 +258,7 @@ const hero = () => Container({
         children: [
             Container({
                 flex: 1,
-                minWidth: 320,
+                minWidth: 272,
                 child: Column({
                     gap: 16,
                     alignItems: 'flex-start',
@@ -332,7 +330,7 @@ const hero = () => Container({
             }),
             Container({
                 flex: 1,
-                minWidth: 320,
+                minWidth: 272,
                 padding: 2,
                 borderRadius: 18,
                 bgImage: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 55%, #0891b2 100%)',
@@ -731,7 +729,7 @@ const commandRow = (line) => Container({
 
 const terminalCard = (title, lines, note, action) => Container({
     flex: 1,
-    minWidth: 300,
+    minWidth: 272,
     padding: 24,
     borderRadius: 20,
     backgroundColor: colors.surface,
@@ -867,7 +865,7 @@ const sourceSection = () => {
             children: [
                 Container({
                     flex: 1,
-                    minWidth: 320,
+                    minWidth: 272,
                     borderRadius: 16,
                     boxShadow: `0 24px 48px ${colors.shadow}`,
                     child: CodeViewer({
@@ -879,7 +877,7 @@ const sourceSection = () => {
                 }),
                 Container({
                     flex: 1,
-                    minWidth: 300,
+                    minWidth: 272,
                     child: Column({
                         gap: 16,
                         alignItems: 'stretch',
@@ -1007,7 +1005,8 @@ const phoneRow = (from, to, name, host) => Container({
 });
 
 const phoneMockup = () => Container({
-    width: 300,
+    width: '100%',
+    maxWidth: 300,
     padding: 12,
     borderRadius: 24,
     backgroundColor: colors.secondary,
@@ -1073,7 +1072,7 @@ const expoHero = () => {
     });
     return Container({
         width: '100%',
-        paddingTop: 96,
+        paddingTop: 128,
                 child: Column({
             gap: 32,
             alignItems: 'center',
@@ -1138,7 +1137,8 @@ const expoHero = () => {
                     children: [
                         phoneMockup(),
                         Container({
-                            width: 300,
+                            width: '100%',
+                            maxWidth: 300,
                             padding: 24,
                             borderRadius: 24,
                             backgroundColor: colors.surface,
@@ -1829,7 +1829,7 @@ const stepsList = (steps) => Column({
 
 const detailModeCard = ({ icon, platform, title, desc, steps, lines, assets, ctaLabel, onCta, copyLabel, copyValue }) => Container({
     flex: 1,
-    minWidth: 300,
+    minWidth: 272,
     padding: 24,
     borderRadius: 24,
     backgroundColor: colors.surface,
@@ -2156,7 +2156,7 @@ const previewContent = (key) => {
 
 const appVisual = (app, key) => Container({
     flex: 1,
-    minWidth: 320,
+    minWidth: 272,
     padding: 24,
     borderRadius: 24,
     backgroundColor: colors.secondary,
@@ -2206,7 +2206,7 @@ const AppDetailPage = (key) => {
             children: [
                 Container({
                     width: '100%',
-                    paddingTop: 96,
+                    paddingTop: 128,
                                         child: Row({
                         gap: 48,
                         wrap: true,
@@ -2214,7 +2214,7 @@ const AppDetailPage = (key) => {
                         children: [
                             Container({
                                 flex: 1,
-                                minWidth: 320,
+                                minWidth: 272,
                                 child: Column({
                                     gap: 16,
                                     alignItems: 'flex-start',
@@ -2387,7 +2387,7 @@ const storeCard = (project) => {
     });
     return Container({
         flex: 1,
-        minWidth: 340,
+        minWidth: 272,
         borderRadius: 24,
         overflow: 'hidden',
         backgroundColor: colors.surface,
@@ -2482,7 +2482,7 @@ const ProjectsPage = () => pageShell(Container({
         children: [
             Container({
                 width: '100%',
-                paddingTop: 96,
+                paddingTop: 128,
                                 child: Column({
                     gap: 16,
                     alignItems: 'flex-start',
