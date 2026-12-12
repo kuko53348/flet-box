@@ -135,7 +135,12 @@ const navLink = (label, url) => Button({
 // Scaffold): la raíz ramifica con su propio estado y navigate() mueve
 // ambas cosas a la vez — URL del router + página visible.
 let currentPageSetter = null;
-const navigate = (path) => {
+let transitionHandler = null;
+const navigate = (path, event) => {
+    if (transitionHandler) {
+        transitionHandler(path, event);
+        return;
+    }
     goTo(path);
     currentPageSetter?. (pageKeyFromPath(path));
 };
@@ -146,7 +151,7 @@ const routeLink = (label, path) => Button({
     size: 'small',
     height: 40,
     color: colors.text,
-    onPress: () => navigate(path)
+    onPress: (event) => navigate(path, event)
 });
 
 const sectionHead = (eye, title, sub, align = 'center') => Column({
@@ -182,7 +187,7 @@ const navBar = () => Container({
             alignItems: 'center',
             children: [
                 Container({
-                    onClick: () => navigate('/'),
+                    onClick: (event) => navigate('/', event),
                     child: Row({
                         gap: 8,
                         alignItems: 'center',
@@ -207,7 +212,7 @@ const navBar = () => Container({
                     size: 'small',
                     height: 40,
                     gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-                    onPress: () => navigate('/install')
+                    onPress: (event) => navigate('/install', event)
                 })
             ]
         })
@@ -333,7 +338,7 @@ const hero = () => Container({
                                     height: 48,
                                     borderRadius: 16,
                                     gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-                                    onPress: () => navigate('/install')
+                                    onPress: (event) => navigate('/install', event)
                                 }),
                                 Button({
                                     text: 'See the widgets live',
@@ -1379,7 +1384,7 @@ const appSelector = () => {
                         borderRadius: 999,
                         color: colors.text,
                         borderColor: colors.border,
-                        onPress: () => navigate(PLATFORM_PATHS[appKey])
+                        onPress: (event) => navigate(PLATFORM_PATHS[appKey], event)
                     })
                 ]
             }),
@@ -1490,7 +1495,7 @@ const installContent = () => Container({
                             height: 48,
                             borderRadius: 16,
                             gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-                            onPress: () => navigate('/')
+                            onPress: (event) => navigate('/', event)
                         })
                     ]
                 })
@@ -1750,7 +1755,7 @@ const APP_DETAILS = {
             steps: ['Install Studio on Android (see its Android modes)', 'Open Studio', 'Go to Templates and pick a category', 'Apply — it creates a new screen, never overwrites yours'],
             assets: [{ label: 'Studio guide (this site)', value: '/install/studio' }],
             ctaLabel: 'See Studio Android modes',
-            onCta: () => navigate('/install/studio'),
+            onCta: (event) => navigate('/install/studio', event),
             copyLabel: 'Copy steps',
             copyText: 'Android: install Studio (APK or PWA), open Studio and go to Templates.'
         },
@@ -1760,7 +1765,7 @@ const APP_DETAILS = {
             steps: ['Install Studio on iOS (see its iOS modes)', 'Open Studio', 'Go to Templates and pick a category', 'Apply — it creates a new screen, never overwrites yours'],
             assets: [{ label: 'PWA manifest', value: 'https://kuko53348.github.io/flet-box-UI/manifest.json' }],
             ctaLabel: 'See Studio iOS modes',
-            onCta: () => navigate('/install/studio'),
+            onCta: (event) => navigate('/install/studio', event),
             copyLabel: 'Copy steps',
             copyText: 'iOS: install Studio (PWA or simulator build), open Studio and go to Templates.'
         }
@@ -2336,7 +2341,7 @@ const AppDetailPage = (key) => {
                                                     borderRadius: 16,
                                                     color: colors.text,
                                                     borderColor: colors.border,
-                                                    onPress: () => navigate('/install')
+                                                    onPress: (event) => navigate('/install', event)
                                                 })
                                             ]
                                         })
@@ -2434,7 +2439,7 @@ const AppDetailPage = (key) => {
                                         borderRadius: 16,
                                         color: colors.text,
                                         borderColor: colors.border,
-                                        onPress: () => navigate('/install')
+                                        onPress: (event) => navigate('/install', event)
                                     })
                                 ]
                             })
@@ -2544,7 +2549,7 @@ const storeCard = (project) => {
                                         borderRadius: 16,
                                         color: colors.text,
                                         borderColor: colors.border,
-                                        onPress: () => navigate(PLATFORM_PATHS[project.key])
+                                        onPress: (event) => navigate(PLATFORM_PATHS[project.key], event)
                                     }),
                                     ...(project.web ? [Button({
                                         text: 'Website',
@@ -2616,7 +2621,7 @@ const ProjectsPage = () => pageShell(Container({
                                     height: 48,
                                     borderRadius: 16,
                                     gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-                                    onPress: () => navigate('/install')
+                                    onPress: (event) => navigate('/install', event)
                                 }),
                                 Button({
                                     text: 'See the live gallery',
@@ -2709,16 +2714,66 @@ let popstateWired = false;
 
 const AppRoot = () => {
     const [pageHook, setPage] = useState('lp.page', pageFromLocation());
+    const [wipeHook, setWipe] = useState('lp.wipe', 'idle');
+    const [wipeOriginHook, setWipeOrigin] = useState('lp.wipeOrigin', { x: 50, y: 45 });
     currentPageSetter = setPage;
+    // Transicion entre pantallas: cortina circular que se expande desde
+    // el punto del clic, cambia la pagina debajo y se contrae revelandola.
+    transitionHandler = (path, event) => {
+        const key = pageKeyFromPath(path);
+        if (REDUCED_MOTION || String(pageHook.valueOf() || '') === key) {
+            goTo(path);
+            setPage(key);
+            return;
+        }
+        const vw = typeof window !== 'undefined' ? window.innerWidth || 1 : 1;
+        const vh = typeof window !== 'undefined' ? window.innerHeight || 1 : 1;
+        const x = event?.clientX != null ? Math.round((event.clientX / vw) * 100) : 50;
+        const y = event?.clientY != null ? Math.round((event.clientY / vh) * 100) : 45;
+        setWipeOrigin({ x, y });
+        goTo(path);
+        setWipe('pre');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            setWipe('in');
+            setTimeout(() => {
+                setPage(key);
+                setWipe('out');
+                setTimeout(() => setWipe('idle'), 520);
+            }, 550);
+        }));
+    };
     if (!popstateWired && typeof window !== 'undefined') {
         popstateWired = true;
         window.addEventListener('popstate', () => setPage(pageFromLocation()));
     }
     const page = pageHook.valueOf();
-    if (page === 'install') return InstallPage();
-    if (page === 'projects') return ProjectsPage();
-    if (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'templates' || page === 'servicios' || page === 'guantanamera') return AppDetailPage(page);
-    return Landing();
+    const phase = String(wipeHook.valueOf() || 'idle');
+    const origin = wipeOriginHook.valueOf() || { x: 50, y: 45 };
+    const content = page === 'install' ? InstallPage()
+        : page === 'projects' ? ProjectsPage()
+        : (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'templates' || page === 'servicios' || page === 'guantanamera') ? AppDetailPage(page)
+        : Landing();
+    return Column({
+        width: '100%',
+        children: [
+            content,
+            ...(phase === 'idle' ? [] : [Container({
+                className: phase === 'in' ? 'fb-wipe fb-wipe-in' : 'fb-wipe',
+                pos: 'fixed',
+                inset: 0,
+                z: 50,
+                pointerEvents: 'none',
+                bgImage: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 55%, #0891b2 100%)',
+                clipPath: `circle(${phase === 'in' ? '75%' : '0%'} at ${origin.x}% ${origin.y}%)`,
+                alignItems: 'center',
+                justifyContent: 'center',
+                child: Container({
+                    className: 'fb-wipe-logo',
+                    child: logoTile(72)
+                })
+            })])
+        ]
+    });
 };
 
 runApp(AppRoot, 'root', true, routes);

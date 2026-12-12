@@ -25,7 +25,15 @@
         .fb-lift { transition: transform .25s ease, box-shadow .25s ease; }
         .fb-reveal.fb-lift { transition: opacity .6s ease, transform .6s ease, box-shadow .25s ease; }
         .fb-lift:hover { transform: translateY(-3px); }
+        /* Cortina circular entre pantallas (clip-path animado desde el clic). */
+        .fb-wipe { transition: clip-path .55s cubic-bezier(.22, 1, .36, 1); will-change: clip-path; }
+        @keyframes fb-wipe-logo {
+            from { transform: scale(.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .fb-wipe-in .fb-wipe-logo { animation: fb-wipe-logo .45s cubic-bezier(.22, 1, .36, 1) both; }
         @media (prefers-reduced-motion: reduce) {
+            .fb-wipe { display: none; }
             .fb-reveal, .fb-lift { transition: none !important; }
             .fb-js .fb-reveal:not(.fb-in) { opacity: 1 !important; transform: none !important; }
             .fb-lift:hover { transform: none !important; }
