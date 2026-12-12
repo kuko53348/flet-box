@@ -511,12 +511,20 @@ const stepCard = (number, title, lines) => Container({
 });
 
 // ---------------------------------------------------------- página
+// Fondo fijo: aurora + rejilla anclados al viewport (el contenido se
+// desliza delante, con profundidad). Con movimiento reducido, se queda.
+const BG_ATTACHMENT = (
+    typeof window !== 'undefined'
+    && window.matchMedia?. ('(prefers-reduced-motion: reduce)').matches
+) ? 'scroll' : 'fixed';
+
 const pageShell = (content) => Column({
     width: '100%',
     minHeight: '100dvh',
     backgroundColor: colors.background,
     bgImage: `radial-gradient(1100px 560px at 88% 0%, ${colors.primary}4d 0%, transparent 70%), radial-gradient(900px 500px at 0% 0%, ${colors.secondary}40 0%, transparent 70%), radial-gradient(circle at 1px 1px, ${colors.primary}26 1.5px, transparent 0)`,
     backgroundSize: '100% 100%, 100% 100%, 26px 26px',
+    backgroundAttachment: BG_ATTACHMENT,
     children: [
         navBar(),
         content,
