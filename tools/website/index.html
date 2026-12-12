@@ -18,17 +18,19 @@
     <style>
         * { -webkit-text-size-adjust: 100%; }
         body { margin: 0; padding: 0; font-family: system-ui, sans-serif; background: #09090b; }
-        /* Revelado al entrar en pantalla + elevación suave al pasar el ratón.
-           (La flotación de los glifos va con AnimatedBox: props del framework.) */
-        .fb-reveal { transition: opacity .6s ease, transform .6s ease; }
-        .fb-js .fb-reveal:not(.fb-in) { opacity: 0; transform: translateY(16px); }
+        /* Revelado al entrar en pantalla (una sola vez por clave en la
+           sesión) + elevación suave al pasar el ratón. Sin ocultar por
+           defecto: quien ya se reveló no parpadea al re-renderizar. */
+        @keyframes fb-rise {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: none; }
+        }
+        .fb-reveal.fb-in { animation: fb-rise .6s ease both; }
         .fb-lift { transition: transform .25s ease, box-shadow .25s ease; }
-        .fb-reveal.fb-lift { transition: opacity .6s ease, transform .6s ease, box-shadow .25s ease; }
         .fb-lift:hover { transform: translateY(-3px); }
-        /* Cortina circular entre pantallas (clip-path animado desde el clic). */
         @media (prefers-reduced-motion: reduce) {
-            .fb-reveal, .fb-lift { transition: none !important; }
-            .fb-js .fb-reveal:not(.fb-in) { opacity: 1 !important; transform: none !important; }
+            .fb-reveal.fb-in { animation: none; }
+            .fb-lift { transition: none !important; }
             .fb-lift:hover { transform: none !important; }
         }
     </style>
@@ -51,13 +53,23 @@
     </script>
     <script type="module" src="src/app.js"></script>
     <script>
-        // Revelado al hacer scroll de los .fb-reveal (con red de seguridad:
-        // si algo falla, todo se muestra a los 3s igualmente).
-        document.documentElement.classList.add('fb-js');
+        // Revelado al hacer scroll, UNA sola vez por clave y sesión: los
+        // elementos ya revelados no se re-animan cuando la app re-renderiza
+        // (sin parpadeo). Red de seguridad a los 3s para lo que quede.
+        const fbSeen = (window.__fbRevealed ??= new Set());
+        const fbRevealEl = (el) => {
+            const key = el.dataset.fbKey;
+            if (key) {
+                if (fbSeen.has(key)) return;
+                fbSeen.add(key);
+            }
+            el.classList.add('fb-in');
+            el.addEventListener('animationend', () => el.classList.remove('fb-in'), { once: true });
+        };
         const fbIo = new IntersectionObserver((entries) => {
             for (const entry of entries) {
                 if (entry.isIntersecting) {
-                    entry.target.classList.add('fb-in');
+                    fbRevealEl(entry.target);
                     fbIo.unobserve(entry.target);
                 }
             }
@@ -75,7 +87,7 @@
                 }
             }
         }).observe(document.body, { childList: true, subtree: true });
-        setTimeout(() => document.querySelectorAll('.fb-reveal').forEach((el) => el.classList.add('fb-in')), 3000);
+        setTimeout(() => document.querySelectorAll('.fb-reveal').forEach(fbRevealEl), 3000);
     </script>
 </body>
 </html>
