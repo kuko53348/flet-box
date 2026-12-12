@@ -28,10 +28,19 @@
         .fb-reveal.fb-in { animation: fb-rise .6s ease both; }
         .fb-lift { transition: transform .25s ease, box-shadow .25s ease; }
         .fb-lift:hover { transform: translateY(-3px); }
+        @keyframes fb-shake-x {
+            0%, 100% { transform: translateY(-3px) translateX(0); }
+            20% { transform: translateY(-3px) translateX(-3px); }
+            40% { transform: translateY(-3px) translateX(3px); }
+            60% { transform: translateY(-3px) translateX(-2px); }
+            80% { transform: translateY(-3px) translateX(2px); }
+        }
+        .fb-shake-hover:hover { animation: fb-shake-x .45s ease-in-out; }
         @media (prefers-reduced-motion: reduce) {
             .fb-reveal.fb-in { animation: none; }
             .fb-lift { transition: none !important; }
             .fb-lift:hover { transform: none !important; }
+            .fb-shake-hover:hover { animation: none !important; }
         }
     </style>
     <script type="importmap">
