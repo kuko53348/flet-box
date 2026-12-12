@@ -43,6 +43,7 @@ const DOWNLOAD_LINKS = {
 };
 const VERSION = 'v1.1.6';
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, monospace';
+const REDUCED_MOTION = typeof window !== 'undefined' && window.matchMedia?. ('(prefers-reduced-motion: reduce)')?.matches;
 
 const open = (url) => {
     if (typeof window !== 'undefined') window.open(url, '_blank', 'noopener');
@@ -256,6 +257,8 @@ const codeGhost = (text, style) => Text({
     weight: '700',
     fontFamily: MONO,
     color: `${colors.primary}40`,
+    animation: REDUCED_MOTION ? 'none' : 'fb-float 7s ease-in-out infinite alternate',
+    animationDelay: `${(text.length * 7) % 4}s`,
     ...style
 });
 
