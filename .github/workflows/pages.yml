@@ -32,6 +32,10 @@ jobs:
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          # Habilita Pages con fuente GitHub Actions si aún no existe
+          # (sin esto, el job falla con "Get Pages site failed").
+          enablement: true
 
       - uses: actions/setup-node@v5
         with:
