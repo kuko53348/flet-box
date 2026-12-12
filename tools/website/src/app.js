@@ -16,7 +16,9 @@ import {
     Text,
     clipboard,
     colors,
+    atLeast,
     goTo,
+    onBreakpointChange,
     runApp,
     useState
 } from 'flet-box';
@@ -168,58 +170,123 @@ const sectionHead = (eye, title, sub, align = 'center') => Column({
 });
 
 // ---------------------------------------------------------- navegación
-const navBar = () => Container({
-    pos: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    z: 6,
-    width: '100%',
-    backgroundColor: colors.glass,
-    backdropFilter: 'blur(16px) saturate(1.4)',
-    borderBottom: `1px solid ${colors.glassBorder}`,
-    child: Container({
+const navBar = () => {
+    const [wideHook, setWide] = useState('lp.navWide', atLeast('md'));
+    const [menuHook, setMenu] = useState('lp.navMenu', false);
+    onBreakpointChange(() => setWide(atLeast('md')));
+    const wide = Boolean(wideHook.valueOf());
+    const menuOpen = Boolean(menuHook.valueOf());
+    const goClose = (path) => (event) => {
+        setMenu(false);
+        navigate(path, event);
+    };
+    const mobileLink = (label, path) => Button({
+        text: label,
+        variant: 'text',
+        height: 48,
+        color: colors.text,
+        onPress: goClose(path)
+    });
+    return Container({
+        pos: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        z: 6,
         width: '100%',
-        maxWidth: 1152,
-        alignSelf: 'center',
-        padding: '8px 24px',
-        child: Row({
-            gap: 12,
-            wrap: true,
-            alignItems: 'center',
-            children: [
-                Container({
-                    onClick: (event) => navigate('/', event),
-                    child: Row({
-                        gap: 8,
+        backgroundColor: colors.glass,
+        backdropFilter: 'blur(16px) saturate(1.4)',
+        borderBottom: `1px solid ${colors.glassBorder}`,
+        child: Container({
+            width: '100%',
+            maxWidth: 1152,
+            alignSelf: 'center',
+            padding: '8px 24px',
+            child: Column({
+                gap: 8,
+                alignItems: 'stretch',
+                children: [
+                    Row({
+                        gap: 12,
+                        wrap: true,
                         alignItems: 'center',
                         children: [
-                            logoTile(36),
-                            Text({ text: 'FletBox', size: 18, weight: '700', color: colors.text })
+                            Container({
+                                onClick: (event) => navigate('/', event),
+                                child: Row({
+                                    gap: 8,
+                                    alignItems: 'center',
+                                    children: [
+                                        logoTile(36),
+                                        Text({ text: 'FletBox', size: 18, weight: '700', color: colors.text })
+                                    ]
+                                })
+                            }),
+                            pill(VERSION),
+                            Container({ flex: 1 }),
+                            ...(wide ? [
+                                routeLink('Docs', '/install/docs'),
+                                routeLink('Live gallery', '/install/gallery'),
+                                routeLink('Studio', '/install/studio'),
+                                routeLink('Templates', '/install/templates'),
+                                routeLink('Projects', '/projects'),
+                                routeLink('Install', '/install'),
+                                navLink('GitHub', GITHUB_REPO),
+                                Button({
+                                    text: 'Get started',
+                                    iconRight: 'arrow_forward',
+                                    size: 'small',
+                                    height: 40,
+                                    gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                                    onPress: (event) => navigate('/install', event)
+                                })
+                            ] : [Button({
+                                icon: menuOpen ? 'close' : 'menu',
+                                'aria-label': menuOpen ? 'Close menu' : 'Open menu',
+                                width: 48,
+                                height: 48,
+                                minWidth: 48,
+                                borderRadius: 999,
+                                gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                                onPress: () => setMenu(!menuOpen)
+                            })])
                         ]
-                    })
-                }),
-                pill(VERSION),
-                Container({ flex: 1 }),
-                routeLink('Docs', '/install/docs'),
-                routeLink('Live gallery', '/install/gallery'),
-                routeLink('Studio', '/install/studio'),
-                routeLink('Templates', '/install/templates'),
-                routeLink('Projects', '/projects'),
-                routeLink('Install', '/install'),
-                navLink('GitHub', GITHUB_REPO),
-                Button({
-                    text: 'Get started',
-                    iconRight: 'arrow_forward',
-                    size: 'small',
-                    height: 40,
-                    gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
-                    onPress: (event) => navigate('/install', event)
-                })
-            ]
+                    }),
+                    ...(menuOpen && !wide ? [Column({
+                        gap: 4,
+                        alignItems: 'stretch',
+                        children: [
+                            mobileLink('Documentation', '/install/docs'),
+                            mobileLink('Live gallery', '/install/gallery'),
+                            mobileLink('Studio', '/install/studio'),
+                            mobileLink('Templates', '/install/templates'),
+                            mobileLink('Projects', '/projects'),
+                            mobileLink('Install', '/install'),
+                            Button({
+                                text: 'GitHub repository',
+                                variant: 'text',
+                                height: 48,
+                                color: colors.text,
+                                onPress: () => {
+                                    setMenu(false);
+                                    open(GITHUB_REPO);
+                                }
+                            }),
+                            Button({
+                                text: 'Get started',
+                                iconRight: 'arrow_forward',
+                                height: 48,
+                                borderRadius: 16,
+                                gradient: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 100%)',
+                                onPress: goClose('/install')
+                            })
+                        ]
+                    })] : [])
+                ]
+            })
         })
-    })
-});
+    });
+};
 
 // ---------------------------------------------------------- hero
 const installCard = () => Container({
@@ -323,8 +390,8 @@ const hero = () => Container({
                         Column({
                             gap: 0,
                             children: [
-                                Text({ text: 'Build real interfaces', size: 48, weight: '700', lineHeight: 1.2, color: colors.text }),
-                                Text({ text: 'in pure JavaScript.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary })
+                                Text({ text: 'Build real interfaces', size: atLeast('md') ? 48 : 32, weight: '700', lineHeight: 1.2, color: colors.text }),
+                                Text({ text: 'in pure JavaScript.', size: atLeast('md') ? 48 : 32, weight: '700', lineHeight: 1.2, color: colors.primary })
                             ]
                         }),
                         Text({
@@ -1186,8 +1253,8 @@ const expoHero = () => {
                             gap: 0,
                             alignItems: 'center',
                             children: [
-                                Text({ text: 'Install once.', size: 48, weight: '700', lineHeight: 1.2, color: colors.text, align: 'center' }),
-                                Text({ text: 'Open everywhere.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary, align: 'center' })
+                                Text({ text: 'Install once.', size: atLeast('md') ? 48 : 32, weight: '700', lineHeight: 1.2, color: colors.text, align: 'center' }),
+                                Text({ text: 'Open everywhere.', size: atLeast('md') ? 48 : 32, weight: '700', lineHeight: 1.2, color: colors.primary, align: 'center' })
                             ]
                         }),
                         Text({
@@ -2336,7 +2403,7 @@ const AppDetailPage = (key) => {
                                     alignItems: 'flex-start',
                                     children: [
                                         pill(app.tag.toUpperCase(), true),
-                                        Text({ text: app.name, size: 48, weight: '700', lineHeight: 1.2, color: colors.text }),
+                                        Text({ text: app.name, size: atLeast('md') ? 48 : 32, weight: '700', lineHeight: 1.2, color: colors.text }),
                                         Text({ text: app.intro, size: 16, color: colors.textSecondary }),
                                         Row({
                                             gap: 12,
@@ -2620,8 +2687,8 @@ const ProjectsPage = () => pageShell(Container({
                         Column({
                             gap: 0,
                             children: [
-                                Text({ text: 'Real apps,', size: 48, weight: '700', lineHeight: 1.2, color: colors.text }),
-                                Text({ text: 'made with FletBox.', size: 48, weight: '700', lineHeight: 1.2, color: colors.primary })
+                                Text({ text: 'Real apps,', size: atLeast('md') ? 48 : 32, weight: '700', lineHeight: 1.2, color: colors.text }),
+                                Text({ text: 'made with FletBox.', size: atLeast('md') ? 48 : 32, weight: '700', lineHeight: 1.2, color: colors.primary })
                             ]
                         }),
                         Text({
