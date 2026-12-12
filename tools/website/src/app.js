@@ -2715,31 +2715,45 @@ let popstateWired = false;
 const AppRoot = () => {
     const [pageHook, setPage] = useState('lp.page', pageFromLocation());
     const [wipeHook, setWipe] = useState('lp.wipe', 'idle');
-    const [wipeOriginHook, setWipeOrigin] = useState('lp.wipeOrigin', { x: 50, y: 45 });
+    const [wipeOriginHook, setWipeOrigin] = useState('lp.wipeOrigin', { x: 0, y: 0 });
     currentPageSetter = setPage;
-    // Transicion entre pantallas: cortina circular que se expande desde
-    // el punto del clic, cambia la pagina debajo y se contrae revelandola.
+    // Transicion entre pantallas (solo ida): cortina circular que se
+    // expande desde el punto del clic; al cubrir, cambia la pagina y
+    // desaparece al instante, revelando la nueva.
     transitionHandler = (path, event) => {
         const key = pageKeyFromPath(path);
-        if (REDUCED_MOTION || String(pageHook.valueOf() || '') === key) {
+        const busy = String(wipeHook.valueOf() || 'idle') !== 'idle';
+        if (REDUCED_MOTION || busy || String(pageHook.valueOf() || '') === key) {
             goTo(path);
             setPage(key);
+            if (busy) setWipe('idle');
             return;
         }
         const vw = typeof window !== 'undefined' ? window.innerWidth || 1 : 1;
         const vh = typeof window !== 'undefined' ? window.innerHeight || 1 : 1;
-        const x = event?.clientX != null ? Math.round((event.clientX / vw) * 100) : 50;
-        const y = event?.clientY != null ? Math.round((event.clientY / vh) * 100) : 45;
-        setWipeOrigin({ x, y });
+        const ox = event?.clientX != null ? Math.round(event.clientX) : Math.round(vw / 2);
+        const oy = event?.clientY != null ? Math.round(event.clientY) : Math.round(vh / 2);
+        const maxR = Math.ceil(Math.hypot(vw, vh)) + 100;
+        const atMax = `circle(${maxR}px at ${ox}px ${oy}px)`;
+        const atZero = `circle(0px at ${ox}px ${oy}px)`;
+        setWipeOrigin({ x: ox, y: oy });
         goTo(path);
         setWipe('pre');
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-            setWipe('in');
-            setTimeout(() => {
+        requestAnimationFrame(() => requestAnimationFrame(async() => {
+            const first = document.querySelector('.fb-wipe');
+            if (!first || typeof first.animate !== 'function') {
                 setPage(key);
-                setWipe('out');
-                setTimeout(() => setWipe('idle'), 520);
-            }, 550);
+                setWipe('idle');
+                return;
+            }
+            try {
+                await first.animate(
+                    [{ clipPath: atZero }, { clipPath: atMax }],
+                    { duration: 650, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' }
+                ).finished;
+            } catch { /* cancelada: se sigue al cambio de pagina */ }
+            setPage(key);
+            setWipe('idle');
         }));
     };
     if (!popstateWired && typeof window !== 'undefined') {
@@ -2748,7 +2762,10 @@ const AppRoot = () => {
     }
     const page = pageHook.valueOf();
     const phase = String(wipeHook.valueOf() || 'idle');
-    const origin = wipeOriginHook.valueOf() || { x: 50, y: 45 };
+    const origin = wipeOriginHook.valueOf() || { x: 0, y: 0 };
+    const wipeMaxR = typeof window !== 'undefined'
+        ? Math.ceil(Math.hypot(window.innerWidth || 1, window.innerHeight || 1)) + 100
+        : 1600;
     const content = page === 'install' ? InstallPage()
         : page === 'projects' ? ProjectsPage()
         : (page === 'docs' || page === 'gallery' || page === 'studio' || page === 'runner' || page === 'store' || page === 'templates' || page === 'servicios' || page === 'guantanamera') ? AppDetailPage(page)
@@ -2758,19 +2775,13 @@ const AppRoot = () => {
         children: [
             content,
             ...(phase === 'idle' ? [] : [Container({
-                className: phase === 'in' ? 'fb-wipe fb-wipe-in' : 'fb-wipe',
+                className: 'fb-wipe',
                 pos: 'fixed',
                 inset: 0,
                 z: 50,
                 pointerEvents: 'none',
                 bgImage: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 55%, #0891b2 100%)',
-                clipPath: `circle(${phase === 'in' ? '75%' : '0%'} at ${origin.x}% ${origin.y}%)`,
-                alignItems: 'center',
-                justifyContent: 'center',
-                child: Container({
-                    className: 'fb-wipe-logo',
-                    child: logoTile(72)
-                })
+                clipPath: phase === 'in' ? `circle(${wipeMaxR}px at ${origin.x}px ${origin.y}px)` : `circle(0px at ${origin.x}px ${origin.y}px)`
             })])
         ]
     });
