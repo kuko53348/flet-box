@@ -18,6 +18,18 @@
     <style>
         * { -webkit-text-size-adjust: 100%; }
         body { margin: 0; padding: 0; font-family: system-ui, sans-serif; background: #09090b; }
+        /* Revelado al entrar en pantalla + elevación suave al pasar el ratón.
+           (La flotación de los glifos va con AnimatedBox: props del framework.) */
+        .fb-reveal { transition: opacity .6s ease, transform .6s ease; }
+        .fb-js .fb-reveal:not(.fb-in) { opacity: 0; transform: translateY(16px); }
+        .fb-lift { transition: transform .25s ease, box-shadow .25s ease; }
+        .fb-reveal.fb-lift { transition: opacity .6s ease, transform .6s ease, box-shadow .25s ease; }
+        .fb-lift:hover { transform: translateY(-3px); }
+        @media (prefers-reduced-motion: reduce) {
+            .fb-reveal, .fb-lift { transition: none !important; }
+            .fb-js .fb-reveal:not(.fb-in) { opacity: 1 !important; transform: none !important; }
+            .fb-lift:hover { transform: none !important; }
+        }
     </style>
     <script type="importmap">
         {
@@ -37,5 +49,32 @@
         }
     </script>
     <script type="module" src="src/app.js"></script>
+    <script>
+        // Revelado al hacer scroll de los .fb-reveal (con red de seguridad:
+        // si algo falla, todo se muestra a los 3s igualmente).
+        document.documentElement.classList.add('fb-js');
+        const fbIo = new IntersectionObserver((entries) => {
+            for (const entry of entries) {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('fb-in');
+                    fbIo.unobserve(entry.target);
+                }
+            }
+        }, { threshold: 0.12 });
+        const fbWatch = (root) => {
+            if (root.querySelectorAll) {
+                root.querySelectorAll('.fb-reveal:not(.fb-in)').forEach((el) => fbIo.observe(el));
+            }
+        };
+        fbWatch(document);
+        new MutationObserver((mutations) => {
+            for (const mutation of mutations) {
+                for (const node of mutation.addedNodes) {
+                    if (node.nodeType === 1) fbWatch(node);
+                }
+            }
+        }).observe(document.body, { childList: true, subtree: true });
+        setTimeout(() => document.querySelectorAll('.fb-reveal').forEach((el) => el.classList.add('fb-in')), 3000);
+    </script>
 </body>
 </html>

@@ -4,6 +4,7 @@
 // Se publica en GitHub Pages desde este repo
 // (workflow pages.yml): https://kuko53348.github.io/flet-box/
 import {
+    AnimatedBox,
     Button,
     CodeViewer,
     Column,
@@ -149,6 +150,7 @@ const routeLink = (label, path) => Button({
 });
 
 const sectionHead = (eye, title, sub, align = 'center') => Column({
+    className: 'fb-reveal',
     gap: 12,
     alignItems: align === 'center' ? 'center' : 'flex-start',
     children: [
@@ -249,17 +251,28 @@ const installCard = () => Container({
     })
 });
 
-const codeGhost = (text, style) => Text({
-    text,
-    pos: 'absolute',
-    z: 0,
-    size: 32,
-    weight: '700',
-    fontFamily: MONO,
-    color: `${colors.primary}40`,
-    animation: REDUCED_MOTION ? 'none' : 'fb-float 7s ease-in-out infinite alternate',
-    animationDelay: `${(text.length * 7) % 4}s`,
-    ...style
+const codeGhost = (text, style) => AnimatedBox({
+    child: Text({
+        text,
+        pos: 'absolute',
+        z: 0,
+        size: 32,
+        weight: '700',
+        fontFamily: MONO,
+        color: `${colors.primary}40`,
+        ...style
+    }),
+    animations: REDUCED_MOTION ? [] : [{
+        effect: 'translateY',
+        from: -4,
+        to: 5,
+        duration: 2600,
+        loop: true,
+        reverse: true,
+        delay: (text.length * 7) % 4 * 1000
+    }],
+    timing: 'ease-in-out',
+    fillMode: 'both'
 });
 
 const glyphField = (items) => items.map(([text, style]) => codeGhost(text, style));
@@ -290,6 +303,7 @@ const hero = () => Container({
                 ['{}', { bottom: 6, left: '30%', size: 72, color: `${colors.secondary}1a` }]
             ]),
             Container({
+                className: 'fb-reveal',
                 flex: 1,
                 minWidth: 272,
                 child: Column({
@@ -362,6 +376,7 @@ const hero = () => Container({
                 })
             }),
             Container({
+                className: 'fb-reveal',
                 flex: 1,
                 minWidth: 272,
                 padding: 2,
@@ -385,6 +400,7 @@ const hero = () => Container({
 
 // ---------------------------------------------------------- secciones
 const statCard = (value, label) => Container({
+    className: 'fb-reveal',
     flex: 1,
     minWidth: 160,
     padding: 24,
@@ -409,6 +425,7 @@ const statCard = (value, label) => Container({
 });
 
 const featureCard = (icon, title, body, from, to, wide = false) => Container({
+    className: 'fb-reveal fb-lift',
     flex: wide ? 2 : 1,
     minWidth: wide ? 272 : 260,
     padding: 24,
@@ -436,6 +453,7 @@ const featureCard = (icon, title, body, from, to, wide = false) => Container({
 });
 
 const categoryCard = (initials, title, count, desc, from, to) => Container({
+    className: 'fb-reveal fb-lift',
     flex: 1,
     minWidth: 240,
     padding: 24,
@@ -770,6 +788,7 @@ const commandRow = (line) => Container({
 });
 
 const terminalCard = (title, lines, note, action) => Container({
+    className: 'fb-reveal',
     flex: 1,
     minWidth: 272,
     padding: 24,
@@ -945,6 +964,7 @@ const sourceSection = () => {
             ]
         }),
         Container({
+            className: 'fb-reveal',
             width: '100%',
             padding: 24,
             borderRadius: 20,
@@ -1137,6 +1157,7 @@ const expoHero = () => {
                     ['</>', { bottom: 180, right: '3%', size: 88, color: `${colors.primary}1f` }]
                 ]),
                 Column({
+                    className: 'fb-reveal',
                     gap: 16,
                     alignItems: 'center',
                     children: [
@@ -1887,6 +1908,7 @@ const stepsList = (steps) => Column({
 });
 
 const detailModeCard = ({ icon, platform, title, desc, steps, lines, assets, ctaLabel, onCta, copyLabel, copyValue }) => Container({
+    className: 'fb-reveal fb-lift',
     flex: 1,
     minWidth: 272,
     padding: 24,
@@ -2214,6 +2236,7 @@ const previewContent = (key) => {
 };
 
 const appVisual = (app, key) => Container({
+    className: 'fb-reveal',
     flex: 1,
     minWidth: 272,
     padding: 24,
@@ -2457,6 +2480,7 @@ const storeCard = (project) => {
         child: Text({ text, size: 12, weight: '700', color: colors.primary })
     });
     return Container({
+        className: 'fb-reveal fb-lift',
         flex: 1,
         minWidth: 272,
         borderRadius: 24,
