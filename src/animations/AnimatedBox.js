@@ -723,6 +723,92 @@ const generateRule = (entries, span) => {
 };
 
 /**
+ * Named presets: ready-made step lists for the gestures a product repeats.
+ * Each expands to ordinary steps, so presets compose with explicit
+ * `animations` (preset steps first, then the caller's own) and inherit the
+ * reduced-motion recipe. Lookup ignores `-`/`_` and case (`fade-in-up`
+ * finds `fadeInUp`).
+ *
+ * @type {Object.<string, Array<object>>}
+ */
+const ANIMATION_PRESETS = {
+  fadeIn: [{ effect: "opacity", from: 0, to: 1, duration: 500 }],
+  fadeInUp: [
+    { effect: "opacity", from: 0, to: 1, duration: 500 },
+    { effect: "translateY", from: 24, to: 0, duration: 500 },
+  ],
+  fadeInDown: [
+    { effect: "opacity", from: 0, to: 1, duration: 500 },
+    { effect: "translateY", from: -24, to: 0, duration: 500 },
+  ],
+  fadeInLeft: [
+    { effect: "opacity", from: 0, to: 1, duration: 500 },
+    { effect: "translateX", from: -24, to: 0, duration: 500 },
+  ],
+  fadeInRight: [
+    { effect: "opacity", from: 0, to: 1, duration: 500 },
+    { effect: "translateX", from: 24, to: 0, duration: 500 },
+  ],
+  slideInUp: [
+    { effect: "opacity", from: 0, to: 1, duration: 400 },
+    { effect: "translateY", from: 48, to: 0, duration: 550 },
+  ],
+  zoomIn: [
+    { effect: "opacity", from: 0, to: 1, duration: 400 },
+    { effect: "scale", from: 0.7, to: 1, duration: 500 },
+  ],
+  zoomOut: [
+    { effect: "opacity", from: 0, to: 1, duration: 500 },
+    { effect: "scale", from: 1.15, to: 1, duration: 500 },
+  ],
+  bounceIn: [
+    { effect: "scale", from: 0.3, to: 1.12, duration: 220 },
+    { effect: "scale", from: 1.12, to: 0.96, duration: 180, delay: 220 },
+    { effect: "scale", from: 0.96, to: 1, duration: 180, delay: 400 },
+    { effect: "opacity", from: 0, to: 1, duration: 220 },
+  ],
+  pulse: [
+    { effect: "scale", from: 1, to: 1.06, duration: 900, loop: true, reverse: true },
+  ],
+  shakeX: [
+    { effect: "translateX", from: 0, to: -8, duration: 60 },
+    { effect: "translateX", from: -8, to: 8, duration: 120, delay: 60 },
+    { effect: "translateX", from: 8, to: -6, duration: 120, delay: 180 },
+    { effect: "translateX", from: -6, to: 6, duration: 120, delay: 300 },
+    { effect: "translateX", from: 6, to: 0, duration: 80, delay: 420 },
+  ],
+  swingIn: [
+    { effect: "opacity", from: 0, to: 1, duration: 400 },
+    { effect: "rotate", from: -10, to: 4, duration: 300 },
+    { effect: "rotate", from: 4, to: -2, duration: 200, delay: 300 },
+    { effect: "rotate", from: -2, to: 0, duration: 200, delay: 500 },
+  ],
+  flipInX: [
+    { effect: "opacity", from: 0, to: 1, duration: 400 },
+    { effect: "rotateX", from: 90, to: 0, duration: 600 },
+  ],
+  flipInY: [
+    { effect: "opacity", from: 0, to: 1, duration: 400 },
+    { effect: "rotateY", from: 90, to: 0, duration: 600 },
+  ],
+};
+
+const expandPreset = (name) => {
+  if (!name) return [];
+  const wanted = String(name).replace(/[-_]/g, "").toLowerCase();
+  const key = Object.keys(ANIMATION_PRESETS).find(
+    (candidate) => candidate.toLowerCase() === wanted,
+  );
+  if (!key) {
+    console.warn(
+      `⚠️ [AnimatedBox] Unknown preset "${name}". Known presets: ${Object.keys(ANIMATION_PRESETS).join(", ")}.`,
+    );
+    return [];
+  }
+  return ANIMATION_PRESETS[key].map((step) => ({ ...step }));
+};
+
+/**
  * Wraps an existing DOM element with a generated CSS keyframe animation.
  *
  * Accepts an array of animation descriptors, generates one `@keyframes` rule per
@@ -738,6 +824,12 @@ const generateRule = (entries, span) => {
  * @param {number|string}      [props.delay="0s"]         - Default delay for the steps that
  *   do not name one: a number is milliseconds, a string is handed to CSS.
  * @param {string}             [props.fillMode="forwards"] - CSS `animation-fill-mode`.
+ * @param {string}             [props.preset]        - Named preset ('fadeInUp', 'bounceIn', 'pulse'...),
+ *   expanded to steps before the caller's own `animations`.
+ * @param {boolean}            [props.autoPlay=true] - Start paused when false; the element gains
+ *   `playAnimations()` / `pauseAnimations()` / `restartAnimations()` either way.
+ * @param {Function}           [props.onComplete]    - Fired once when the last one-shot step ends
+ *   (looping steps never complete).
  * @param {HTMLElement|null}   [props.child]              - The DOM element to animate.
  * @param {number|string}      [props.top]                - CSS top offset forwarded to child dataset.
  * @param {number|string}      [props.right]              - CSS right offset forwarded to child dataset.
@@ -748,6 +840,9 @@ const generateRule = (entries, span) => {
  */
 export const AnimatedBox = ({
   animations,
+  preset,
+  autoPlay = true,
+  onComplete,
   timing = "ease",
   delay = "0s",
   fillMode = "forwards",
@@ -768,7 +863,8 @@ export const AnimatedBox = ({
   if (bottom) child.dataset.bottom = offset(bottom);
   if (left) child.dataset.left = offset(left);
 
-  if (!animations || animations.length === 0) return child;
+  const allSteps = [...expandPreset(preset), ...(animations || [])];
+  if (allSteps.length === 0) return child;
 
   // Each step's own `duration` and `delay`, read off that step. Taking whichever
   // descriptor came first is what made the documented
@@ -777,7 +873,7 @@ export const AnimatedBox = ({
   // delay anyone could set.
   const defaultDelay = cssMs(delay, 0);
   const steps = [];
-  for (const anim of animations) {
+  for (const anim of allSteps) {
     if (!anim || anim.from === undefined || anim.to === undefined) {
       // Malformed descriptor: skip it with a warning — one, not one per keyframe
       // step — rather than throwing a TypeError out of the caller's whole render.
@@ -857,7 +953,7 @@ export const AnimatedBox = ({
   // disappears. A loop becomes a single frame, and the delay goes with it:
   // content held invisible for two seconds is worse than content that moved.
   const reduced = prefersReducedMotion();
-  child.style.animation = rules
+  const appliedAnimation = rules
     .map((rule) =>
       reduced
         ? `${rule.name} 0.01ms ${timing} 0s 1 normal ${fillMode}`
@@ -866,6 +962,33 @@ export const AnimatedBox = ({
           } normal ${fillMode}`,
     )
     .join(", ");
+  child.style.animation = appliedAnimation;
+
+  child.playAnimations = () => {
+    child.style.animationPlayState = "running";
+  };
+  child.pauseAnimations = () => {
+    child.style.animationPlayState = "paused";
+  };
+  child.restartAnimations = () => {
+    child.style.animation = "none";
+    void child.offsetWidth;
+    child.style.animation = appliedAnimation;
+    child.style.animationPlayState = autoPlay === false ? "paused" : "running";
+  };
+  if (autoPlay === false) child.style.animationPlayState = "paused";
+
+  if (typeof onComplete === "function") {
+    const oneShotNames = rules.filter((rule) => !rule.loop).map((rule) => rule.name);
+    if (oneShotNames.length) {
+      const handler = (event) => {
+        if (!oneShotNames.includes(event.animationName)) return;
+        child.removeEventListener("animationend", handler);
+        onComplete();
+      };
+      child.addEventListener("animationend", handler);
+    }
+  }
 
   return child;
 };

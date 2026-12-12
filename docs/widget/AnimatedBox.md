@@ -28,6 +28,9 @@ const badge = AnimatedBox({
 | `timing` | `string` | Timing function for the animation, passed straight to CSS. |
 | `delay` | `number \| string` | Default delay for the steps that do not name one: milliseconds as a number, or a CSS time as a string (`"0.2s"`). |
 | `fillMode` | `string` | How styles persist before and after the animation (CSS `fill-mode`). |
+| `preset` | `string` | The `preset` value for the widget. |
+| `autoPlay` | `boolean` | Advances automatically. |
+| `onComplete` | `() => void` | Event handler for the `onComplete` event. |
 | `top` | `number \| string` | Offset from the top edge. A number is pixels; a string uses any CSS unit. |
 | `right` | `number \| string` | Offset from the right edge. A number is pixels; a string uses any CSS unit. |
 | `bottom` | `number \| string` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |
@@ -233,7 +236,7 @@ const toast = AnimatedBox({
 
 ## Tips
 
-- A step is `{ effect, from, to }`, where the effect is one of `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`, `rotateZ`, `skewX`, `skewY`, `translateX`, `translateY`, `translateZ`, `opacity`, `color`, `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`, `width`, `height`, `boxShadow`, `background`, `textGradient`, `clipPath`, `filter` or `textShadow` (the margin and padding steps work as well). A name outside that list does nothing, silently.
+- A step is `{ effect, from, to }`, where the effect is one of `scale`, `scaleX`, `scaleY`, `rotate`, `rotateX`, `rotateY`, `rotateZ`, `skewX`, `skewY`, `translateX`, `translateY`, `translateZ`, `opacity`, `color`, `backgroundColor`, `borderColor`, `borderWidth`, `borderRadius`, `width`, `height`, `boxShadow`, `background`, `textGradient`, `clipPath`, `filter` or `textShadow` (the margin and padding steps work as well). A name outside that list does nothing, silently. The `preset` prop names a ready-made entrance ('fadeInUp', 'zoomIn', 'bounceIn', 'pulse', 'shakeX', 'swingIn', 'flipInX'...), `autoPlay: false` starts paused (the element gains `playAnimations()` / `pauseAnimations()` / `restartAnimations()`), and `onComplete` fires once when the one-shot steps end.
 - Each step's `duration`, `delay` and `loop` are read off **that step**: a 600 ms `scale` and a 400 ms `opacity` in one entrance run together for 600 ms, with the fade holding from 400 ms on. Times are milliseconds as a number (`duration: 400`) or a CSS time as a string (`delay: "0.4s"`); a bare number as a `delay` used to make the whole `animation` shorthand invalid, which read as the widget not animating at all.
 - `reverse: true` makes a step swing back to `from` instead of holding `to`; with `loop: true` it breathes.
 - A looping step and a one-shot step cannot share one `@keyframes` rule — repeating the rule repeats the entrance — so they are generated as two rules. Two rules cannot compose one `transform`, so keep every transform step in one group: mixing a looping `rotate` with a one-shot `translateY` moves only one of them, and the widget warns about it.

@@ -396,11 +396,14 @@ const hero = () => Container({
                 child: Container({
                     borderRadius: 16,
                     overflow: 'hidden',
-                    child: CodeViewer({
-                    code: SAMPLE,
-                    title: 'src/app.js',
-                    showLineNumbers: true,
-                    maxHeight: 440
+                    child: AnimatedBox({
+                        preset: 'zoomIn',
+                        child: CodeViewer({
+                            code: SAMPLE,
+                            title: 'src/app.js',
+                            showLineNumbers: true,
+                            maxHeight: 440
+                        })
                     })
                 })
             })
@@ -436,7 +439,7 @@ const statCard = (value, label) => Container({
 });
 
 const featureCard = (icon, title, body, from, to, wide = false) => Container({
-    className: 'fb-reveal fb-lift',
+    className: 'fb-reveal fb-lift fb-shake-hover',
     'data-fb-key': `feature-${title}`,
     flex: wide ? 2 : 1,
     minWidth: wide ? 272 : 260,
@@ -465,7 +468,7 @@ const featureCard = (icon, title, body, from, to, wide = false) => Container({
 });
 
 const categoryCard = (initials, title, count, desc, from, to) => Container({
-    className: 'fb-reveal fb-lift',
+    className: 'fb-reveal fb-lift fb-shake-hover',
     'data-fb-key': `cat-${title}`,
     flex: 1,
     minWidth: 240,
@@ -1925,7 +1928,7 @@ const stepsList = (steps) => Column({
 });
 
 const detailModeCard = ({ icon, platform, title, desc, steps, lines, assets, ctaLabel, onCta, copyLabel, copyValue }) => Container({
-    className: 'fb-reveal fb-lift',
+    className: 'fb-reveal fb-lift fb-shake-hover',
     'data-fb-key': `mode-${platform}-${title}`,
     flex: 1,
     minWidth: 272,
@@ -2499,7 +2502,7 @@ const storeCard = (project) => {
         child: Text({ text, size: 12, weight: '700', color: colors.primary })
     });
     return Container({
-        className: 'fb-reveal fb-lift',
+        className: 'fb-reveal fb-lift fb-shake-hover',
         'data-fb-key': `store-${project.key}`,
         flex: 1,
         minWidth: 272,

@@ -1558,6 +1558,12 @@ declare module 'flet-box' {
     /** Default delay for the steps that do not name one: milliseconds or a CSS time. */
     delay?: number | string;
     fillMode?: string;
+    /** Named preset ("fadeInUp", "bounceIn", "pulse",...) expanded to steps before `animations`. */
+    preset?: string;
+    /** Start paused when false; the element gains playAnimations()/pauseAnimations()/restartAnimations(). */
+    autoPlay?: boolean;
+    /** Fires once when the last one-shot step ends. Loops never complete. */
+    onComplete?: () => void;
     top?: number | string;
     right?: number | string;
     bottom?: number | string;

@@ -41,7 +41,7 @@ animation.
   `animateSpring(widget, property, from, to, { stiffness, damping })` when the
   movement should settle like an object instead of stopping like a timer.
 - **`AnimatedBox`** — declarative keyframes on one child:
-  `AnimatedBox({ child, animations: [{ effect, from, to, duration, reverse, loop, delay }], timing, delay, fillMode })`.
+  `AnimatedBox({ child, animations: [{ effect, from, to, duration, reverse, loop, delay }], preset, autoPlay, onComplete, timing, delay, fillMode })` — `preset` ('fadeInUp', 'zoomIn', 'bounceIn', 'pulse', 'shakeX', 'swingIn', 'flipInX'...) expands to steps before your own; `autoPlay: false` starts paused and the element gains `playAnimations()` / `pauseAnimations()` / `restartAnimations()`; `onComplete` fires once when the one-shot steps end.
   Each step carries its own `duration`, `delay` and `loop` and each one is read off
   that step: a 600 ms `scale` and a 400 ms `opacity` in the same entrance are one
   rule that ends at 600 ms with the fade holding from 400 ms on. Times are
