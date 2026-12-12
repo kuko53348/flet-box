@@ -1,5 +1,5 @@
 // service-worker.js - Corregido
-const CACHE_NAME = "fletbox-v1";
+const CACHE_NAME = "fletbox-landing-v2";
 
 // Solo cachear archivos esenciales para evitar errores 404
 const urlsToCache = ["/", "/index.html", "/src/app.js"];
