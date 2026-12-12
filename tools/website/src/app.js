@@ -136,6 +136,7 @@ const navLink = (label, url) => Button({
 // ambas cosas a la vez — URL del router + página visible.
 let currentPageSetter = null;
 let transitionHandler = null;
+let wipeBusy = false;
 const navigate = (path, event) => {
     if (transitionHandler) {
         transitionHandler(path, event);
@@ -257,9 +258,7 @@ const installCard = () => Container({
     })
 });
 
-const animatedGlyphFields = new Set();
-
-const codeGhost = (text, style, play = true) => AnimatedBox({
+const codeGhost = (text, style) => AnimatedBox({
     child: Text({
         text,
         pos: 'absolute',
@@ -270,28 +269,21 @@ const codeGhost = (text, style, play = true) => AnimatedBox({
         color: `${colors.primary}40`,
         ...style
     }),
-    // Una sola vez por campo y sesion: sin bucle, y los re-renderizados
-    // de la app no repiten la animacion (parpadeo tras cada cambio de estado).
-    animations: !play || REDUCED_MOTION ? [] : [{
+    // Bucle de fondo: flotacion continua ida y vuelta (sin blur de entrada,
+    // que al re-renderizar parpadeaba repitiendo el desenfoque).
+    animations: REDUCED_MOTION ? [] : [{
         effect: 'translateY',
         from: -4,
         to: 5,
         duration: 2600,
+        loop: true,
+        reverse: true,
         delay: (text.length * 7) % 4 * 1000
-    }, {
-        effect: 'filter',
-        from: 'blur(6px)',
-        to: 'blur(0px)',
-        duration: 900
     }],
     timing: 'ease-in-out',
     fillMode: 'both'
 });
-const glyphField = (items, fieldKey) => {
-    const play = !animatedGlyphFields.has(fieldKey);
-    if (play) animatedGlyphFields.add(fieldKey);
-    return items.map(([text, style]) => codeGhost(text, style, play));
-};
+const glyphField = (items) => items.map(([text, style]) => codeGhost(text, style));
 
 const hero = () => Container({
     width: '100%',
@@ -2745,26 +2737,24 @@ const AppRoot = () => {
     // desaparece al instante, revelando la nueva.
     transitionHandler = (path, event) => {
         const key = pageKeyFromPath(path);
-        const busy = String(wipeHook.valueOf() || 'idle') !== 'idle';
-        if (REDUCED_MOTION || busy || String(pageHook.valueOf() || '') === key) {
+        if (REDUCED_MOTION || String(pageHook.valueOf() || '') === key) {
             goTo(path);
             setPage(key);
-            if (busy) setWipe('idle');
             return;
         }
+        if (wipeBusy) return;
         const vw = typeof window !== 'undefined' ? window.innerWidth || 1 : 1;
         const vh = typeof window !== 'undefined' ? window.innerHeight || 1 : 1;
         const ox = event?.clientX != null ? Math.round(event.clientX) : Math.round(vw / 2);
         const oy = event?.clientY != null ? Math.round(event.clientY) : Math.round(vh / 2);
-        const maxR = Math.ceil(Math.hypot(vw, vh)) + 100;
-        const atMax = `circle(${maxR}px at ${ox}px ${oy}px)`;
-        const atZero = `circle(0px at ${ox}px ${oy}px)`;
+        wipeBusy = true;
         setWipeOrigin({ x: ox, y: oy });
         goTo(path);
         setWipe('in');
         setTimeout(() => {
             setPage(key);
             setWipe('idle');
+            wipeBusy = false;
         }, 680);
     };
     if (!popstateWired && typeof window !== 'undefined') {
