@@ -9,8 +9,11 @@
  * - marginTop/Right/Bottom/Left
  * - paddingTop/Right/Bottom/Left
  * - borderWidth, borderColor
- * - boxShadow (offsetX, offsetY, blur, spread, color)
+ * - boxShadow (offsetX, offsetY, blur, spread, color; lists and inset included)
  * - background (gradients: linear, radial, conic)
+ * - filter (blur, brightness, saturate, contrast, grayscale, sepia, hue-rotate, invert, opacity)
+ * - textShadow (same shadow syntax as boxShadow)
+ * - clipPath (circle reveals: from `circle(0px at Xpx Ypx)` to a covering radius)
  *
  * Each entry is `{ effect, from, to }` plus the optional `duration`, `delay`,
  * `loop` and `reverse`, and each one is honoured: a step's own duration is how
@@ -22,7 +25,7 @@
 
 import { toREM } from "../utils/units.js";
 import { injectKeyframes, animationName } from "../utils/styleInjector.js";
-import { mixColor } from "./color.js";
+import { mixColor, parseColor } from "./color.js";
 import { prefersReducedMotion, markMotionLoop } from "./motion.js";
 
 /**
@@ -131,6 +134,8 @@ const effectMap = {
   elevation: "boxShadow",
   // Clip reveal (circular page transitions)
   clipPath: "clipPath",
+  filter: "filter",
+  textShadow: "textShadow",
   // Gradient
   gradient: "background",
   textGradient: "background",
@@ -180,6 +185,83 @@ const interpolateClipPath = (from, to, t) => {
 };
 
 /**
+ * Splits on commas that sit outside any parentheses, so functional values
+ * like `rgba(0, 0, 0, 0.12)` stay in one piece — a plain split would shred
+ * them into bogus gradient stops and shadow offsets.
+ *
+ * @param {string} value
+ * @returns {string[]}
+ */
+const splitTopLevelCommas = (value) => {
+  const parts = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of String(value)) {
+    if (ch === "(") depth++;
+    else if (ch === ")") depth = Math.max(0, depth - 1);
+    if (ch === "," && depth === 0) {
+      parts.push(current.trim());
+      current = "";
+    } else {
+      current += ch;
+    }
+  }
+  if (current.trim()) parts.push(current.trim());
+  return parts;
+};
+
+/**
+ * Interpolates a length effect. Bare numbers and px are framework units and
+ * land in rem (as before); an explicit `%`, `rem` or `em` keeps its unit
+ * instead of being silently converted — `50%` becoming `3.125rem` was a
+ * width animation quietly animating to the wrong place.
+ *
+ * @param {number|string} from
+ * @param {number|string} to
+ * @param {number} t - Interpolation factor in [0, 1].
+ * @returns {string}
+ */
+const interpolateLength = (from, to, t) => {
+  const unitOf = (v) => String(v).match(/[-+]?[\d.]+([a-z%]*)$/i)?.[1] || "";
+  const fromUnit = unitOf(from);
+  const toUnit = unitOf(to);
+  const explicit = ["%", "rem", "em"].includes(fromUnit) || ["%", "rem", "em"].includes(toUnit);
+  if (explicit) return interpolateNumber(from, to, t);
+  const fromNum = parseFloat(from);
+  const toNum = parseFloat(to);
+  return toREM(fromNum + (toNum - fromNum) * t);
+};
+
+/**
+ * Interpolates a CSS `filter` list function by function (`blur(8px)`,
+ * `brightness(1.2)`, `hue-rotate(90deg)`...). Each function blends its own
+ * numeric argument when both ends name the same function in the same order;
+ * a shape mismatch holds the starting filter rather than guessing.
+ *
+ * @param {string} from
+ * @param {string} to
+ * @param {number} t - Interpolation factor in [0, 1].
+ * @returns {string}
+ */
+const interpolateFilter = (from, to, t) => {
+  const parse = (v) =>
+    [...String(v).matchAll(/([a-z-]+)\(([^)]*)\)/gi)].map((m) => ({
+      fn: m[1].toLowerCase(),
+      value: m[2].trim(),
+    }));
+  const a = parse(from);
+  const b = parse(to);
+  if (!a.length || a.length !== b.length) return from;
+  return a
+    .map((part, i) =>
+      part.fn === b[i].fn
+        ? `${part.fn}(${interpolateNumber(part.value, b[i].value, t)})`
+        : `${part.fn}(${part.value})`,
+    )
+    .join(" ");
+};
+
+/**
  * Interpolates between two CSS box-shadow values, blending lengths and color.
  *
  * @param {string|null} shadow1 - Starting box-shadow string.
@@ -189,30 +271,48 @@ const interpolateClipPath = (from, to, t) => {
  */
 const interpolateBoxShadow = (shadow1, shadow2, t) => {
   if (!shadow1 || !shadow2) return shadow1 || shadow2;
+
+  // Tokenize respecting parentheses: `rgba(0, 0, 0, 0.12)` arrives with
+  // spaces and commas inside it, and a naive whitespace split shreds it.
   const parseShadow = (shadow) => {
-    const parts = shadow.trim().split(/\s+/);
-    let offsetX, offsetY, blur, spread, color;
-    let colorIndex = parts.findIndex(
-      (p) => isNaN(parseFloat(p)) && !p.match(/^\d+(\.\d+)?(px|%|em|rem)$/),
-    );
-    if (colorIndex === -1) colorIndex = parts.length;
-    offsetX = parts[0];
-    offsetY = parts[1];
-    blur = parts[2] || "0px";
-    spread = parts[3] || "0px";
-    color = parts.slice(colorIndex).join(" ");
-    return { offsetX, offsetY, blur, spread, color };
+    const tokens =
+      String(shadow).trim().match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}\b|\S+/gi) || [];
+    const lengths = [];
+    let color = null;
+    let inset = false;
+    for (const token of tokens) {
+      if (token === "inset") inset = true;
+      else if (parseColor(token)) color = token;
+      else if (/^-?[\d.]+(?:px|%|em|rem)?$/.test(token)) lengths.push(token);
+      else if (!color) color = token;
+    }
+    return {
+      inset,
+      offsetX: lengths[0] || "0px",
+      offsetY: lengths[1] || "0px",
+      blur: lengths[2] || "0px",
+      spread: lengths[3] || "0px",
+      color: color || "rgba(0, 0, 0, 0)",
+    };
   };
-  const s1 = parseShadow(shadow1);
-  const s2 = parseShadow(shadow2);
-  // box-shadow lengths keep their original units (not converted to rem)
-  const interpolateLength = (len1, len2, t) => interpolateNumber(len1, len2, t);
-  const newOffsetX = interpolateLength(s1.offsetX, s2.offsetX, t);
-  const newOffsetY = interpolateLength(s1.offsetY, s2.offsetY, t);
-  const newBlur = interpolateLength(s1.blur, s2.blur, t);
-  const newSpread = interpolateLength(s1.spread, s2.spread, t);
-  const newColor = mixColor(s1.color, s2.color, t);
-  return `${newOffsetX} ${newOffsetY} ${newBlur} ${newSpread} ${newColor}`;
+
+  // Shadow lists blend element by element; a missing side repeats its last.
+  const parseList = (value) => {
+    const parts = splitTopLevelCommas(value).map(parseShadow);
+    return parts.length ? parts : [parseShadow(value)];
+  };
+  const list1 = parseList(shadow1);
+  const list2 = parseList(shadow2);
+  const count = Math.max(list1.length, list2.length);
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const s1 = list1[i] || list1[list1.length - 1];
+    const s2 = list2[i] || list2[list2.length - 1];
+    out.push(
+      `${s1.inset ? "inset " : ""}${interpolateNumber(s1.offsetX, s2.offsetX, t)} ${interpolateNumber(s1.offsetY, s2.offsetY, t)} ${interpolateNumber(s1.blur, s2.blur, t)} ${interpolateNumber(s1.spread, s2.spread, t)} ${mixColor(s1.color, s2.color, t)}`,
+    );
+  }
+  return out.join(", ");
 };
 
 /**
@@ -227,9 +327,9 @@ const interpolateBoxShadow = (shadow1, shadow2, t) => {
 const interpolateGradient = (gradient1, gradient2, t) => {
   if (!gradient1 || !gradient2) return gradient1 || gradient2;
 
-  const linearMatch = (grad) => grad.match(/linear-gradient\((.*?)\)/i);
-  const radialMatch = (grad) => grad.match(/radial-gradient\((.*?)\)/i);
-  const conicMatch = (grad) => grad.match(/conic-gradient\((.*?)\)/i);
+  const linearMatch = (grad) => grad.match(/linear-gradient\((.*)\)\s*$/i);
+  const radialMatch = (grad) => grad.match(/radial-gradient\((.*)\)\s*$/i);
+  const conicMatch = (grad) => grad.match(/conic-gradient\((.*)\)\s*$/i);
 
   let type = "linear";
   let params1 = "",
@@ -255,24 +355,23 @@ const interpolateGradient = (gradient1, gradient2, t) => {
     let angleOrPosition = "";
     let stopsPart = paramStr;
 
-    const angleMatch = paramStr.match(/^([\d.]+deg)\s*,/);
-    const positionMatch = paramStr.match(/^(circle|ellipse|at\s+[^,]+)\s*,/i);
-    if (angleMatch) {
-      angleOrPosition = angleMatch[1];
-      stopsPart = paramStr.substring(angleMatch[0].length);
-    } else if (positionMatch) {
-      angleOrPosition = positionMatch[0].replace(/,$/, "");
-      stopsPart = paramStr.substring(positionMatch[0].length);
+    const headMatch =
+      paramStr.match(/^(-?[\d.]+deg)\s*,/) ||
+      paramStr.match(/^(to\s+(left|right|top|bottom)(?:\s+(left|right|top|bottom))?)\s*,/) ||
+      paramStr.match(/^((?:circle|ellipse)(?:\s+[^,]*)?)\s*,/) ||
+      paramStr.match(/^(at\s+[^,]+)\s*,/i) ||
+      paramStr.match(/^(from\s+[-\d.]+deg)\s*,/i);
+    if (headMatch) {
+      angleOrPosition = headMatch[1];
+      stopsPart = paramStr.substring(headMatch[0].length);
     }
 
-    const stopRegex = /([^,]+?)(\s+[\d.]+%?)?(?=,|$)/g;
-    let stops = [];
-    let match;
-    while ((match = stopRegex.exec(stopsPart)) !== null) {
-      let color = match[1].trim();
-      let position = match[2] ? match[2].trim() : null;
-      stops.push({ color, position });
-    }
+    // Stops split only on top-level commas: an `rgba(0, 0, 0, 0.12)` stop
+    // carries commas of its own and must stay one token.
+    const stops = splitTopLevelCommas(stopsPart).map((token) => {
+      const m = token.match(/^(.*\S)\s+([\d.]+(?:%|px))$/);
+      return m ? { color: m[1].trim(), position: m[2] } : { color: token.trim(), position: null };
+    });
     return { angleOrPosition, stops };
   };
 
@@ -299,10 +398,11 @@ const interpolateGradient = (gradient1, gradient2, t) => {
     const color = mixColor(stop1.color, stop2.color, t);
     let position = "";
     if (stop1.position && stop2.position) {
+      const unit = stop1.position.includes("%") ? "%" : stop1.position.includes("px") ? "px" : "";
       const pos1 = parseFloat(stop1.position);
       const pos2 = parseFloat(stop2.position);
       const newPos = pos1 + (pos2 - pos1) * t;
-      position = ` ${newPos}%`;
+      position = ` ${newPos}${unit}`;
     } else if (stop1.position) {
       position = ` ${stop1.position}`;
     } else if (stop2.position) {
@@ -511,9 +611,12 @@ const generateRule = (entries, span) => {
 
           if (noUnitEffects.has(effect)) {
             value = cycledNum;
+          } else if (effect === "filter") {
+            value = interpolateFilter(from, to, cycleColor);
+          } else if (effect === "textShadow") {
+            value = interpolateBoxShadow(from, to, cycleColor);
           } else if (lengthEffects.has(effect)) {
-            // Convert interpolated pixel value to rem
-            value = toREM(cycledNum);
+            value = interpolateLength(from, to, cycleColor);
           } else {
             const fromUnit = from.toString().replace(fromNum.toString(), "");
             const toUnit = to.toString().replace(toNum.toString(), "");
@@ -540,12 +643,12 @@ const generateRule = (entries, span) => {
             const fromNum = parseFloat(from);
             const toNum = parseFloat(to);
             value = fromNum + (toNum - fromNum) * t;
+          } else if (effect === "filter") {
+            value = interpolateFilter(from, to, t);
+          } else if (effect === "textShadow") {
+            value = interpolateBoxShadow(from, to, t);
           } else if (lengthEffects.has(effect)) {
-            // Interpolate numerically then convert to rem
-            const fromNum = parseFloat(from);
-            const toNum = parseFloat(to);
-            const rawValue = fromNum + (toNum - fromNum) * t;
-            value = toREM(rawValue);
+            value = interpolateLength(from, to, t);
           } else {
             value = interpolateNumber(from, to, t);
           }
@@ -603,6 +706,10 @@ const generateRule = (entries, span) => {
         styleParts.push(`background: ${value};`);
       } else if (effect === "clipPath") {
         styleParts.push(`clip-path: ${value};`);
+      } else if (effect === "filter") {
+        styleParts.push(`filter: ${value};`);
+      } else if (effect === "textShadow") {
+        styleParts.push(`text-shadow: ${value};`);
       }
     });
 

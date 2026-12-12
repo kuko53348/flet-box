@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 518762,
-    "gzip": 162027,
-    "brotli": 135662,
+    "raw": 520020,
+    "gzip": 162442,
+    "brotli": 136043,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 23420,
@@ -11,10 +11,10 @@
       "src/widgets/Chart.js": 11641,
       "src/utils/themes.js": 11302,
       "src/widgets/Slider.js": 9998,
+      "src/animations/AnimatedBox.js": 9667,
       "src/widgets/CircularChart.js": 9242,
       "src/widgets/Dropdown.js": 9069,
       "src/widgets/Input.js": 8467,
-      "src/animations/AnimatedBox.js": 8409,
       "src/widgets/ListView.js": 7715,
       "src/widgets/Modal.js": 7096,
       "src/index.js": 6974,
@@ -185,6 +185,6 @@
   "demo": {
     "raw": 129527,
     "gzip": 35876,
-    "brotli": 31056
+    "brotli": 31062
   }
 }

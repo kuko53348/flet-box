@@ -156,6 +156,7 @@ const routeLink = (label, path) => Button({
 
 const sectionHead = (eye, title, sub, align = 'center') => Column({
     className: 'fb-reveal',
+    'data-fb-key': `head-${title}`,
     gap: 12,
     alignItems: align === 'center' ? 'center' : 'flex-start',
     children: [
@@ -256,7 +257,9 @@ const installCard = () => Container({
     })
 });
 
-const codeGhost = (text, style) => AnimatedBox({
+const animatedGlyphFields = new Set();
+
+const codeGhost = (text, style, play = true) => AnimatedBox({
     child: Text({
         text,
         pos: 'absolute',
@@ -267,20 +270,28 @@ const codeGhost = (text, style) => AnimatedBox({
         color: `${colors.primary}40`,
         ...style
     }),
-    animations: REDUCED_MOTION ? [] : [{
+    // Una sola vez por campo y sesion: sin bucle, y los re-renderizados
+    // de la app no repiten la animacion (parpadeo tras cada cambio de estado).
+    animations: !play || REDUCED_MOTION ? [] : [{
         effect: 'translateY',
         from: -4,
         to: 5,
         duration: 2600,
-        loop: true,
-        reverse: true,
         delay: (text.length * 7) % 4 * 1000
+    }, {
+        effect: 'filter',
+        from: 'blur(6px)',
+        to: 'blur(0px)',
+        duration: 900
     }],
     timing: 'ease-in-out',
     fillMode: 'both'
 });
-
-const glyphField = (items) => items.map(([text, style]) => codeGhost(text, style));
+const glyphField = (items, fieldKey) => {
+    const play = !animatedGlyphFields.has(fieldKey);
+    if (play) animatedGlyphFields.add(fieldKey);
+    return items.map(([text, style]) => codeGhost(text, style, play));
+};
 
 const hero = () => Container({
     width: '100%',
@@ -306,9 +317,10 @@ const hero = () => Container({
                 ['</>', { top: 14, left: '42%', size: 64, color: `${colors.primary}1f` }],
                 ['=>', { top: '52%', right: '1%', size: 56, color: `${colors.primary}26` }],
                 ['{}', { bottom: 6, left: '30%', size: 72, color: `${colors.secondary}1a` }]
-            ]),
+            ], 'landing'),
             Container({
                 className: 'fb-reveal',
+                'data-fb-key': 'hero-left',
                 flex: 1,
                 minWidth: 272,
                 child: Column({
@@ -382,6 +394,7 @@ const hero = () => Container({
             }),
             Container({
                 className: 'fb-reveal',
+                'data-fb-key': 'hero-code',
                 flex: 1,
                 minWidth: 272,
                 padding: 2,
@@ -406,6 +419,7 @@ const hero = () => Container({
 // ---------------------------------------------------------- secciones
 const statCard = (value, label) => Container({
     className: 'fb-reveal',
+    'data-fb-key': `stat-${label}`,
     flex: 1,
     minWidth: 160,
     padding: 24,
@@ -431,6 +445,7 @@ const statCard = (value, label) => Container({
 
 const featureCard = (icon, title, body, from, to, wide = false) => Container({
     className: 'fb-reveal fb-lift',
+    'data-fb-key': `feature-${title}`,
     flex: wide ? 2 : 1,
     minWidth: wide ? 272 : 260,
     padding: 24,
@@ -459,6 +474,7 @@ const featureCard = (icon, title, body, from, to, wide = false) => Container({
 
 const categoryCard = (initials, title, count, desc, from, to) => Container({
     className: 'fb-reveal fb-lift',
+    'data-fb-key': `cat-${title}`,
     flex: 1,
     minWidth: 240,
     padding: 24,
@@ -794,6 +810,7 @@ const commandRow = (line) => Container({
 
 const terminalCard = (title, lines, note, action) => Container({
     className: 'fb-reveal',
+    'data-fb-key': `term-${title}`,
     flex: 1,
     minWidth: 272,
     padding: 24,
@@ -875,6 +892,8 @@ const AppRoot = () => {
 runApp(AppRoot, 'root', true, routes);`;
 
 const sourcePoint = (icon, title, desc) => Container({
+    className: 'fb-reveal',
+    'data-fb-key': `point-${title}`,
     width: '100%',
     padding: 16,
     borderRadius: 16,
@@ -1160,9 +1179,10 @@ const expoHero = () => {
                     ['npm', { bottom: 16, left: '12%', size: 20, color: `${colors.primary}2e` }],
                     ['{}', { top: 36, left: '42%', size: 72, color: `${colors.secondary}1a` }],
                     ['</>', { bottom: 180, right: '3%', size: 88, color: `${colors.primary}1f` }]
-                ]),
+                ], 'install'),
                 Column({
                     className: 'fb-reveal',
+                    'data-fb-key': 'expo-headline',
                     gap: 16,
                     alignItems: 'center',
                     children: [
@@ -1914,6 +1934,7 @@ const stepsList = (steps) => Column({
 
 const detailModeCard = ({ icon, platform, title, desc, steps, lines, assets, ctaLabel, onCta, copyLabel, copyValue }) => Container({
     className: 'fb-reveal fb-lift',
+    'data-fb-key': `mode-${platform}-${title}`,
     flex: 1,
     minWidth: 272,
     padding: 24,
@@ -2242,6 +2263,7 @@ const previewContent = (key) => {
 
 const appVisual = (app, key) => Container({
     className: 'fb-reveal',
+    'data-fb-key': `visual-${key}`,
     flex: 1,
     minWidth: 272,
     padding: 24,
@@ -2310,7 +2332,7 @@ const AppDetailPage = (key) => {
                         ['//', { top: '64%', right: '2%', size: 22, color: `${colors.primary}2e` }],
                         ['</>', { top: 36, right: '30%', size: 64, color: `${colors.primary}1f` }],
                         ['{}', { bottom: 20, left: '2%', size: 72, color: `${colors.secondary}1a` }]
-                    ]),
+                    ], 'detail'),
                             Container({
                                 flex: 1,
                                 minWidth: 272,
@@ -2486,6 +2508,7 @@ const storeCard = (project) => {
     });
     return Container({
         className: 'fb-reveal fb-lift',
+        'data-fb-key': `store-${project.key}`,
         flex: 1,
         minWidth: 272,
         borderRadius: 24,
@@ -2588,7 +2611,7 @@ const ProjectsPage = () => pageShell(Container({
                         ['//', { top: '52%', right: '2%', size: 22, color: `${colors.secondary}2e` }],
                         ['{}', { top: 30, right: '30%', size: 64, color: `${colors.secondary}1a` }],
                         ['</>', { bottom: 24, left: '30%', size: 56, color: `${colors.primary}1f` }]
-                    ]),
+                    ], 'projects'),
             Container({
                 width: '100%',
                 paddingTop: 128,
