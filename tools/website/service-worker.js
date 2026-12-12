@@ -11,7 +11,7 @@ const PRECACHE = [BASE, BASE + "index.html", BASE + "src/app.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    (async () => {
+    (async() => {
       try {
         const cache = await caches.open(CACHE_NAME);
         for (const url of PRECACHE) {
@@ -32,12 +32,12 @@ self.addEventListener("install", (event) => {
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    (async () => {
+    (async() => {
       const keys = await caches.keys();
       await Promise.all(
         keys
           .filter((key) => key !== CACHE_NAME && key !== "fletbox-ota")
-          .map((key) => caches.delete(key)),
+          .map((key) => caches.delete (key)),
       );
       await self.clients.claim();
     })(),
@@ -53,7 +53,7 @@ self.addEventListener("fetch", (event) => {
   const isStatic = /\.(png|jpe?g|svg|gif|webp|ico|woff2?|ttf|otf|css)$/i.test(url.pathname);
 
   event.respondWith(
-    (async () => {
+    (async() => {
       const cache = await caches.open(CACHE_NAME);
       if (isStatic) {
         const hit = await cache.match(req);
