@@ -2780,7 +2780,7 @@ const AppRoot = () => {
                 inset: 0,
                 z: 50,
                 pointerEvents: 'none',
-                bgImage: 'linear-gradient(135deg, #7c3aed 0%, #2563eb 55%, #0891b2 100%)',
+                bgImage: 'linear-gradient(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.12))',
                 clipPath: phase === 'in' ? `circle(${wipeMaxR}px at ${origin.x}px ${origin.y}px)` : `circle(0px at ${origin.x}px ${origin.y}px)`
             })])
         ]
