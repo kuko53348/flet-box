@@ -18,9 +18,7 @@ export const Icon = (props = {}) => {
     // `material-icons` instead of replacing it. An app that passes className
     // to add a custom style would otherwise break the ligature entirely.
     className: extraClassName,
-    // Solid variant of the rounded set: `favorite` is an outline by default.
-    // Left undefined it is decided by the glyph: shapes the old Material set
-    // drew solid (heart, play, pause, skip…) stay solid.
+    // Filled is the default; `fill: false` asks for the outline cut.
     fill,
     ...rest
   } = props;
@@ -28,12 +26,9 @@ export const Icon = (props = {}) => {
   const ALIASES = { tags: "sell" };
   const resolveName = (value) => ALIASES[value] || value;
   const iconName = resolveName(icon || name || "");
-  const SOLID = new Set([
-    "favorite", "star", "play_arrow", "pause", "skip_next", "skip_previous",
-    "stop", "check_circle", "radio_button_checked", "circle", "fast_forward",
-    "fast_rewind", "fiber_manual_record",
-  ]);
-  const solid = fill ?? SOLID.has(iconName);
+  // Filled is the default look; an outline is asked for with fill: false, and
+  // the *_border glyphs are outlines by name.
+  const outlined = fill === false || /_border$/.test(iconName);
 
   // The glyph is TEXT — a ligature the font draws — so a reader says the
   // characters it finds: an accordion header reads "Payments expand_more" and a
@@ -53,7 +48,7 @@ export const Icon = (props = {}) => {
   const iconEl = WidgetFactory({
     tag: "span",
     widgetName: "Icon",
-    className: ["material-icons", solid ? "filled" : "", extraClassName].filter(Boolean).join(" "),
+    className: ["material-icons", outlined ? "outlined" : "filled", extraClassName].filter(Boolean).join(" "),
     text: iconName, // ✅ CHANGED: text instead of textContent
     fontSize: toREM(size),
     color: color,

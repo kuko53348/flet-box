@@ -47,7 +47,9 @@
 }
 
 .material-icons {
-    font-family: 'Material Symbols Rounded';
+    /* Filled by default: mono, solid, rounded corners. `outlined` opts out
+       (and the *_border glyphs always use it). */
+    font-family: 'Material Symbols Rounded Filled';
     font-weight: normal;
     font-style: normal;
     font-size: 24px;
@@ -58,11 +60,16 @@
     white-space: nowrap;
     word-wrap: normal;
     direction: ltr;
-    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     -webkit-font-smoothing: antialiased;
 }
 
-/* Solid variant: `Icon({ name: 'favorite', fill: true })`. */
+.material-icons.outlined {
+    font-family: 'Material Symbols Rounded';
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Explicit solid variant (the default), kept so fill: true reads clearly. */
 .material-icons.filled {
     font-family: 'Material Symbols Rounded Filled';
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
