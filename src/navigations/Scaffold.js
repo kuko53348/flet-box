@@ -704,6 +704,7 @@ export const Scaffold = (props = {}) => {
     leftNavBar: originalLeftNavBar,
     leftNavBarWidth = 260,
     leftNavBarHeader = null,
+    leftNavBarHeaderCollapsed = null,
     rightNavBar: originalRightNavBar,
     rightNavBarWidth = 260,
     routes,
@@ -754,6 +755,7 @@ export const Scaffold = (props = {}) => {
         // An icon rail: collapsed, the icons stay visible and tappable.
         keepContentWhenCollapsed: true,
         header: leftNavBarHeader,
+        collapsedHeader: leftNavBarHeaderCollapsed,
         children: content,
       });
     }

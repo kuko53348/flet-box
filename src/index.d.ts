@@ -1302,6 +1302,8 @@ declare module 'flet-box' {
     leftNavBarWidth?: number;
     /** Brand/content shown in the sidebar's top row, next to the collapse toggle. */
     leftNavBarHeader?: Widget | null;
+    /** Compact version of the header while the sidebar is collapsed (usually just the icon). */
+    leftNavBarHeaderCollapsed?: Widget | null;
     rightNavBar?: Slot;
     rightNavBarWidth?: number;
     /**

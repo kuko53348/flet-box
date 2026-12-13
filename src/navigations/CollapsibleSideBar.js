@@ -54,8 +54,10 @@ export const CollapsibleSideBar = ({
   onToggle,
   bgColor = colors.surface,
   borderRight = `1px solid ${colors.border}`,
-  // Brand/content that shares the top row with the collapse toggle.
+  // Brand/content that shares the top row with the collapse toggle, and the
+  // compact version shown while collapsed (usually just the icon).
   header = null,
+  collapsedHeader = null,
   // When the content adapts to the narrow width (an icon rail), it stays
   // visible and usable while collapsed instead of fading out.
   keepContentWhenCollapsed = false,
@@ -84,8 +86,12 @@ export const CollapsibleSideBar = ({
     container.style.width = toREM(isExpanded ? widthExpanded : widthCollapsed);
     chevron.textContent = isExpanded ? "chevron_left" : "chevron_right";
     // Expanded keeps the close chevron on the right; collapsed drops it, and
-    // the app's own logo (the header) is what expands the rail again.
-    if (header) toggleButton.style.display = isExpanded ? "flex" : "none";
+    // the app's own mark expands the rail again. The row keeps its height, so
+    // the header does not jump.
+    if (header) {
+      toggleButton.style.display = isExpanded ? "flex" : "none";
+      headerSlot.replaceChildren(isExpanded || !collapsedHeader ? header : collapsedHeader);
+    }
     const visible = isExpanded || keepContentWhenCollapsed;
     contentWrapper.style.opacity = visible ? "1" : "0";
     contentWrapper.style.pointerEvents = visible ? "auto" : "none";
@@ -146,7 +152,8 @@ export const CollapsibleSideBar = ({
   const headerSlot = header
     ? Container({ flex: 1, minWidth: 0, overflow: "hidden", cursor: "pointer", onclick: toggle, children: [header] })
     : Container({ flex: 1 });
-  const topRow = Row({ width: "100%", alignItems: "center", children: [headerSlot, toggleButton] });
+  // Fixed height: swapping the header for its compact version must not move it.
+  const topRow = Row({ width: "100%", height: 56, alignItems: "center", children: [headerSlot, toggleButton] });
   container.appendChild(topRow);
 
   // Content wrapper — fades and becomes non-interactive when collapsed.
