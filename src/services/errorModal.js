@@ -91,11 +91,10 @@ const resolveGithubRepo = () => {
   return typeof repo === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? repo : null;
 };
 
-const githubButton = (entry) => {
-  const repo = resolveGithubRepo();
+const githubButton = (entry, repo, label = "Create GitHub issue") => {
   if (!repo) return null;
   return Button({
-    text: "Create GitHub issue",
+    text: label,
     iconLeft: "bug_report",
     onPress: () => {
       const title = String(entry.message || "Error").slice(0, 100);
@@ -107,6 +106,12 @@ const githubButton = (entry) => {
   });
 };
 
+const resolveFrameworkRepo = () => {
+  const source = getErrorFrameworkRepoSource();
+  const repo = typeof source === "function" ? source() : source;
+  return typeof repo === "string" && /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? repo : null;
+};
+
 const showErrorReport = (entry) => {
   if (!modal) {
     modal = Modal({
@@ -114,7 +119,10 @@ const showErrorReport = (entry) => {
       ariaLabel: "Error report",
       content: buildContent(entry),
       actions: [
-        githubButton(entry),
+        // Two destinations: the bug in the app goes to the app's tracker,
+        // a bug in the framework goes to FletBox's own.
+        githubButton(entry, resolveGithubRepo()),
+        githubButton(entry, resolveFrameworkRepo(), "Report to FletBox"),
         Button({
           text: "Copy report",
           iconLeft: "content_copy",
