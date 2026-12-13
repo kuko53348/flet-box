@@ -4,6 +4,10 @@ import { applyEffects } from "../widget-factory/effects.js";
 import { Icon } from "../widgets/Icon.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
 import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
+import { Drawer } from "./Drawer.js";
+import { CollapsibleSideBar } from "./CollapsibleSideBar.js";
+import { device } from "../tools/device.js";
+import { BREAKPOINTS } from "../tools/breakpoints.js";
 
 /**
  * @typedef {Object} ScaffoldProps
@@ -44,7 +48,7 @@ import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
  */
 import { toREM } from "../utils/units.js";
 
-export const Scaffold = (props = {}) => {
+const baseScaffold = (props = {}) => {
   const {
     appBar: originalAppBar,
     body,
@@ -678,6 +682,110 @@ export const Scaffold = (props = {}) => {
   };
 
   return container;
+};
+
+/**
+ * Scaffold is adaptive by default: on a phone (width under the framework's
+ * `md` step, or a mobile device) the left navigation becomes an off-canvas
+ * Drawer and the right one is dropped; on a wide screen the left navigation is
+ * a pinned CollapsibleSideBar and the right one shows too. `forceMobile` /
+ * `forceDesktop` lock a layout for testing. `AdaptiveScaffold` is kept as an
+ * alias of this same function.
+ *
+ * @param {AdaptiveScaffoldProps} props
+ * @returns {HTMLElement} The scaffold element.
+ */
+export const Scaffold = (props = {}) => {
+  const {
+    appBar,
+    body,
+    bottomBar,
+    fab,
+    drawer: originalDrawer,
+    leftNavBar: originalLeftNavBar,
+    leftNavBarWidth = 260,
+    rightNavBar: originalRightNavBar,
+    rightNavBarWidth = 260,
+    routes,
+    backgroundColor = colors.background,
+    forceMobile = false,
+    forceDesktop = false,
+    ...rest
+  } = props;
+
+  // The width is the framework's own `md` step, so the scaffold and every
+  // `atLeast("md")` in the app answer to the same line.
+  const isMobile =
+    forceMobile ||
+    (!forceDesktop && (device.isMobile() || window.innerWidth < BREAKPOINTS.md));
+
+  let finalLeftNavBar = null;
+  let drawerInstance = null;
+  if (originalLeftNavBar) {
+    const content =
+      typeof originalLeftNavBar === "function"
+        ? originalLeftNavBar()
+        : originalLeftNavBar;
+    if (isMobile) {
+      drawerInstance = Drawer({
+        header: null,
+        // `leftNavBar` may itself be a list, so it is flattened: a nested
+        // array would reach `children` as one item and break the append.
+        body: Array.isArray(content) ? content : [content],
+        footer: null,
+        position: "left",
+        width: leftNavBarWidth,
+        bgColor: colors.surface,
+        borderRadius: 24,
+        elevation: 4,
+        closeOnOverlayClick: true,
+        closeOnEsc: true,
+      });
+      if (drawerInstance?.element && !document.body.contains(drawerInstance.element)) {
+        document.body.appendChild(drawerInstance.element);
+      }
+    } else {
+      finalLeftNavBar = CollapsibleSideBar({
+        expanded: true,
+        widthExpanded: leftNavBarWidth,
+        widthCollapsed: 70,
+        bgColor: colors.surface,
+        borderRight: `1px solid ${colors.border}`,
+        children: content,
+      });
+    }
+  }
+
+  let finalRightNavBar = null;
+  if (!isMobile && originalRightNavBar) {
+    const content =
+      typeof originalRightNavBar === "function"
+        ? originalRightNavBar()
+        : originalRightNavBar;
+    finalRightNavBar = CollapsibleSideBar({
+      expanded: true,
+      widthExpanded: rightNavBarWidth,
+      widthCollapsed: 50,
+      bgColor: colors.surface,
+      // Only the border facing the content: the sidebar's own right border
+      // plus this left one drew a double line.
+      borderRight: "none",
+      borderLeft: `1px solid ${colors.border}`,
+      children: content,
+    });
+  }
+
+  return baseScaffold({
+    appBar,
+    drawer: isMobile ? drawerInstance || originalDrawer : originalDrawer,
+    leftNavBar: finalLeftNavBar,
+    rightNavBar: finalRightNavBar,
+    bottomBar,
+    fab,
+    body: routes || body,
+    backgroundColor,
+    ...rest,
+  });
 };
 
 export default Scaffold;
