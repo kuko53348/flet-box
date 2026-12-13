@@ -163,7 +163,7 @@ export const RootScreen = () => {
                             variant: 'text',
                             color: colors.text,
                             fullWidth: true,
-                            onPress: () => goTo('/about')
+                            onPress: () => goTo('/ajustes')
                         })
                     ]
                 })
@@ -567,6 +567,7 @@ export default AboutScreen;
 
 export const drawerMenuJs = () => `// components/layouts/DrawerMenu.js
 import { Drawer, DrawerItem, Container, Column, Text, Icon, colors, closeDrawer } from 'flet-box';
+import { t } from '../../core/i18n.js';
 
 export const DrawerMenu = () => {
     return Drawer({
@@ -1627,16 +1628,22 @@ components with \`flet-box component <Name>\`.`,
         if (key === "blank") {
             return `├── src/
 │   ├── app.js
-│   └── database/
-│       └── themes.js
+│   ├── core/
+│   │   ├── appInfo.js
+│   │   └── i18n.js
+│   ├── database/
+│   │   ├── backgrounds.js
+│   │   └── themes.js
+│   └── screens/
+│       └── PreferencesScreen.js
 ├── index.html
 ├── package.json
 └── run.sh`;
         }
         const screens =
             key === "adaptive"
-                ? ["RootScreen.js", "HomeScreen.js", "AboutScreen.js", "ProfileScreen.js", "index.js"]
-                : ["RootScreen.js", "HomeScreen.js", "AboutScreen.js", "index.js"];
+                ? ["RootScreen.js", "HomeScreen.js", "AboutScreen.js", "ProfileScreen.js", "PreferencesScreen.js", "index.js"]
+                : ["RootScreen.js", "HomeScreen.js", "AboutScreen.js", "PreferencesScreen.js", "index.js"];
         return `├── src/
 │   ├── app.js
 │   ├── components/
@@ -1644,8 +1651,12 @@ components with \`flet-box component <Name>\`.`,
 ${layouts(layoutNames[key] || layoutNames.basic)}
 │   ├── screens/
 ${screensTree(screens)}
-│   └── database/
-│       └── themes.js
+│   ├── database/
+│   │   ├── backgrounds.js
+│   │   └── themes.js
+│   └── core/
+│       ├── appInfo.js
+│       └── i18n.js
 ├── index.html
 ├── package.json
 └── run.sh`;
@@ -2033,7 +2044,7 @@ export const ProfileScreen = () => {
                     gap: 4,
                     alignItems: 'stretch',
                     children: [
-                        linkRow('tune', 'Preferences', 'name, region, theme and text size', '/about'),
+                        linkRow('tune', 'Preferences', 'name, region, theme and text size', '/ajustes'),
                         linkRow('palette', 'Design system', 'the spacing, type and color scales', '/home')
                     ]
                 })
@@ -2050,7 +2061,8 @@ export default ProfileScreen;
 export const screensIndexJs = (template) => `// screens/index.js
 export { RootScreen } from './RootScreen.js';
 export { HomeScreen } from './HomeScreen.js';
-export { AboutScreen } from './AboutScreen.js';${
+export { AboutScreen } from './AboutScreen.js';
+export { PreferencesScreen } from './PreferencesScreen.js';${
   template === "adaptive" ? `\nexport { ProfileScreen } from './ProfileScreen.js';` : ""
 }
 `;
@@ -2119,14 +2131,15 @@ export default AppBarComponent;
 
 export const bottomNavJs = () => `// components/layouts/BottomNav.js
 import { BottomNavigation, colors, goTo, getCurrentPath } from 'flet-box';
+import { t } from '../../core/i18n.js';
 
 // Scaffold re-runs this on every route change, which is why the current path is
 // read here rather than passed in by the app.
 export const BottomNav = ({ items = [] } = {}) => {
     const defaultItems = [
-        { icon: 'home', label: 'Start', route: '/' },
+        { icon: 'home', label: t('home'), route: '/' },
         { icon: 'palette', label: 'System', route: '/home' },
-        { icon: 'tune', label: 'Preferences', route: '/about' }
+        { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const navItems = items.length ? items : defaultItems;
     // BottomNavigation selects a tab by index, not by route.
@@ -2145,14 +2158,15 @@ export default BottomNav;
 
 export const sidebarJs = () => `// components/layouts/Sidebar.js
 import { Container, Column, Row, Text, Icon, colors, goTo, getCurrentPath } from 'flet-box';
+import { t } from '../../core/i18n.js';
 
 // Scaffold re-runs this on every route change, so the active item can read the
 // route itself instead of being rebuilt by the app.
 export const Sidebar = ({ items = [] } = {}) => {
     const defaultItems = [
-        { icon: 'home', label: 'Start here', route: '/' },
+        { icon: 'home', label: t('home'), route: '/' },
         { icon: 'palette', label: 'Design system', route: '/home' },
-        { icon: 'tune', label: 'Preferences', route: '/about' }
+        { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
     const currentRoute = getCurrentPath();
@@ -2201,12 +2215,13 @@ export default Sidebar;
 // Modular drawer menu (accepts items) – keep original drawerMenuJs as is, this is new
 export const drawerMenuModularJs = () => `// components/layouts/DrawerMenu.js
 import { Drawer, DrawerItem, Container, Column, Text, Icon, colors, closeDrawer } from 'flet-box';
+import { t } from '../../core/i18n.js';
 
 export const DrawerMenu = ({ items = [] } = {}) => {
     const defaultItems = [
-        { icon: 'home', label: 'Start here', route: '/' },
+        { icon: 'home', label: t('home'), route: '/' },
         { icon: 'palette', label: 'Design system', route: '/home' },
-        { icon: 'tune', label: 'Preferences', route: '/about' }
+        { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
     return Drawer({
@@ -2240,6 +2255,106 @@ export const DrawerMenu = ({ items = [] } = {}) => {
 export default DrawerMenu;
 `;
 
+// Shared modules every template ships: a language dictionary, the background
+// presets and the app-manager screen built on the framework's SettingsScreen.
+export const appInfoJs = () => `// core/appInfo.js
+// One place to fill in when this project is yours: the error report and the
+// Settings screen read the same values.
+export const APP_NAME = 'FletBox App';
+export const APP_VERSION = '1.0.0';
+export const APP_REPO = 'OWNER/REPO';
+export const FRAMEWORK_REPO = 'kuko53348/flet-box';
+`;
+
+export const i18nJs = () => `// core/i18n.js
+// One dictionary per language; t() reads the current one.
+import { useState, Storage } from 'flet-box';
+
+const MESSAGES = {
+    en: { home: 'Home', about: 'About', settings: 'Settings', profile: 'Profile', hello: 'Hello' },
+    es: { home: 'Inicio', about: 'Acerca de', settings: 'Ajustes', profile: 'Perfil', hello: 'Hola' },
+    pt: { home: 'Início', about: 'Sobre', settings: 'Configurações', profile: 'Perfil', hello: 'Olá' }
+};
+
+export const LANGUAGES = [
+    { id: 'en', label: 'English' },
+    { id: 'es', label: 'Español' },
+    { id: 'pt', label: 'Português' }
+];
+
+const [language, setLanguage] = useState('template-language', Storage.getData('language') || 'en');
+
+export const currentLanguage = () => language;
+
+export const changeLanguage = (id) => {
+    Storage.saveData('language', id);
+    setLanguage(id);
+};
+
+export const t = (key) => MESSAGES[language.valueOf()]?.[key] ?? MESSAGES.en[key] ?? key;
+`;
+
+export const backgroundsJs = () => `// database/backgrounds.js
+// The app's background presets: one gradient per id, kept in reactive state so
+// the shell repaints when the Settings screen changes it.
+import { useState, Storage } from 'flet-box';
+
+export const BACKGROUNDS = [
+    { id: 'default', label: 'Default' },
+    { id: 'ocean', label: 'Ocean' },
+    { id: 'sunset', label: 'Sunset' },
+    { id: 'forest', label: 'Forest' }
+];
+
+const GRADIENTS = {
+    default: '',
+    ocean: 'linear-gradient(160deg, #0b2545 0%, #13315c 55%, #08101c 100%)',
+    sunset: 'linear-gradient(160deg, #3b0d1a 0%, #7a1f3d 55%, #14060b 100%)',
+    forest: 'linear-gradient(160deg, #0b2a1d 0%, #14532d 55%, #06130c 100%)'
+};
+
+const stored = Storage.getData('background') || 'default';
+const [background, setBackgroundState] = useState('template-background', stored);
+const [gradient, setGradientState] = useState('template-background-gradient', GRADIENTS[stored] || '');
+
+export const currentBackground = () => background;
+export const backgroundGradient = () => gradient;
+
+export const changeBackground = (id) => {
+    Storage.saveData('background', id);
+    setBackgroundState(id);
+    setGradientState(GRADIENTS[id] || '');
+};
+`;
+
+export const preferencesScreenJs = () => `// screens/PreferencesScreen.js
+// The app manager: the framework's Settings screen, wired to this app's
+// language, background and shell presets. Each app trims it with its own rows.
+import { SettingsScreen as FletBoxSettings } from 'flet-box';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from '../core/appInfo.js';
+import { LANGUAGES, currentLanguage, changeLanguage } from '../core/i18n.js';
+import { BACKGROUNDS, currentBackground, changeBackground } from '../database/backgrounds.js';
+
+export const PreferencesScreen = () => FletBoxSettings({
+    appName: APP_NAME,
+    appVersion: APP_VERSION,
+    appRepo: APP_REPO,
+    frameworkRepo: FRAMEWORK_REPO,
+    // Languages: the choice is stored and the app reads it through t().
+    languages: LANGUAGES,
+    language: currentLanguage().valueOf(),
+    onLanguage: (id) => {
+        changeLanguage(id);
+        // Labels are built at render time: one reload repaints the shell.
+        location.reload();
+    },
+    // Theme is the framework's own; the background is this app's gradient.
+    backgrounds: BACKGROUNDS,
+    background: currentBackground().valueOf(),
+    onBackground: (id) => changeBackground(id)
+});
+`;
+
 // App templates (blank, basic, full, sidebar, adaptive)
 export const blankAppJs = () => `// app.js - Blank template
 import { runApp, Scaffold, Container, Column, Text, Button, goTo, colors, ensureErrorReporter } from 'flet-box';
@@ -2247,13 +2362,18 @@ import { runApp, Scaffold, Container, Column, Text, Button, goTo, colors, ensure
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
-import { SettingsScreen } from 'flet-box';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
+import { backgroundGradient } from './database/backgrounds.js';
+import { PreferencesScreen } from './screens/PreferencesScreen.js';
 
-// Fill these two with the repositories this project lives in: the error
+// Fill appInfo.js with the repositories this project lives in: the error
 // report offers this app's tracker and FletBox's own.
-const APP_REPO = 'OWNER/REPO';
-const FRAMEWORK_REPO = 'kuko53348/flet-box';
-ensureErrorReporter({ githubRepo: APP_REPO, frameworkRepo: FRAMEWORK_REPO });
+ensureErrorReporter({
+    githubRepo: APP_REPO,
+    frameworkRepo: FRAMEWORK_REPO,
+    appName: APP_NAME,
+    appVersion: APP_VERSION
+});
 
 const Home = () => Column({
     width: '100%',
@@ -2270,14 +2390,11 @@ const Home = () => Column({
 
 runApp(
     Scaffold({
+        // The background preset the Settings screen writes, bound reactively.
+        gradient: backgroundGradient(),
         routes: {
             '/': Home,
-            '/ajustes': () => SettingsScreen({
-                appName: 'FletBox App',
-                appVersion: '1.0.0',
-                appRepo: APP_REPO,
-                frameworkRepo: FRAMEWORK_REPO
-            })
+            '/ajustes': PreferencesScreen
         }
     }),
     'root'
@@ -2285,11 +2402,13 @@ runApp(
 `;
 
 export const basicAppJs = () => `// app.js - Basic template (AppBar + Drawer)
-import { runApp, Scaffold, colors, useState, atLeast, onBreakpointChange } from 'flet-box';
+import { runApp, Scaffold, colors, useState, atLeast, onBreakpointChange, ensureErrorReporter } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
+import { backgroundGradient } from './database/backgrounds.js';
 import { AppBarComponent } from './components/layouts/AppBarComponent.js';
 import { DrawerMenu } from './components/layouts/DrawerMenu.js';
 
@@ -2297,11 +2416,21 @@ import { DrawerMenu } from './components/layouts/DrawerMenu.js';
 import { RootScreen } from './screens/RootScreen.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { AboutScreen } from './screens/AboutScreen.js';
+import { PreferencesScreen } from './screens/PreferencesScreen.js';
+
+// The report offers this app's tracker and FletBox's own: one place, appInfo.js.
+ensureErrorReporter({
+    githubRepo: APP_REPO,
+    frameworkRepo: FRAMEWORK_REPO,
+    appName: APP_NAME,
+    appVersion: APP_VERSION
+});
 
 const routes = {
     '/': RootScreen,
     '/home': HomeScreen,
-    '/about': AboutScreen
+    '/about': AboutScreen,
+    '/ajustes': PreferencesScreen
 };
 
 // The drawer is only reachable through the AppBar's menu button, so the shell has
@@ -2315,6 +2444,7 @@ const MyApp = () => {
     const isMobile = !isWide.valueOf();
     return Scaffold({
         routes,
+        gradient: backgroundGradient(),
         appBar: AppBarComponent({ title: 'FletBox', isMobile }),
         drawer: DrawerMenu(),
         backgroundColor: colors.background
@@ -2326,11 +2456,13 @@ runApp(MyApp, 'root');
 
 export const fullAppJs =
   () => `// app.js - Full template (AppBar + Drawer + BottomNav)
-import { runApp, Scaffold, colors, useState, atLeast, onBreakpointChange } from 'flet-box';
+import { runApp, Scaffold, colors, useState, atLeast, onBreakpointChange, ensureErrorReporter } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
+import { backgroundGradient } from './database/backgrounds.js';
 import { AppBarComponent } from './components/layouts/AppBarComponent.js';
 import { DrawerMenu } from './components/layouts/DrawerMenu.js';
 import { BottomNav } from './components/layouts/BottomNav.js';
@@ -2339,11 +2471,21 @@ import { BottomNav } from './components/layouts/BottomNav.js';
 import { RootScreen } from './screens/RootScreen.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { AboutScreen } from './screens/AboutScreen.js';
+import { PreferencesScreen } from './screens/PreferencesScreen.js';
+
+// The report offers this app's tracker and FletBox's own: one place, appInfo.js.
+ensureErrorReporter({
+    githubRepo: APP_REPO,
+    frameworkRepo: FRAMEWORK_REPO,
+    appName: APP_NAME,
+    appVersion: APP_VERSION
+});
 
 const routes = {
     '/': RootScreen,
     '/home': HomeScreen,
-    '/about': AboutScreen
+    '/about': AboutScreen,
+    '/ajustes': PreferencesScreen
 };
 
 // State is key-based, so the layout answer survives re-renders. One breakpoint
@@ -2357,6 +2499,7 @@ const MyApp = () => {
     const isMobile = !isWide.valueOf();
     return Scaffold({
         routes,
+        gradient: backgroundGradient(),
         appBar: AppBarComponent({ title: 'FletBox', isMobile }),
         drawer: DrawerMenu(),
         // A function, not an element: Scaffold re-runs it on each route change,
@@ -2370,23 +2513,35 @@ runApp(MyApp, 'root');
 `;
 
 export const sidebarAppJs = () => `// app.js - Sidebar template (desktop only)
-import { runApp, Scaffold, colors } from 'flet-box';
+import { runApp, Scaffold, colors, ensureErrorReporter } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
+import { backgroundGradient } from './database/backgrounds.js';
 import { AppBarComponent } from './components/layouts/AppBarComponent.js';
 import { Sidebar } from './components/layouts/Sidebar.js';
-import { RootScreen, HomeScreen, AboutScreen } from './screens/index.js';
+import { RootScreen, HomeScreen, AboutScreen, PreferencesScreen } from './screens/index.js';
+
+// The report offers this app's tracker and FletBox's own: one place, appInfo.js.
+ensureErrorReporter({
+    githubRepo: APP_REPO,
+    frameworkRepo: FRAMEWORK_REPO,
+    appName: APP_NAME,
+    appVersion: APP_VERSION
+});
 
 const routes = {
     '/': RootScreen,
     '/home': HomeScreen,
-    '/about': AboutScreen
+    '/about': AboutScreen,
+    '/ajustes': PreferencesScreen
 };
 
 const MyApp = () => Scaffold({
     routes,
+    gradient: backgroundGradient(),
     appBar: AppBarComponent({ title: 'FletBox', isMobile: false }),
     // A function, not an element: Scaffold re-runs it on each route change,
     // which is what keeps the active row lit.
@@ -2399,11 +2554,14 @@ runApp(MyApp, 'root');
 
 export const adaptiveAppJs =
   () => `// app.js - Adaptive template (mobile + desktop)
-import { runApp, Scaffold, colors, useState, atLeast, onBreakpointChange } from 'flet-box';
+import { runApp, Scaffold, colors, useState, atLeast, onBreakpointChange, ensureErrorReporter } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
+import { backgroundGradient } from './database/backgrounds.js';
+import { t } from './core/i18n.js';
 import { AppBarComponent } from './components/layouts/AppBarComponent.js';
 import { DrawerMenu } from './components/layouts/DrawerMenu.js';
 import { BottomNav } from './components/layouts/BottomNav.js';
@@ -2414,12 +2572,22 @@ import { RootScreen } from './screens/RootScreen.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { AboutScreen } from './screens/AboutScreen.js';
 import { ProfileScreen } from './screens/ProfileScreen.js';
+import { PreferencesScreen } from './screens/PreferencesScreen.js';
+
+// The report offers this app's tracker and FletBox's own: one place, appInfo.js.
+ensureErrorReporter({
+    githubRepo: APP_REPO,
+    frameworkRepo: FRAMEWORK_REPO,
+    appName: APP_NAME,
+    appVersion: APP_VERSION
+});
 
 const routes = {
     '/': RootScreen,
     '/home': HomeScreen,
     '/about': AboutScreen,
-    '/profile': ProfileScreen
+    '/profile': ProfileScreen,
+    '/ajustes': PreferencesScreen
 };
 
 // State is key-based, so the layout answer survives re-renders. The breakpoint
@@ -2432,10 +2600,10 @@ onBreakpointChange(() => setIsWide(atLeast('md')));
 // sidebar on a desktop. The labels stay short because the bottom bar has to fit
 // all four across a 360px screen.
 const menu = [
-    { icon: 'home', label: 'Start', route: '/' },
+    { icon: 'home', label: t('home'), route: '/' },
     { icon: 'palette', label: 'System', route: '/home' },
-    { icon: 'tune', label: 'Preferences', route: '/about' },
-    { icon: 'person', label: 'Profile', route: '/profile' }
+    { icon: 'tune', label: t('settings'), route: '/ajustes' },
+    { icon: 'person', label: t('profile'), route: '/profile' }
 ];
 
 const MyApp = () => {
@@ -2455,6 +2623,7 @@ const MyApp = () => {
     }
     return Scaffold({
         routes,
+        gradient: backgroundGradient(),
         appBar: AppBarComponent({ title: 'FletBox', isMobile }),
         drawer,
         bottomBar,

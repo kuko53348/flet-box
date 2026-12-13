@@ -312,6 +312,16 @@ export const createProject = async(projectName, rawArgs = []) => {
     path.join(projectPath, "src/database/themes.js"),
     templates.themesJs(),
   );
+  // The shared app modules: one place for the app's identity, one language
+  // dictionary, the background presets and the Settings manager built on the
+  // framework's SettingsScreen. Every template gets them.
+  createFile(path.join(projectPath, "src/core/appInfo.js"), templates.appInfoJs());
+  createFile(path.join(projectPath, "src/core/i18n.js"), templates.i18nJs());
+  createFile(path.join(projectPath, "src/database/backgrounds.js"), templates.backgroundsJs());
+  createFile(
+    path.join(projectPath, "src/screens/PreferencesScreen.js"),
+    templates.preferencesScreenJs(),
+  );
 
   // Copy bundled Material Icons fonts from the package's own src/fonts/ directory.
   // The package ships the fonts so projects work offline without an extra install step.
