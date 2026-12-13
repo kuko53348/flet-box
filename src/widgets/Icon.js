@@ -19,13 +19,21 @@ export const Icon = (props = {}) => {
     // to add a custom style would otherwise break the ligature entirely.
     className: extraClassName,
     // Solid variant of the rounded set: `favorite` is an outline by default.
-    fill = false,
+    // Left undefined it is decided by the glyph: shapes the old Material set
+    // drew solid (heart, play, pause, skip…) stay solid.
+    fill,
     ...rest
   } = props;
   // Names the Material Symbols set no longer has, spelled as its own.
   const ALIASES = { tags: "sell" };
   const resolveName = (value) => ALIASES[value] || value;
   const iconName = resolveName(icon || name || "");
+  const SOLID = new Set([
+    "favorite", "star", "play_arrow", "pause", "skip_next", "skip_previous",
+    "stop", "check_circle", "radio_button_checked", "circle", "fast_forward",
+    "fast_rewind", "fiber_manual_record",
+  ]);
+  const solid = fill ?? SOLID.has(iconName);
 
   // The glyph is TEXT — a ligature the font draws — so a reader says the
   // characters it finds: an accordion header reads "Payments expand_more" and a
@@ -45,7 +53,7 @@ export const Icon = (props = {}) => {
   const iconEl = WidgetFactory({
     tag: "span",
     widgetName: "Icon",
-    className: ["material-icons", fill ? "filled" : "", extraClassName].filter(Boolean).join(" "),
+    className: ["material-icons", solid ? "filled" : "", extraClassName].filter(Boolean).join(" "),
     text: iconName, // ✅ CHANGED: text instead of textContent
     fontSize: toREM(size),
     color: color,
