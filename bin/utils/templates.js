@@ -25,6 +25,7 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
 
     <link rel="stylesheet" href="./src/assets/fonts/icons.css">
+    <link rel="stylesheet" href="./src/assets/fonts/roboto.css">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" href="./src/assets/icon-192.png" sizes="192x192" type="image/png">
 
@@ -76,7 +77,7 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
 
     <style>
         * { -webkit-text-size-adjust: 100%; }
-        body { margin: 0; padding: 0; font-family: system-ui, sans-serif}
+        body { margin: 0; padding: 0; font-family: 'Roboto', system-ui, sans-serif}
     </style>
     <script type="importmap">
         {

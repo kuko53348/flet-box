@@ -193,10 +193,11 @@ export const createBundle = async(targetArg) => {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="./src/assets/fonts/icons.css">
+    <link rel="stylesheet" href="./src/assets/fonts/roboto.css">
     <title>FletBox App</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: system-ui, sans-serif; }
+        body { font-family: 'Roboto', system-ui, sans-serif; }
         #root { width: 100%; height: 100vh; }
     </style>
 </head>

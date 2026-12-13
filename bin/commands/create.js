@@ -325,6 +325,14 @@ export const createProject = async(projectName, rawArgs = []) => {
       copyFile(iconsCss, path.join(destFontsDir, "icons.css"));
     if (fs.existsSync(woff))
       copyFile(woff, path.join(destFontsDir, "MaterialIcons-Regular.woff2"));
+    // Roboto, the framework's default typeface: same deal, shipped offline.
+    const robotoCss = path.join(sourceFontsDir, "roboto.css");
+    if (fs.existsSync(robotoCss))
+      copyFile(robotoCss, path.join(destFontsDir, "roboto.css"));
+    for (const font of ["Roboto-latin.woff2", "Roboto-latin-ext.woff2"]) {
+      const file = path.join(sourceFontsDir, font);
+      if (fs.existsSync(file)) copyFile(file, path.join(destFontsDir, font));
+    }
   }
 
   const sourceAssetsDir = path.join(sourcePackageDir, "src/assets");
