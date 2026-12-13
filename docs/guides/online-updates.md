@@ -15,11 +15,15 @@ you edit source code
         v
 git tag v1.0.1 pushed to GitHub
         |
-        | GitHub Actions — the web job deploys www/ on every push to main,
-        | and keeps www/config.json only when that commit carries a v* tag.
+        | GitHub Actions — the web job deploys www/ on every push to main/master
+        | (the generated workflow listens to both default-branch names), and
+        | keeps www/config.json only when that commit carries a v* tag.
         | A run started BY THE TAG cannot deploy (the github-pages environment
-        | accepts the default branch only), so publish the feed with one
-        | manual run on main: Actions → Deploy → Run workflow.
+        | accepts the default branch only), so the feed travels on the branch
+        | push: `flet-box release --push` pushes branch and tag together, and
+        | that branch run sees the tag on HEAD. A manual rerun
+        | (Actions → Deploy → Run workflow) is only the fallback for a run
+        | that raced ahead of the tag push.
         v
 www/ deployed to GitHub Pages      <- the ONLY place an update is published
         |
@@ -37,7 +41,7 @@ loader.js fetches <update.url>/config.json
 
 Three invariants make this safe:
 
-1. **Only a release tag can be offered as an update.** The web workflow publishes your site on every push to main, so the preview is never stale — but it deletes `www/config.json` from any build whose commit carries no `v*` tag. With no manifest to read, an installed app logs `no remote config (offline or not deployed yet)` and keeps running the release it already has. So the site is live for reading while the update feed stays on tags, and a half-finished test build can never reach your users.
+1. **Only a release tag can be offered as an update.** The web workflow publishes your site on every push to main/master, so the preview is never stale — but it deletes `www/config.json` from any build whose commit carries no `v*` tag. With no manifest to read, an installed app logs `no remote config (offline or not deployed yet)` and keeps running the release it already has. So the site is live for reading while the update feed stays on tags, and a half-finished test build can never reach your users.
 2. **The app verifies integrity.** A downloaded bundle is executed only if its sha256 matches the hash in `config.json`.
 3. **The app always launches.** Offline, a wrong URL, a hash mismatch, or a declined dialog all fall back to the bundle already on the device. OTA can never brick the app.
 
@@ -58,7 +62,7 @@ flet-box release --push     # also push the commit and the tag to origin
 2. Bumps the version in `package.json` using the odometer scheme below.
 3. Rebuilds the production bundle (`www/`), which regenerates `www/config.json` with the new version and the sha256 of the new bundle.
 4. Commits the version bump and creates the annotated tag `vX.Y.Z`.
-5. Optionally pushes (`--push`), which deploys the site. The tag is what turns the update feed on, and a tag run cannot deploy by itself — after pushing, start the workflow once more from Actions (Run workflow, on main) and that build keeps `www/config.json`.
+5. Optionally pushes (`--push`): the branch push triggers the deploy workflow, and because the tag is pushed right behind it, that run sees the tag on HEAD and keeps `www/config.json` — the feed goes live with no manual step. (A tag-only push could never deploy: the github-pages environment refuses refs that are not the default branch. Rerun the workflow by hand from Actions only if a run somehow started before the tag landed.)
 
 If the build fails, the version bump is rolled back so a failed release leaves no trace.
 

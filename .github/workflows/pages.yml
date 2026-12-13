@@ -7,7 +7,7 @@ name: Deploy website to Pages
 
 on:
   push:
-    branches: [refactory, main]
+    branches: [features, main]
     paths:
       - 'tools/website/**'
       - 'src/**'

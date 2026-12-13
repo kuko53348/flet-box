@@ -30,7 +30,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [ refactory, main ]
+    branches: [ features, main ]
   workflow_dispatch:
 
 # Least privilege: this workflow reads the repository and nothing else.

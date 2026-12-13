@@ -122,7 +122,7 @@ const checks = [
   ["service-worker.js: precache is prefixed", !/PRECACHE = \[\s*['"]\//.test(generated["service-worker.js"])],
   // A workflow that publishes a source tree instead of the bundle, and one whose
   // release gate depends on a ref that can never deploy, are both refused here.
-  ["build.yml: triggers on main only", /^  push:\n    branches: \[ main \]$/m.test(generated["build.yml"]) && !/^ *tags:/m.test(generated["build.yml"])],
+  ["build.yml: triggers on main and master", /^  push:\n    branches: \[ main, master \]$/m.test(generated["build.yml"]) && !/^ *tags:/m.test(generated["build.yml"])],
   ["build.yml: checkout can see the tags", generated["build.yml"].includes("fetch-tags: true")],
   // A run that starts from a tag cannot deploy: github-pages refuses it. So the
   // release decision must read the commit, never github.ref.

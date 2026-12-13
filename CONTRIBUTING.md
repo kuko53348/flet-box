@@ -12,7 +12,7 @@ Two contracts live next to it, and they are not the same document:
 
 ## The branch, the commits, the release
 
-The work happens on `refactory`. A commit message is one line: a conventional
+The work happens on `features`. A commit message is one line: a conventional
 prefix, a scope, an imperative subject — `feat(theme): …`, `fix(stack): …`,
 `docs(widget): …`, `chore(release): …`. The body carries the *why* when the
 subject cannot: the measurement that decided a value, the defect a fix closes.
@@ -32,7 +32,7 @@ terminal is the one command that must never appear in a handoff.
 | `npm run test:visual` | the gallery measured in light and dark against `scripts/visual-baseline.json` | when the change touches how a widget paints |
 | `npm run metrics` | the north metric: the share of generations whose first run was already green | to know whether the rules are landing |
 
-CI runs the first three on every pull request and on every push to `refactory`
+CI runs the first three on every pull request and on every push to `features`
 and `main`, as three parallel jobs. Nothing is published from a pull request:
 the publish workflow reacts to a version tag and to nothing else.
 

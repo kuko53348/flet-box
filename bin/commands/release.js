@@ -223,9 +223,11 @@ export const release = async(argv = []) => {
         `               drops it otherwise, so an ordinary push never offers itself\n` +
         `               to installed apps.\n` +
         `      Release: a tag push cannot deploy — the github-pages environment\n` +
-        `               refuses runs that do not start from the default branch. So\n` +
-        `               after ${tag} exists, run the workflow once more by hand\n` +
-        `               (Actions → Deploy → Run workflow) to publish the feed.\n` +
+        `               refuses runs that do not start from the default branch. The\n` +
+        `               branch push above already triggered the run that ships the\n` +
+        `               feed (it sees ${tag} on HEAD); only if that run raced ahead\n` +
+        `               of the tag push, replay it by hand (Actions → Deploy → Run\n` +
+        `               workflow).\n` +
         `      Where:   Actions → the run → Deploy to Pages → the link under the\n` +
         `               "github-pages" environment box. Not in the log.\n` +
         `      Setup:   Settings → Pages → Source = "GitHub Actions", or even a\n` +

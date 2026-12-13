@@ -3,7 +3,7 @@
 > **Living handover document.** If you run out of tokens, another AI (or you later) must be able to continue reading **this file alone**. Update it at the end of each round: move done items to *FIXED*, adjust *PENDING*, and add a line to *History*.
 >
 > - **Repo:** `flet-box` (pure framework). The backend `flet-box-server` is **out of scope** by author decision.
-> - **Branch:** `refactory`
+> - **Branch:** `features`
 > - **Status:** `npm test` green · `npm run test:browser` **470 OK / 0 failures** (44 guards)
 > - **Commits:** rounds 1–6 are committed and pushed (`refactory` → `065a3c9`, v1.0.4). **Round 7 is uncommitted** (13 files modified + `scripts/check-router-base.mjs`); `flet-box-docs` also has the deep links uncommitted. The author decides when to commit.
 > - **Rounds completed:** 12 (see *History* below)
@@ -543,7 +543,7 @@ Typical use: `const W = await import("/src/index.js"); const el = W.Chart({...})
 ## R12 — Medium bugs (Nov 2026)
 
 **Status:** `npm test` green · 149 checks OK · 0 failures  
-**Branch:** `refactory`
+**Branch:** `features`
 
 ### Fixed (16 bugs)
 

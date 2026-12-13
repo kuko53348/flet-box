@@ -1695,7 +1695,7 @@ export const githubWorkflow = (appName = "FletBox App", siteUrl = null) => {
 # This app goes live at:
 #   ${site}
 ${todo}#
-# Web: AUTOMATIC. Every push to main (and every manual run) builds a fresh site;
+# Web: AUTOMATIC. Every push to main/master (and every manual run) builds a fresh site;
 # only the deploy job can touch Pages, so a broken bundle never replaces the
 # live one. Enable the destination once: Settings -> Pages -> Build and
 # deployment -> Source: GitHub Actions. Until you do, runs are green and no site
@@ -1711,20 +1711,24 @@ ${todo}#
 # release" below): the site is live on every push, while installed apps keep
 # running the last \`flet-box release\`.
 #
-# Publishing a release: push main, then \`git tag -a v1.2.3 && git push origin
-# v1.2.3\`, then Actions -> this workflow -> Run workflow. The manual run deploys
-# the tagged commit, and it is the run that puts config.json on the site. The tag
-# itself cannot deploy: GitHub refuses Pages deployments that start from a tag.
+# Publishing a release: \`flet-box release --patch --push\` pushes the branch and
+# its tag together, and that branch run — seeing the tag on HEAD — is the run
+# that puts config.json on the site. The tag push alone cannot deploy: GitHub
+# refuses Pages deployments that start from a tag, so if a run ever started
+# before the tag landed, Actions -> this workflow -> Run workflow replays it.
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
     # Deliberately NO tags: trigger. The github-pages environment only accepts
     # deployments from the default branch, so a run that starts from a tag fails
     # at the deploy job with "Tag v1.0.0 is not allowed to deploy to github-pages
-    # due to environment protection rules". A release is therefore made by
-    # pushing main and then running this workflow again, by hand, once the tag
-    # exists: that run is on main, and it sees the tag on HEAD.
+    # due to environment protection rules". A release therefore travels on the
+    # branch push (\`flet-box release --push\` pushes branch and tag together):
+    # that run is on the default branch and sees the tag on HEAD. Both usual
+    # default-branch names are listed, because a workflow that only hears
+    # \`main\` in a \`master\` repo never runs at all — no site, no OTA feed.
+    # Rerun by hand from Actions only if a run ever raced ahead of the tag push.
   workflow_dispatch:
 
 # The deploy job needs Pages write access; it is declared once, for the file.
@@ -2275,7 +2279,7 @@ enable: get an approved domain at https://www.google.com/adsense, put your
 publisher ID in the script, and delete the surrounding \`<!--\` / \`-->\` so the
 tag goes live. Ads only render on an approved domain, not on localhost. You can
 also drop the \`AdSense\` widget into any screen (see
-https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdSense.md).
+https://github.com/kuko53348/flet-box/blob/features/docs/widget/AdSense.md).
 
 ### AdMob (Android / iOS)
 
@@ -2309,8 +2313,8 @@ https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdSense.md).
    \`\`\`
 
 ${kind === "blank"
-    ? "4. Add an \`AdMob({...})\` widget from \`flet-box\` wherever you need a banner. Full\n   props in\n   https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdMob.md."
-    : "4. Uncomment the \`AdMob\` import and the \`AdMob({...})\` widget in\n   \`src/screens/HomeScreen.js\` (they are marked with ADMOB comments). Full\n   props in\n   https://github.com/kuko53348/flet-box/blob/refactory/docs/widget/AdMob.md."}
+    ? "4. Add an \`AdMob({...})\` widget from \`flet-box\` wherever you need a banner. Full\n   props in\n   https://github.com/kuko53348/flet-box/blob/features/docs/widget/AdMob.md."
+    : "4. Uncomment the \`AdMob\` import and the \`AdMob({...})\` widget in\n   \`src/screens/HomeScreen.js\` (they are marked with ADMOB comments). Full\n   props in\n   https://github.com/kuko53348/flet-box/blob/features/docs/widget/AdMob.md."}
 
 ## Over-the-air updates (OTA)
 

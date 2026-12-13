@@ -62,5 +62,5 @@ and service worker.
 Pages for the `flet-box` repo: **https://kuko53348.github.io/flet-box/**
 
 One-time setup in the repo: Settings → Pages → Build and deployment →
-Source: **GitHub Actions**. Pushes to `refactory`/`main` (or a manual
+Source: **GitHub Actions**. Pushes to `features`/`main` (or a manual
 run) redeploy automatically.

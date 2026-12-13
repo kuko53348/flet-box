@@ -16,7 +16,7 @@ name: Publish to npm
 #        workflow filename npm-publish.yml, environment left empty.
 on:
   push:
-    branches: [ refactory, main ]
+    branches: [ features, main ]
     tags: [ 'v*' ]
   workflow_dispatch:
 
