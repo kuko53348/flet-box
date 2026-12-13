@@ -736,7 +736,11 @@ export const Scaffold = (props = {}) => {
         footer: null,
         position: "left",
         width: leftNavBarWidth,
-        bgColor: colors.surface,
+        // Same nav theme as the sidebar (Ajustes): glass is translucent.
+        bgColor:
+          typeof document !== "undefined" && document.body?.dataset?.nav === "glass"
+            ? "rgba(18, 20, 24, 0.72)"
+            : colors.surface,
         borderRadius: 24,
         elevation: 4,
         closeOnOverlayClick: true,
