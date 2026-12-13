@@ -154,6 +154,15 @@ export const BottomNavigation = (props = {}) => {
     container.style.marginBottom = "0.75rem";
   }
 
+  // A themed bar is a floating pill: it needs air on every side or the rounded
+  // corners sit on the screen edge and read as a flat strip. The container's
+  // width already subtracts these margins, so nothing overflows.
+  if (barTheme !== "solid") {
+    if (!container.style.marginLeft) container.style.marginLeft = "0.5rem";
+    if (!container.style.marginRight) container.style.marginRight = "0.5rem";
+    if (!container.style.marginBottom) container.style.marginBottom = "0.5rem";
+  }
+
   // The active pill: one plate that slides under the selected tab instead of
   // each tab painting its own. The tabs sit above it, and the bar clips it.
   const pill =
