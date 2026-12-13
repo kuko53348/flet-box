@@ -703,6 +703,7 @@ export const Scaffold = (props = {}) => {
     drawer: originalDrawer,
     leftNavBar: originalLeftNavBar,
     leftNavBarWidth = 260,
+    leftNavBarHeader = null,
     rightNavBar: originalRightNavBar,
     rightNavBarWidth = 260,
     routes,
@@ -727,7 +728,7 @@ export const Scaffold = (props = {}) => {
         : originalLeftNavBar;
     if (isMobile) {
       drawerInstance = Drawer({
-        header: null,
+        header: leftNavBarHeader,
         // `leftNavBar` may itself be a list, so it is flattened: a nested
         // array would reach `children` as one item and break the append.
         body: Array.isArray(content) ? content : [content],
@@ -750,6 +751,9 @@ export const Scaffold = (props = {}) => {
         widthCollapsed: 70,
         bgColor: colors.surface,
         borderRight: `1px solid ${colors.border}`,
+        // An icon rail: collapsed, the icons stay visible and tappable.
+        keepContentWhenCollapsed: true,
+        header: leftNavBarHeader,
         children: content,
       });
     }

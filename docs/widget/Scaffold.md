@@ -40,6 +40,7 @@ const app = Scaffold({
 | `drawer` | Widget | — | A `Drawer` instance to embed; also auto-wired to a `menu` icon in the app bar. |
 | `leftNavBar` | Widget | — | Fixed left side column; the main area is narrowed by `leftNavBarWidth`. |
 | `leftNavBarWidth` | number | `260` | Width in pixels of the left column. |
+| `leftNavBarHeader` | Widget | — | Brand shown in the sidebar's top row, next to the collapse toggle (in the drawer on a phone). |
 | `rightNavBar` | Widget | — | Fixed right side column, narrowed by `rightNavBarWidth`. |
 | `rightNavBarWidth` | number | `260` | Width in pixels of the right column. |
 | `navSideBar` | Widget | — | Legacy alias: routes to `leftNavBar` (or `rightNavBar` when `navSideBarPosition` is `"right"`). |

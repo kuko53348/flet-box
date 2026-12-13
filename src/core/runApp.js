@@ -253,6 +253,11 @@ export const runApp = (
     // tore down: the global render callback is cleared too, but the debounce
     // can still fire once after it.
     if (destroyed) return;
+    // A ready-made element cannot be rebuilt: it is the same tree on every
+    // call, and tearing it down runs its slots' cleanup (which empties them)
+    // before re-appending the very same, now empty, elements. A global
+    // re-render would then erase the app. Function apps are rebuilt normally.
+    if (currentMainContainer && typeof App !== "function") return;
     const focusSnapshot = currentMainContainer
       ? captureFocus(currentMainContainer)
       : null;

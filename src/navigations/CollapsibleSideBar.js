@@ -2,6 +2,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { Container } from "../widgets/Container.js";
 import { Icon } from "../widgets/Icon.js";
+import { Row } from "../widgets/Row.js";
 import { useState } from "../tools/useState.js";
 import { colors } from "../utils/themes.js";
 
@@ -53,6 +54,11 @@ export const CollapsibleSideBar = ({
   onToggle,
   bgColor = colors.surface,
   borderRight = `1px solid ${colors.border}`,
+  // Brand/content that shares the top row with the collapse toggle.
+  header = null,
+  // When the content adapts to the narrow width (an icon rail), it stays
+  // visible and usable while collapsed instead of fading out.
+  keepContentWhenCollapsed = false,
   ...rest
 }) => {
   // Persist the expanded state so collapsing/expanding survives navigation.
@@ -77,11 +83,15 @@ export const CollapsibleSideBar = ({
   const paint = (isExpanded) => {
     container.style.width = toREM(isExpanded ? widthExpanded : widthCollapsed);
     chevron.textContent = isExpanded ? "chevron_left" : "chevron_right";
-    contentWrapper.style.opacity = isExpanded ? "1" : "0";
-    contentWrapper.style.pointerEvents = isExpanded ? "auto" : "none";
+    topRow.style.justifyContent = isExpanded ? "flex-start" : "flex-end";
+    headerSlot.style.display = isExpanded ? "flex" : "none";
+    const visible = isExpanded || keepContentWhenCollapsed;
+    contentWrapper.style.opacity = visible ? "1" : "0";
+    contentWrapper.style.pointerEvents = visible ? "auto" : "none";
     // Opacity alone leaves collapsed content on the Tab path: inert takes
-    // it (and its focus) out of the tab order while collapsed.
-    contentWrapper.inert = !isExpanded;
+    // it (and its focus) out of the tab order while collapsed. Content that
+    // stays visible (an icon rail) stays reachable too.
+    contentWrapper.inert = !visible;
   };
 
   /**
@@ -129,7 +139,13 @@ export const CollapsibleSideBar = ({
     onclick: toggle,
     child: chevron,
   });
-  container.appendChild(toggleButton);
+  // Top row: the app's own header (logo, name) and the collapse toggle at the
+  // right; collapsed, the header hides and the toggle keeps the row.
+  const headerSlot = header
+    ? Container({ flex: 1, minWidth: 0, overflow: "hidden", children: [header] })
+    : Container({ flex: 1 });
+  const topRow = Row({ width: "100%", alignItems: "center", children: [headerSlot, toggleButton] });
+  container.appendChild(topRow);
 
   // Content wrapper — fades and becomes non-interactive when collapsed.
   // Opacity + pointer-events together ensure collapsed content cannot be

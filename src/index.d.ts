@@ -1300,6 +1300,8 @@ declare module 'flet-box' {
     drawer?: Widget | DrawerInstance | null | (() => DrawerInstance | HTMLElement);
     leftNavBar?: Slot;
     leftNavBarWidth?: number;
+    /** Brand/content shown in the sidebar's top row, next to the collapse toggle. */
+    leftNavBarHeader?: Widget | null;
     rightNavBar?: Slot;
     rightNavBarWidth?: number;
     /**
