@@ -452,6 +452,37 @@ export const createBundle = async(targetArg) => {
     }
   }
 
+  // ---- Error report home ---------------------------------------------------
+  // The error modal can file an issue, but it needs to know where: read the
+  // repo from package.json (repository or homepage) and stamp it into the
+  // bundle's index.html. A project made with `flet-box create` then reports to
+  // its own tracker with no app code; an explicit ensureErrorReporter({...})
+  // still wins at runtime.
+  const repoEntry =
+    typeof pkg.repository === "string"
+      ? pkg.repository
+      : pkg.repository?.url || pkg.homepage || "";
+  const repoMatch =
+    String(repoEntry).match(/github\.com[/:]([^/\s]+)\/([^/\s#?]+)/i) ||
+    String(repoEntry).match(/^(?:github:)?([\w.-]+)\/([\w.-]+)$/);
+  const repo = repoMatch
+    ? `${repoMatch[1]}/${repoMatch[2].replace(/\.git$/, "")}`
+    : null;
+  const repoIndex = path.join(targetDir, "index.html");
+  if (repo && fs.existsSync(repoIndex)) {
+    const html = fs.readFileSync(repoIndex, "utf8");
+    if (!/name=["']fletbox-repo["']/.test(html)) {
+      const stamped = html.replace(
+        /<head(\s[^>]*)?>/i,
+        (m) => `${m}\n    <meta name="fletbox-repo" content="${repo}">`,
+      );
+      if (stamped !== html) {
+        fs.writeFileSync(repoIndex, stamped);
+        console.log(c("green", `✅ error reports → ${repo}`));
+      }
+    }
+  }
+
   // ---- Social preview card --------------------------------------------------
   // A scraper fetches the HTML and resolves the tags itself; it does not run the
   // app and does not treat `./assets/hero.jpg` as the page origin does. Left
