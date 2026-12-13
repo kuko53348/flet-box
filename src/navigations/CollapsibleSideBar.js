@@ -83,6 +83,9 @@ export const CollapsibleSideBar = ({
   const paint = (isExpanded) => {
     container.style.width = toREM(isExpanded ? widthExpanded : widthCollapsed);
     chevron.textContent = isExpanded ? "chevron_left" : "chevron_right";
+    // Expanded keeps the close chevron on the right; collapsed drops it, and
+    // the app's own logo (the header) is what expands the rail again.
+    if (header) toggleButton.style.display = isExpanded ? "flex" : "none";
     const visible = isExpanded || keepContentWhenCollapsed;
     contentWrapper.style.opacity = visible ? "1" : "0";
     contentWrapper.style.pointerEvents = visible ? "auto" : "none";
@@ -143,7 +146,7 @@ export const CollapsibleSideBar = ({
   const headerSlot = header
     ? Container({ flex: 1, minWidth: 0, overflow: "hidden", cursor: "pointer", onclick: toggle, children: [header] })
     : Container({ flex: 1 });
-  const topRow = Row({ width: "100%", alignItems: "center", children: header ? [headerSlot] : [headerSlot, toggleButton] });
+  const topRow = Row({ width: "100%", alignItems: "center", children: [headerSlot, toggleButton] });
   container.appendChild(topRow);
 
   // Content wrapper — fades and becomes non-interactive when collapsed.
