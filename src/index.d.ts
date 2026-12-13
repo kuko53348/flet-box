@@ -254,6 +254,10 @@ declare module 'flet-box' {
     // so a correct `onPress: (checked: boolean) => ...` was underlined.
     onPress?: (event?: Event) => void;
     onClick?: (event?: Event) => void;
+    /** Pointer enters the widget (the engine routes it to `mouseenter`). */
+    onHover?: (event?: Event) => void;
+    /** Pointer leaves the widget (the engine routes it to `mouseleave`). */
+    onHoverEnd?: (event?: Event) => void;
     // The lowercase alias the engine also routes (`{ prop: "onclick" }` in
     // translateProps); the generated AppBar reaches for it.
     onclick?: (event?: Event) => void;
