@@ -7254,6 +7254,31 @@ async function run() {
     hostEl.remove();
   });
 
+  await t("flex: a flexible text shrinks and ellipsizes instead of widening the row", async() => {
+    // CSS floors every flex item at min-content (min-width:auto): a long
+    // subtitle pushed its row past the screen even with overflow:hidden and
+    // an ellipsis. `flex` now implies min-width:0, like Expanded's tight
+    // constraints, so the text gets its share and the ellipsis appears.
+    const long = "Daddy Yankee Llamado De Emergencia Soundtrack Talento de Barrio El Cartel Record";
+    const hostEl = mount(W.Container({ width: 390, children: [
+      W.Row({ gap: 8, children: [
+        W.Container({ width: 48, height: 48, padding: 0 }),
+        W.Column({ flex: 1, children: [
+          W.Row({ children: [
+            W.Text({ text: long, flex: 1, lineClamp: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }),
+          ] }),
+        ] }),
+        W.Container({ width: 40, height: 40, padding: 0 }),
+      ] }),
+    ] }));
+    await wait(50);
+    const row = hostEl.firstElementChild;
+    const text = row.children[1].firstElementChild.firstElementChild;
+    ok(Math.round(text.getBoundingClientRect().right) <= 390, `the text reaches ${Math.round(text.getBoundingClientRect().right)}px in a 390 row`);
+    ok(row.scrollWidth <= 392, `row content overflows at ${row.scrollWidth}px`);
+    hostEl.remove();
+  });
+
   await t("Chart: x-axis labels sit level, never rotated", async() => {
     // The labels used to be drawn at -0.3rad: under a chart they read as
     // tilted print. Horizontal 11px text occupies one ~12px row band in the

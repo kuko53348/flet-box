@@ -256,6 +256,14 @@ export const assignProps = (widget, props) => {
     // ============================================================
     if (props.style && Object.keys(props.style).length > 0) {
       setStyles(widget, props.style);
+      // CSS gives every flex item `min-width: auto`, so it refuses to shrink
+      // below its text: a long label pushed its row past the screen even with
+      // overflow: hidden and an ellipsis. Flutter's Expanded hands the child a
+      // tight width, so `flex` here implies the same 0 minimum unless the app
+      // asked for another one.
+      if (props.style.flex !== undefined && !widget.style.minWidth) {
+        widget.style.minWidth = "0";
+      }
     }
 
     // ============================================================
