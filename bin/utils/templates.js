@@ -1767,6 +1767,11 @@ jobs:
       # It belongs in the build job, before the artifact is uploaded.
       - name: Setup Pages
         uses: actions/configure-pages@v5
+        with:
+          # Enable Pages with the GitHub Actions source when the repo has none
+          # yet (without this the job fails with "Get Pages site failed" and a
+          # fresh app ships no site — and therefore no OTA feed — at all).
+          enablement: true
 
       - uses: actions/setup-node@v5
         with:
