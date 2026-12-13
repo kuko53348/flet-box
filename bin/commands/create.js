@@ -320,11 +320,13 @@ export const createProject = async(projectName, rawArgs = []) => {
   const destFontsDir = path.join(projectPath, "src/assets/fonts");
   if (fs.existsSync(sourceFontsDir)) {
     const iconsCss = path.join(sourceFontsDir, "icons.css");
-    const woff = path.join(sourceFontsDir, "MaterialIcons-Regular.woff2");
     if (fs.existsSync(iconsCss))
       copyFile(iconsCss, path.join(destFontsDir, "icons.css"));
-    if (fs.existsSync(woff))
-      copyFile(woff, path.join(destFontsDir, "MaterialIcons-Regular.woff2"));
+    // Material Symbols Rounded, outline and solid instances.
+    for (const font of ["MaterialSymbolsRounded.woff2", "MaterialSymbolsRounded-Filled.woff2", "MaterialSymbolsOutlined.woff2", "MaterialSymbolsSharp.woff2", "MaterialSymbolsRounded-Medium.woff2"]) {
+      const file = path.join(sourceFontsDir, font);
+      if (fs.existsSync(file)) copyFile(file, path.join(destFontsDir, font));
+    }
     // Roboto, the framework's default typeface: same deal, shipped offline.
     const robotoCss = path.join(sourceFontsDir, "roboto.css");
     if (fs.existsSync(robotoCss))

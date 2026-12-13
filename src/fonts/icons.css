@@ -1,14 +1,53 @@
-/* src/components/flet-box/assets/icons.css */
-/* icons.css - ruta CORRECTA para tu estructura */
+/* src/fonts/icons.css
+   Material Symbols: the modern rounded Material set (the old
+   MaterialIcons-Regular was the 2014 cut). Three families ship so the look can
+   be tried with `body[data-icons]`:
+   · Material Symbols Rounded   (default) + its Filled instance for `fill: true`
+   · Material Symbols Outlined
+   · Material Symbols Sharp
+   The glyph is the icon NAME as text: the font turns "home" into the icon. */
 @font-face {
-    font-family: 'Material Icons';
-    src: url('./MaterialIcons-Regular.woff2') format('woff2');
+    font-family: 'Material Symbols Rounded';
+    src: url('./MaterialSymbolsRounded.woff2') format('woff2');
     font-weight: normal;
     font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: 'Material Symbols Rounded Filled';
+    src: url('./MaterialSymbolsRounded-Filled.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: 'Material Symbols Rounded Medium';
+    src: url('./MaterialSymbolsRounded-Medium.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: 'Material Symbols Outlined';
+    src: url('./MaterialSymbolsOutlined.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
+}
+
+@font-face {
+    font-family: 'Material Symbols Sharp';
+    src: url('./MaterialSymbolsSharp.woff2') format('woff2');
+    font-weight: normal;
+    font-style: normal;
+    font-display: block;
 }
 
 .material-icons {
-    font-family: 'Material Icons';
+    font-family: 'Material Symbols Rounded';
     font-weight: normal;
     font-style: normal;
     font-size: 24px;
@@ -19,5 +58,25 @@
     white-space: nowrap;
     word-wrap: normal;
     direction: ltr;
+    font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
     -webkit-font-smoothing: antialiased;
+}
+
+/* Solid variant: `Icon({ name: 'favorite', fill: true })`. */
+.material-icons.filled {
+    font-family: 'Material Symbols Rounded Filled';
+    font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
+
+/* Test switch (Ajustes → Iconos): try the three cuts before picking one. */
+body[data-icons="rounded-medium"] .material-icons {
+    font-family: 'Material Symbols Rounded Medium';
+}
+
+body[data-icons="outlined"] .material-icons {
+    font-family: 'Material Symbols Outlined';
+}
+
+body[data-icons="sharp"] .material-icons {
+    font-family: 'Material Symbols Sharp';
 }

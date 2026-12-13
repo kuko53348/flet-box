@@ -18,9 +18,14 @@ export const Icon = (props = {}) => {
     // `material-icons` instead of replacing it. An app that passes className
     // to add a custom style would otherwise break the ligature entirely.
     className: extraClassName,
+    // Solid variant of the rounded set: `favorite` is an outline by default.
+    fill = false,
     ...rest
   } = props;
-  const iconName = icon || name || "";
+  // Names the Material Symbols set no longer has, spelled as its own.
+  const ALIASES = { tags: "sell" };
+  const resolveName = (value) => ALIASES[value] || value;
+  const iconName = resolveName(icon || name || "");
 
   // The glyph is TEXT — a ligature the font draws — so a reader says the
   // characters it finds: an accordion header reads "Payments expand_more" and a
@@ -40,7 +45,7 @@ export const Icon = (props = {}) => {
   const iconEl = WidgetFactory({
     tag: "span",
     widgetName: "Icon",
-    className: extraClassName ? `material-icons ${extraClassName}` : "material-icons",
+    className: ["material-icons", fill ? "filled" : "", extraClassName].filter(Boolean).join(" "),
     text: iconName, // ✅ CHANGED: text instead of textContent
     fontSize: toREM(size),
     color: color,
@@ -62,7 +67,7 @@ export const Icon = (props = {}) => {
   composeUpdate(iconEl, ["icon", "name", "size", "color"], (next) => {
     const nextName = next.icon ?? next.name;
     if (nextName !== undefined) {
-      const glyph = String(nextName ?? "");
+      const glyph = String(resolveName(nextName) ?? "");
       iconEl.textContent = glyph;
       iconEl._fbAppliedText = glyph;
       if (iconEl._originalProps) iconEl._originalProps.text = glyph;
