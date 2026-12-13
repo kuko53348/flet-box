@@ -90,12 +90,7 @@ export const CollapsibleSideBar = ({
     // the header does not jump.
     if (header) {
       toggleButton.style.display = isExpanded ? "flex" : "none";
-      fullHeader.style.opacity = isExpanded ? "1" : "0";
-      fullHeader.style.pointerEvents = isExpanded ? "auto" : "none";
-      if (compactHeader) {
-        compactHeader.style.opacity = isExpanded ? "0" : "1";
-        compactHeader.style.pointerEvents = isExpanded ? "none" : "auto";
-      }
+      headerSlot.replaceChildren(isExpanded || !collapsedHeader ? header : collapsedHeader);
     }
     const visible = isExpanded || keepContentWhenCollapsed;
     contentWrapper.style.opacity = visible ? "1" : "0";
@@ -154,36 +149,8 @@ export const CollapsibleSideBar = ({
   // Top row: with a header (logo, name) the header itself is the toggle, so
   // there is no second chevron to the right; collapsed, the logo is what stays
   // on screen to expand again. Without a header the chevron remains.
-  // Both headers stay mounted, stacked, and cross-fade: swapping the nodes
-  // made the name appear squeezed while the width animated.
-  const fullHeader = header
-    ? Container({
-        position: "absolute",
-        inset: "0",
-        display: "flex",
-        alignItems: "center",
-        overflow: "hidden",
-        opacity: expandedState ? "1" : "0",
-        transition: "opacity 200ms ease",
-        pointerEvents: expandedState ? "auto" : "none",
-        children: [header],
-      })
-    : null;
-  const compactHeader = collapsedHeader
-    ? Container({
-        position: "absolute",
-        inset: "0",
-        display: "flex",
-        alignItems: "center",
-        overflow: "hidden",
-        opacity: expandedState ? "0" : "1",
-        transition: "opacity 200ms ease",
-        pointerEvents: expandedState ? "none" : "auto",
-        children: [collapsedHeader],
-      })
-    : null;
   const headerSlot = header
-    ? Container({ flex: 1, minWidth: 0, height: "100%", position: "relative", cursor: "pointer", onclick: toggle, children: [fullHeader, compactHeader].filter(Boolean) })
+    ? Container({ flex: 1, minWidth: 0, overflow: "hidden", cursor: "pointer", onclick: toggle, children: [header] })
     : Container({ flex: 1 });
   // Fixed height: swapping the header for its compact version must not move it.
   const topRow = Row({ width: "100%", height: 56, alignItems: "center", children: [headerSlot, toggleButton] });
