@@ -210,6 +210,16 @@ export const BottomNavigation = (props = {}) => {
   const movePill = (index) => {
     if (!pill) return;
     pill.style.transform = `translateX(${index * 100}%)`;
+    // Entrance: the plate lands (a short fade + scale) instead of only
+    // sliding, so a tab change reads as one gesture.
+    pill.style.transition = `${pill.style.transition}, opacity 200ms ease, scale 200ms ease`;
+    pill.style.opacity = "0.4";
+    pill.style.scale = barTheme === "bounce" ? "1.12" : "0.94";
+    clearTimeout(pill._enter);
+    pill._enter = setTimeout(() => {
+      pill.style.opacity = "1";
+      pill.style.scale = "1";
+    }, 60);
     if (barTheme === "bounce") {
       pill.style.scale = "1.12";
       clearTimeout(pill._bounce);
