@@ -28,7 +28,7 @@ export const Icon = (props = {}) => {
   const iconName = resolveName(icon || name || "");
   // Filled is the default look; an outline is asked for with fill: false, and
   // the *_border glyphs are outlines by name.
-  const outlined = fill === false || /_border$/.test(iconName);
+  const outlined = fill === false || fill === 'false' || fill === 0 || /_border$/.test(iconName);
 
   // The glyph is TEXT — a ligature the font draws — so a reader says the
   // characters it finds: an accordion header reads "Payments expand_more" and a
