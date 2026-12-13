@@ -83,8 +83,6 @@ export const CollapsibleSideBar = ({
   const paint = (isExpanded) => {
     container.style.width = toREM(isExpanded ? widthExpanded : widthCollapsed);
     chevron.textContent = isExpanded ? "chevron_left" : "chevron_right";
-    topRow.style.justifyContent = isExpanded ? "flex-start" : "flex-end";
-    headerSlot.style.display = isExpanded ? "flex" : "none";
     const visible = isExpanded || keepContentWhenCollapsed;
     contentWrapper.style.opacity = visible ? "1" : "0";
     contentWrapper.style.pointerEvents = visible ? "auto" : "none";
@@ -139,12 +137,13 @@ export const CollapsibleSideBar = ({
     onclick: toggle,
     child: chevron,
   });
-  // Top row: the app's own header (logo, name) and the collapse toggle at the
-  // right; collapsed, the header hides and the toggle keeps the row.
+  // Top row: with a header (logo, name) the header itself is the toggle, so
+  // there is no second chevron to the right; collapsed, the logo is what stays
+  // on screen to expand again. Without a header the chevron remains.
   const headerSlot = header
-    ? Container({ flex: 1, minWidth: 0, overflow: "hidden", children: [header] })
+    ? Container({ flex: 1, minWidth: 0, overflow: "hidden", cursor: "pointer", onclick: toggle, children: [header] })
     : Container({ flex: 1 });
-  const topRow = Row({ width: "100%", alignItems: "center", children: [headerSlot, toggleButton] });
+  const topRow = Row({ width: "100%", alignItems: "center", children: header ? [headerSlot] : [headerSlot, toggleButton] });
   container.appendChild(topRow);
 
   // Content wrapper — fades and becomes non-interactive when collapsed.
