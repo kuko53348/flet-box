@@ -682,6 +682,28 @@ declare module 'flet-box' {
   }
   export function Image(props: ImageProps): FletWidget;
 
+  export interface FilePickerProps extends CommonProps {
+    /** Main line inside the drop zone. */
+    label?: string;
+    /** Secondary line under the label. */
+    hint?: string;
+    /** Material icon name shown above the label. */
+    icon?: string;
+    /** Native input `accept`: MIME types or extensions, e.g. `"audio/*"`. */
+    accept?: string;
+    /** Allows selecting more than one file at a time. */
+    multiple?: boolean;
+    /** Largest file accepted, in bytes. Larger files are reported in `meta.rejected`. */
+    maxSize?: number;
+    /** Called with the accepted files and the ones the size limit skipped. */
+    onFiles?: (files: File[], meta: { rejected: Array<{ file: File; reason: 'too-large' }> }) => void;
+  }
+  export function FilePicker(props?: FilePickerProps): FletWidget & {
+    open(): void;
+    clear(): void;
+    getFiles(): File[];
+  };
+
   export interface AvatarProps extends CommonProps {
     src?: string;
     name?: string;
@@ -1521,6 +1543,8 @@ declare module 'flet-box' {
   /** Snapshot of all registered routes, including runtime additions. */
   export function getRoutes(): Record<string, any>;
   export function goTo(path: string, params?: Record<string, any>): void;
+  /** Whether goBack() has an entry to return to (false on a deep link). */
+  export function canGoBack(): boolean;
   export function goBack(): void;
   export function goForward(): void;
   export function replace(path: string, params?: Record<string, any>): void;

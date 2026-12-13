@@ -34,6 +34,7 @@ export {
   getRoutes,
   /** Navigate to a path, pushing a new history entry. */
   goTo,
+  canGoBack,
   /** Navigate back in the router's internal history stack. */
   goBack,
   /** Navigate forward using the browser's built-in history. */
