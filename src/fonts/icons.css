@@ -75,7 +75,15 @@
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-/* Test switch (Ajustes → Iconos): try the three cuts before picking one. */
+/* Icon pack switch (Ajustes → Iconos). */
+body[data-icons="filled"] .material-icons {
+    font-family: 'Material Symbols Rounded Filled';
+}
+
+body[data-icons="rounded"] .material-icons {
+    font-family: 'Material Symbols Rounded';
+}
+
 body[data-icons="rounded-medium"] .material-icons {
     font-family: 'Material Symbols Rounded Medium';
 }

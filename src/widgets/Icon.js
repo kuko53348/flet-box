@@ -23,7 +23,9 @@ export const Icon = (props = {}) => {
     ...rest
   } = props;
   // Names the Material Symbols set no longer has, spelled as its own.
-  const ALIASES = { tags: "sell" };
+  // Names from other sets, spelled as the Material Symbols glyph closest to
+  // what they draw: Lucide's `library` is the books one, `online` a broadcast.
+  const ALIASES = { tags: "sell", library: "local_library", online: "podcasts" };
   const resolveName = (value) => ALIASES[value] || value;
   const iconName = resolveName(icon || name || "");
   // Filled is the default look; an outline is asked for with fill: false, and
