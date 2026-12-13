@@ -161,15 +161,18 @@ export const Scaffold = (props = {}) => {
    */
   const clearContainer = (target, keep = null) => {
     if (!target) return;
-    while (target.firstChild) {
-      const child = target.firstChild;
-      if (child !== keep) child._fbSlotObserver?.disconnect();
-      // A slot reinstalling the SAME element instance (theme flip, route
-      // revisit) must not _cleanup() it first: cleanup drains mount and
-      // unmount handlers for good, leaving a live-looking but dead widget
-      // (a ListView that never virtualizes again, a bottom bar that stops
-      // following routes). Genuinely replaced nodes still clean up.
-      if (child !== keep && typeof child._cleanup === "function") child._cleanup();
+    // The kept child is never detached: this slot reinstalls the SAME element
+    // instance on theme flips and route revisits, and a detach+reattach would
+    // still queue a removal record the Scaffold observer turns into
+    // `_cleanup()` on the whole subtree. Cleanup drains mount and unmount
+    // handlers for good, leaving a live-looking but dead widget (a ListView
+    // that never virtualizes again, a bottom bar that stops following routes,
+    // a mini player that never repaints). Genuinely replaced nodes still
+    // clean up.
+    for (const child of Array.from(target.childNodes)) {
+      if (child === keep) continue;
+      child._fbSlotObserver?.disconnect();
+      if (typeof child._cleanup === "function") child._cleanup();
       target.removeChild(child);
     }
   };
@@ -253,7 +256,7 @@ export const Scaffold = (props = {}) => {
     }
     appBarContainer.style.display = "block";
     if (widget) {
-      appBarContainer.appendChild(widget);
+      if (widget.parentNode !== appBarContainer) appBarContainer.appendChild(widget);
       // Auto-wire the first Material Icons "menu" icon to open the drawer,
       // so callers don't need to pass an explicit onPress handler.
       if (drawerActive && drawerInstance) {
@@ -325,7 +328,7 @@ export const Scaffold = (props = {}) => {
       return;
     }
     bottomBarContainer.style.display = "block";
-    if (widget) bottomBarContainer.appendChild(widget);
+    if (widget && widget.parentNode !== bottomBarContainer) bottomBarContainer.appendChild(widget);
   };
 
   /**
@@ -348,7 +351,7 @@ export const Scaffold = (props = {}) => {
       return;
     }
     fabContainer.style.display = "block";
-    if (widget) fabContainer.appendChild(widget);
+    if (widget && widget.parentNode !== fabContainer) fabContainer.appendChild(widget);
   };
 
   /**
@@ -392,7 +395,7 @@ export const Scaffold = (props = {}) => {
     }
     leftNavBarContainer.style.display = "block";
     if (widget) {
-      leftNavBarContainer.appendChild(widget);
+      if (widget.parentNode !== leftNavBarContainer) leftNavBarContainer.appendChild(widget);
       if (mainContentContainer)
         mainContentContainer.style.width = `calc(100% - ${toREM(finalLeftWidth)})`;
       syncSlotWidth(leftNavBarContainer, widget, true);
@@ -419,7 +422,7 @@ export const Scaffold = (props = {}) => {
     }
     rightNavBarContainer.style.display = "block";
     if (widget) {
-      rightNavBarContainer.appendChild(widget);
+      if (widget.parentNode !== rightNavBarContainer) rightNavBarContainer.appendChild(widget);
       syncSlotWidth(rightNavBarContainer, widget, false);
     }
   };
@@ -469,7 +472,7 @@ export const Scaffold = (props = {}) => {
 
       const bodyWidget = makeFullSize(toElement(route));
       clearContainer(mainContentContainer, bodyWidget);
-      if (bodyWidget) mainContentContainer.appendChild(bodyWidget);
+      if (bodyWidget && bodyWidget.parentNode !== mainContentContainer) mainContentContainer.appendChild(bodyWidget);
       updateDrawer(drawerCfg);
       updateAppBar(appBarCfg);
       updateBottomBar(bottomBarCfg);
@@ -485,7 +488,7 @@ export const Scaffold = (props = {}) => {
     } else {
       const bodyWidget = body ? makeFullSize(toElement(body)) : null;
       clearContainer(mainContentContainer, bodyWidget);
-      if (bodyWidget) mainContentContainer.appendChild(bodyWidget);
+      if (bodyWidget && bodyWidget.parentNode !== mainContentContainer) mainContentContainer.appendChild(bodyWidget);
       // Static mode mounts the shell zones too. They used to be router-only, so
       // the documented `Scaffold({ appBar, body })` example rendered the body
       // with no top bar, bottom bar or FAB at all.

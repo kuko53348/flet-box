@@ -71,6 +71,10 @@ export const BottomSheet = (props = {}) => {
 
   let startY = 0;
   let currentY = 0;
+  // A drag only exists between mousedown/touchstart on the handle and its end.
+  // Without this flag a plain mouse move was read as a drag from y=0: the sheet
+  // slid down and faded out under the pointer, and the next click closed it.
+  let dragging = false;
 
   // ✅ Overlay with onclick
   overlay = WidgetFactory({
@@ -237,6 +241,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   // keeps the sheet's closures for the page's lifetime.
   const removeDragListeners = () => {
     if (!dragHandle) return;
+    dragging = false;
     dragHandle.removeEventListener("mousedown", onTouchStart);
     dragHandle.removeEventListener("mouseup", onTouchEnd);
     document.removeEventListener("mousemove", onTouchMove);
@@ -260,13 +265,14 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   const onTouchStart = (e) => {
     // ✅ Prevent the drag event from propagating to the overlay
     e.stopPropagation();
+    dragging = true;
     startY = e.touches ? e.touches[0].clientY : e.clientY;
     currentY = startY;
     sheetContainer.style.transition = "none";
     // A mouse drag leaves the handle behind, so it is tracked on the
-    // document. Re-arming here (addEventListener dedupes) is what keeps
-    // every drag after the first one tracking: `onTouchEnd` removes the
-    // document pair, and only `open()` used to add it back.
+    // document. Arming the pair here (and not in `open()`) is what keeps a
+    // plain mouse move from being read as a drag: without a mousedown on the
+    // handle there is nothing to move.
     if (!e.touches) {
       document.addEventListener("mousemove", onTouchMove);
       document.addEventListener("mouseup", onTouchEnd);
@@ -274,7 +280,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   };
 
   const onTouchMove = (e) => {
-    if (!closeOnDragDown) return;
+    if (!dragging || !closeOnDragDown) return;
     e.preventDefault();
     const moveY = e.touches ? e.touches[0].clientY : e.clientY;
     const delta = moveY - startY;
@@ -287,6 +293,8 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   };
 
   const onTouchEnd = (e) => {
+    if (!dragging) return;
+    dragging = false;
     e.stopPropagation();
     // The mouseup that ends a drag reaches this handler twice (handle,
     // then document). The second call must not resurrect a sheet the
@@ -328,10 +336,9 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     if (closeOnDragDown && dragHandle) {
       dragHandle.addEventListener("mousedown", onTouchStart);
       dragHandle.addEventListener("mouseup", onTouchEnd);
-      // Mouse drags leave the small handle behind: track on the document
-      // (touch keeps implicit capture on the handle, so it needs none).
-      document.addEventListener("mousemove", onTouchMove);
-      document.addEventListener("mouseup", onTouchEnd);
+      // The document mousemove/mouseup pair is armed by onTouchStart on
+      // mousedown, never here: armed at open time, a plain mouse move was a
+      // drag from y=0 and closed the sheet under the pointer.
       dragHandle.addEventListener("touchstart", onTouchStart);
       dragHandle.addEventListener("touchmove", onTouchMove);
       dragHandle.addEventListener("touchend", onTouchEnd);

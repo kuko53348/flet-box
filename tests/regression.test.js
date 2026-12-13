@@ -1359,6 +1359,31 @@ async function run() {
     sc.remove();
   });
 
+  await t("Scaffold: reinstalling the same bottom bar keeps its lifecycle", async() => {
+    // updateBody() runs on every route change and theme flip, and it called
+    // updateBottomBar(true), which detached and re-appended the SAME bottom bar
+    // element. The Scaffold MutationObserver read the detach as a real removal
+    // and ran _cleanup() over the subtree, draining onUnmount handlers for
+    // good: the mini player stopped repainting and the tabs stopped following
+    // the route while still looking alive.
+    const bar = W.Container({ child: W.Text({ text: "lifecycle-bar" }) });
+    let released = 0;
+    bar.onUnmount(() => {
+      released += 1;
+    });
+    const sc = Scaffold({ body: W.Text({ text: "lifecycle-body" }), bottomBar: bar });
+    host.appendChild(sc);
+    await wait(40);
+    const savedTheme = getTheme();
+    setTheme(savedTheme === "dark" ? "light" : "dark");
+    await wait(40);
+    setTheme(savedTheme);
+    await wait(40);
+    ok(released === 0, `a reinstall drained the bottom bar's onUnmount handlers (${released})`);
+    ok(bar.isConnected, "the bottom bar was left detached from the scaffold");
+    sc.remove();
+  });
+
   await t("Drawer: body rows keep content height instead of being squeezed", async() => {
     // The scrollable body is a `flex: 1` column inside a fixed-height panel and
     // every widget defaults to `flex-shrink: 1`, so as soon as the rows did not
@@ -1477,6 +1502,37 @@ async function run() {
     bs.open();
     await wait(400); // past the stale timer
     ok(overlay.style.visibility === "visible", "the stale timer hid an OPEN sheet");
+  });
+
+  await t("BottomSheet: a plain mouse move does not drag the sheet", async() => {
+    // open() armed document mousemove with startY still 0, so any pointer move
+    // was read as a drag from y=0: the sheet slid down by the pointer's Y and
+    // faded to invisible under the mouse, and the next click closed it. A drag
+    // only exists between mousedown on the handle and its end.
+    const bs = W.BottomSheet({ content: W.Text({ text: "sheet" }) });
+    await wait(20);
+    const overlay = document.body.lastElementChild;
+    bs.open();
+    await wait(20);
+    const panel = overlay.firstChild;
+    document.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 300 }));
+    await wait(20);
+    ok(
+      !panel.style.transform || /^translateY\(0(px)?\)$/.test(panel.style.transform),
+      `a plain mouse move dragged the sheet (${panel.style.transform})`,
+    );
+    ok(overlay.style.opacity === "1", `a plain mouse move faded the sheet (opacity ${overlay.style.opacity})`);
+    // A drag that does start on the handle still works.
+    const handle = panel.firstChild.firstChild;
+    handle.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientY: 100 }));
+    document.dispatchEvent(new MouseEvent("mousemove", { bubbles: true, clientY: 160 }));
+    await wait(20);
+    ok(
+      panel.style.transform === "translateY(60px)",
+      `a real drag did not move the sheet (${panel.style.transform})`,
+    );
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true, clientY: 160 }));
+    bs.destroy?. ();
   });
 
   await t("Modal/BottomSheet: getElement exposes the overlay root for embedding", async() => {
