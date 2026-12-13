@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 539195,
-    "gzip": 168295,
-    "brotli": 140875,
+    "raw": 540006,
+    "gzip": 168646,
+    "brotli": 141161,
     "modules": {
       "src/widget-factory/translateProps.js": 47712,
       "src/widgets/Markdown.js": 23419,
@@ -39,7 +39,7 @@
       "src/widgets/Menu.js": 4564,
       "src/widgets/TreeView.js": 4405,
       "src/widgets/DataTable.js": 4295,
-      "src/navigations/CollapsibleSideBar.js": 4097,
+      "src/navigations/CollapsibleSideBar.js": 4044,
       "src/widgets/Carousel.js": 4032,
       "src/widgets/Heatmap.js": 3800,
       "src/widgets/CodeViewer.js": 3671,
@@ -74,6 +74,7 @@
       "src/widgets/Sparkline.js": 2770,
       "src/widgets/Checkbox.js": 2745,
       "src/tools/random.js": 2632,
+      "src/services/errorJournal.js": 2593,
       "src/services/Session.js": 2560,
       "src/widgets/Audio.js": 2540,
       "src/utils/navigation.js": 2529,
@@ -92,15 +93,14 @@
       "src/utils/visualEffects.js": 2088,
       "src/widgets/KanbanBoard.js": 2044,
       "src/widgets/BlurContainer.js": 1988,
-      "src/services/errorJournal.js": 1939,
       "src/widgets/FunnelChart.js": 1860,
       "src/utils/TextInputValidator.js": 1847,
       "src/widget-factory/effects.js": 1796,
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1795,
+      "src/services/errorModal.js": 1765,
       "src/animations/motion.js": 1739,
       "src/tools/dict.js": 1683,
-      "src/services/errorModal.js": 1677,
       "src/core/hmr-client.js": 1675,
       "src/widgets/JoinedGroup.js": 1637,
       "src/widgets/Image.js": 1581,
@@ -140,6 +140,7 @@
       "src/utils/focusRing.js": 678,
       "src/tools/print.js": 661,
       "src/widget-factory/reactiveValue.js": 659,
+      "src/services/errorReporter.js": 644,
       "src/widgets/Divider.js": 638,
       "src/core/pwa.js": 608,
       "src/utils/scriptInjector.js": 602,
@@ -149,7 +150,6 @@
       "src/utils/gridLayout.js": 568,
       "src/utils/mediaTime.js": 553,
       "src/widget-factory/makeParentable.js": 524,
-      "src/services/errorReporter.js": 522,
       "src/tools/gradient.js": 510,
       "src/widget-factory/addChildren.js": 508,
       "src/tools/dimensions.js": 498,
@@ -184,8 +184,8 @@
     }
   },
   "demo": {
-    "raw": 131066,
-    "gzip": 36266,
-    "brotli": 31346
+    "raw": 131930,
+    "gzip": 36630,
+    "brotli": 31601
   }
 }

@@ -76,11 +76,46 @@ export const subscribeErrors = (listener) => {
 };
 
 /**
+ * The environment line a person reads: the engine and the device, from the
+ * user agent. The raw agent is printed too, because a version this table does
+ * not know must not become "unknown".
+ *
+ * @param {string} ua
+ * @returns {string}
+ */
+const describeBrowser = (ua) => {
+  if (!ua) return "n/a";
+  const match = ua.match(/(Edg|OPR|Chrome|CriOS|Firefox|FxiOS|Version)\/([\d.]+)/);
+  const names = {
+    Edg: "Edge",
+    OPR: "Opera",
+    Chrome: "Chrome",
+    CriOS: "Chrome iOS",
+    Firefox: "Firefox",
+    FxiOS: "Firefox iOS",
+    Version: "Safari",
+  };
+  const browser = match ? `${names[match[1]] || match[1]} ${match[2].split(".")[0]}` : "unknown browser";
+  const platform = /Android/.test(ua)
+    ? "Android"
+    : /iPhone|iPad|iPod/.test(ua)
+      ? "iOS"
+      : /Mac OS X/.test(ua)
+        ? "macOS"
+        : /Windows/.test(ua)
+          ? "Windows"
+          : /Linux/.test(ua)
+            ? "Linux"
+            : "unknown OS";
+  return `${browser} on ${platform}`;
+};
+
+/**
  * The journal as a Markdown report: the shape a person reads and an AI can be
  * asked to diagnose. It carries the environment once and each error with its
  * phase and widget, so a pasted report is enough context on its own.
  *
- * @param {{ note?: string, app?: string }} [extra] - A closing note, an app name.
+ * @param {{ note?: string, app?: string, version?: string }} [extra] - A closing note, the app's name and version.
  * @returns {string}
  */
 export const formatErrorReport = (extra = {}) => {
@@ -114,9 +149,11 @@ export const formatErrorReport = (extra = {}) => {
   const lines = [
     "# FletBox error report",
     "",
-    `App: ${extra.app || "FletBox app"}`,
+    `App: ${extra.app || "FletBox app"}${extra.version ? ` ${extra.version}` : ""}`,
     `Generated: ${new Date().toISOString()}`,
+    `Route: ${typeof location !== "undefined" ? `${location.pathname}${location.search}${location.hash}` : "n/a"}`,
     `URL: ${first?.url || (typeof location !== "undefined" ? location.href : "n/a")}`,
+    `Browser: ${describeBrowser(first?.userAgent || (typeof navigator !== "undefined" ? navigator.userAgent : ""))}`,
     `User agent: ${first?.userAgent || (typeof navigator !== "undefined" ? navigator.userAgent : "n/a")}`,
     `Viewport: ${viewport}`,
     `Theme: ${themeName} (contrast: ${contrastName})`,

@@ -21,16 +21,19 @@ import { Input } from "../widgets/Input.js";
 import { clipboard } from "../tools/clipboard.js";
 import { colors } from "../utils/themes.js";
 import { formatErrorReport } from "./errorJournal.js";
-import { getErrorRepoSource, setReportRenderer } from "./errorReporter.js";
+import { getErrorAppInfo, getErrorRepoSource, setReportRenderer } from "./errorReporter.js";
 
 let modal = null;
 let noteInput = null;
 
-const reportText = () =>
-  formatErrorReport({
-    app: (typeof document !== "undefined" && document.title) || "FletBox app",
+const reportText = () => {
+  const info = getErrorAppInfo();
+  return formatErrorReport({
+    app: info.name || (typeof document !== "undefined" && document.title) || "FletBox app",
+    version: info.version || undefined,
     note: noteInput?.getValue?. () || undefined,
   });
+};
 
 /**
  * The modal body for one entry: what failed on top, the full journal below.
@@ -50,7 +53,7 @@ const buildContent = (entry) =>
         color: colors.dangerStrong,
       }),
       Text({
-        text: `${entry.phase}${entry.widgetName ? ` · ${entry.widgetName}` : ""}${entry.event ? ` · ${entry.event}` : ""}`,
+        text: `${entry.phase}${entry.widgetName ? ` · ${entry.widgetName}` : ""}${entry.event ? ` · ${entry.event}` : ""}${entry.source ? ` · ${entry.source}` : ""}`,
         size: 14,
         color: colors.textSecondary,
       }),
