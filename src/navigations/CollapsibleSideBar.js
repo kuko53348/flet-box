@@ -126,6 +126,14 @@ export const CollapsibleSideBar = ({
   const currentWidth = expandedState ? widthExpanded : widthCollapsed;
 
   // Main sidebar container — fixed width with smooth CSS width transition.
+  // A nav theme chosen in Settings is one data attribute on <body>.
+  const navTheme = typeof document !== "undefined" ? document.body?.dataset?.nav || "solid" : "solid";
+  const themeProps =
+    navTheme === "glass"
+      ? { backgroundColor: "rgba(18, 20, 24, 0.72)", backdropFilter: "blur(16px)", borderRight: "1px solid rgba(255, 255, 255, 0.07)" }
+      : navTheme === "rounded"
+        ? { borderRadius: 24, overflow: "hidden" }
+        : {};
   const container = WidgetFactory({
     tag: "div",
     id,
@@ -136,6 +144,7 @@ export const CollapsibleSideBar = ({
     flexDirection: "column",
     backgroundColor: bgColor,
     borderRight: borderRight,
+    ...themeProps,
     transition: "width 0.3s ease",
     overflow: "hidden",
     flexShrink: 0,

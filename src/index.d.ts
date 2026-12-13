@@ -1880,6 +1880,10 @@ declare module 'flet-box' {
     iconPacks?: Array<{ id: string; label: string }>;
     iconPack?: string;
     onIconPack?: (id: string) => void;
+    /** Themes for the web navbar/drawer: solid, glass (blur) or rounded. */
+    navStyles?: Array<{ id: string; label: string }>;
+    navStyle?: string;
+    onNavStyle?: (id: string) => void;
   }
   export function SettingsScreen(props?: SettingsScreenProps): FletWidget;
 

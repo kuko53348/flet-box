@@ -129,6 +129,13 @@ export const SettingsScreen = (props = {}) => {
     ],
     iconPack = "filled",
     onIconPack,
+    navStyles = [
+      { id: "solid", label: "Solid" },
+      { id: "glass", label: "Glass (blur)" },
+      { id: "rounded", label: "Rounded" },
+    ],
+    navStyle = "solid",
+    onNavStyle,
   } = props;
 
   const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
@@ -162,6 +169,15 @@ export const SettingsScreen = (props = {}) => {
     });
   });
 
+  // The web navbar / drawer theme: one attribute read by the sidebar shell.
+  const navRow = row("dock_to_right", "Navigation bar", navStyles.find((item) => item.id === navStyle)?.label || navStyle, null, () => {
+    choiceSheet("Navigation bar", navStyles, navStyle, (id) => {
+      if (typeof document !== "undefined") document.body.dataset.nav = id;
+      onNavStyle?.(id);
+      navRow.update({ children: [...navRow.children.slice(0, 2), Text({ text: navStyles.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+    });
+  });
+
   const backgroundRow = backgrounds.length
     ? row("wallpaper", "Background", backgrounds.find((item) => item.id === background)?.label || "", null, () => {
         choiceSheet("Background", backgrounds, background, (id) => {
@@ -191,6 +207,7 @@ export const SettingsScreen = (props = {}) => {
       section("Appearance"),
       themeRow,
       iconRow,
+      navRow,
       backgroundRow,
       languages.length
         ? section("Language")
