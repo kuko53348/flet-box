@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "Checkbox", "Radio", "Switch", "Slider", "RangeInput", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ButtonGroup", "JoinedGroup", "ThemeProvider"],
+        ["Button", "Input", "FilePicker", "Checkbox", "Radio", "Switch", "Slider", "RangeInput", "Dropdown", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ButtonGroup", "JoinedGroup", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",
@@ -446,6 +446,13 @@ WIDGET_DESC = {
         "syntaxHighlight": "Shows syntax coloring. Defaults to true; set false for a plain-text editing surface.",
         "indentSize": "Number of spaces used by Enter, Tab and the Format action. Defaults to 2.",
         "formatOnSave": "Normalizes indentation before calling onSave. Defaults to true.",
+    },
+    "FilePicker": {
+        "hint": "Secondary line that explains what to drop or choose.",
+        "accept": "Native input accept value: MIME types or extensions, e.g. `\"audio/*\"` or `\".mp3,.m4a\"`.",
+        "multiple": "Allows selecting more than one file at a time. Defaults to false.",
+        "maxSize": "Largest file accepted, in bytes; bigger ones are skipped and reported in `meta.rejected`.",
+        "onFiles": "Called with the accepted `File[]` and `{ rejected }` after a selection or drop.",
     },
     "FloatingActionButton": {
         "actions": "Secondary actions shown around the FAB or in its labeled popup menu; selecting one runs onPress and closes the menu.",

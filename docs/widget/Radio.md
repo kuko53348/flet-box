@@ -179,6 +179,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `onPress` | `(event?: Event) => void` | Called with the new selected state (`true` or `false`). |
 | `onClick` | `(event?: Event) => void` | Callback fired when the widget is clicked. Alias: `onPress`. |
+| `onHover` | `(event?: Event) => void` | Event handler for the `onHover` event. |
+| `onHoverEnd` | `(event?: Event) => void` | Event handler for the `onHoverEnd` event. |
 | `onclick` | `(event?: Event) => void` | Lowercase alias of `onClick`, kept because the shipped templates and the HTML habit write it. |
 | `alignSelf` | `AlignSelf` | Overrides the parent's `alignItems` for this child alone (CSS `align-self`). Alias: `selfAlign`. |
 | `selfAlign` | `AlignSelf` | Alias of `alignSelf`. |
@@ -255,4 +257,4 @@ const option = Radio({
 - **Next:** [Switch](Switch.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (4 of 15).
+You are reading **Chapter 2 · Interaction basics** (5 of 16).

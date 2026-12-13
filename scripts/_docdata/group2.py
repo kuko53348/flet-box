@@ -535,4 +535,50 @@ WIDGET_DOCS = {
   onValidated: (isValid, message) => console.log(isValid, message),
 });''',
     },
+    "FilePicker": {
+        "summary": "A drop zone that opens the native file dialog on press and also accepts "
+                   "dragged files, reporting the chosen File objects.",
+        "when": "Use it when the app needs files from the reader's device: audio for a local "
+                "library, an avatar, a document to parse.",
+        "related": ["Input", "Button", "Icon"],
+        "tips": [
+            "Narrow what the OS offers with accept: \"audio/*\" for music, or an extension list like \".mp3,.m4a\".",
+            "Set maxSize to reject oversized files before they reach your code; the skipped ones arrive in meta.rejected.",
+            "The native input is hidden on purpose: the zone itself is the control, so click, Enter, Space and drop all do the same thing.",
+            "Call clear() after uploading when the same file should be selectable again.",
+        ],
+        "accessibility": [
+            "The whole zone is one keyboard target (Tab to it, Enter or Space to open) with a visible focus ring.",
+            "The selection summary is a role=status element, so a screen reader hears the count without a focus jump.",
+            "Keep a label that says what to pick; the hint explains how, not what.",
+        ],
+        "behavior": [
+            "onFiles fires with the accepted File[] and { rejected } after a dialog selection or a drop.",
+            "Files above maxSize are skipped and listed in meta.rejected with reason \"too-large\".",
+            "The returned element exposes open(), clear() and getFiles().",
+        ],
+        "basic": '''const picker = FilePicker({
+  label: "Choose a track",
+  onFiles: (files) => console.log(files),
+});''',
+        "normal": '''const picker = FilePicker({
+  label: "Add music",
+  hint: "Drop your audio files here",
+  accept: "audio/*",
+  multiple: true,
+  onFiles: (files, meta) => console.log(files, meta.rejected),
+});''',
+        "full": '''const picker = FilePicker({
+  label: "Import a playlist",
+  hint: "M4A, MP3 or OGG · up to 40 MB each",
+  icon: "library_music",
+  accept: ".mp3,.m4a,.ogg",
+  multiple: true,
+  maxSize: 40 * 1024 * 1024,
+  onFiles: (files, meta) => {
+    files.forEach((file) => console.log(file.name, file.size));
+    if (meta.rejected.length) console.warn("skipped", meta.rejected);
+  },
+});''',
+    },
 }
