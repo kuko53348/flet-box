@@ -71,6 +71,7 @@ export const CollapsibleSideBar = ({
     expanded,
   );
   let expandedState = Boolean(stateValue.valueOf());
+  let headerTimer = null;
 
   /**
    * Paint the expanded/collapsed state onto the elements built below.
@@ -90,7 +91,15 @@ export const CollapsibleSideBar = ({
     // the header does not jump.
     if (header) {
       toggleButton.style.display = isExpanded ? "flex" : "none";
-      headerSlot.replaceChildren(isExpanded || !collapsedHeader ? header : collapsedHeader);
+      // Collapsing hides the name at once; expanding waits for the width to
+      // finish, so the name appears already expanded instead of being
+      // uncovered letter by letter.
+      clearTimeout(headerTimer);
+      if (isExpanded) {
+        headerTimer = setTimeout(() => headerSlot.replaceChildren(header), 320);
+      } else {
+        headerSlot.replaceChildren(collapsedHeader || header);
+      }
     }
     const visible = isExpanded || keepContentWhenCollapsed;
     contentWrapper.style.opacity = visible ? "1" : "0";
