@@ -143,9 +143,12 @@ export const SettingsScreen = (props = {}) => {
       { id: "floating", label: "Floating pill" },
       { id: "bounce", label: "Bounce" },
       { id: "spotlight", label: "Spotlight" },
+      { id: "neon-wave", label: "Neon wave" },
     ],
     barTheme = "solid",
     onBarTheme,
+    appBarTheme = "solid",
+    onAppBarTheme,
   } = props;
 
   const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
@@ -196,6 +199,20 @@ export const SettingsScreen = (props = {}) => {
     });
   });
 
+  const appBarRow = row("web_asset", "App bar", ["solid", "glass", "neon", "floating"].includes(appBarTheme) ? appBarTheme : "solid", null, () => {
+    const options = [
+      { id: "solid", label: "solid" },
+      { id: "glass", label: "glass" },
+      { id: "neon", label: "neon" },
+      { id: "floating", label: "floating" },
+    ];
+    choiceSheet("App bar", options, appBarTheme, (id) => {
+      if (typeof document !== "undefined") document.body.dataset.appbar = id;
+      onAppBarTheme?.(id);
+      appBarRow.update({ children: [...appBarRow.children.slice(0, 2), Text({ text: id, size: 14, color: colors.textSecondary })] });
+    });
+  });
+
   const backgroundRow = backgrounds.length
     ? row("wallpaper", "Background", backgrounds.find((item) => item.id === background)?.label || "", null, () => {
         choiceSheet("Background", backgrounds, background, (id) => {
@@ -225,6 +242,7 @@ export const SettingsScreen = (props = {}) => {
       section("Appearance"),
       themeRow,
       iconRow,
+      appBarRow,
       navRow,
       barRow,
       backgroundRow,

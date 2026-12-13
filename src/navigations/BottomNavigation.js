@@ -189,6 +189,20 @@ export const BottomNavigation = (props = {}) => {
       pill.style.background = "radial-gradient(circle at 50% 120%, rgba(34, 166, 242, 0.55), transparent 70%)";
     }
     if (barTheme === "glass") pill.style.backdropFilter = "blur(8px)";
+    if (barTheme === "neon-wave") {
+      // A distinct wave: the glow rides the edge and pulses, instead of a
+      // static lens.
+      pill.style.backgroundColor = "rgba(34, 166, 242, 0.14)";
+      pill.style.borderRadius = "999px";
+      pill.style.animation = "fbNeonWave 1.4s ease-in-out infinite alternate";
+      if (typeof document !== "undefined" && !document.getElementById("fb-neon-wave")) {
+        const style = document.createElement("style");
+        style.id = "fb-neon-wave";
+        style.textContent =
+          "@keyframes fbNeonWave { from { box-shadow: 0 0 4px rgba(34,166,242,.45); } to { box-shadow: 0 0 20px rgba(34,166,242,.9); } }";
+        document.head.appendChild(style);
+      }
+    }
     container.appendChild(pill);
   }
 

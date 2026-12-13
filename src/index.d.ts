@@ -1363,6 +1363,8 @@ declare module 'flet-box' {
     padding?: Padding;
     borderRadius?: number;
     shadow?: boolean | string;
+    /** Visual theme of the top bar: solid, glass, neon or floating. */
+    appBarTheme?: string;
   }
   export function AppBar(props: AppBarProps): FletWidget & {
     setTitle(title: string): void;
@@ -1890,6 +1892,9 @@ declare module 'flet-box' {
     barThemes?: Array<{ id: string; label: string }>;
     barTheme?: string;
     onBarTheme?: (id: string) => void;
+    /** Themes for the top app bar: solid, glass, neon or floating. */
+    appBarTheme?: string;
+    onAppBarTheme?: (id: string) => void;
   }
   export function SettingsScreen(props?: SettingsScreenProps): FletWidget;
 
