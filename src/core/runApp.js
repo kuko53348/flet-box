@@ -302,6 +302,9 @@ export const runApp = (
       flexDirection: "column",
       backgroundColor: colors.background,
       color: colors.text,
+      // Roboto is the typeface the framework ships (src/fonts/roboto.css):
+      // set here so a project that never touches its index.html still gets it.
+      fontFamily: "'Roboto', system-ui, sans-serif",
       transition: "background-color 0.3s ease, color 0.3s ease",
       child: appContent,
     });
