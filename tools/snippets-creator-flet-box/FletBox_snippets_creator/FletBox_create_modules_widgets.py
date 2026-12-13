@@ -473,6 +473,19 @@ export const keywordColor = highlightColors.keyword;
 export const safeText = (raw) => escapeHtml(raw);
 export const blocks = () => markdownToWidgets('# Title\\n\\nBody text');''',
 
+    'createModule.settings': '''import { SettingsScreen } from 'flet-box';
+
+// The default Settings page of the template: appearance, language, About with
+// both repositories, and a working error-report example.
+const settings = SettingsScreen({
+    appName: 'My App',
+    appVersion: '1.0.0',
+    appRepo: 'me/my-app',
+    frameworkRepo: 'kuko53348/flet-box',
+    languages: [{ id: 'es', label: 'Español' }, { id: 'en', label: 'English' }],
+    language: 'es',
+    onLanguage: (id) => console.log('language', id)
+});''',
     'createModule.pwa': '''import { InstallButton, Button, Column, Text, isPWAInstalled, installPWA, updatePWA, removePWA } from 'flet-box';
 
 if (isPWAInstalled()) console.log('running as an installed app');

@@ -2242,21 +2242,46 @@ export default DrawerMenu;
 
 // App templates (blank, basic, full, sidebar, adaptive)
 export const blankAppJs = () => `// app.js - Blank template
-import { runApp, Container, Text, colors } from 'flet-box';
+import { runApp, Scaffold, Container, Column, Text, Button, goTo, colors, ensureErrorReporter } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
+import { SettingsScreen } from 'flet-box';
 
-const App = () => Container({
+// Fill these two with the repositories this project lives in: the error
+// report offers this app's tracker and FletBox's own.
+const APP_REPO = 'OWNER/REPO';
+const FRAMEWORK_REPO = 'kuko53348/flet-box';
+ensureErrorReporter({ githubRepo: APP_REPO, frameworkRepo: FRAMEWORK_REPO });
+
+const Home = () => Column({
+    width: '100%',
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    gap: 16,
     backgroundColor: colors.background,
-    child: Text({ text: 'Hello FletBox!', size: 24, color: colors.primary })
+    children: [
+        Text({ text: 'Hello FletBox!', size: 24, color: colors.primary }),
+        Button({ text: 'Settings', icon: 'settings', variant: 'outlined', onPress: () => goTo('/ajustes') })
+    ]
 });
 
-runApp(App, 'root');
+runApp(
+    Scaffold({
+        routes: {
+            '/': Home,
+            '/ajustes': () => SettingsScreen({
+                appName: 'FletBox App',
+                appVersion: '1.0.0',
+                appRepo: APP_REPO,
+                frameworkRepo: FRAMEWORK_REPO
+            })
+        }
+    }),
+    'root'
+);
 `;
 
 export const basicAppJs = () => `// app.js - Basic template (AppBar + Drawer)

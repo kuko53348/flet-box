@@ -562,6 +562,25 @@
       "export const blocks = () => markdownToWidgets('# Title\\n\\nBody text');"
     ]
   },
+  "FletBox modules widgets createModule.settings": {
+    "prefix": "createModule.settings",
+    "description": "Make a FletBox modules widgets createModule.settings widget",
+    "body": [
+      "import { SettingsScreen } from 'flet-box';",
+      "",
+      "// The default Settings page of the template: appearance, language, About with",
+      "// both repositories, and a working error-report example.",
+      "const settings = SettingsScreen({",
+      "    appName: 'My App',",
+      "    appVersion: '1.0.0',",
+      "    appRepo: 'me/my-app',",
+      "    frameworkRepo: 'kuko53348/flet-box',",
+      "    languages: [{ id: 'es', label: 'Espa\u00f1ol' }, { id: 'en', label: 'English' }],",
+      "    language: 'es',",
+      "    onLanguage: (id) => console.log('language', id)",
+      "});"
+    ]
+  },
   "FletBox modules widgets createModule.pwa": {
     "prefix": "createModule.pwa",
     "description": "Make a FletBox modules widgets createModule.pwa widget",

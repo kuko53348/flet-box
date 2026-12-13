@@ -293,6 +293,7 @@ export {
   Markdown,
   Canvas,
   RangeInput,
+  SettingsScreen,
 } from "./widgets/index.js";
 
 // ========== NAVIGATIONS ==========

@@ -1339,6 +1339,29 @@ async function run() {
     }
   });
 
+  await t("SettingsScreen: appearance, language and About with both repositories", async() => {
+    // The default Settings page of a new app: it has to name the app, offer the
+    // language it was given, and show where each kind of error is reported.
+    const el = W.SettingsScreen({
+      appName: "Demo App",
+      appVersion: "2.0.0",
+      appRepo: "me/demo-app",
+      frameworkRepo: "kuko53348/flet-box",
+      languages: [{ id: "es", label: "Español" }, { id: "en", label: "English" }],
+      language: "es",
+    });
+    host.appendChild(el);
+    await wait(60);
+    const text = el.textContent;
+    ok(text.includes("Demo App") && text.includes("Version 2.0.0"), "the app name/version is missing");
+    ok(text.includes("me/demo-app") && text.includes("kuko53348/flet-box"), "the two repositories are not shown");
+    ok(text.includes("Español") && text.includes("English"), "the language rows are missing");
+    ok(text.toUpperCase().includes("APPEARANCE") && text.toUpperCase().includes("ABOUT"), "a section header is missing");
+    const button = [...el.querySelectorAll("button")].find((b) => (b.textContent || "").includes("Try the error report"));
+    ok(button, "the error-report button is missing");
+    el.remove();
+  });
+
   await t("Scaffold: static mode mounts the appBar, bottomBar and FAB", async() => {
     // Those three zones were only filled in router mode, so the documented
     // `Scaffold({ appBar, body })` example rendered a bare body with no bar.

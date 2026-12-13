@@ -1856,6 +1856,25 @@ declare module 'flet-box' {
    *  through the `ref` callback or the returned element itself. */
   export function Canvas(props: CanvasProps): FletWidget & HTMLCanvasElement;
 
+  export interface SettingsScreenProps extends CommonProps {
+    appName?: string;
+    appVersion?: string;
+    /** `owner/repo` of this app: its error reports go here. */
+    appRepo?: string | null;
+    /** `owner/repo` of FletBox itself. */
+    frameworkRepo?: string;
+    languages?: Array<{ id: string; label: string }>;
+    language?: string;
+    onLanguage?: (id: string) => void;
+    backgrounds?: Array<{ id: string; label: string }>;
+    background?: string;
+    onBackground?: (id: string) => void;
+    iconPacks?: Array<{ id: string; label: string }>;
+    iconPack?: string;
+    onIconPack?: (id: string) => void;
+  }
+  export function SettingsScreen(props?: SettingsScreenProps): FletWidget;
+
   export interface QRCodeProps extends CommonProps {
     value: string;
     size?: number;

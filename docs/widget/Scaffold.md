@@ -49,6 +49,8 @@ const app = Scaffold({
 | `basePath` | string | auto | Deployment prefix the router prepends to every route, e.g. `"/flet-box-docs"`. Detected from the current URL when omitted. |
 | `backgroundColor` | Color | `colors.background` | Background of the shell. |
 | `closeDrawerOnNavigate` | boolean | `false` | When router mode navigates, close the drawer automatically. |
+| `forceMobile` | boolean | `false` | Lock the phone layout (drawer, no right nav) whatever the viewport is. |
+| `forceDesktop` | boolean | `false` | Lock the wide layout (pinned side bars) whatever the viewport is. |
 
 These are the props specific to `Scaffold`. It also accepts every [common prop](COMMON_PROPS.md); extra props are applied to the root container.
 

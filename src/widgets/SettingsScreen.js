@@ -1,0 +1,249 @@
+// widgets/SettingsScreen.js
+// The default Settings page of a new app: appearance (theme, icons,
+// background), language, and About with both repositories plus a button that
+// demonstrates the error report. Everything is a prop so an app can trim it.
+import { Column } from "./Column.js";
+import { Row } from "./Row.js";
+import { Text } from "./Text.js";
+import { Icon } from "./Icon.js";
+import { Button } from "./Button.js";
+import { Container } from "./Container.js";
+import { BottomSheet } from "./BottomSheet.js";
+import { colors, setTheme, getTheme, applySystemTheme, isSystemTheme, useSystemTheme } from "../utils/themes.js";
+
+const openLink = (url) => {
+  if (url && typeof window !== "undefined") window.open(url, "_blank", "noopener");
+};
+
+const section = (label) =>
+  Text({
+    text: String(label).toUpperCase(),
+    size: 12,
+    weight: "700",
+    letterSpacing: 1.2,
+    color: colors.textSecondary,
+    paddingTop: 24,
+    paddingBottom: 8,
+    paddingLeft: 16,
+    paddingRight: 16,
+  });
+
+const row = (icon, title, subtitle, trailing, onPress) =>
+  Row({
+    width: "100%",
+    gap: 12,
+    paddingTop: 12,
+    paddingBottom: 12,
+    paddingLeft: 16,
+    paddingRight: 16,
+    alignItems: "center",
+    cursor: onPress ? "pointer" : "default",
+    onPress,
+    children: [
+      Icon({ name: icon, size: 22, color: colors.textSecondary }),
+      Column({
+        flex: 1,
+        gap: 4,
+        children: [
+          Text({ text: title, size: 16, weight: "500", color: colors.text }),
+          subtitle ? Text({ text: subtitle, size: 12, color: colors.textSecondary, lineHeight: 1.4 }) : null,
+        ].filter(Boolean),
+      }),
+      trailing || (onPress ? Icon({ name: "chevron_right", size: 20, color: colors.textDisabled }) : null),
+    ].filter(Boolean),
+  });
+
+const choiceSheet = (title, options, value, onPick) => {
+  const host = Column({ width: "100%", gap: 4 });
+  const sheet = BottomSheet({ title, content: host });
+  const paint = () => {
+    host.update({
+      children: options.map((option) =>
+        Row({
+          width: "100%",
+          gap: 12,
+          padding: 16,
+          alignItems: "center",
+          cursor: "pointer",
+          onPress: () => {
+            onPick(option.id);
+            paint();
+            sheet.close();
+          },
+          children: [
+            Text({ text: option.label, size: 16, color: colors.text, flex: 1 }),
+            option.id === value ? Icon({ name: "check", size: 20, color: colors.primary }) : null,
+          ].filter(Boolean),
+        }),
+      ),
+    });
+  };
+  paint();
+  sheet.open();
+  return sheet;
+};
+
+/**
+ * @typedef {Object} SettingsScreenProps
+ * @property {string} [appName] - Shown in About.
+ * @property {string} [appVersion]
+ * @property {string} [appRepo] - `"owner/repo"` of this app (its error reports).
+ * @property {string} [frameworkRepo] - `"owner/repo"` of FletBox itself.
+ * @property {Array<{id: string, label: string}>} [languages]
+ * @property {string} [language]
+ * @property {(id: string) => void} [onLanguage]
+ * @property {Array<{id: string, label: string}>} [backgrounds]
+ * @property {string} [background]
+ * @property {(id: string) => void} [onBackground]
+ * @property {Array<{id: string, label: string}>} [iconPacks]
+ * @property {string} [iconPack]
+ * @property {(id: string) => void} [onIconPack]
+ */
+
+/**
+ * A complete, neutral Settings screen a new app can mount at `/ajustes`:
+ * appearance (theme, icon pack, background), language and About with the
+ * framework and app repositories, plus a working error-report example.
+ *
+ * @param {SettingsScreenProps} [props]
+ * @returns {HTMLElement}
+ */
+export const SettingsScreen = (props = {}) => {
+  const {
+    appName = "FletBox App",
+    appVersion = "1.0.0",
+    appRepo = null,
+    frameworkRepo = "kuko53348/flet-box",
+    languages = [],
+    language,
+    onLanguage,
+    backgrounds = [],
+    background,
+    onBackground,
+    iconPacks = [
+      { id: "filled", label: "Filled" },
+      { id: "rounded", label: "Rounded" },
+      { id: "rounded-medium", label: "Rounded Medium" },
+      { id: "outlined", label: "Outlined" },
+      { id: "sharp", label: "Sharp" },
+    ],
+    iconPack = "filled",
+    onIconPack,
+  } = props;
+
+  const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
+  const themeRow = row("contrast", "Theme", themeLabel(), null, () => {
+    choiceSheet(
+      "Theme",
+      [
+        { id: "system", label: "System" },
+        { id: "light", label: "Light" },
+        { id: "dark", label: "Dark" },
+      ],
+      isSystemTheme() ? "system" : getTheme(),
+      (id) => {
+        if (id === "system") {
+          useSystemTheme(true);
+          applySystemTheme();
+        } else {
+          useSystemTheme(false);
+          setTheme(id);
+        }
+        themeRow.update({ children: [...themeRow.children.slice(0, 2), Text({ text: themeLabel(), size: 14, color: colors.textSecondary })] });
+      },
+    );
+  });
+
+  const iconRow = row("interests", "Icons", iconPacks.find((pack) => pack.id === iconPack)?.label || iconPack, null, () => {
+    choiceSheet("Icons", iconPacks, iconPack, (id) => {
+      if (typeof document !== "undefined") document.body.dataset.icons = id;
+      onIconPack?.(id);
+      iconRow.update({ children: [...iconRow.children.slice(0, 2), Text({ text: iconPacks.find((pack) => pack.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+    });
+  });
+
+  const backgroundRow = backgrounds.length
+    ? row("wallpaper", "Background", backgrounds.find((item) => item.id === background)?.label || "", null, () => {
+        choiceSheet("Background", backgrounds, background, (id) => {
+          onBackground?.(id);
+          backgroundRow.update({ children: [...backgroundRow.children.slice(0, 2), Text({ text: backgrounds.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+        });
+      })
+    : null;
+
+  const linkRow = (icon, title, repo) =>
+    repo ? row(icon, title, repo, Icon({ name: "open_in_new", size: 18, color: colors.textSecondary }), () => openLink(`https://github.com/${repo}`)) : null;
+
+  return Column({
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+    paddingBottom: 32,
+    children: [
+      Row({
+        width: "100%",
+        paddingTop: 16,
+        paddingBottom: 8,
+        paddingLeft: 16,
+        paddingRight: 16,
+        children: [Text({ text: "Settings", size: 24, weight: "700", color: colors.text })],
+      }),
+      section("Appearance"),
+      themeRow,
+      iconRow,
+      backgroundRow,
+      languages.length
+        ? section("Language")
+        : null,
+      ...(languages.length
+        ? languages.map((item) =>
+            row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => onLanguage?.(item.id)),
+          )
+        : []),
+      section("About"),
+      Container({
+        width: "100%",
+        padding: 16,
+        gap: 4,
+        alignItems: "center",
+        children: [
+          Text({ text: appName, size: 20, weight: "700", color: colors.text }),
+          Text({ text: `Version ${appVersion}`, size: 12, color: colors.textSecondary }),
+        ],
+      }),
+      linkRow("code", "This app", appRepo),
+      linkRow("widgets", "FletBox framework", frameworkRepo),
+      Container({
+        width: "100%",
+        paddingLeft: 16,
+        paddingRight: 16,
+        paddingTop: 16,
+        children: [
+          Button({
+            text: "Try the error report",
+            icon: "bug_report",
+            variant: "outlined",
+            fullWidth: true,
+            // Throws on purpose: the boundary catches it and opens the same
+            // report a real failure does, with both issue destinations.
+            onPress: () => {
+              throw new Error("FletBox sample error: this is how a report looks");
+            },
+          }),
+        ],
+      }),
+      Text({
+        text: "The report offers the app's tracker and FletBox's own: a bug in the app goes to the app, one in the framework goes to the framework.",
+        size: 12,
+        color: colors.textSecondary,
+        align: "center",
+        paddingTop: 12,
+        paddingLeft: 16,
+        paddingRight: 16,
+        lineHeight: 1.4,
+      }),
+    ].filter(Boolean),
+  });
+};
+
+export default SettingsScreen;
