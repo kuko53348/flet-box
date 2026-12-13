@@ -130,12 +130,15 @@ export const CollapsibleSideBar = ({
     // the app's own mark expands the rail again. The row keeps its height, so
     // the header does not jump.
     if (header) {
-      toggleButton.style.display = isExpanded ? "flex" : "none";
+      // From the middle step up there is room for the name and the chevron;
+      // the rail keeps only the mark.
+      const showName = level !== "rail";
+      toggleButton.style.display = showName ? "flex" : "none";
       // Collapsing hides the name at once; expanding waits for the width to
       // finish, so the name appears already expanded instead of being
       // uncovered letter by letter.
       clearTimeout(headerTimer);
-      if (isExpanded) {
+      if (showName) {
         headerTimer = setTimeout(() => headerSlot.replaceChildren(header), 320);
       } else {
         headerSlot.replaceChildren(collapsedHeader || header);
@@ -156,8 +159,9 @@ export const CollapsibleSideBar = ({
    * Updates the persisted state, repaints the bar and fires the callbacks.
    */
   const toggle = () => {
-    const order = hasMedium ? ["rail", "medium", "expanded"] : ["rail", "expanded"];
-    const next = order[(order.indexOf(expansionLevel) + 1) % order.length];
+    // Two taps, not a carousel: one expands, the next contracts. The middle
+    // width stays reachable through setExpansion() (a Settings preset, a drag).
+    const next = expansionLevel === "rail" ? "expanded" : "rail";
     expansionLevel = next;
     setExpansionState(next);
     paint(next);
@@ -270,7 +274,7 @@ export const CollapsibleSideBar = ({
         width: pill ? toREM(levelWidth(expansionLevel) - 16) : "100%",
         gap: 4,
         padding: pill ? 4 : 0,
-        borderRadius: pill ? 999 : 0,
+        borderRadius: pill ? 24 : 0,
         bgColor: pill ? currentRailBgColor : "transparent",
         alignItems: pill ? "center" : "stretch",
         boxShadow: pill ? "0 10px 30px rgba(0, 0, 0, 0.10)" : "none",
@@ -323,7 +327,7 @@ export const CollapsibleSideBar = ({
       el.update({
         width: isExpanded ? "100%" : toREM(levelWidth(level) - 16),
         padding: isExpanded ? 0 : 4,
-        borderRadius: isExpanded ? 0 : 999,
+        borderRadius: isExpanded ? 0 : 24,
         bgColor: isExpanded ? "transparent" : currentRailBgColor,
         alignItems: isExpanded ? "stretch" : "center",
         boxShadow: isExpanded ? "none" : "0 10px 30px rgba(0, 0, 0, 0.10)",
@@ -381,6 +385,10 @@ export const CollapsibleSideBar = ({
   // Marker: a Scaffold that receives this widget as its left nav must not
   // wrap it in a second CollapsibleSideBar.
   container._fbCollapsibleSideBar = true;
+
+  // One paint at build time: the rail starts compact (header mark, pill
+  // groups) instead of showing the expanded dressing until the first click.
+  paint(expansionLevel);
 
   return container;
 };
