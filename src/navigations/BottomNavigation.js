@@ -173,11 +173,36 @@ export const BottomNavigation = (props = {}) => {
           zIndex: 0,
         })
       : null;
-  if (pill) container.appendChild(pill);
+  if (pill) {
+    // Animated variants of the active plate (barTheme):
+    //  · bounce    – an overshooting spring as it moves, plus a little pop
+    //  · neon      – a glowing, bordered lens
+    //  · spotlight – a cone of light under the active tab
+    //  · glass     – the plate frosts what is under it
+    if (barTheme === "bounce") pill.style.transition = "transform 320ms cubic-bezier(.34, 1.56, .64, 1)";
+    if (barTheme === "neon") {
+      pill.style.backgroundColor = "rgba(34, 166, 242, 0.18)";
+      pill.style.border = "1px solid rgba(34, 166, 242, 0.8)";
+      pill.style.boxShadow = "0 0 12px rgba(34, 166, 242, 0.6)";
+    }
+    if (barTheme === "spotlight") {
+      pill.style.background = "radial-gradient(circle at 50% 120%, rgba(34, 166, 242, 0.55), transparent 70%)";
+    }
+    if (barTheme === "glass") pill.style.backdropFilter = "blur(8px)";
+    container.appendChild(pill);
+  }
 
   /** Moves the active plate; the transition does the animation. */
   const movePill = (index) => {
-    if (pill) pill.style.transform = `translateX(${index * 100}%)`;
+    if (!pill) return;
+    pill.style.transform = `translateX(${index * 100}%)`;
+    if (barTheme === "bounce") {
+      pill.style.scale = "1.12";
+      clearTimeout(pill._bounce);
+      pill._bounce = setTimeout(() => {
+        pill.style.scale = "1";
+      }, 180);
+    }
   };
 
   /**

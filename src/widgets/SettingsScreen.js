@@ -141,6 +141,8 @@ export const SettingsScreen = (props = {}) => {
       { id: "glass", label: "Liquid glass" },
       { id: "neon", label: "Neon" },
       { id: "floating", label: "Floating pill" },
+      { id: "bounce", label: "Bounce" },
+      { id: "spotlight", label: "Spotlight" },
     ],
     barTheme = "solid",
     onBarTheme,
