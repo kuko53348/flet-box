@@ -130,6 +130,30 @@ export const BottomNavigation = (props = {}) => {
     ...rest,
   });
 
+  // Bar themes: the same bar, dressed differently. `body[data-bartheme]` lets a
+  // Settings screen switch it (the bar reads it when it is built).
+  const barTheme =
+    props.barTheme ||
+    (typeof document !== "undefined" ? document.body?.dataset?.bartheme : null) ||
+    "solid";
+  if (barTheme === "glass") {
+    container.style.backdropFilter = "blur(16px)";
+    container.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+    container.style.borderRadius = "1.5rem";
+    container.style.border = "1px solid rgba(255, 255, 255, 0.07)";
+  } else if (barTheme === "neon") {
+    container.style.backgroundColor = "rgba(6, 10, 16, 0.92)";
+    container.style.borderRadius = "999px";
+    container.style.border = "1px solid rgba(34, 166, 242, 0.55)";
+    container.style.boxShadow = "0 0 18px rgba(34, 166, 242, 0.35)";
+  } else if (barTheme === "floating") {
+    container.style.backgroundColor = "rgba(24, 27, 33, 0.9)";
+    container.style.borderRadius = "999px";
+    container.style.marginLeft = "0.75rem";
+    container.style.marginRight = "0.75rem";
+    container.style.marginBottom = "0.75rem";
+  }
+
   // The active pill: one plate that slides under the selected tab instead of
   // each tab painting its own. The tabs sit above it, and the bar clips it.
   const pill =

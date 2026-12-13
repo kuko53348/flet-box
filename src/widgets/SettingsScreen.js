@@ -136,6 +136,14 @@ export const SettingsScreen = (props = {}) => {
     ],
     navStyle = "solid",
     onNavStyle,
+    barThemes = [
+      { id: "solid", label: "Solid" },
+      { id: "glass", label: "Liquid glass" },
+      { id: "neon", label: "Neon" },
+      { id: "floating", label: "Floating pill" },
+    ],
+    barTheme = "solid",
+    onBarTheme,
   } = props;
 
   const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
@@ -178,6 +186,14 @@ export const SettingsScreen = (props = {}) => {
     });
   });
 
+  const barRow = row("tune", "Tab bar", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
+    choiceSheet("Tab bar", barThemes, barTheme, (id) => {
+      if (typeof document !== "undefined") document.body.dataset.bartheme = id;
+      onBarTheme?.(id);
+      barRow.update({ children: [...barRow.children.slice(0, 2), Text({ text: barThemes.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+    });
+  });
+
   const backgroundRow = backgrounds.length
     ? row("wallpaper", "Background", backgrounds.find((item) => item.id === background)?.label || "", null, () => {
         choiceSheet("Background", backgrounds, background, (id) => {
@@ -208,6 +224,7 @@ export const SettingsScreen = (props = {}) => {
       themeRow,
       iconRow,
       navRow,
+      barRow,
       backgroundRow,
       languages.length
         ? section("Language")

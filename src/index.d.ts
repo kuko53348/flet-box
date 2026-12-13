@@ -1435,6 +1435,8 @@ declare module 'flet-box' {
     borderRadius?: number;
     padding?: Padding;
     shadow?: boolean | string;
+    /** Visual theme of the bar: solid, glass, neon or floating. */
+    barTheme?: string;
     elevation?: number;
     useRouter?: boolean;
     /** The active plate slides under the selected tab. Defaults to true. */
@@ -1884,6 +1886,10 @@ declare module 'flet-box' {
     navStyles?: Array<{ id: string; label: string }>;
     navStyle?: string;
     onNavStyle?: (id: string) => void;
+    /** Themes for the bottom tab bar: solid, glass, neon or floating. */
+    barThemes?: Array<{ id: string; label: string }>;
+    barTheme?: string;
+    onBarTheme?: (id: string) => void;
   }
   export function SettingsScreen(props?: SettingsScreenProps): FletWidget;
 
