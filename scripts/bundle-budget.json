@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 522611,
-    "gzip": 163065,
-    "brotli": 136663,
+    "raw": 525889,
+    "gzip": 164282,
+    "brotli": 137450,
     "modules": {
       "src/widget-factory/translateProps.js": 46850,
       "src/widgets/Markdown.js": 23420,
@@ -17,7 +17,7 @@
       "src/widgets/Input.js": 8467,
       "src/widgets/ListView.js": 7715,
       "src/widgets/Modal.js": 7096,
-      "src/index.js": 6974,
+      "src/index.js": 6992,
       "src/widgets/Accordion.js": 6884,
       "src/widgets/Calendar.js": 6517,
       "src/widgets/QRCode.js": 6436,
@@ -52,6 +52,7 @@
       "src/navigations/BottomNavigation.js": 3405,
       "src/tools/actions.js": 3352,
       "src/navigations/AppBar.js": 3269,
+      "src/widgets/FilePicker.js": 3260,
       "src/widgets/ListTile.js": 3193,
       "src/widgets/Text.js": 3175,
       "src/animations/animate.js": 3152,
@@ -117,7 +118,6 @@
       "src/utils/javascriptFormatter.js": 1015,
       "src/widgets/RangeInput.js": 1008,
       "src/tools/filter.js": 1005,
-      "src/navigations/AdaptiveScaffold.js": 1003,
       "src/navigations/CollapsibleSideBar.js": 983,
       "src/animations/AnimatedText.js": 971,
       "src/animations/color.js": 933,
@@ -184,7 +184,7 @@
   },
   "demo": {
     "raw": 129527,
-    "gzip": 35876,
-    "brotli": 31062
+    "gzip": 35877,
+    "brotli": 31091
   }
 }

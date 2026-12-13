@@ -449,6 +449,13 @@ export const replace = (path, params = {}) => {
 };
 
 /**
+ * Whether goBack() has an entry to return to. A screen opened from a deep
+ * link has none, so its back control needs a route of its own instead of a
+ * no-op that strands the reader.
+ */
+export const canGoBack = () => history.length > 0;
+
+/**
  * Navigate back to the previous entry in the router's internal history stack.
  * Also triggers `window.history.back()` to keep the browser history in sync.
  * If the internal stack is empty, this is a no-op.

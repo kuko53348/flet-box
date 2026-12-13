@@ -267,7 +267,7 @@ export const Counter = () => Column({
     children: [label, Button({ text: '+1', onPress: () => setCount(count + 1) })]
 });''',
 
-    'createModule.router': '''import { initRouter, goTo, buildUrl, useParams, useQueryParams, getCurrentPath, getBasePath, subscribe } from 'flet-box';
+    'createModule.router': '''import { initRouter, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, getCurrentPath, getBasePath, subscribe } from 'flet-box';
 
 const routes = {
     '/': HomeScreen,
@@ -283,6 +283,7 @@ export const goUser = (id) => goTo(buildUrl('/users/:id', { id }, { tab: 'posts'
 export const currentId = () => useParams().id;
 export const currentTab = () => useQueryParams().tab;
 export const path = () => getCurrentPath();
+export const leave = () => (canGoBack() ? goBack() : goTo('/'));
 export const base = () => getBasePath();''',
 
     'createModule.storage': '''import { Storage, Session, RamStore, subscribeRam } from 'flet-box';
@@ -428,7 +429,7 @@ export const sampleUser = () => ({
     Column, Text, useState
 } from 'flet-box';
 
-// The table is unique: md = 768 is the same line crossed by AdaptiveScaffold.
+// The table is unique: md = 768 is the same line crossed by Scaffold.
 export const gutter = () => pick({ xs: 16, md: 24, lg: 32 });
 export const twoColumns = () => atLeast('md');
 export const stepOf = (px) => breakpointForWidth(px);

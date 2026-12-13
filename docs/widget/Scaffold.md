@@ -135,7 +135,6 @@ runApp(app, "root");
 - `Scaffold` registers a `MutationObserver` on itself and wires `_cleanup` to disconnect it, unsubscribe from the router, and tear down every slot — listeners and observers do not leak when the shell is removed.
 
 ## Related widgets
-- [AdaptiveScaffold](AdaptiveScaffold.md)
 - [AppBar](AppBar.md)
 - [Drawer](Drawer.md)
 - [BottomNavigation](BottomNavigation.md)
@@ -146,7 +145,7 @@ runApp(app, "root");
 ## Continue reading
 
 - **Previous:** [DroppBox](DroppBox.md) — end of Chapter 7
-- **Next:** [AdaptiveScaffold](AdaptiveScaffold.md)
+- **Next:** [AppBar](AppBar.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 8 · App navigation** (1 of 8).
+You are reading **Chapter 8 · App navigation** (1 of 7).

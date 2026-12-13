@@ -298,7 +298,6 @@ export {
 // ========== NAVIGATIONS ==========
 export {
   Scaffold,
-  AdaptiveScaffold,
   AppBar,
   Drawer,
   BottomNavigation,

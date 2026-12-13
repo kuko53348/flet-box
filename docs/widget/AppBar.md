@@ -111,8 +111,8 @@ AppBar({
 
 ## Continue reading
 
-- **Previous:** [AdaptiveScaffold](AdaptiveScaffold.md)
+- **Previous:** [Scaffold](Scaffold.md)
 - **Next:** [Drawer](Drawer.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 8 · App navigation** (3 of 8).
+You are reading **Chapter 8 · App navigation** (2 of 7).

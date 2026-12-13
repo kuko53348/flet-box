@@ -121,4 +121,4 @@ tabs.setActiveTab(1); // switch to the second tab
 - **Next:** [CollapsibleSideBar](CollapsibleSideBar.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 8 · App navigation** (7 of 8).
+You are reading **Chapter 8 · App navigation** (6 of 7).

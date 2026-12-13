@@ -115,4 +115,4 @@ runApp(app, "root");
 - **Next:** [Tabs](Tabs.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 8 · App navigation** (6 of 8).
+You are reading **Chapter 8 · App navigation** (5 of 7).

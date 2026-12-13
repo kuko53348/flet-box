@@ -5,7 +5,7 @@ Detect what your app is running on: screen, orientation, operating system, and c
 
 ## When to use
 - Layout that changes between phone and desktop (`device`, `dimensions`).
-- One value per viewport (`pick({ xs: 8, md: 16 })`), or a decision that has to agree with `AdaptiveScaffold` (`atLeast("md")`).
+- One value per viewport (`pick({ xs: 8, md: 16 })`), or a decision that has to agree with `Scaffold` (`atLeast("md")`).
 - Rebuild a screen when the viewport *crosses a step*, not when it moves a pixel (`onBreakpointChange`).
 - Show platform-specific UI (`os`).
 - Copy and paste text with one call (`clipboard`).
@@ -54,7 +54,7 @@ import {
 
 `dimensions` answers "how wide is the window"; a screen almost always wants the
 next question, "which layout does that width ask for". One table answers it, and
-`md` is 768 — the same line `AdaptiveScaffold` draws between a drawer and a
+`md` is 768 — the same line `Scaffold` draws between a drawer and a
 permanent sidebar, so a screen and its shell cannot disagree.
 
 | Function | Signature | Description |
@@ -191,7 +191,7 @@ dimensions.addListener(({ width, height }) => {
 ## Related pages
 - [Async, ids & logging](async-ids-log.md) — previous chapter.
 - [Themes](theme.md) — next chapter.
-- [AdaptiveScaffold](../widget/AdaptiveScaffold.md) — a shell that adapts to the device.
+- [Scaffold](../widget/Scaffold.md) — a shell that adapts to the device.
 
 ---
 

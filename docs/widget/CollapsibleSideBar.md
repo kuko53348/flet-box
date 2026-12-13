@@ -92,11 +92,10 @@ runApp(app, "root");
 
 - When collapsed, the content fades to `opacity: 0` and `pointer-events: none`; the chevron flips direction (`chevron_left` ↔ `chevron_right`).
 - The collapsed/expanded state is stored via `useState` under the `id` key, so it is shared by every sidebar with the same `id`. Give unique `id`s to separate sidebars.
-- It is the desktop-side layout that [AdaptiveScaffold](AdaptiveScaffold.md) produces automatically from a `leftNavBar`.
+- It is the desktop-side layout that [Scaffold](Scaffold.md) produces automatically from a `leftNavBar`.
 - Place it in a fix-width flex column (like `Scaffold`'s `leftNavBar` or a `Row`) — its `flex-shrink: 0` keeps the rest of the layout from squishing.
 
 ## Related widgets
-- [AdaptiveScaffold](AdaptiveScaffold.md)
 - [Scaffold](Scaffold.md)
 - [DrawerItem](DrawerItem.md)
 - [Drawer](Drawer.md)
@@ -109,4 +108,4 @@ runApp(app, "root");
 - **Next:** [State with `useState`](../guides/state.md) — Chapter 9 · State, Router & Services
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 8 · App navigation** (8 of 8).
+You are reading **Chapter 8 · App navigation** (7 of 7).

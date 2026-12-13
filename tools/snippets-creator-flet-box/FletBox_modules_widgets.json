@@ -315,7 +315,7 @@
     "prefix": "createModule.router",
     "description": "Make a FletBox modules widgets createModule.router widget",
     "body": [
-      "import { initRouter, goTo, buildUrl, useParams, useQueryParams, getCurrentPath, getBasePath, subscribe } from 'flet-box';",
+      "import { initRouter, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, getCurrentPath, getBasePath, subscribe } from 'flet-box';",
       "",
       "const routes = {",
       "    '/': HomeScreen,",
@@ -331,6 +331,7 @@
       "export const currentId = () => useParams().id;",
       "export const currentTab = () => useQueryParams().tab;",
       "export const path = () => getCurrentPath();",
+      "export const leave = () => (canGoBack() ? goBack() : goTo('/'));",
       "export const base = () => getBasePath();"
     ]
   },
@@ -511,7 +512,7 @@
       "    Column, Text, useState",
       "} from 'flet-box';",
       "",
-      "// The table is unique: md = 768 is the same line crossed by AdaptiveScaffold.",
+      "// The table is unique: md = 768 is the same line crossed by Scaffold.",
       "export const gutter = () => pick({ xs: 16, md: 24, lg: 32 });",
       "export const twoColumns = () => atLeast('md');",
       "export const stepOf = (px) => breakpointForWidth(px);",

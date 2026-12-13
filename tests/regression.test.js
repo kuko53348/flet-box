@@ -72,7 +72,6 @@ import {
   DrawerItem,
   BottomNavigation,
   CollapsibleSideBar,
-  AdaptiveScaffold,
 } from "../src/navigations/index.js";
 import {
   goTo,
@@ -5657,7 +5656,7 @@ async function run() {
   // ---------------------------------------------------------- breakpoints
   // The responsive vocabulary is one table, and the guard is that the table is
   // the ONLY answer: the same widths must drive `pick`, `atLeast` and the
-  // `AdaptiveScaffold` drawer, or an app gets two layouts at the same width.
+  // `Scaffold` drawer, or an app gets two layouts at the same width.
   await t("breakpointForWidth: the table is the widths, not the names", () => {
     const edges = [
       [0, "xs"], [559, "xs"], [560, "sm"], [767, "sm"],
@@ -5671,7 +5670,7 @@ async function run() {
       );
     }
     ok(BREAKPOINT_NAMES.join() === "xs,sm,md,lg,xl", "the names are out of width order");
-    ok(BREAKPOINTS.md === 768, "`md` moved off the 768 line AdaptiveScaffold has always used");
+    ok(BREAKPOINTS.md === 768, "`md` moved off the 768 line Scaffold has always used");
   });
 
   await t("pick: an unnamed step inherits the nearest smaller one", () => {
@@ -5717,7 +5716,7 @@ async function run() {
     });
   });
 
-  await t("AdaptiveScaffold: its drawer line IS BREAKPOINTS.md", () => {
+  await t("Scaffold: its drawer line IS BREAKPOINTS.md", () => {
     // `CollapsibleSideBar` declares no `widgetName`, so the sidebar is found by
     // the one style nothing else in the shell writes: the width transition the
     // collapse animates through.
@@ -5729,14 +5728,14 @@ async function run() {
     const nav = () => [W.Text({ text: "Home" })];
     try {
       withWidth(767, () => {
-        const shell = AdaptiveScaffold({ body: W.Text({ text: "b" }), leftNavBar: nav() });
+        const shell = Scaffold({ body: W.Text({ text: "b" }), leftNavBar: nav() });
         ok(
           !hasSidebar(shell),
           "a 767px viewport got the desktop sidebar instead of the drawer",
         );
       });
       withWidth(768, () => {
-        const shell = AdaptiveScaffold({ body: W.Text({ text: "b" }), leftNavBar: nav() });
+        const shell = Scaffold({ body: W.Text({ text: "b" }), leftNavBar: nav() });
         ok(hasSidebar(shell), "a 768px viewport still got the mobile drawer");
       });
     } finally {

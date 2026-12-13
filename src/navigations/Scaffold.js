@@ -689,10 +689,9 @@ const baseScaffold = (props = {}) => {
  * `md` step, or a mobile device) the left navigation becomes an off-canvas
  * Drawer and the right one is dropped; on a wide screen the left navigation is
  * a pinned CollapsibleSideBar and the right one shows too. `forceMobile` /
- * `forceDesktop` lock a layout for testing. `AdaptiveScaffold` is kept as an
- * alias of this same function.
+ * `forceDesktop` lock a layout for testing.
  *
- * @param {AdaptiveScaffoldProps} props
+ * @param {ScaffoldProps} props
  * @returns {HTMLElement} The scaffold element.
  */
 export const Scaffold = (props = {}) => {

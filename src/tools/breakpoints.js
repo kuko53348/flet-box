@@ -8,8 +8,8 @@ import { resolveReactive } from "../widget-factory/reactiveValue.js";
  * pixels, not framework units: a breakpoint is a fact about the window, and the
  * window does not scale with the reader's font.
  *
- * `md` is 768 because that is the switch `AdaptiveScaffold` has always used —
- * the drawer side of the fence — and a framework with two breakpoint tables
+ * `md` is 768 because that is the switch `Scaffold` has always used for the
+ * drawer side of the fence — and a framework with two breakpoint tables
  * gives every app two answers to one question.
  */
 export const BREAKPOINTS = Object.freeze({ xs: 0, sm: 560, md: 768, lg: 1024, xl: 1280 });

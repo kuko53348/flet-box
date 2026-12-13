@@ -578,7 +578,7 @@ export const ALL_PROPS = [
   { prop: "dismissible", domProp: "dismissible", type: "special" },
   { prop: "onShow", domProp: "onShow", type: "special" },
 
-  // ---- Scaffold / AdaptiveScaffold / Drawer ----
+  // ---- Scaffold / Drawer ----
   { prop: "appBar", domProp: "appBar", type: "special" },
   { prop: "body", domProp: "body", type: "special" },
   { prop: "footer", domProp: "footer", type: "special" },

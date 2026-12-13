@@ -309,6 +309,28 @@ Column({
     id: "username-input"
 })''',
 
+'FilePicker.basic': 'FilePicker({ label: "Choose a file", onFiles: (files) => console.log(files) })',
+'FilePicker.normal': '''FilePicker({
+    label: "Add music",
+    hint: "Drag and drop, or click to browse",
+    accept: "audio/*",
+    multiple: true,
+    onFiles: (files, meta) => console.log(files, meta.rejected)
+})''',
+'FilePicker.full': '''FilePicker({
+    label: "Import a playlist",
+    hint: "M4A, MP3 or OGG · up to 40 MB each",
+    icon: "library_music",
+    accept: ".mp3,.m4a,.ogg",
+    multiple: true,
+    maxSize: 40 * 1024 * 1024,
+    onFiles: (files, meta) => {
+        files.forEach((file) => console.log(file.name, file.size));
+        if (meta.rejected.length) console.warn("skipped", meta.rejected);
+    },
+    id: "music-picker"
+})''',
+
 'Dropdown.basic': 'Dropdown({ options: ["Option 1", "Option 2"] })',
 'Dropdown.normal': 'Dropdown({ options: [{ label: "Home", value: "home" }], value: selected, onChange: setSelected })',
 'Dropdown.full': '''Dropdown({
@@ -591,29 +613,11 @@ Column({
     rightNavBar: null,
     routes: { "/": () => Text({ text: "Home" }), "/profile": () => Text({ text: "Profile" }), "/settings": () => Text({ text: "Settings" }) },
     backgroundColor: colors.background,
-    closeDrawerOnNavigate: false
-})''',
-
-'AdaptiveScaffold.basic': 'AdaptiveScaffold({ body: Text({ text: "Hello" }) })',
-'AdaptiveScaffold.normal': '''AdaptiveScaffold({
-    appBar: AppBar({ title: "Home" }),
-    body: Column({ children: [Text({ text: "Home" })] }),
-    leftNavBar: Column({ children: [DrawerItem({ label: "Home", route: "/" })] })
-})''',
-'AdaptiveScaffold.full': '''AdaptiveScaffold({
-    appBar: AppBar({ title: "Responsive App", centerTitle: true }),
-    body: Column({ children: [Text({ text: "Responsive App" })] }),
-    bottomBar: BottomNavigation({ items: [{ icon: "home", label: "Home", route: "/" }, { icon: "person", label: "Profile", route: "/profile" }], useRouter: true }),
-    fab: FloatingActionButton({ icon: "add", onPress: () => console.log("add") }),
-    leftNavBar: CollapsibleSideBar({ children: Column({ children: [Text({ text: "Menu" })] }) }),
-    rightNavBar: CollapsibleSideBar({ children: Column({ children: [Text({ text: "Wiki" })] }) }),
-    leftNavBarWidth: 280,
-    rightNavBarWidth: 320,
-    routes: { "/": () => Text({ text: "Home" }), "/profile": () => Text({ text: "Profile" }) },
-    backgroundColor: colors.background,
+    closeDrawerOnNavigate: false,
     forceMobile: false,
     forceDesktop: false
 })''',
+
 
 'AppBar.basic': 'AppBar({ title: "Title" })',
 'AppBar.normal': 'AppBar({ title: "Settings", showBackButton: true, onBackPress: () => goBack() })',

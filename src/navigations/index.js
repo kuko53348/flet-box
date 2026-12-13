@@ -10,7 +10,6 @@
  */
 
 export { Scaffold } from "./Scaffold.js";
-export { AdaptiveScaffold } from "./AdaptiveScaffold.js";
 export { AppBar } from "./AppBar.js";
 export { CollapsibleSideBar } from "./CollapsibleSideBar.js";
 export {

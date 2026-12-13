@@ -1289,6 +1289,10 @@ declare module 'flet-box' {
   // =========================================================================
   export interface ScaffoldProps extends CommonProps {
     appBar?: Slot;
+    /** Lock the mobile layout (drawer, no right nav) while testing. */
+    forceMobile?: boolean;
+    /** Lock the desktop layout (pinned side bars) while testing. */
+    forceDesktop?: boolean;
     body?: Widget | Record<string, any>;
     bottomBar?: Slot;
     fab?: Slot;
@@ -1327,29 +1331,6 @@ declare module 'flet-box' {
     closeDrawer?(): void;
   };
 
-  export interface AdaptiveScaffoldProps extends CommonProps {
-    appBar?: Slot;
-    body?: Widget | Record<string, any>;
-    bottomBar?: Slot;
-    fab?: Slot;
-    drawer?: Widget | DrawerInstance | null | (() => DrawerInstance | HTMLElement);
-    leftNavBar?: Slot;
-    leftNavBarWidth?: number;
-    rightNavBar?: Slot;
-    rightNavBarWidth?: number;
-    routes?: Record<string, any>;
-    backgroundColor?: Color;
-    forceMobile?: boolean;
-    forceDesktop?: boolean;
-  }
-  export function AdaptiveScaffold(props: AdaptiveScaffoldProps): FletWidget & {
-    updateLeftNavBar(cfg: any): void;
-    updateRightNavBar(cfg: any): void;
-    setLeftNavBarWidth(width: number): void;
-    setRightNavBarWidth(width: number): void;
-    openDrawer?(): void;
-    closeDrawer?(): void;
-  };
 
   export interface AppBarProps extends Omit<CommonProps, 'shadow'> {
     title?: string | Widget;
@@ -3146,7 +3127,7 @@ declare module 'flet-box' {
   /** The five viewport widths a screen answers to, in CSS pixels. */
   export type Breakpoint = 'xs' | 'sm' | 'md' | 'lg' | 'xl';
 
-  /** `md` is 768 — the same switch `AdaptiveScaffold` uses for its drawer. */
+  /** `md` is 768 — the same switch `Scaffold` uses for its drawer. */
   export const BREAKPOINTS: Record<Breakpoint, number>;
   export const BREAKPOINT_NAMES: Breakpoint[];
 

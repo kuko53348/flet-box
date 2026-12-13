@@ -97,4 +97,4 @@ DrawerItem({
 - **Next:** [BottomNavigation](BottomNavigation.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 8 · App navigation** (5 of 8).
+You are reading **Chapter 8 · App navigation** (4 of 7).

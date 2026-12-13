@@ -2583,7 +2583,7 @@ export const agentsMd = (appName, template, version) =>
     'For a responsive app, branch in JS on the breakpoint table, not on CSS alone:',
     '`useState` seeded from `atLeast("md")` plus one `onBreakpointChange()` at',
     'module scope — it fires when the viewport crosses a step, not on every pixel',
-    'of a resize. `md` is 768, the same line `AdaptiveScaffold` crosses, so a',
+    'of a resize. `md` is 768, the same line `Scaffold` crosses, so a',
     'screen and its shell cannot disagree. A number that really wants to be',
     'different at 400px and 1400px comes from `pick({ xs: 16, md: 24 })`.',
     'See `src/app.js` in this project.',

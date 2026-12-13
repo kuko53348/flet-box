@@ -34,7 +34,6 @@ DOCS_DIR = ROOT / "docs" / "widget"
 # Chapter 8 pages are hand-written; the book index still links to them.
 NAV_PAGES = [
     ("Scaffold", "the app shell: app bar, body, drawer, side bars"),
-    ("AdaptiveScaffold", "the same shell, adapted to phone and desktop"),
     ("AppBar", "a top bar for titles, actions, and back navigation"),
     ("Drawer", "a panel that slides in from the side"),
     ("DrawerItem", "a router-aware row for a drawer or side bar"),

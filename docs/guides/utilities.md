@@ -193,7 +193,7 @@ reference — the breakpoint table, the subscription and font loading — is
 ## Breakpoints
 
 One table, five steps, in CSS pixels: `xs` 0, `sm` 560, `md` 768, `lg` 1024,
-`xl` 1280. `md` is the same line `AdaptiveScaffold` draws between a drawer and a
+`xl` 1280. `md` is the same line `Scaffold` draws between a drawer and a
 permanent sidebar, so a screen and its shell cannot disagree.
 
 ```javascript

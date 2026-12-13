@@ -315,6 +315,15 @@ const widgetConfigs = {
     onFocus: () => {},
     onBlur: () => {},
   }),
+  FilePicker: () => ({
+    label: "Choose files",
+    hint: "Drop or browse",
+    icon: "upload_file",
+    accept: "audio/*",
+    multiple: true,
+    maxSize: 40 * 1024 * 1024,
+    onFiles: () => {},
+  }),
   Radio: () => ({
     name: "r",
     value: "1",
@@ -1045,7 +1054,7 @@ const navigationConfigs = {
     backgroundColor: "#fafafa",
     closeDrawerOnNavigate: true,
   }),
-  AdaptiveScaffoldMobile: () => ({
+  ScaffoldMobile: () => ({
     appBar: T("bar"),
     body: T("body"),
     bottomBar: T("bottom"),
@@ -1057,7 +1066,7 @@ const navigationConfigs = {
     forceMobile: true,
     backgroundColor: "#fff",
   }),
-  AdaptiveScaffoldDesktop: () => ({
+  ScaffoldDesktop: () => ({
     appBar: T("bar"),
     body: T("body"),
     leftNavBar: [T("nav")],
