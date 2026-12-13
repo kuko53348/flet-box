@@ -25,6 +25,7 @@ import { auditFix } from "./commands/auditFix.js";
 import { toPng } from "./commands/toPng.js";
 import { images } from "./commands/images.js";
 import { pruneAssets } from "./commands/pruneAssets.js";
+import { native } from "./commands/native.js";
 import { unpack } from "./commands/unpack.js";
 import { packageManager } from "./commands/package.js";
 import { createBundle } from "./commands/createBundle.js";
@@ -132,6 +133,7 @@ ${cmd("build android", "Build Android debug APK")}
 ${cmd("build android --release", "Build unsigned release APK/AAB to sign yourself")}
 ${cmd("build ios", "Build iOS Simulator app (macOS + Xcode)")}
 ${cmd("build ios --archive", "Build unsigned device archive (.xcarchive)")}
+${cmd("native media-library", "Write the MediaLibrary plugin source (android/ios/all) for scanMedia()")}
 ${cmd("run-native <android|ios>", "Compile & launch on emulator/device")}
 ${cmd("   └─ --device", "use a physical device instead (alias: rn)")}
 ${cmd("   └─ --livereload", "hot reload on the device")}
@@ -464,6 +466,12 @@ async function main() {
       case "prune-assets":
       case "prune": {
         const { exitCode } = await pruneAssets(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      case "native": {
+        const { exitCode } = await native(args.slice(1));
         if (exitCode) process.exit(exitCode);
         break;
       }

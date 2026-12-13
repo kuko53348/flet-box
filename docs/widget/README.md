@@ -101,40 +101,41 @@ _tables, charts, rich text, ads and motion_
 53. [Rings](Rings.md) — Concentric progress rings, the activity-rings pattern: one arc per value, each on its own radius, sharing one maximum.
 54. [Sparkline](Sparkline.md) — A tiny inline trend line drawn as SVG: data in, one path out
 55. [MiniBars](MiniBars.md) — A compact strip of proportional bars for a KPI card or a table cell
-56. [Gauge](Gauge.md) — A 270° progress gauge drawn as one SVG arc, with its value in the middle
-57. [Markdown](Markdown.md) — Renders markdown source as styled HTML with scoped CSS, syntax-highlighted code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.
-58. [CodeViewer](CodeViewer.md) — Shows a read-only code block with an optional header, line numbers and scrolling for long files
-59. [CodeEditor](CodeEditor.md) — An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
-60. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
-61. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
-62. [Canvas](Canvas.md) — A native `<canvas>` element with its two sizes kept apart: the drawing buffer and the box it is displayed in.
-63. [AdSense](AdSense.md) — Google AdSense display unit for the web
-64. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
-65. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
-66. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
-67. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
+56. [Waveform](Waveform.md) — The peaks of an audio file as a bar strip, with the played part tinted: a seek bar that shows the shape of the sound.
+57. [Gauge](Gauge.md) — A 270° progress gauge drawn as one SVG arc, with its value in the middle
+58. [Markdown](Markdown.md) — Renders markdown source as styled HTML with scoped CSS, syntax-highlighted code blocks, copy buttons, tables, and blockquotes inside a scrollable surface.
+59. [CodeViewer](CodeViewer.md) — Shows a read-only code block with an optional header, line numbers and scrolling for long files
+60. [CodeEditor](CodeEditor.md) — An editable source surface with syntax colors, a synchronized line-number gutter and native keyboard editing.
+61. [QRCode](QRCode.md) — Renders a scannable QR image for a string value
+62. [Inspector](Inspector.md) — Renders a read-only tree that drills into a widget's props, children and element structure
+63. [Canvas](Canvas.md) — A native `<canvas>` element with its two sizes kept apart: the drawing buffer and the box it is displayed in.
+64. [AdSense](AdSense.md) — Google AdSense display unit for the web
+65. [AdMob](AdMob.md) — Google AdMob banner and full-screen ads for native Capacitor builds
+66. [AnimatedBox](AnimatedBox.md) — Wraps a single child and plays a sequence of CSS animations described by effect/from/to steps
+67. [AnimatedText](AnimatedText.md) — Splits a Text widget into individual characters and animates each one, optionally staggering the start of every letter for a cascade effect.
+68. [ParallaxBox](ParallaxBox.md) — A container that shifts its child in response to scroll, mouse position, or hover entry
 
 ### Chapter 7 · Media and drag & drop
 
 _audio, video and drag-and-drop_
 
-68. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
-69. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
-70. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
-71. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
-72. [DroppBox](DroppBox.md) — A drop target for DraggBox items
+69. [Audio](Audio.md) — A thin wrapper around the native <audio> element with reliable duration detection, progress callbacks, and an imperative playback API
+70. [Video](Video.md) — Renders a native <video> element with proper media attributes and a convenient playback API
+71. [Maps](Maps.md) — An interactive map — pan, zoom, markers and polylines — with no map library behind it
+72. [DraggBox](DraggBox.md) — Wraps a child so it can be dragged with the native drag-and-drop API
+73. [DroppBox](DroppBox.md) — A drop target for DraggBox items
 
 ### Chapter 8 · App navigation
 
 _Build the shell of a real application and wire it to the router._
 
-73. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
-74. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
-75. [Drawer](Drawer.md) — a panel that slides in from the side
-76. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
-77. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
-78. [Tabs](Tabs.md) — switch panes inside a screen
-79. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
+74. [Scaffold](Scaffold.md) — the app shell: app bar, body, drawer, side bars
+75. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
+76. [Drawer](Drawer.md) — a panel that slides in from the side
+77. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
+78. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
+79. [Tabs](Tabs.md) — switch panes inside a screen
+80. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
 
 Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 
@@ -219,4 +220,5 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Tooltip](Tooltip.md)
 - [TreeView](TreeView.md)
 - [Video](Video.md)
+- [Waveform](Waveform.md)
 

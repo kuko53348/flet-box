@@ -43,7 +43,7 @@ BOOK = [
     (
         "Chapter 6 · Data, rich content & effects",
         [
-            "DataTable", "Chart", "CircularChart", "Rings", "Sparkline", "MiniBars", "Gauge", "Markdown", "CodeViewer", "CodeEditor", "QRCode",
+            "DataTable", "Chart", "CircularChart", "Rings", "Sparkline", "MiniBars", "Waveform", "Gauge", "Markdown", "CodeViewer", "CodeEditor", "QRCode",
             "Inspector", "Canvas", "AdSense", "AdMob",
             "AnimatedBox", "AnimatedText", "ParallaxBox",
         ],

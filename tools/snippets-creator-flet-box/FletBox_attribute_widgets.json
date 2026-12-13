@@ -41,6 +41,20 @@
       "chunk([1, 2, 3, 4, 5], 2),"
     ]
   },
+  "FletBox widgets scanMedia": {
+    "prefix": "scanMedia",
+    "description": "Make a FletBox widgets scanMedia widget",
+    "body": [
+      "scanMedia({ type: 'audio', sort: 'title' }),"
+    ]
+  },
+  "FletBox widgets filterMedia": {
+    "prefix": "filterMedia",
+    "description": "Make a FletBox widgets filterMedia widget",
+    "body": [
+      "filterMedia(tracks, { query: 'queen', minDuration: 30 }),"
+    ]
+  },
   "FletBox widgets border_fn": {
     "prefix": "border_fn",
     "description": "Make a FletBox widgets border_fn widget",

@@ -66,6 +66,7 @@ export { CircularChart } from "./CircularChart.js";
 export { Rings } from "./Rings.js";
 export { Sparkline } from "./Sparkline.js";
 export { MiniBars } from "./MiniBars.js";
+export { Waveform } from "./Waveform.js";
 export { Gauge } from "./Gauge.js";
 export { Calendar } from "./Calendar.js";
 export { RadarChart } from "./RadarChart.js";

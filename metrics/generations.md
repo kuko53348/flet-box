@@ -129,3 +129,26 @@ left out of the metric; a run after `Fixed` counts again.
 | 2026-12-11T19:26:23.451Z | flet-box | ✓ | — | — |
 | 2026-12-11T20:25:52.962Z | flet-box | ✓ | — | — |
 | 2026-12-11T21:20:45.436Z | flet-box | ✓ | — | — |
+| 2026-12-13T17:48:09.417Z | flet-box | ✗ | format, ui, tests | FORMAT_NEEDED, OFF_SCALE_SPACING, RAW_COLOR, OFF_SCALE_TYPE, TEST_SUITE_FAILED |
+| 2026-12-13T18:04:31.222Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T18:11:20.417Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T18:15:52.312Z | flet-box | ✓ | — | — |
+| 2026-12-13T18:18:05.832Z | flet-box | ✓ | — | — |
+| 2026-12-13T18:18:40.478Z | flet-box | ✓ | — | — |
+| 2026-12-13T18:27:50.683Z | flet-box | ✓ | — | — |
+| 2026-12-13T18:29:40.372Z | flet-box | ✓ | — | — |
+| 2026-12-13T18:33:55.783Z | flet-box | ✓ | — | — |
+| 2026-12-13T18:48:31.748Z | flet-box | ✓ | — | — |
+| 2026-12-13T19:17:38.326Z | flet-box | ✗ | format, tests | FORMAT_NEEDED, TEST_SUITE_FAILED |
+| 2026-12-13T19:23:12.895Z | flet-box | ✓ | — | — |
+| 2026-12-13T19:24:23.905Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T20:58:50.159Z | flet-box | ✓ | — | — |
+| 2026-12-13T20:58:51.563Z | flet-box | ✓ | — | — |
+| 2026-12-13T21:40:13.147Z | flet-box | ✗ | format, tests | FORMAT_NEEDED, TEST_SUITE_FAILED |
+| 2026-12-13T21:41:17.221Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T21:43:10.346Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T22:15:34.635Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T22:16:45.492Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T22:18:26.219Z | flet-box | ✓ | — | — |
+| 2026-12-13T22:25:17.717Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-13T22:26:59.560Z | flet-box | ✓ | — | — |

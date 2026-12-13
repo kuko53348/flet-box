@@ -178,6 +178,35 @@ dimensions.addListener(({ width, height }) => {
 });
 ```
 
+## Media: scan the device and filter it
+
+`scanMedia` reads the device's media library and `filterMedia` narrows it. One
+API, one implementation per platform: inside the Capacitor shell a
+`MediaLibrary` plugin does the reading (MediaStore on Android, Music/Photos on
+iOS — source written into the app by `flet-box native media-library
+[--platform android|ios|all]`); in a browser there is no bridge and no silent
+scan, so the web branch reads what it is handed — `files` (chosen Files), a
+`directory` handle, or `pickDirectory` (opens the folder picker where the
+browser offers one) — and resolves to `[]` with none of those. Web items carry
+no artist/album/duration: the title comes from the file name.
+
+```javascript
+import { scanMedia, filterMedia } from 'flet-box';
+
+const songs = await scanMedia({ type: 'audio' });
+const live = filterMedia(songs, { minDuration: 30, sort: 'title' });
+const queen = filterMedia(songs, { query: 'queen', ext: ['mp3', 'flac'], limit: 20 });
+```
+
+Each item is `{ id, type, title, artist, album, duration, size, mimeType,
+fileName, uri, url, addedAt }`. `url` is the playable address: the native
+`content://` URI already converted through `convertFileSrc`, so an `<audio>`
+element can use it directly. `scanMedia` asks for the platform permission on
+the first call and rejects with `permission denied` if the reader says no;
+`filterMedia` is pure, takes any list shaped like an item, and supports `type`,
+`query`, `ext`, `minDuration`/`maxDuration`, `minSize`/`maxSize`, `sort`,
+`desc` and `limit`.
+
 ## Notes
 
 - `dimensions` subscribes to window resize internally; `addListener` returns an **unsubscribe function** — call it when the feature is destroyed to avoid leaks. Same for `device.onResize`/`onOrientationChange` and `onBreakpointChange`.

@@ -53,6 +53,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `position` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | CSS `position` value, or `stack` for centered stacking. |
 | `width` | `Size` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `textAlign` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | The `textAlign` value for the widget. |
 | `size` | `Size` | Edge of one swatch, in framework units. Defaults to 40 — the tap minimum — and the tick badge scales with it. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
 | `flexBasis` | `Size` | The `flexBasis` value for the widget. |

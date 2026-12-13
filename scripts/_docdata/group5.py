@@ -421,6 +421,45 @@ const trailer = Video({
   label: "Requests per hour",
 });''',
     },
+    "Waveform": {
+        "summary": "The peaks of an audio file as a bar strip, with the played part tinted: "
+                   "a seek bar that shows the shape of the sound.",
+        "when": "Use it in a player when you already have the audio's peaks: the reader sees "
+                "where the quiet and loud parts are and can jump exactly there.",
+        "related": ["Audio", "MiniBars", "Sparkline", "ProgressBar"],
+        "tips": [
+            "Decode once and cache the peaks: decoding a file is the expensive half, drawing is not.",
+            "progress is a share (0..1), not seconds: divide by the duration yourself.",
+            "Pass the same number of peaks on every update, or the strip is rebuilt.",
+        ],
+        "accessibility": [
+            "Without label the strip is decorative (aria-hidden). With onSeek it becomes role=slider with aria-valuenow, so give it a label.",
+            "Pair it with the screen's own slider when keyboard seeking matters: the strip only reads clicks.",
+        ],
+        "behavior": [
+            "peaks are clamped to 0..1 and non-finite entries are dropped.",
+            "onSeek receives the clicked fraction of the width (0..1); multiply by the duration to seek.",
+            "A progress change repaints only the bars that changed color.",
+        ],
+        "basic": '''const wave = Waveform({ peaks: [0.2, 0.6, 0.9, 0.4, 0.7], progress: 0.4 });''',
+        "normal": '''const wave = Waveform({
+  peaks,
+  progress: player.time / player.duration,
+  onSeek: (fraction) => player.seek(fraction * player.duration),
+  label: "Song position",
+});''',
+        "full": '''const wave = Waveform({
+  peaks,                // 0..1, one per bar
+  progress: 0.35,       // played share
+  height: 56,
+  gap: 3,
+  radius: 3,
+  color: colors.textDisabled,
+  playedColor: colors.primary,
+  onSeek: (fraction) => player.seek(fraction * duration),
+  label: "Song position",
+});''',
+    },
     "Gauge": {
         "summary": "A 270° progress gauge drawn as one SVG arc, with its value in the middle. "
                    "It is the dial a dashboard puts beside a number.",

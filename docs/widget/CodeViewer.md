@@ -61,6 +61,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `position` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | CSS `position` value, or `stack` for centered stacking. |
 | `width` | `Size` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `textAlign` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | The `textAlign` value for the widget. |
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
 | `flexBasis` | `Size` | The `flexBasis` value for the widget. |
@@ -265,4 +266,4 @@ const viewer = CodeViewer({
 - **Next:** [CodeEditor](CodeEditor.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 6 · Data, rich content & effects** (9 of 18).
+You are reading **Chapter 6 · Data, rich content & effects** (10 of 19).

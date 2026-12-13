@@ -87,6 +87,10 @@ declare module 'flet-box' {
   export interface CommonProps extends StackPositionProps {
     width?: Size;
     height?: Size;
+    // The engine routes `textAlign` as plain style on every widget (it is in
+    // the prop registry next to `align`), so leaving it out of the contract
+    // made `Container({ textAlign: 'center' })` a false error in the editor.
+    textAlign?: 'left' | 'center' | 'right' | 'justify' | 'start' | 'end' | string;
     // `Size`, not `number`: for a Text this is a font size and for a Button it is
     // the `small | medium | large` preset — the widget decides which it reads.
     size?: Size;
@@ -701,6 +705,24 @@ declare module 'flet-box' {
     maxSize?: number;
     /** Called with the accepted files and the ones the size limit skipped. */
     onFiles?: (files: File[], meta: { rejected: Array<{ file: File; reason: 'too-large' }> }) => void;
+    /** Opens the OS folder picker instead of the file picker. */
+    directory?: boolean;
+    /** In folder mode: every entry found, in place of `onFiles`. */
+    onEntries?: (entries: FilePickerEntry[]) => void;
+  }
+  /** One entry of a picked folder. */
+  export interface FilePickerEntry {
+    /** The file name, extension included. */
+    name: string;
+    /** The file name without its extension. */
+    title: string;
+    /** Bytes. */
+    size: number;
+    mimeType: string;
+    /** Android `content://` URI of the document (empty in the browser). */
+    uri: string;
+    /** The File object (null on Android, where the bytes stay behind the URI). */
+    file: File | null;
   }
   export function FilePicker(props?: FilePickerProps): FletWidget & {
     open(): void;
@@ -2659,6 +2681,26 @@ declare module 'flet-box' {
   /** A compact strip of proportional bars for a KPI card or a table cell. */
   export function MiniBars(props?: MiniBarsProps): FletWidget;
 
+  export interface WaveformProps extends CommonProps {
+    /** Peak values in 0..1, oldest first. Non-finite entries are dropped. */
+    peaks?: number[];
+    /** Share already played, 0..1. */
+    progress?: number;
+    height?: number;
+    gap?: number;
+    radius?: number;
+    /** Unplayed bar color. */
+    color?: Color;
+    /** Played bar color. */
+    playedColor?: Color;
+    /** Turns the strip into a seek control: called with the clicked fraction. */
+    onSeek?: (fraction: number) => void;
+    /** Accessible name. Without one the strip is decorative (`aria-hidden`). */
+    label?: string | null;
+  }
+  /** The peaks of an audio file as a strip, with the played part tinted. */
+  export function Waveform(props?: WaveformProps): FletWidget;
+
   export interface GaugeProps extends CommonProps {
     value?: number;
     min?: number;
@@ -3143,6 +3185,50 @@ declare module 'flet-box' {
     read(): Promise<string>;
     copyWithFeedback(text: string, element: HTMLElement): void;
   };
+
+  /** One media entry: from the device library, or from files handed to the web scan. */
+  export interface MediaItem {
+    id: string;
+    type: 'audio' | 'video' | 'image' | 'file';
+    title: string;
+    artist: string;
+    album: string;
+    /** Seconds; null when the source has none. */
+    duration: number | null;
+    /** Bytes. */
+    size: number;
+    mimeType: string;
+    fileName: string;
+    /** The native address (content:// on Android, a file URL on iOS, a blob URL from the web scan). */
+    uri: string;
+    /** What a media element can play on this platform. */
+    url: string;
+    /** Milliseconds since the epoch. */
+    addedAt: number | null;
+  }
+
+  /** What a scan reads and how the result is narrowed. */
+  export interface MediaFilterOptions {
+    type?: 'audio' | 'video' | 'image' | 'all';
+    query?: string;
+    ext?: string | string[];
+    minDuration?: number;
+    maxDuration?: number;
+    minSize?: number;
+    maxSize?: number;
+    sort?: 'title' | 'artist' | 'album' | 'duration' | 'size' | 'added';
+    desc?: boolean;
+    limit?: number;
+    /** Web only: files already chosen (e.g. from a picker), scanned instead of the device library. No artist/album/duration is known for them. */
+    files?: File[];
+    /** Web only: a directory handle from showDirectoryPicker(), walked recursively. */
+    directory?: FileSystemDirectoryHandle;
+    /** Web only: open the directory picker and scan the chosen folder (Chromium); cancelling resolves to []. */
+    pickDirectory?: boolean;
+  }
+
+  export function scanMedia(options?: MediaFilterOptions): Promise<MediaItem[]>;
+  export function filterMedia(items: MediaItem[], options?: MediaFilterOptions): MediaItem[];
 
   export const createList: {
     <T>(schema: Record<string, any>, count?: number): T[];

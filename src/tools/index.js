@@ -24,6 +24,7 @@ export { default as gradient } from "./gradient.js";
 export { grid } from "./grid.js";
 export { default as margin } from "./margin.js";
 export { mapList, repeat, range } from "./mapList.js";
+export { scanMedia, filterMedia } from "./media.js";
 export { memo, memoWithKey, clearMemo } from "./memo.js";
 export { os } from "./os.js";
 export { default as padding } from "./padding.js";

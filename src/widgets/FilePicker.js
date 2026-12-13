@@ -56,7 +56,10 @@ export const FilePicker = (props = {}) => {
     multiple = false,
     maxSize,
     disabled = false,
+    // Folder mode: the OS folder picker instead of the file picker.
+    directory = false,
     onFiles,
+    onEntries,
     ...rest
   } = props;
 
@@ -75,7 +78,10 @@ export const FilePicker = (props = {}) => {
   nativeInput.tabIndex = -1;
   nativeInput.setAttribute("aria-hidden", "true");
   if (accept) nativeInput.accept = accept;
-  nativeInput.multiple = Boolean(multiple);
+  nativeInput.multiple = Boolean(multiple) || Boolean(directory);
+  // The browser's own folder picker. Android's file chooser has no folder
+  // entry at all, so the APK goes through the native tree picker below.
+  if (directory) nativeInput.webkitdirectory = true;
   nativeInput.disabled = isDisabled;
 
   // ---- children ------------------------------------------------------------
@@ -172,7 +178,40 @@ export const FilePicker = (props = {}) => {
 
   function openDialog() {
     if (isDisabled) return;
+    // A folder on Android needs ACTION_OPEN_DOCUMENT_TREE, which no <input>
+    // can ask for: when the APK ships the MediaLibrary plugin, it does it.
+    const pickFolder = directory ? globalThis.Capacitor?.Plugins?.MediaLibrary?.pickFolder : null;
+    if (pickFolder) {
+      pickFolder()
+        .then((result) => {
+          reportEntries(
+            (result?.items || []).map((item) => ({
+              name: String(item.fileName || item.title || ""),
+              title: String(item.title || ""),
+              size: Number(item.size) || 0,
+              mimeType: String(item.mimeType || ""),
+              uri: String(item.uri || ""),
+              file: null,
+            })),
+          );
+        })
+        .catch ((error) => {
+          statusElement.update({ text: String(error?.message || error), display: "flex" });
+        });
+      return;
+    }
     nativeInput.click();
+  }
+
+  /** Folder mode reports entries: Files in the browser, URIs on Android. */
+  function reportEntries(entries) {
+    const count = entries.length;
+    if (count > 0) {
+      statusElement.update({ text: `${count} ${count === 1 ? "entry" : "entries"} selected`, display: "flex" });
+    } else {
+      statusElement.update({ text: "", display: "none" });
+    }
+    if (onEntries) onEntries(entries);
   }
 
   /** Filters by `maxSize`, reports both groups, and keeps the accepted set. */
@@ -207,7 +246,23 @@ export const FilePicker = (props = {}) => {
   }
 
   function handleChange() {
-    handleFiles(Array.from(nativeInput.files ?? []));
+    const files = Array.from(nativeInput.files ?? []);
+    if (directory) {
+      // Reset so choosing the same folder again still fires `change`.
+      nativeInput.value = "";
+      reportEntries(
+        files.map((file) => ({
+          name: file.name,
+          title: file.name.replace(/\.[a-z0-9]{2,5}$/i, ""),
+          size: file.size,
+          mimeType: file.type,
+          uri: "",
+          file,
+        })),
+      );
+      return;
+    }
+    handleFiles(files);
   }
 
   function applyDisabled(value) {
@@ -235,7 +290,7 @@ export const FilePicker = (props = {}) => {
 
   composeUpdate(
     picker,
-    ["label", "hint", "icon", "accept", "multiple", "maxSize", "disabled"],
+    ["label", "hint", "icon", "accept", "multiple", "maxSize", "disabled", "directory"],
     (next) => {
       if (next.label !== undefined) labelElement.update({ text: String(next.label) });
       if (next.hint !== undefined) hintElement.update({ text: String(next.hint) });
@@ -246,7 +301,12 @@ export const FilePicker = (props = {}) => {
       }
       if (next.multiple !== undefined) {
         multiple = Boolean(next.multiple);
-        nativeInput.multiple = multiple;
+        nativeInput.multiple = multiple || directory;
+      }
+      if (next.directory !== undefined) {
+        directory = Boolean(next.directory);
+        nativeInput.webkitdirectory = directory;
+        nativeInput.multiple = Boolean(multiple) || directory;
       }
       if (next.maxSize !== undefined) maxSize = next.maxSize;
       if (next.disabled !== undefined) applyDisabled(next.disabled);

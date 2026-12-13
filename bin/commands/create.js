@@ -300,6 +300,9 @@ export const createProject = async(projectName, rawArgs = []) => {
     path.join(projectPath, "capacitor.config.json"),
     templates.capacitorConfig(finalName, appId),
   );
+  // No native/ folder here: the MediaLibrary plugin source is written on
+  // demand by `flet-box native media-library`, because most apps never scan
+  // the device and the rest choose their platforms (android, ios, all).
   createFile(
     path.join(projectPath, "scripts/sync-android-icons.mjs"),
     templates.syncAndroidIconsScript(),

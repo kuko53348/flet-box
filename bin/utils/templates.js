@@ -848,6 +848,420 @@ export const capacitorConfig = (appName, appId) => `${JSON.stringify(
   2,
 )}\n`;
 
+// The native half of scanMedia()/filterMedia(): a Capacitor plugin over
+// MediaStore. It ships as source, not as a dependency, because it has to live
+// in the generated Android project (the one `cap add android` makes), and a
+// plain Java file next to MainActivity is the whole install.
+export const mediaLibraryPluginJava = (appId) => `package ${appId};
+
+import android.Manifest;
+import android.content.ContentResolver;
+import android.content.ContentUris;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.MediaStore;
+
+import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+/**
+ * The device's media library for the web layer: MediaStore on Android.
+ * The JS half is scanMedia()/filterMedia() in flet-box (src/tools/media.js).
+ *
+ * Android 13 split storage into per-type grants (READ_MEDIA_AUDIO/VIDEO/IMAGES);
+ * older releases use READ_EXTERNAL_STORAGE. Each alias is requested only when
+ * the matching type is scanned, and only if the manifest declares it.
+ */
+@CapacitorPlugin(
+    name = "MediaLibrary",
+    permissions = {
+        @Permission(alias = "audio", strings = { Manifest.permission.READ_MEDIA_AUDIO }),
+        @Permission(alias = "video", strings = { Manifest.permission.READ_MEDIA_VIDEO }),
+        @Permission(alias = "image", strings = { Manifest.permission.READ_MEDIA_IMAGES }),
+        @Permission(alias = "storage", strings = { Manifest.permission.READ_EXTERNAL_STORAGE })
+    }
+)
+public class MediaLibraryPlugin extends Plugin {
+
+    private static final String AUDIO = "audio";
+    private static final String COLUMN_DURATION = "duration";
+
+    /** The permission aliases one scan needs. */
+    private String[] aliasesFor(String type) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+            return new String[] { "storage" };
+        }
+        if ("video".equals(type)) return new String[] { "video" };
+        if ("image".equals(type)) return new String[] { "image" };
+        if ("all".equals(type)) return new String[] { AUDIO, "video", "image" };
+        return new String[] { AUDIO };
+    }
+
+    private boolean granted(String[] aliases) {
+        for (String alias : aliases) {
+            if (getPermissionState(alias) != PermissionState.GRANTED) return false;
+        }
+        return true;
+    }
+
+    @PluginMethod
+    public void scan(PluginCall call) {
+        String[] aliases = aliasesFor(call.getString("type", AUDIO));
+        if (!granted(aliases)) {
+            requestPermissionForAliases(aliases, call, "afterPermission");
+            return;
+        }
+        read(call);
+    }
+
+    @PermissionCallback
+    private void afterPermission(PluginCall call) {
+        // The call keeps its data across the permission dialog.
+        if (granted(aliasesFor(call.getString("type", AUDIO)))) read(call);
+        else call.reject("permission denied");
+    }
+
+    private void read(PluginCall call) {
+        String type = call.getString("type", AUDIO);
+        JSArray items = new JSArray();
+        try {
+            if (AUDIO.equals(type) || "all".equals(type)) {
+                collect(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, AUDIO, MediaStore.Audio.Media.IS_MUSIC + " != 0", items);
+            }
+            if ("video".equals(type) || "all".equals(type)) {
+                collect(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, "video", null, items);
+            }
+            if ("image".equals(type) || "all".equals(type)) {
+                collect(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "image", null, items);
+            }
+        } catch (Exception error) {
+            call.reject(error.getMessage() == null ? error.toString() : error.getMessage(), error);
+            return;
+        }
+        JSObject result = new JSObject();
+        result.put("items", items);
+        call.resolve(result);
+    }
+
+    /**
+     * Reads one MediaStore collection into \`out\`. Columns are looked up by name
+     * per row because each type has its own (ARTIST/ALBUM only exist for audio,
+     * DURATION not for images), and a missing one reads as empty.
+     */
+    private void collect(Uri collection, String type, String selection, JSArray out) {
+        ContentResolver resolver = getContext().getContentResolver();
+        java.util.List<String> columns = new java.util.ArrayList<>();
+        columns.add(MediaStore.MediaColumns._ID);
+        columns.add(MediaStore.MediaColumns.TITLE);
+        columns.add(MediaStore.MediaColumns.DISPLAY_NAME);
+        columns.add(MediaStore.MediaColumns.SIZE);
+        columns.add(MediaStore.MediaColumns.MIME_TYPE);
+        columns.add(MediaStore.MediaColumns.DATE_ADDED);
+        if (!"image".equals(type)) columns.add(COLUMN_DURATION);
+        if (AUDIO.equals(type)) {
+            columns.add(MediaStore.Audio.Media.ARTIST);
+            columns.add(MediaStore.Audio.Media.ALBUM);
+        }
+
+        String[] projection = columns.toArray(new String[0]);
+        try (Cursor cursor = resolver.query(collection, projection, selection, null, MediaStore.MediaColumns.TITLE + " ASC")) {
+            if (cursor == null) return;
+            while (cursor.moveToNext()) {
+                long id = number(cursor, MediaStore.MediaColumns._ID);
+                JSObject item = new JSObject();
+                item.put("id", type + ":" + id);
+                item.put("type", type);
+                item.put("title", text(cursor, MediaStore.MediaColumns.TITLE));
+                item.put("fileName", text(cursor, MediaStore.MediaColumns.DISPLAY_NAME));
+                item.put("mimeType", text(cursor, MediaStore.MediaColumns.MIME_TYPE));
+                item.put("size", number(cursor, MediaStore.MediaColumns.SIZE));
+                // DATE_ADDED is seconds; the JS side works in milliseconds.
+                item.put("addedAt", number(cursor, MediaStore.MediaColumns.DATE_ADDED) * 1000);
+                // MediaStore reports milliseconds; MediaItem.duration is seconds.
+                item.put("duration", number(cursor, COLUMN_DURATION) / 1000.0);
+                if (AUDIO.equals(type)) {
+                    item.put("artist", text(cursor, MediaStore.Audio.Media.ARTIST));
+                    item.put("album", text(cursor, MediaStore.Audio.Media.ALBUM));
+                }
+                // The WebView plays this through Capacitor's content:// server.
+                item.put("uri", ContentUris.withAppendedId(collection, id).toString());
+                out.put(item);
+            }
+        }
+    }
+
+    private String text(Cursor cursor, String column) {
+        int index = cursor.getColumnIndex(column);
+        if (index < 0) return "";
+        String value = cursor.getString(index);
+        return value == null ? "" : value;
+    }
+
+    private long number(Cursor cursor, String column) {
+        int index = cursor.getColumnIndex(column);
+        return index < 0 ? 0 : cursor.getLong(index);
+    }
+}
+`;
+
+export const mediaLibraryNativeReadme = (appId) => `# MediaLibrary (el escaneo nativo)
+
+\`MediaLibraryPlugin.java\` es la mitad nativa de \`scanMedia()\` / \`filterMedia()\`
+del framework: lee la multimedia del dispositivo con MediaStore y la expone a
+JavaScript como \`window.Capacitor.Plugins.MediaLibrary\`.
+
+## Qué devuelve
+
+\`scan({ type })\` con \`type\` = \`audio\` (por defecto), \`video\`, \`image\` o \`all\`:
+
+\`\`\`json
+{ "items": [ { "id": "audio:123", "type": "audio", "title": "…", "artist": "…",
+  "album": "…", "duration": 215.4, "size": 8231234, "mimeType": "audio/mpeg",
+  "fileName": "song.mp3", "addedAt": 1730000000000,
+  "uri": "content://media/external/audio/media/123" } ] }
+\`\`\`
+
+En el primer escaneo Android pide el permiso; si lo niegas, la llamada falla con
+\`permission denied\`. El WebView reproduce \`uri\` porque Capacitor lo sirve por su
+propio servidor: \`scanMedia()\` ya pone en \`url\` el resultado de \`convertFileSrc\`.
+
+## Cómo aplicarlo al proyecto Android de esta app
+
+1. \`npm run android:init\` (o \`flet-box build android\` una vez).
+2. Copia \`MediaLibraryPlugin.java\` junto a \`MainActivity.java\`, en
+   \`android/app/src/main/java/${appId.split(".").join("/")}/\`.
+3. Declara en \`android/app/src/main/AndroidManifest.xml\` (fuera de \`<application>\`)
+   solo los permisos que vas a escanear:
+   \`\`\`xml
+   <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+   <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+   <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+   <!-- Android 12 y anteriores -->
+   <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+   \`\`\`
+4. Regístralo en \`MainActivity.java\`, antes de \`super.onCreate(...)\`:
+   \`\`\`java
+   registerPlugin(MediaLibraryPlugin.class);
+   \`\`\`
+5. \`npm run android:sync\` y compila (\`cd android && ./gradlew assembleDebug\`).
+
+## Uso desde la app
+
+\`\`\`javascript
+import { scanMedia, filterMedia } from 'flet-box';
+
+const songs = await scanMedia({ type: 'audio', sort: 'title' });
+const live = filterMedia(songs, { minDuration: 30, query: 'queen' });
+\`\`\`
+`;
+
+// The iOS half of the same plugin: Music (MPMediaQuery) and Photos (PHAsset)
+// behind the one `scan({ type })` the JS side calls on every platform. It
+// ships as source for the same reason the Java does — it has to be compiled
+// into the app's own iOS project, and dropping the file into the App target
+// is the whole install.
+export const mediaLibraryPluginSwift = () => `import Foundation
+import Capacitor
+import MediaPlayer
+import Photos
+import UniformTypeIdentifiers
+import AVFoundation
+
+/**
+ * The device's media library for the web layer, on iOS: Music and Photos.
+ * The JS half is scanMedia()/filterMedia() in flet-box (src/tools/media.js),
+ * shared with the Android plugin (MediaStore) and with the web scan, which
+ * reads the files the user picks instead.
+ *
+ * Permissions: music needs NSAppleMusicUsageDescription and photos need
+ * NSPhotoLibraryUsageDescription in Info.plist. A denial fails the call with
+ * "permission denied" — the same message Android uses — and a scan that asked
+ * for both libraries resolves with whichever one was granted.
+ */
+@objc(MediaLibraryPlugin)
+public class MediaLibraryPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "MediaLibraryPlugin"
+    public let jsName = "MediaLibrary"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "scan", returnType: CAPPluginReturnPromise)
+    ]
+
+    @objc func scan(_ call: CAPPluginCall) {
+        let asked = call.getString("type") ?? "audio"
+        let type = ["audio", "video", "image", "all"].contains(asked) ? asked : "audio"
+        let wantsAudio = type == "audio" || type == "all"
+        let wantsPhotos = type == "video" || type == "image" || type == "all"
+
+        var granted = 0
+        let group = DispatchGroup()
+        if wantsAudio {
+            group.enter()
+            MPMediaLibrary.requestAuthorization { status in
+                if status == .authorized { granted += 1 }
+                group.leave()
+            }
+        }
+        if wantsPhotos {
+            group.enter()
+            PHPhotoLibrary.requestAuthorization(for: .readWrite) { status in
+                if status == .authorized || status == .limited { granted += 1 }
+                group.leave()
+            }
+        }
+        group.notify(queue: DispatchQueue.global(qos: .userInitiated)) {
+            guard granted > 0 else {
+                call.reject("permission denied")
+                return
+            }
+            var items: [[String: Any]] = []
+            if wantsAudio { items += self.audioItems() }
+            if wantsPhotos && (type == "video" || type == "all") {
+                items += self.photoItems(mediaType: .video)
+            }
+            if wantsPhotos && (type == "image" || type == "all") {
+                items += self.photoItems(mediaType: .image)
+            }
+            call.resolve(["items": items])
+        }
+    }
+
+    /** Songs from the music library: only local files carry a playable URL. */
+    private func audioItems() -> [[String: Any]] {
+        var items: [[String: Any]] = []
+        for song in MPMediaQuery.songsMediaQuery().items {
+            guard let url = song.assetURL else { continue }
+            let fileName = url.lastPathComponent
+            let title = song.title ?? (fileName as NSString).deletingPathExtension
+            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+            let lastPlayed = song.value(forProperty: MPMediaItemPropertyLastPlayedDate) as? Date
+            items.append([
+                "id": "audio:\\(song.persistentID)",
+                "type": "audio",
+                "title": title,
+                "artist": song.artist ?? "",
+                "album": song.albumTitle ?? "",
+                "duration": song.playbackDuration,
+                "size": size,
+                "mimeType": self.mimeType(forFileName: fileName),
+                "fileName": fileName,
+                "uri": url.absoluteString,
+                "addedAt": lastPlayed.map { NSNumber(value: Int64($0.timeIntervalSince1970 * 1000)) } ?? NSNull(),
+            ])
+        }
+        return items
+    }
+
+    /** Videos or photos from the library, newest first. */
+    private func photoItems(mediaType: PHAssetMediaType) -> [[String: Any]] {
+        let options = PHFetchOptions()
+        options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: false)]
+        options.includeHiddenAssets = false
+        let result = PHAsset.fetchAssets(with: mediaType, options: options)
+        let kind = mediaType == .video ? "video" : "image"
+        var items: [[String: Any]] = []
+        result.enumerateObjects { asset, _, _ in
+            let resources = PHAssetResource.assetResources(for: asset)
+            let resource = resources.first { $0.type == .photo || $0.type == .video || $0.type == .alternatePhoto } ?? resources.first
+            let fileName = resource?.originalFilename ?? ""
+            let title = fileName.isEmpty ? asset.localIdentifier : (fileName as NSString).deletingPathExtension
+            let size = (resource?.value(forKey: "fileSize") as? NSNumber)?.int64Value ?? 0
+            let created = asset.creationDate
+            let item: [String: Any] = [
+                "id": "\\(kind):\\(asset.localIdentifier)",
+                "type": kind,
+                "title": title,
+                "artist": "",
+                "album": "",
+                "duration": mediaType == .video ? asset.duration as Any : NSNull(),
+                "size": size,
+                "mimeType": self.mimeType(forFileName: fileName),
+                "fileName": fileName,
+                "uri": self.localURL(for: asset) ?? "phasset://\\(asset.localIdentifier)",
+                "addedAt": created.map { NSNumber(value: Int64($0.timeIntervalSince1970 * 1000)) } ?? NSNull(),
+            ]
+            items.append(item)
+        }
+        return items
+    }
+
+    /** The asset's own file URL when it lives on this device; nil for iCloud-only assets. */
+    private func localURL(for asset: PHAsset) -> URL? {
+        let semaphore = DispatchSemaphore(value: 0)
+        var url: URL?
+        if asset.mediaType == .video {
+            PHImageManager.default().requestAVAsset(forVideo: asset, options: nil) { avAsset, _, _ in
+                url = (avAsset as? AVURLAsset)?.url
+                semaphore.signal()
+            }
+        } else {
+            PHImageManager.default().requestContentEditingInput(for: asset, options: nil) { input, _ in
+                url = input?.fullSizeImageURL
+                semaphore.signal()
+            }
+        }
+        _ = semaphore.wait(timeout: .now() + 5)
+        return url
+    }
+
+    private func mimeType(forFileName fileName: String) -> String {
+        let ext = (fileName as NSString).pathExtension
+        return UTType(filenameExtension: ext)?.preferredMIMEType ?? ""
+    }
+}
+`;
+
+export const mediaLibraryNativeReadmeIos = () => `# MediaLibrary (el escaneo nativo en iOS)
+
+\`MediaLibraryPlugin.swift\` es la mitad iOS del mismo plugin que en Android
+lee MediaStore: aquí lee la librería de música (MediaPlayer) y la de fotos
+(Photos), y responde al mismo \`scan({ type })\` con la misma forma. El lado
+JavaScript (\`scanMedia()\`/\`filterMedia()\`) es uno solo para las tres
+plataformas; en el navegador sin app instalada no hay escaneo del dispositivo
+y se escanea lo que el usuario elija (archivos o carpeta).
+
+## Cómo aplicarlo al proyecto iOS de esta app
+
+1. Genera el proyecto una vez: \`flet-box build ios\` (o \`npx cap add ios\`).
+2. Copia \`MediaLibraryPlugin.swift\` al target de la app, junto a
+   \`AppDelegate.swift\`, en \`ios/App/App/\`. Capacitor descubre las clases
+   \`CAPBridgedPlugin\` que están en el target al arrancar: no hay registro
+   manual que escribir.
+3. Añade las descripciones de uso a \`ios/App/App/Info.plist\` (sin ellas iOS
+   cierra la app al pedir el permiso):
+
+   \`\`\`xml
+   <key>NSAppleMusicUsageDescription</key>
+   <string>Para mostrar y reproducir tu música en la app.</string>
+   <key>NSPhotoLibraryUsageDescription</key>
+   <string>Para mostrar tus fotos y vídeos en la app.</string>
+   \`\`\`
+
+4. Compila (\`flet-box build ios\` o abre \`ios/App/App.xcworkspace\` en Xcode).
+
+## Qué devuelve y qué no
+
+Los mismos campos que en Android. Dos límites de la plataforma, honestos:
+
+- \`uri\` reproducible solo cuando el archivo vive en el dispositivo. Un
+  asset que solo está en iCloud llega con \`uri\` \`phasset://…\`: la metadata
+  (título, duración, fecha) sí es real, pero el \`url\` no se puede reproducir
+  sin descargar el asset primero.
+- Con el acceso «limitado» a Fotos, el escaneo ve solo los ítems elegidos.
+
+En el primer escaneo iOS pide el permiso de cada librería que el tipo
+necesite; si se niega, la llamada falla con \`permission denied\`, igual que
+en Android. Con \`type: "all"\` basta con que una de las dos librerías esté
+concedida para responder con lo que se pudo leer.
+`;
+
 // Placeholder update URL used when `flet-box create` is run without --repo.
 // The user replaces TU-USUARIO/TU-REPO with their real public GitHub names.
 export const OTA_PLACEHOLDER_URL = "https://TU-USUARIO.github.io/TU-REPO/";
@@ -2797,7 +3211,7 @@ export const agentsMd = (appName, template, version) =>
     '  idempotent `onUnmount` disposer. Never monkey-patch `_cleanup`.',
     '- State is key-based: `useState("key", 0)` plus subscribers. There is no',
     '  component re-render tree to reason about.',
-    '- The package exports 133 helpers next to the widgets and they are the short',
+    '- The package exports 135 helpers next to the widgets and they are the short',
     '  form of the code you would otherwise write: `mapList` (an array, a number or',
     "  an object), `createList`, `range`, `repeat`, `sort`, `unique`, `chunk`,",
     '  `shadow`, `gradient`, `rgba`, `transform`, `transition`, `filter` (a CSS',

@@ -12,6 +12,9 @@ attrs_all_placeholders_complete = {
     'sort': 'sort(users, "name", "asc"),',
     'unique': 'unique([1, 2, 2, 3, 4, 4]),',
     'chunk': 'chunk([1, 2, 3, 4, 5], 2),',
+    # ---------- MEDIA ----------
+    'scanMedia': "scanMedia({ type: 'audio', sort: 'title' }),",
+    'filterMedia': "filterMedia(tracks, { query: 'queen', minDuration: 30 }),",
 
     # ---------- BORDER ----------
     'border_fn': 'border(1, "solid", "#ccc"),',

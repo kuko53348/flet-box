@@ -1,0 +1,261 @@
+# Waveform
+
+The peaks of an audio file as a bar strip, with the played part tinted: a seek bar that shows the shape of the sound.
+
+## When to use it
+
+Use it in a player when you already have the audio's peaks: the reader sees where the quiet and loud parts are and can jump exactly there.
+
+## Quick start
+
+```javascript
+import { Waveform } from "flet-box";
+
+const wave = Waveform({ peaks: [0.2, 0.6, 0.9, 0.4, 0.7], progress: 0.4 });
+```
+
+> The prop table is generated from `src/index.d.ts`; the examples use only documented props.
+
+## Props
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `peaks` | `number[]` | The `peaks` value for the widget. |
+| `progress` | `number` | The `progress` value for the widget. |
+| `height` | `number` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `gap` | `number` | Space between children along the layout axis. |
+| `radius` | `number` | The `radius` value for the widget. |
+| `color` | `Color` | Foreground color, usually the text or icon color. |
+| `playedColor` | `Color` | Color used for the played. |
+| `onSeek` | `(fraction: number) => void` | Event handler for the `onSeek` event. |
+| `label` | `string \| null` | Label or caption shown near the control. |
+
+### Common props
+
+Every widget also accepts these shared props — see [common props](COMMON_PROPS.md) for the full rules and aliases.
+
+| Prop | Type | Description |
+| --- | --- | --- |
+| `full` | `boolean` | Stretches the widget to fill its parent on both axes in stack mode. |
+| `fullHeight` | `boolean` | Stretches the widget to the full height of its parent in stack mode. |
+| `fullWidth` | `boolean` | Stretches the widget to the full width of its parent. |
+| `center` | `boolean` | Centres the widget on both axes in stack mode. |
+| `centerY` | `boolean` | Centres the widget vertically in stack mode. |
+| `centerX` | `boolean` | Centres the widget horizontally in stack mode. |
+| `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
+| `z` | `number` | Alias of `zIndex`. |
+| `end` | `Size` | Logical alias of `right`, used by the stack placement shorthands. |
+| `start` | `Size` | Logical alias of `left`, used by the stack placement shorthands. |
+| `inset` | `Size` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
+| `left` | `Size` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
+| `bottom` | `Size` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |
+| `right` | `Size` | Offset from the right edge. A number is pixels; a string uses any CSS unit. |
+| `top` | `Size` | Offset from the top edge. A number is pixels; a string uses any CSS unit. |
+| `pos` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | Alias of `position`. |
+| `position` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | CSS `position` value, or `stack` for centered stacking. |
+| `width` | `Size` | Width of the widget. A number is pixels; a string uses any CSS unit. |
+| `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `textAlign` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | The `textAlign` value for the widget. |
+| `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
+| `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
+| `flexBasis` | `Size` | The `flexBasis` value for the widget. |
+| `minWidth` | `Size` | Minimum width the widget may shrink to. |
+| `maxWidth` | `Size` | Maximum width the widget may grow to. |
+| `minHeight` | `Size` | Minimum height the widget may shrink to. |
+| `maxHeight` | `Size` | Maximum height the widget may grow to. |
+| `border` | `string` | CSS `border` shorthand for all four edges: width, style and color in one string. |
+| `borderTop` | `string` | The top edge of the border alone, for a widget whose rim differs per side. |
+| `borderBottom` | `string` | The bottom edge of the border alone, for a widget whose rim differs per side. |
+| `borderLeft` | `string` | The left edge of the border alone, for a widget whose rim differs per side. |
+| `borderRight` | `string` | The right edge of the border alone, for a widget whose rim differs per side. |
+| `cursor` | `string` | CSS `cursor` value: what the pointer becomes over the widget (`pointer`, `grab`, `not-allowed`). |
+| `display` | `string` | CSS `display` value for the container. |
+| `boxSizing` | `'border-box' \| 'content-box'` | Which box `width` and `height` measure: `border-box` keeps the size you asked for and pushes padding inward. |
+| `flexDirection` | `'row' \| 'column' \| 'row-reverse' \| 'column-reverse'` | Main axis of a flex container: `row` places children side by side, `column` stacks them. |
+| `flexGrow` | `number` | Share of the leftover space this child takes, relative to its siblings. |
+| `flexShrink` | `number` | How readily the child gives space back when the row overflows; `0` keeps its size. |
+| `gap` | `number \| string` | Space between children along the layout axis. |
+| `alignItems` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'` | Aligns children across the cross axis (CSS `align-items`). |
+| `justifyContent` | `'flex-start' \| 'center' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly'` | Aligns children along the main axis (CSS `justify-content`). |
+| `fontSize` | `number` | Size of the font. |
+| `borderColor` | `Color` | Color used for the border. |
+| `borderWidth` | `number` | Width of the border. |
+| `padding` | `Padding` | Space inside the widget, between its content and its border. |
+| `paddingTop` | `Size` | Space inside the widget, on the top edge only. |
+| `paddingRight` | `Size` | Space inside the widget, on the right edge only. |
+| `paddingBottom` | `Size` | Space inside the widget, on the bottom edge only. |
+| `paddingLeft` | `Size` | Space inside the widget, on the left edge only. |
+| `pt` | `Size` | Alias of `paddingTop`. |
+| `pr` | `Size` | Alias of `paddingRight`. |
+| `pb` | `Size` | Alias of `paddingBottom`. |
+| `pl` | `Size` | Alias of `paddingLeft`. |
+| `margin` | `Margin` | Space outside the widget, between it and its neighbors. |
+| `marginTop` | `Size` | Space outside the widget, on the top edge only. |
+| `marginRight` | `Size` | Space outside the widget, on the right edge only. |
+| `marginBottom` | `Size` | Space outside the widget, on the bottom edge only. |
+| `marginLeft` | `Size` | Space outside the widget, on the left edge only. |
+| `mt` | `Size` | Alias of `marginTop`. |
+| `mr` | `Size` | Alias of `marginRight`. |
+| `mb` | `Size` | Alias of `marginBottom`. |
+| `ml` | `Size` | Alias of `marginLeft`. |
+| `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
+| `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
+| `color` | `Color` | Foreground color, usually the text or icon color. |
+| `borderRadius` | `number \| string` | Rounds the corners of the widget. |
+| `elevation` | `number \| string` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
+| `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
+| `filter` | `string` | Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`. |
+| `backdropFilter` | `string` | Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass. |
+| `maskImage` | `string` | Raw CSS `mask-image` value, used to fade a widget out at its edges instead of cutting it. |
+| `bgImage` | `string` | Image painted behind the widget's content (CSS `background-image`), placed with `bgSize` and `bgPosition`. |
+| `bgSize` | `string` | How the background image fills its box (`cover`, `contain`, or a length). |
+| `bgPosition` | `string` | Where the background image is anchored (`center`, `top`, `50% 20%`). |
+| `bgRepeat` | `string` | Whether the background image tiles; `no-repeat` for a single cover. |
+| `bgBlur` | `number` | The `bgBlur` value for the widget. |
+| `blur` | `number` | The `blur` value for the widget. |
+| `backdropBlur` | `number` | The `backdropBlur` value for the widget. |
+| `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
+| `transition` | `string` | The `transition` value for the widget. |
+| `animation` | `string` | The `animation` value for the widget. |
+| `transform` | `string` | The `transform` value for the widget. |
+| `translate` | `string` | The `translate` value for the widget. |
+| `rotate` | `string` | The `rotate` value for the widget. |
+| `scale` | `string` | The `scale` value for the widget. |
+| `transformOrigin` | `string` | The `transformOrigin` value for the widget. |
+| `fill` | `string` | The `fill` value for the widget. |
+| `fillOpacity` | `number` | Opacity of the fill. |
+| `stroke` | `string` | The `stroke` value for the widget. |
+| `strokeLinecap` | `string` | The `strokeLinecap` value for the widget. |
+| `strokeLinejoin` | `string` | The `strokeLinejoin` value for the widget. |
+| `strokeDasharray` | `string` | The `strokeDasharray` value for the widget. |
+| `stopColor` | `string` | Color used for the stop. |
+| `stopOpacity` | `number` | Opacity of the stop. |
+| `vectorEffect` | `string` | The `vectorEffect` value for the widget. |
+| `fontVariantNumeric` | `string` | The `fontVariantNumeric` value for the widget. |
+| `fontStretch` | `string` | The `fontStretch` value for the widget. |
+| `fontStyle` | `'normal' \| 'italic' \| 'oblique' \| string` | The `fontStyle` value for the widget. |
+| `verticalAlign` | `string` | The `verticalAlign` value for the widget. |
+| `listStyle` | `string` | The `listStyle` value for the widget. |
+| `textUnderlineOffset` | `Size` | Offset for the text underline. |
+| `textDecorationColor` | `Color` | Color used for the text decoration. |
+| `textShadow` | `string` | The `textShadow` value for the widget. |
+| `overflowWrap` | `string` | The `overflowWrap` value for the widget. |
+| `scrollbarWidth` | `'auto' \| 'thin' \| 'none'` | Width of the scrollbar. |
+| `mixBlendMode` | `string` | The `mixBlendMode` value for the widget. |
+| `isolation` | `'auto' \| 'isolate'` | The `isolation` value for the widget. |
+| `colorScheme` | `'light' \| 'dark' \| 'light dark' \| 'dark light' \| 'normal' \| 'only light' \| string` | The `colorScheme` value for the widget. |
+| `appearance` | `string` | The `appearance` value for the widget. |
+| `accentColor` | `Color` | Color used for the accent. |
+| `forcedColorAdjust` | `'auto' \| 'none'` | The `forcedColorAdjust` value for the widget. |
+| `resize` | `'none' \| 'both' \| 'horizontal' \| 'vertical' \| 'block' \| 'inline'` | The `resize` value for the widget. |
+| `overscrollBehavior` | `string` | The `overscrollBehavior` value for the widget. |
+| `boxShadow` | `string` | The `boxShadow` value for the widget. |
+| `willChange` | `string` | The `willChange` value for the widget. |
+| `gradient` | `string` | CSS gradient used as the fill. |
+| `clipPath` | `string` | The `clipPath` value for the widget. |
+| `aspectRatio` | `string` | The `aspectRatio` value for the widget. |
+| `lineClamp` | `number` | The `lineClamp` value for the widget. |
+| `webkitBoxOrient` | `string` | The `webkitBoxOrient` value for the widget. |
+| `gridTemplateColumns` | `string` | The `gridTemplateColumns` value for the widget. |
+| `gridTemplateRows` | `string` | The `gridTemplateRows` value for the widget. |
+| `gridAutoFlow` | `string` | The `gridAutoFlow` value for the widget. |
+| `placeItems` | `string` | The `placeItems` value for the widget. |
+| `justifyItems` | `string` | The `justifyItems` value for the widget. |
+| `placeContent` | `string` | The `placeContent` value for the widget. |
+| `justifySelf` | `string` | The `justifySelf` value for the widget. |
+| `gridColumn` | `string` | The `gridColumn` value for the widget. |
+| `gridRow` | `string` | The `gridRow` value for the widget. |
+| `gridArea` | `string` | The `gridArea` value for the widget. |
+| `gridTemplateAreas` | `string` | The `gridTemplateAreas` value for the widget. |
+| `gridAutoColumns` | `string` | The `gridAutoColumns` value for the widget. |
+| `order` | `number` | The `order` value for the widget. |
+| `gapX` | `Size` | The `gapX` value for the widget. |
+| `gapY` | `Size` | The `gapY` value for the widget. |
+| `backgroundClip` | `string` | The `backgroundClip` value for the widget. |
+| `textFillColor` | `Color` | Color used for the text fill. |
+| `visible` | `boolean` | Whether the widget is rendered and visible. |
+| `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
+| `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
+| `onClick` | `(event?: Event) => void` | Callback fired when the widget is clicked. Alias: `onPress`. |
+| `onHover` | `(event?: Event) => void` | Event handler for the `onHover` event. |
+| `onHoverEnd` | `(event?: Event) => void` | Event handler for the `onHoverEnd` event. |
+| `onclick` | `(event?: Event) => void` | Lowercase alias of `onClick`, kept because the shipped templates and the HTML habit write it. |
+| `alignSelf` | `AlignSelf` | Overrides the parent's `alignItems` for this child alone (CSS `align-self`). Alias: `selfAlign`. |
+| `selfAlign` | `AlignSelf` | Alias of `alignSelf`. |
+| `overflow` | `'auto' \| 'hidden' \| 'visible' \| 'scroll' \| 'clip'` | How overflowing content is handled (`hidden`, `auto`, `scroll`). |
+| `overflowX` | `'auto' \| 'hidden' \| 'visible' \| 'scroll' \| 'clip'` | The `overflowX` value for the widget. |
+| `overflowY` | `'auto' \| 'hidden' \| 'visible' \| 'scroll' \| 'clip'` | The `overflowY` value for the widget. |
+| `textOverflow` | `'clip' \| 'ellipsis' \| string` | The `textOverflow` value for the widget. |
+| `whiteSpace` | `'normal' \| 'nowrap' \| 'pre' \| 'pre-wrap' \| 'pre-line' \| string` | The `whiteSpace` value for the widget. |
+| `id` | `string` | DOM `id` for the rendered element. |
+| `className` | `string` | CSS class names applied to the rendered element. |
+| `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
+| `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
+| `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
+
+## Examples
+
+### Everyday
+
+```javascript
+import { Waveform } from "flet-box";
+
+const wave = Waveform({
+  peaks,
+  progress: player.time / player.duration,
+  onSeek: (fraction) => player.seek(fraction * player.duration),
+  label: "Song position",
+});
+```
+
+### Full
+
+```javascript
+import { Waveform, colors } from "flet-box";
+
+const wave = Waveform({
+  peaks,                // 0..1, one per bar
+  progress: 0.35,       // played share
+  height: 56,
+  gap: 3,
+  radius: 3,
+  color: colors.textDisabled,
+  playedColor: colors.primary,
+  onSeek: (fraction) => player.seek(fraction * duration),
+  label: "Song position",
+});
+```
+
+## Tips
+
+- Decode once and cache the peaks: decoding a file is the expensive half, drawing is not.
+- progress is a share (0..1), not seconds: divide by the duration yourself.
+- Pass the same number of peaks on every update, or the strip is rebuilt.
+
+## Accessibility
+
+- Without label the strip is decorative (aria-hidden). With onSeek it becomes role=slider with aria-valuenow, so give it a label.
+- Pair it with the screen's own slider when keyboard seeking matters: the strip only reads clicks.
+
+## Behavior
+
+- peaks are clamped to 0..1 and non-finite entries are dropped.
+- onSeek receives the clicked fraction of the width (0..1); multiply by the duration to seek.
+- A progress change repaints only the bars that changed color.
+
+## Related widgets
+
+- [Audio](Audio.md)
+- [MiniBars](MiniBars.md)
+- [Sparkline](Sparkline.md)
+- [ProgressBar](ProgressBar.md)
+
+---
+
+## Continue reading
+
+- **Previous:** [MiniBars](MiniBars.md)
+- **Next:** [Gauge](Gauge.md)
+- **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
+
+You are reading **Chapter 6 · Data, rich content & effects** (7 of 19).

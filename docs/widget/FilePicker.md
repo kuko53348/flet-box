@@ -30,6 +30,8 @@ const picker = FilePicker({
 | `multiple` | `boolean` | Allows selecting more than one file at a time. Defaults to false. |
 | `maxSize` | `number` | Largest file accepted, in bytes; bigger ones are skipped and reported in `meta.rejected`. |
 | `onFiles` | `(files: File[], meta: { rejected: Array<{ file: File; reason: 'too-large' }> }) => void` | Called with the accepted `File[]` and `{ rejected }` after a selection or drop. |
+| `directory` | `boolean` | The `directory` value for the widget. |
+| `onEntries` | `(entries: FilePickerEntry[]) => void` | Event handler for the `onEntries` event. |
 
 ### Common props
 
@@ -56,6 +58,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `position` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | CSS `position` value, or `stack` for centered stacking. |
 | `width` | `Size` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `textAlign` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | The `textAlign` value for the widget. |
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
 | `flexBasis` | `Size` | The `flexBasis` value for the widget. |

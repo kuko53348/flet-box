@@ -6,6 +6,13 @@
       "Container({ child: Text({ text: \"Hello\" }) })"
     ]
   },
+  "FletBox widgets Waveform.basic": {
+    "prefix": "Waveform.basic",
+    "description": "Make a FletBox widgets Waveform.basic widget",
+    "body": [
+      "Waveform({ peaks: [0.2, 0.6, 0.9, 0.4], progress: 0.5 })"
+    ]
+  },
   "FletBox widgets Container.normal": {
     "prefix": "Container.normal",
     "description": "Make a FletBox widgets Container.normal widget",

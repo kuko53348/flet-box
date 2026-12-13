@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 540006,
-    "gzip": 168646,
-    "brotli": 141161,
+    "raw": 546057,
+    "gzip": 170740,
+    "brotli": 142799,
     "modules": {
       "src/widget-factory/translateProps.js": 47712,
       "src/widgets/Markdown.js": 23419,
@@ -17,7 +17,7 @@
       "src/widgets/Input.js": 8467,
       "src/widgets/ListView.js": 7716,
       "src/widgets/Modal.js": 7098,
-      "src/index.js": 7007,
+      "src/index.js": 7059,
       "src/navigations/Scaffold.js": 6921,
       "src/widgets/Accordion.js": 6883,
       "src/widgets/Calendar.js": 6510,
@@ -39,6 +39,7 @@
       "src/widgets/Menu.js": 4564,
       "src/widgets/TreeView.js": 4405,
       "src/widgets/DataTable.js": 4295,
+      "src/widgets/FilePicker.js": 4062,
       "src/navigations/CollapsibleSideBar.js": 4044,
       "src/widgets/Carousel.js": 4032,
       "src/widgets/Heatmap.js": 3800,
@@ -50,11 +51,11 @@
       "src/widgets/RadarChart.js": 3503,
       "src/widgets/Pagination.js": 3500,
       "src/utils/syntaxHighlight.js": 3470,
+      "src/tools/media.js": 3442,
       "src/widgets/ThemeSystem.js": 3439,
       "src/tools/color.js": 3436,
       "src/widgets/SnackBar.js": 3430,
       "src/tools/actions.js": 3352,
-      "src/widgets/FilePicker.js": 3260,
       "src/widgets/ListTile.js": 3193,
       "src/widgets/Text.js": 3175,
       "src/animations/animate.js": 3152,
@@ -99,6 +100,7 @@
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1795,
       "src/services/errorModal.js": 1765,
+      "src/widgets/Waveform.js": 1755,
       "src/animations/motion.js": 1739,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
@@ -185,7 +187,7 @@
   },
   "demo": {
     "raw": 131930,
-    "gzip": 36630,
-    "brotli": 31601
+    "gzip": 36626,
+    "brotli": 31742
   }
 }
