@@ -485,6 +485,23 @@ export const BottomNavigation = (props = {}) => {
     if (originalCleanup) originalCleanup();
   };
 
+  // Floating center tab: the middle item rides above the bar on its own
+  // accent plate, the way the reference's "Floating Button" theme does.
+  if (barTheme === "floating" && buttons.length % 2 === 1) {
+    const middle = buttons[Math.floor(buttons.length / 2)]?.btn;
+    if (middle) {
+      middle.style.transform = "translateY(-14px)";
+      const icon = middle.querySelector(".material-icons");
+      if (icon) {
+        icon.style.background = colors.primary;
+        icon.style.color = colors.onPrimary;
+        icon.style.borderRadius = "999px";
+        icon.style.padding = "10px";
+        icon.style.transition = "transform 220ms cubic-bezier(.22, 1, .36, 1)";
+      }
+    }
+  }
+
   return container;
 };
 
