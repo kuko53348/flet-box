@@ -218,8 +218,8 @@ export const AppBar = (props = {}) => {
     appBar.style.borderBottom = "1px solid rgba(34, 166, 242, 0.6)";
     appBar.style.boxShadow = "0 4px 18px rgba(34, 166, 242, 0.25)";
   } else if (appBarTheme === "floating") {
-    appBar.style.borderRadius = "1.5rem";
-    appBar.style.margin = "0.5rem";
+    appBar.style.borderRadius = toREM(24);
+    appBar.style.margin = toREM(8);
   }
 
   // ========== LEFT SECTION ==========

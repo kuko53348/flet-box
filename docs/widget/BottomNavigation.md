@@ -43,6 +43,7 @@ BottomNavigation({
 | `selectedColor` | Color | `colors.primary` | Icon/label color of the active tab. |
 | `unselectedColor` | Color | `colors.textSecondary` | Color of inactive tabs. |
 | `showLabels` | boolean | `true` | Show the label under each icon. |
+| `barTheme` | string | `body[data-bartheme]` or `"solid"` | Theme preset: `solid`, `glass`, `neon`, `floating`, `bounce` or `spotlight`. |
 | `iconSize` | number | `24` | Icon size in pixels. |
 | `height` | number | `65` | Bar height in pixels. |
 | `margin`, `marginTop`, `marginRight`, `marginBottom`, `marginLeft` | number or string | `0` | Outer spacing (the bar shrinks to `calc(100% - margins)`). |

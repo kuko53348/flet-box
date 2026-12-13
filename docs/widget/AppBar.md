@@ -36,6 +36,7 @@ AppBar({ title: "Profile" });
 | `gradient` | string | `null` | A CSS `background` image (from the `gradient(...)` helper) — overrides `backgroundColor`. |
 | `titleColor` | Color | `colors.text` | Title color. |
 | `iconColor` | Color | `titleColor` | Color of the leading/back icon. |
+| `appBarTheme` | string | `body[data-appbar]` or `"solid"` | Theme preset: `solid`, `glass` (blur), `neon` or `floating`. |
 | `titleSize` | number | `20` | Title font size. |
 | `titleWeight` | string | `"500"` | Title font weight. |
 | `centerTitle` | boolean | `false` | Center the title instead of left-aligning it. |

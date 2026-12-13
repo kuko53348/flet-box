@@ -56,6 +56,7 @@ import { getCurrentPath, subscribe, goTo } from "./Router.js";
  *   - `getCurrentRoute(): string|null` — returns the current router path (router mode only).
  */
 import { toREM } from "../utils/units.js";
+import { injectKeyframes } from "../utils/styleInjector.js";
 import { SHADOW_LEVELS } from "../tools/shadow.js";
 
 export const BottomNavigation = (props = {}) => {
@@ -139,28 +140,28 @@ export const BottomNavigation = (props = {}) => {
   if (barTheme === "glass") {
     container.style.backdropFilter = "blur(16px)";
     container.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
-    container.style.borderRadius = "1.5rem";
+    container.style.borderRadius = toREM(24);
     container.style.border = "1px solid rgba(255, 255, 255, 0.07)";
   } else if (barTheme === "neon") {
     container.style.backgroundColor = "rgba(6, 10, 16, 0.92)";
-    container.style.borderRadius = "999px";
+    container.style.borderRadius = toREM(999);
     container.style.border = "1px solid rgba(34, 166, 242, 0.55)";
     container.style.boxShadow = "0 0 18px rgba(34, 166, 242, 0.35)";
   } else if (barTheme === "floating") {
     container.style.backgroundColor = "rgba(24, 27, 33, 0.9)";
-    container.style.borderRadius = "999px";
-    container.style.marginLeft = "0.75rem";
-    container.style.marginRight = "0.75rem";
-    container.style.marginBottom = "0.75rem";
+    container.style.borderRadius = toREM(999);
+    container.style.marginLeft = toREM(12);
+    container.style.marginRight = toREM(12);
+    container.style.marginBottom = toREM(12);
   }
 
   // A themed bar is a floating pill: it needs air on every side or the rounded
   // corners sit on the screen edge and read as a flat strip. The container's
   // width already subtracts these margins, so nothing overflows.
   if (barTheme !== "solid") {
-    if (!container.style.marginLeft) container.style.marginLeft = "0.5rem";
-    if (!container.style.marginRight) container.style.marginRight = "0.5rem";
-    if (!container.style.marginBottom) container.style.marginBottom = "0.5rem";
+    if (!container.style.marginLeft) container.style.marginLeft = toREM(8);
+    if (!container.style.marginRight) container.style.marginRight = toREM(8);
+    if (!container.style.marginBottom) container.style.marginBottom = toREM(8);
   }
 
   // The active pill: one plate that slides under the selected tab instead of
@@ -202,15 +203,15 @@ export const BottomNavigation = (props = {}) => {
       // A distinct wave: the glow rides the edge and pulses, instead of a
       // static lens.
       pill.style.backgroundColor = "rgba(34, 166, 242, 0.14)";
-      pill.style.borderRadius = "999px";
+      pill.style.borderRadius = toREM(999);
       pill.style.animation = "fbNeonWave 1.4s ease-in-out infinite alternate";
-      if (typeof document !== "undefined" && !document.getElementById("fb-neon-wave")) {
-        const style = document.createElement("style");
-        style.id = "fb-neon-wave";
-        style.textContent =
-          "@keyframes fbNeonWave { from { box-shadow: 0 0 4px rgba(34,166,242,.45); } to { box-shadow: 0 0 20px rgba(34,166,242,.9); } }";
-        document.head.appendChild(style);
-      }
+      // The keyframes are the engine's to inject: a second <style> here would
+      // own a second dedupe set and the same name could be appended twice.
+      injectKeyframes(
+        "fbNeonWave",
+        "from { box-shadow: 0 0 4px rgba(34,166,242,.45); } to { box-shadow: 0 0 20px rgba(34,166,242,.9); }",
+        "fb-neon-wave",
+      );
     }
     container.appendChild(pill);
   }
@@ -514,8 +515,8 @@ export const BottomNavigation = (props = {}) => {
       if (icon) {
         icon.style.background = colors.primary;
         icon.style.color = colors.onPrimary;
-        icon.style.borderRadius = "999px";
-        icon.style.padding = "10px";
+        icon.style.borderRadius = toREM(999);
+        icon.style.padding = toREM(10);
         icon.style.transition = "transform 220ms cubic-bezier(.22, 1, .36, 1)";
       }
     }

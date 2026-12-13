@@ -1511,18 +1511,46 @@ declare module 'flet-box' {
   };
 
   export interface CollapsibleSideBarProps extends CommonProps {
-    children: Widget;
+    children?: Widget;
     expanded?: boolean;
     id?: string;
     widthExpanded?: number;
     widthCollapsed?: number;
+    /** Middle step: when set, the toggle cycles rail → medium → expanded. */
+    widthMedium?: number;
     iconSize?: number;
     onToggle?: (expanded: boolean) => void;
     bgColor?: Color;
     borderRight?: string;
+    /** Brand/content that shares the top row with the collapse toggle. */
+    header?: Widget | null;
+    /** Compact header shown while collapsed (usually just the icon). */
+    collapsedHeader?: Widget | null;
+    /** Keep the content visible and tappable while collapsed (an icon rail). */
+    keepContentWhenCollapsed?: boolean;
+    /** Pin: true keeps it expanded, false keeps the icon rail, undefined follows its toggle. */
+    pinned?: boolean;
+    onPinChange?: (pinned: boolean) => void;
+    /** Fired with the level on every step: "rail", "medium" or "expanded". */
+    onExpansionChange?: (level: 'rail' | 'medium' | 'expanded') => void;
+    /** The rail as floating groups: items, item lists, or `{ items, label?, position? }`. */
+    railGroups?: Array<Widget | Widget[] | { items: Widget | Widget[]; label?: string; position?: 'top' | 'center' | 'bottom' }>;
+    /** Vertical anchor of the rail and of the expanded panel. */
+    railPosition?: 'top' | 'center' | 'bottom';
+    /** Gap between rail groups. */
+    railGap?: number;
+    /** The floating pill's own fill while collapsed (defaults to bgColor). */
+    railBgColor?: Color;
   }
   export function CollapsibleSideBar(props: CollapsibleSideBarProps): FletWidget & {
     updateWidth(width: number): void;
+    setPinned(pinned: boolean): void;
+    setExpansion(level: 'rail' | 'medium' | 'expanded'): void;
+    getExpansion(): 'rail' | 'medium' | 'expanded';
+    setRailPosition(position: 'top' | 'center' | 'bottom'): void;
+    setRailBgColor(color: Color): void;
+    toggle(): void;
+    isPinned(): boolean;
   };
 
   // =========================================================================
@@ -1895,6 +1923,13 @@ declare module 'flet-box' {
     /** Themes for the top app bar: solid, glass, neon or floating. */
     appBarTheme?: string;
     onAppBarTheme?: (id: string) => void;
+    /** The sidebar's pin: true keeps it expanded, false keeps the icon rail. */
+    sidebarPinned?: boolean;
+    onSidebarPinned?: (pinned: boolean) => void;
+    /** Where the rail (and the expanded panel) anchors vertically. */
+    railPosition?: 'top' | 'center' | 'bottom';
+    onRailPosition?: (position: 'top' | 'center' | 'bottom') => void;
+    railPositions?: Array<{ id: string; label: string }>;
   }
   export function SettingsScreen(props?: SettingsScreenProps): FletWidget;
 

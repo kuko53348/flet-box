@@ -8279,6 +8279,28 @@
       "CollapsibleSideBar({ children: Text({ text: \"Menu\" }) })"
     ]
   },
+  "FletBox widgets CollapsibleSideBar.rail": {
+    "prefix": "CollapsibleSideBar.rail",
+    "description": "Make a FletBox widgets CollapsibleSideBar.rail widget",
+    "body": [
+      "CollapsibleSideBar({",
+      "    pinned: true,",
+      "    onPinChange: (pinned) => console.log(pinned),",
+      "    widthMedium: 180,",
+      "    onExpansionChange: (level) => console.log(level),",
+      "    railGroups: [",
+      "        { items: [Icon({ name: \"light_mode\" }), Icon({ name: \"dark_mode\" })], position: \"top\" },",
+      "        { items: [Icon({ name: \"home\" }), Icon({ name: \"search\" })], label: \"Pages\" }",
+      "    ],",
+      "    railPosition: \"center\",",
+      "    railGap: 12,",
+      "    railBgColor: colors.surface,",
+      "    collapsedHeader: Icon({ name: \"menu\" }),",
+      "    keepContentWhenCollapsed: true,",
+      "    children: Text({ text: \"Menu\" })",
+      "})"
+    ]
+  },
   "FletBox widgets CollapsibleSideBar.normal": {
     "prefix": "CollapsibleSideBar.normal",
     "description": "Make a FletBox widgets CollapsibleSideBar.normal widget",
@@ -9481,6 +9503,19 @@
     "description": "Make a FletBox widgets ThemePicker.normal widget",
     "body": [
       "ThemePicker({ size: 48, showLabels: true, onChange: (id) => console.log(\"accent:\", id) })"
+    ]
+  },
+  "FletBox widgets SettingsScreen.sidebar": {
+    "prefix": "SettingsScreen.sidebar",
+    "description": "Make a FletBox widgets SettingsScreen.sidebar widget",
+    "body": [
+      "SettingsScreen({",
+      "    sidebarPinned: true,",
+      "    onSidebarPinned: (pinned) => console.log(pinned),",
+      "    railPosition: \"center\",",
+      "    onRailPosition: (position) => console.log(position),",
+      "    railPositions: [{ id: \"top\", label: \"Top\" }, { id: \"center\", label: \"Center\" }]",
+      "})"
     ]
   },
   "FletBox widgets ThemePicker.full": {

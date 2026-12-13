@@ -716,6 +716,22 @@ Column({
 })''',
 
 'CollapsibleSideBar.basic': 'CollapsibleSideBar({ children: Text({ text: "Menu" }) })',
+'CollapsibleSideBar.rail': '''CollapsibleSideBar({
+    pinned: true,
+    onPinChange: (pinned) => console.log(pinned),
+    widthMedium: 180,
+    onExpansionChange: (level) => console.log(level),
+    railGroups: [
+        { items: [Icon({ name: "light_mode" }), Icon({ name: "dark_mode" })], position: "top" },
+        { items: [Icon({ name: "home" }), Icon({ name: "search" })], label: "Pages" }
+    ],
+    railPosition: "center",
+    railGap: 12,
+    railBgColor: colors.surface,
+    collapsedHeader: Icon({ name: "menu" }),
+    keepContentWhenCollapsed: true,
+    children: Text({ text: "Menu" })
+})''',
 'CollapsibleSideBar.normal': 'CollapsibleSideBar({ expanded: true, children: Column({ children: [DrawerItem({ label: "Home" }), DrawerItem({ label: "Settings" })] }) })',
 'CollapsibleSideBar.full': '''CollapsibleSideBar({
     expanded: isSidebarOpen,
@@ -1279,6 +1295,13 @@ map.setFollowUser(true);''',
 
 'ThemePicker.basic': 'ThemePicker({})',
 'ThemePicker.normal': 'ThemePicker({ size: 48, showLabels: true, onChange: (id) => console.log("accent:", id) })',
+'SettingsScreen.sidebar': '''SettingsScreen({
+    sidebarPinned: true,
+    onSidebarPinned: (pinned) => console.log(pinned),
+    railPosition: "center",
+    onRailPosition: (position) => console.log(position),
+    railPositions: [{ id: "top", label: "Top" }, { id: "center", label: "Center" }]
+})''',
 'ThemePicker.full': '''ThemePicker({
     accents: listAccents().filter((a) => ["blue", "teal", "green", "orange"].includes(a.id)),
     size: 48,

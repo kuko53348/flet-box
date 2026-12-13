@@ -442,7 +442,17 @@ for (const [widgetName, { consumed, rel }] of impls) {
   if (!interfaces.has(`${widgetName}Props`)) continue;
   const ifaceName = `${widgetName}Props`;
   const declared = interfaces.has(ifaceName) ? interfaceProps(ifaceName) : new Map();
+  // Methods of the language's own collections are reads like `options.map(…)`,
+  // not widget props: counting them invented a `map` prop on every widget that
+  // iterates an array. None of these names is a FletBox prop.
+  const LANGUAGE_METHODS = new Set([
+    "map", "filter", "forEach", "find", "findIndex", "reduce", "some", "every",
+    "slice", "splice", "concat", "join", "split", "trim", "push", "pop", "shift",
+    "sort", "reverse", "includes", "indexOf", "lastIndexOf", "replace", "match",
+    "toString", "valueOf", "hasOwnProperty",
+  ]);
   for (const prop of consumed) {
+    if (LANGUAGE_METHODS.has(prop)) continue;
     if (!/^[A-Za-z_$][\w$]*$/.test(prop)) continue;
     if (PROP_MAP.has(prop) || ENGINE_HANDLED.has(prop)) continue;
     // A prop the target declares is a declared prop, not an internal leak: the

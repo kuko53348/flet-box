@@ -1,7 +1,9 @@
 // widgets/SettingsScreen.js
-// The default Settings page of a new app: appearance (theme, icons,
-// background), language, and About with both repositories plus a button that
-// demonstrates the error report. Everything is a prop so an app can trim it.
+/** @file SettingsScreen.js
+ * The default Settings page of a new app: appearance (theme, icons,
+ * background), language, and About with both repositories plus a button that
+ * demonstrates the error report. Everything is a prop so an app can trim it.
+ */
 import { Column } from "./Column.js";
 import { Row } from "./Row.js";
 import { Text } from "./Text.js";
@@ -40,7 +42,7 @@ const row = (icon, title, subtitle, trailing, onPress) =>
     cursor: onPress ? "pointer" : "default",
     onPress,
     children: [
-      Icon({ name: icon, size: 22, color: colors.textSecondary }),
+      Icon({ name: icon, size: 22, color: colors.text }),
       Column({
         flex: 1,
         gap: 4,
@@ -49,7 +51,7 @@ const row = (icon, title, subtitle, trailing, onPress) =>
           subtitle ? Text({ text: subtitle, size: 12, color: colors.textSecondary, lineHeight: 1.4 }) : null,
         ].filter(Boolean),
       }),
-      trailing || (onPress ? Icon({ name: "chevron_right", size: 20, color: colors.textDisabled }) : null),
+      trailing || (onPress ? Icon({ name: "chevron_right", size: 20, color: colors.textSecondary }) : null),
     ].filter(Boolean),
   });
 
@@ -149,6 +151,17 @@ export const SettingsScreen = (props = {}) => {
     onBarTheme,
     appBarTheme = "solid",
     onAppBarTheme,
+    // The sidebar's pin and rail anchor: the app owns the value (a pref) and
+    // applies it to its CollapsibleSideBar.
+    sidebarPinned = true,
+    onSidebarPinned,
+    railPosition = "center",
+    onRailPosition,
+    railPositions = [
+      { id: "top", label: "Top" },
+      { id: "center", label: "Center" },
+      { id: "bottom", label: "Bottom" },
+    ],
   } = props;
 
   const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
@@ -177,7 +190,7 @@ export const SettingsScreen = (props = {}) => {
   const iconRow = row("interests", "Icons", iconPacks.find((pack) => pack.id === iconPack)?.label || iconPack, null, () => {
     choiceSheet("Icons", iconPacks, iconPack, (id) => {
       if (typeof document !== "undefined") document.body.dataset.icons = id;
-      onIconPack?.(id);
+      onIconPack?. (id);
       iconRow.update({ children: [...iconRow.children.slice(0, 2), Text({ text: iconPacks.find((pack) => pack.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
     });
   });
@@ -186,15 +199,40 @@ export const SettingsScreen = (props = {}) => {
   const navRow = row("dock_to_right", "Navigation bar", navStyles.find((item) => item.id === navStyle)?.label || navStyle, null, () => {
     choiceSheet("Navigation bar", navStyles, navStyle, (id) => {
       if (typeof document !== "undefined") document.body.dataset.nav = id;
-      onNavStyle?.(id);
+      onNavStyle?. (id);
       navRow.update({ children: [...navRow.children.slice(0, 2), Text({ text: navStyles.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+    });
+  });
+
+  // Pin: expanded (the full panel) or the icon rail. The value lives in the
+  // app, which passes it to CollapsibleSideBar.
+  const pinRow = row("push_pin", "Pin sidebar", sidebarPinned ? "Pinned" : "Icon rail", null, () => {
+    choiceSheet(
+      "Pin sidebar",
+      [
+        { id: "pinned", label: "Pinned (expanded)" },
+        { id: "rail", label: "Icon rail" },
+      ],
+      sidebarPinned ? "pinned" : "rail",
+      (id) => {
+        onSidebarPinned?. (id === "pinned");
+        pinRow.update({ children: [...pinRow.children.slice(0, 2), Text({ text: id === "pinned" ? "Pinned" : "Icon rail", size: 14, color: colors.textSecondary })] });
+      },
+    );
+  });
+
+  // Where the rail sits vertically (and where the expanded panel anchors).
+  const railRow = row("align_vertical_center", "Rail position", railPositions.find((item) => item.id === railPosition)?.label || railPosition, null, () => {
+    choiceSheet("Rail position", railPositions, railPosition, (id) => {
+      onRailPosition?. (id);
+      railRow.update({ children: [...railRow.children.slice(0, 2), Text({ text: railPositions.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
     });
   });
 
   const barRow = row("tune", "Tab bar", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
     choiceSheet("Tab bar", barThemes, barTheme, (id) => {
       if (typeof document !== "undefined") document.body.dataset.bartheme = id;
-      onBarTheme?.(id);
+      onBarTheme?. (id);
       barRow.update({ children: [...barRow.children.slice(0, 2), Text({ text: barThemes.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
     });
   });
@@ -208,7 +246,7 @@ export const SettingsScreen = (props = {}) => {
     ];
     choiceSheet("App bar", options, appBarTheme, (id) => {
       if (typeof document !== "undefined") document.body.dataset.appbar = id;
-      onAppBarTheme?.(id);
+      onAppBarTheme?. (id);
       appBarRow.update({ children: [...appBarRow.children.slice(0, 2), Text({ text: id, size: 14, color: colors.textSecondary })] });
     });
   });
@@ -216,7 +254,7 @@ export const SettingsScreen = (props = {}) => {
   const backgroundRow = backgrounds.length
     ? row("wallpaper", "Background", backgrounds.find((item) => item.id === background)?.label || "", null, () => {
         choiceSheet("Background", backgrounds, background, (id) => {
-          onBackground?.(id);
+          onBackground?. (id);
           backgroundRow.update({ children: [...backgroundRow.children.slice(0, 2), Text({ text: backgrounds.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
         });
       })
@@ -230,6 +268,7 @@ export const SettingsScreen = (props = {}) => {
     maxWidth: 640,
     alignSelf: "center",
     paddingBottom: 32,
+    widgetName: "SettingsScreen",
     children: [
       Row({
         width: "100%",
@@ -244,6 +283,8 @@ export const SettingsScreen = (props = {}) => {
       iconRow,
       appBarRow,
       navRow,
+      pinRow,
+      railRow,
       barRow,
       backgroundRow,
       languages.length
@@ -251,7 +292,7 @@ export const SettingsScreen = (props = {}) => {
         : null,
       ...(languages.length
         ? languages.map((item) =>
-            row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => onLanguage?.(item.id)),
+            row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => onLanguage?. (item.id)),
           )
         : []),
       section("About"),
@@ -261,7 +302,7 @@ export const SettingsScreen = (props = {}) => {
         gap: 4,
         alignItems: "center",
         children: [
-          Text({ text: appName, size: 20, weight: "700", color: colors.text }),
+          Text({ text: appName, size: 18, weight: "700", color: colors.text }),
           Text({ text: `Version ${appVersion}`, size: 12, color: colors.textSecondary }),
         ],
       }),
@@ -290,7 +331,7 @@ export const SettingsScreen = (props = {}) => {
         text: "The report offers the app's tracker and FletBox's own: a bug in the app goes to the app, one in the framework goes to the framework.",
         size: 12,
         color: colors.textSecondary,
-        align: "center",
+        align: "left",
         paddingTop: 12,
         paddingLeft: 16,
         paddingRight: 16,

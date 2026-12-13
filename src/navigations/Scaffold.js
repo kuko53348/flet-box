@@ -739,7 +739,7 @@ export const Scaffold = (props = {}) => {
         // Same nav theme as the sidebar (Ajustes): glass is translucent.
         bgColor:
           typeof document !== "undefined" && document.body?.dataset?.nav === "glass"
-            ? "rgba(18, 20, 24, 0.72)"
+            ? colors.glass
             : colors.surface,
         borderRadius: 24,
         elevation: 4,
@@ -750,18 +750,22 @@ export const Scaffold = (props = {}) => {
         document.body.appendChild(drawerInstance.element);
       }
     } else {
-      finalLeftNavBar = CollapsibleSideBar({
-        expanded: true,
-        widthExpanded: leftNavBarWidth,
-        widthCollapsed: 70,
-        bgColor: colors.surface,
-        borderRight: `1px solid ${colors.border}`,
-        // An icon rail: collapsed, the icons stay visible and tappable.
-        keepContentWhenCollapsed: true,
-        header: leftNavBarHeader,
-        collapsedHeader: leftNavBarHeaderCollapsed,
-        children: content,
-      });
+      // An app that already built its own CollapsibleSideBar (its own rail,
+      // pin and header) owns the slot: wrapping it again would nest two bars.
+      finalLeftNavBar = content?._fbCollapsibleSideBar
+        ? content
+        : CollapsibleSideBar({
+            expanded: true,
+            widthExpanded: leftNavBarWidth,
+            widthCollapsed: 70,
+            bgColor: colors.surface,
+            borderRight: `1px solid ${colors.border}`,
+            // An icon rail: collapsed, the icons stay visible and tappable.
+            keepContentWhenCollapsed: true,
+            header: leftNavBarHeader,
+            collapsedHeader: leftNavBarHeaderCollapsed,
+            children: content,
+          });
     }
   }
 

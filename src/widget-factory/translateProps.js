@@ -622,6 +622,22 @@ export const ALL_PROPS = [
   { prop: "expanded", domProp: "expanded", type: "special" },
   { prop: "widthExpanded", domProp: "widthExpanded", type: "special" },
   { prop: "widthCollapsed", domProp: "widthCollapsed", type: "special" },
+  { prop: "widthMedium", domProp: "widthMedium", type: "special" },
+  { prop: "onExpansionChange", domProp: "onExpansionChange", type: "special" },
+  // The pin and the rail: read by the sidebar, never written to the DOM.
+  { prop: "pinned", domProp: "pinned", type: "special" },
+  { prop: "onPinChange", domProp: "onPinChange", type: "special" },
+  { prop: "railGroups", domProp: "railGroups", type: "special" },
+  { prop: "railPosition", domProp: "railPosition", type: "special" },
+  { prop: "railGap", domProp: "railGap", type: "special" },
+  { prop: "railBgColor", domProp: "railBgColor", type: "special" },
+  { prop: "collapsedHeader", domProp: "collapsedHeader", type: "special" },
+  { prop: "keepContentWhenCollapsed", domProp: "keepContentWhenCollapsed", type: "special" },
+  // SettingsScreen's sidebar rows: the app owns the value and applies it.
+  { prop: "sidebarPinned", domProp: "sidebarPinned", type: "special" },
+  { prop: "onSidebarPinned", domProp: "onSidebarPinned", type: "special" },
+  { prop: "onRailPosition", domProp: "onRailPosition", type: "special" },
+  { prop: "railPositions", domProp: "railPositions", type: "special" },
   { prop: "showTooltip", domProp: "showTooltip", type: "special" },
   // Legacy alias of `delay`, still honoured by Tooltip.
   { prop: "tooltipDelay", domProp: "tooltipDelay", type: "special" },
