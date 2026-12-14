@@ -76,6 +76,11 @@ export const Text = (props = {}) => {
     // A long unbroken token (email, URL, tracking id) wraps instead of
     // bleeding past the right edge of its box.
     overflowWrap: "break-word",
+    // Labels are UI, not copy: a press-and-hold must not start a text
+    // selection (or the platform callout menu) over them — long-press
+    // belongs to the row's own gestures. An explicit `userSelect` prop
+    // still wins via ...rest below for text meant to be copied.
+    userSelect: "none",
   };
 
   if (type === "h1" || type === "h2") cssStyles.marginBottom = "0.5em";
@@ -127,6 +132,9 @@ export const Text = (props = {}) => {
   });
 
   const baseElement = element;
+  // The iOS/Android long-press callout ("Copy / Share / Search") follows the
+  // same press as userSelect:none above; suppress it on the text itself.
+  baseElement.style.webkitTouchCallout = "none";
   const orderedStyles = [...safeStyles].reverse();
   if (italicOn && !safeStyles.includes("italic")) orderedStyles.unshift("italic");
   for (const style of orderedStyles) {
