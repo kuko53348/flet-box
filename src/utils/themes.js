@@ -463,6 +463,77 @@ export const applyPalette = (themeName) => {
   return colors;
 };
 
+// The theme-change ball: an expanding disc in the *new* background colour
+// (white into light, near-black into dark) that blooms from the reader's last
+// tap and dissolves. The palette itself still applies synchronously above —
+// the ball is pure flourish on top and never delays a repaint contract.
+let lastInputAt = 0;
+let lastInputX = 0;
+let lastInputY = 0;
+let inputTracked = false;
+let activeThemeBall = null;
+
+const trackThemeInput = () => {
+  if (inputTracked || typeof window === "undefined") return;
+  inputTracked = true;
+  const remember = (event) => {
+    lastInputAt = Date.now();
+    if (typeof event.clientX === "number") {
+      lastInputX = event.clientX;
+      lastInputY = event.clientY;
+    }
+  };
+  window.addEventListener("pointerdown", remember, { capture: true, passive: true });
+  window.addEventListener("keydown", remember, { capture: true, passive: true });
+};
+
+// Registered at load, not on first setTheme: the tap that causes the first
+// theme change of a session happens before any setTheme had a chance to ask.
+trackThemeInput();
+
+const spawnThemeBall = () => {
+  try {
+    if (typeof document === "undefined" || !document.body || !document.createElement) return;
+    if (typeof window === "undefined") return;
+    if (window.matchMedia?. ("(prefers-reduced-motion: reduce)").matches) return;
+    if (Date.now() - lastInputAt > 800) return;
+    const vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (!vw || !vh) return;
+    if (activeThemeBall) {
+      activeThemeBall.remove();
+      activeThemeBall = null;
+    }
+    const ox = Math.max(0, Math.min(vw, lastInputX || vw / 2));
+    const oy = Math.max(0, Math.min(vh, lastInputY || vh / 2));
+    const maxR = Math.hypot(Math.max(ox, vw - ox), Math.max(oy, vh - oy));
+    const ball = document.createElement("div");
+    ball.setAttribute("aria-hidden", "true");
+    ball.style.cssText =
+      `position:fixed;left:${ox - maxR}px;top:${oy - maxR}px;width:${maxR * 2}px;height:${maxR * 2}px;` +
+      `border-radius:50%;background:${colors.background};pointer-events:none;z-index:2147483647;` +
+      "transform:scale(0);will-change:transform,opacity;";
+    document.body.appendChild(ball);
+    activeThemeBall = ball;
+    const done = () => {
+      if (activeThemeBall === ball) activeThemeBall = null;
+      ball.remove();
+    };
+    const animation = ball.animate(
+      [
+        { transform: "scale(0)", opacity: "1" },
+        { transform: "scale(1)", opacity: "1", offset: 0.72 },
+        { transform: "scale(1)", opacity: "0" },
+      ],
+      { duration: 540, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" },
+    );
+    if (animation?.finished) animation.finished.then(done).catch (done);
+    else setTimeout(done, 580);
+  } catch {
+    // The theme already applied; the ball is only flourish.
+  }
+};
+
 /**
  * Applies a named theme palette to the global `colors` object, updates all
  * CSS custom properties on `:root`, persists the choice to `localStorage`,
@@ -498,7 +569,10 @@ export const setTheme = (themeName) => {
     }
   }
 
+  trackThemeInput();
+  const previousName = livePaletteName;
   applyPalette(name);
+  if (previousName && previousName !== name) spawnThemeBall();
   return colors;
 };
 
