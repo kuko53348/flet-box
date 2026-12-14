@@ -198,6 +198,10 @@ export const Slider = (props = {}) => {
   const fill = WidgetFactory({
     tag: "div",
     position: "absolute",
+    // The fill is what a finger usually lands on; it needs the same
+    // touch-action contract as track/thumb or the scroll takeover starts
+    // from the hit element despite its none ancestors.
+    touchAction: "none",
     backgroundColor: color,
     borderRadius: trackLength,
     transition: disabled ? "none" : FILL_EASE,
@@ -458,6 +462,7 @@ export const Slider = (props = {}) => {
   let dragging = false;
   let currentPointerId = null;
   let hasMoved = false;
+  let startValue = null;
   // Track rect captured at dragstart (see calcValueFromEvent), and an
   // unmount cleanup deferred until the gesture ends: a repaint that
   // replaces this slider mid-drag must not kill the drag before
@@ -491,15 +496,22 @@ export const Slider = (props = {}) => {
       try { thumb.releasePointerCapture(currentPointerId); } catch (e) {}
       currentPointerId = null;
     }
-    if (hasMoved && onChangeEnd) changeEndHandler?. (currentValue);
+    // A plain tap on the rail changes the value without moving: that press
+    // is a seek too, so the end-of-gesture commit fires for it as well.
+    // (Gating only on hasMoved left tap-seeks uncommitted and callers that
+    // track a drag position in onChanged stuck on the tap point forever,
+    // with their time label frozen while the audio played on.)
+    if ((hasMoved || currentValue !== startValue) && onChangeEnd) changeEndHandler?. (currentValue);
     hasMoved = false;
+    startValue = null;
     document.removeEventListener("mousemove", onMove);
     document.removeEventListener("mouseup", onEnd);
     document.removeEventListener("touchmove", onMove);
     document.removeEventListener("touchend", onEnd);
+    document.removeEventListener("touchcancel", onEnd);
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerup", onEnd);
-    document.removeEventListener("pointercancel", onEnd);
+    document.removeEventListener("pointercancel", onPointerCancel);
     thumb.style.cursor = "grab";
     fill.style.transition = disabled ? "none" : FILL_EASE;
     if (wrapper.style) wrapper.style.touchAction = "";
@@ -508,6 +520,15 @@ export const Slider = (props = {}) => {
       pendingCleanup = false;
       destroySlider();
     }
+  };
+
+  // A cancelled touch pointer (scroll takeover mid-gesture) must not kill
+  // the drag: touchmove keeps flowing after pointercancel, and the matching
+  // touchend still ends the gesture through onEnd. Mouse/pen cancels have
+  // no second stream, so they end the drag as before.
+  const onPointerCancel = (e) => {
+    if (e.pointerType === "touch") return;
+    onEnd();
   };
 
   const onStart = (e) => {
@@ -537,6 +558,7 @@ export const Slider = (props = {}) => {
       clientY = e.touches[0].clientY;
     } else return;
 
+    startValue = currentValue;
     const newValue = calcValueFromEvent(clientX, clientY);
     setValue(newValue, true, false);
 
@@ -544,6 +566,7 @@ export const Slider = (props = {}) => {
     document.addEventListener("mouseup", onEnd);
     document.addEventListener("touchmove", onMove);
     document.addEventListener("touchend", onEnd);
+    document.addEventListener("touchcancel", onEnd);
     // Pointer events are the reliable family during a touch drag: modern
     // WebViews deliver pointermove while suppressing the compatibility
     // touch/mouse streams entirely, so a drag that only listened to those
@@ -552,7 +575,7 @@ export const Slider = (props = {}) => {
     // guard makes a duplicate delivery a no-op.
     document.addEventListener("pointermove", onMove);
     document.addEventListener("pointerup", onEnd);
-    document.addEventListener("pointercancel", onEnd);
+    document.addEventListener("pointercancel", onPointerCancel);
   };
 
   track.addEventListener("mousedown", onStart);
@@ -764,9 +787,10 @@ export const Slider = (props = {}) => {
     document.removeEventListener("mouseup", onEnd);
     document.removeEventListener("touchmove", onMove);
     document.removeEventListener("touchend", onEnd);
+    document.removeEventListener("touchcancel", onEnd);
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerup", onEnd);
-    document.removeEventListener("pointercancel", onEnd);
+    document.removeEventListener("pointercancel", onPointerCancel);
   };
   // Unmounting mid-drag (the app repainted this slider out of the tree)
   // must not cancel the gesture: defer the teardown until onEnd has

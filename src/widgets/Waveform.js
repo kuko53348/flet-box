@@ -84,6 +84,7 @@ export const Waveform = (props = {}) => {
         height: `${Math.max(2, Math.round(peak * 100))}%`,
         borderRadius: toREM(radius),
         backgroundColor: color,
+        touchAction: "none",
       });
       root.appendChild(bar);
       return bar;
@@ -142,16 +143,36 @@ export const Waveform = (props = {}) => {
   const onPointerUp = () => {
     seeking = false;
   };
+  // A cancelled touch pointer (scroll takeover mid-gesture) must not kill
+  // the seek: touchmove keeps flowing after pointercancel and drives the
+  // same fraction updates until touchend. Mouse/pen cancels end as before.
+  const onPointerCancel = (event) => {
+    if (event.pointerType === "touch") return;
+    onPointerUp();
+  };
+  const onTouchMove = (event) => {
+    if (!seeking || !onSeek) return;
+    const touch = event.touches?.[0];
+    if (!touch) return;
+    const fraction = fractionAt(touch.clientX);
+    if (fraction !== null) onSeek(fraction);
+  };
   root.addEventListener("pointerdown", onPointerDown);
   root.addEventListener("pointermove", onPointerMove);
   root.addEventListener("pointerup", onPointerUp);
-  root.addEventListener("pointercancel", onPointerUp);
+  root.addEventListener("pointercancel", onPointerCancel);
+  root.addEventListener("touchmove", onTouchMove);
+  root.addEventListener("touchend", onPointerUp);
+  root.addEventListener("touchcancel", onPointerUp);
   root.onUnmount(() => {
     seeking = false;
     root.removeEventListener("pointerdown", onPointerDown);
     root.removeEventListener("pointermove", onPointerMove);
     root.removeEventListener("pointerup", onPointerUp);
-    root.removeEventListener("pointercancel", onPointerUp);
+    root.removeEventListener("pointercancel", onPointerCancel);
+    root.removeEventListener("touchmove", onTouchMove);
+    root.removeEventListener("touchend", onPointerUp);
+    root.removeEventListener("touchcancel", onPointerUp);
   });
 
   composeUpdate(root, ["peaks", "progress", "color", "playedColor"], (next) => {
