@@ -6,8 +6,8 @@ import { colors, subscribeTheme } from "../utils/themes.js";
 import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
 import { Drawer } from "./Drawer.js";
 import { CollapsibleSideBar } from "./CollapsibleSideBar.js";
-import { device } from "../tools/device.js";
 import { BREAKPOINTS } from "../tools/breakpoints.js";
+import { slideIn } from "../animations/transitions.js";
 
 /**
  * @typedef {Object} ScaffoldProps
@@ -431,6 +431,15 @@ const baseScaffold = (props = {}) => {
     }
   };
 
+  // Screen entrance: a new body fades and settles in once. Reinstalling the
+  // same instance (theme flip, route revisit) must not replay it.
+  let lastAnimatedBody = null;
+  const animateBodyEntrance = (bodyWidget) => {
+    if (!bodyWidget || bodyWidget === lastAnimatedBody) return;
+    lastAnimatedBody = bodyWidget;
+    slideIn(bodyWidget, { direction: "up", distance: 12, duration: 240, fade: true });
+  };
+
   /**
    * Re-renders the body area for the current route (router mode) or static body.
    * In router mode, also updates the AppBar, bottom bar, FAB, and sidebars
@@ -477,6 +486,7 @@ const baseScaffold = (props = {}) => {
       const bodyWidget = makeFullSize(toElement(route));
       clearContainer(mainContentContainer, bodyWidget);
       if (bodyWidget && bodyWidget.parentNode !== mainContentContainer) mainContentContainer.appendChild(bodyWidget);
+      animateBodyEntrance(bodyWidget);
       updateDrawer(drawerCfg);
       updateAppBar(appBarCfg);
       updateBottomBar(bottomBarCfg);
@@ -493,6 +503,7 @@ const baseScaffold = (props = {}) => {
       const bodyWidget = body ? makeFullSize(toElement(body)) : null;
       clearContainer(mainContentContainer, bodyWidget);
       if (bodyWidget && bodyWidget.parentNode !== mainContentContainer) mainContentContainer.appendChild(bodyWidget);
+      animateBodyEntrance(bodyWidget);
       // Static mode mounts the shell zones too. They used to be router-only, so
       // the documented `Scaffold({ appBar, body })` example rendered the body
       // with no top bar, bottom bar or FAB at all.
@@ -686,7 +697,7 @@ const baseScaffold = (props = {}) => {
 
 /**
  * Scaffold is adaptive by default: on a phone (width under the framework's
- * `md` step, or a mobile device) the left navigation becomes an off-canvas
+ * `md` step) the left navigation becomes an off-canvas
  * Drawer and the right one is dropped; on a wide screen the left navigation is
  * a pinned CollapsibleSideBar and the right one shows too. `forceMobile` /
  * `forceDesktop` lock a layout for testing.
@@ -715,67 +726,77 @@ export const Scaffold = (props = {}) => {
   } = props;
 
   // The width is the framework's own `md` step, so the scaffold and every
-  // `atLeast("md")` in the app answer to the same line.
+  // `atLeast("md")` in the app answer to the same line. Width only: a UA
+  // check would keep a rotated phone (wide, but a phone UA) in the mobile
+  // layout while the app already switched to its wide shell — the bottom
+  // bar gone and the sidebar buried in a hidden drawer, with no navigation
+  // visible anywhere.
   const isMobile =
     forceMobile ||
-    (!forceDesktop && (device.isMobile() || window.innerWidth < BREAKPOINTS.md));
+    (!forceDesktop && window.innerWidth < BREAKPOINTS.md);
 
-  let finalLeftNavBar = null;
-  let drawerInstance = null;
-  if (originalLeftNavBar) {
-    const content =
-      typeof originalLeftNavBar === "function"
-        ? originalLeftNavBar()
-        : originalLeftNavBar;
-    if (isMobile) {
-      drawerInstance = Drawer({
-        header: leftNavBarHeader,
-        // `leftNavBar` may itself be a list, so it is flattened: a nested
-        // array would reach `children` as one item and break the append.
-        body: Array.isArray(content) ? content : [content],
-        footer: null,
-        position: "left",
-        width: leftNavBarWidth,
-        // Same nav theme as the sidebar (Ajustes): glass is translucent.
-        bgColor:
-          typeof document !== "undefined" && document.body?.dataset?.nav === "glass"
-            ? colors.glass
-            : colors.surface,
-        borderRadius: 24,
-        elevation: 4,
-        closeOnOverlayClick: true,
-        closeOnEsc: true,
-      });
-      if (drawerInstance?.element && !document.body.contains(drawerInstance.element)) {
-        document.body.appendChild(drawerInstance.element);
-      }
-    } else {
-      // An app that already built its own CollapsibleSideBar (its own rail,
-      // pin and header) owns the slot: wrapping it again would nest two bars.
-      finalLeftNavBar = content?._fbCollapsibleSideBar
-        ? content
-        : CollapsibleSideBar({
-            expanded: true,
-            widthExpanded: leftNavBarWidth,
-            widthCollapsed: 70,
-            bgColor: colors.surface,
-            borderRight: `1px solid ${colors.border}`,
-            // An icon rail: collapsed, the icons stay visible and tappable.
-            keepContentWhenCollapsed: true,
-            header: leftNavBarHeader,
-            collapsedHeader: leftNavBarHeaderCollapsed,
-            children: content,
-          });
+  let modeMobile = isMobile;
+  const callNav = (source) => (typeof source === "function" ? source() : source);
+
+  let cachedDrawer = null;
+  const buildMobileDrawer = () => {
+    if (cachedDrawer || !originalLeftNavBar) return cachedDrawer;
+    const content = callNav(originalLeftNavBar);
+    if (!content) return null;
+    cachedDrawer = Drawer({
+      header: leftNavBarHeader,
+      // `leftNavBar` may itself be a list, so it is flattened: a nested
+      // array would reach `children` as one item and break the append.
+      body: Array.isArray(content) ? content : [content],
+      footer: null,
+      position: "left",
+      width: leftNavBarWidth,
+      // Same nav theme as the sidebar (Ajustes): glass is translucent.
+      bgColor:
+        typeof document !== "undefined" && document.body?.dataset?.nav === "glass"
+          ? colors.glass
+          : colors.surface,
+      borderRadius: 24,
+      elevation: 4,
+      closeOnOverlayClick: true,
+      closeOnEsc: true,
+    });
+    if (cachedDrawer?.element && !document.body.contains(cachedDrawer.element)) {
+      document.body.appendChild(cachedDrawer.element);
     }
-  }
+    return cachedDrawer;
+  };
 
-  let finalRightNavBar = null;
-  if (!isMobile && originalRightNavBar) {
-    const content =
-      typeof originalRightNavBar === "function"
-        ? originalRightNavBar()
-        : originalRightNavBar;
-    finalRightNavBar = CollapsibleSideBar({
+  let cachedLeftBar = null;
+  const buildDesktopLeft = () => {
+    if (cachedLeftBar || !originalLeftNavBar) return cachedLeftBar;
+    const content = callNav(originalLeftNavBar);
+    if (!content) return null;
+    // An app that already built its own CollapsibleSideBar (its own rail,
+    // pin and header) owns the slot: wrapping it again would nest two bars.
+    cachedLeftBar = content?._fbCollapsibleSideBar
+      ? content
+      : CollapsibleSideBar({
+          expanded: true,
+          widthExpanded: leftNavBarWidth,
+          widthCollapsed: 70,
+          bgColor: colors.surface,
+          borderRight: `1px solid ${colors.border}`,
+          // An icon rail: collapsed, the icons stay visible and tappable.
+          keepContentWhenCollapsed: true,
+          header: leftNavBarHeader,
+          collapsedHeader: leftNavBarHeaderCollapsed,
+          children: content,
+        });
+    return cachedLeftBar;
+  };
+
+  let cachedRightBar = null;
+  const buildDesktopRight = () => {
+    if (cachedRightBar || !originalRightNavBar) return cachedRightBar;
+    const content = callNav(originalRightNavBar);
+    if (!content) return null;
+    cachedRightBar = CollapsibleSideBar({
       expanded: true,
       widthExpanded: rightNavBarWidth,
       widthCollapsed: 50,
@@ -786,19 +807,61 @@ export const Scaffold = (props = {}) => {
       borderLeft: `1px solid ${colors.border}`,
       children: content,
     });
-  }
+    return cachedRightBar;
+  };
 
-  return baseScaffold({
+  let drawerInstance = modeMobile ? buildMobileDrawer() : null;
+
+  const scaffoldEl = baseScaffold({
     appBar,
-    drawer: isMobile ? drawerInstance || originalDrawer : originalDrawer,
-    leftNavBar: finalLeftNavBar,
-    rightNavBar: finalRightNavBar,
+    drawer: modeMobile ? drawerInstance || originalDrawer : originalDrawer,
+    // Functions, not fixed widgets: baseScaffold re-evaluates them on every
+    // repaint, so crossing the `md` line can swap the slot in place.
+    leftNavBar: originalLeftNavBar ? () => (modeMobile ? false : buildDesktopLeft()) : null,
+    rightNavBar: originalRightNavBar ? () => (modeMobile ? false : buildDesktopRight()) : null,
     bottomBar,
     fab,
     body: routes || body,
     backgroundColor,
     ...rest,
   });
+
+  // Rotation/resize across `md`: hide the sidebar slot going mobile (the
+  // app's bottom bar carries navigation there, as at a portrait boot) and
+  // mount it again going wide. The drawer-from-leftNavBar remains a
+  // boot-mode decision — baseScaffold wires its drawer at construction —
+  // so no new drawer is fabricated on a flip.
+  if (!forceMobile && !forceDesktop && typeof window !== "undefined" && (originalLeftNavBar || originalRightNavBar)) {
+    let resizeTimer = null;
+    const applyMode = () => {
+      const nowMobile = window.innerWidth < BREAKPOINTS.md;
+      if (nowMobile === modeMobile) return;
+      modeMobile = nowMobile;
+      if (nowMobile) {
+        scaffoldEl.updateLeftNavBar?. (false);
+        scaffoldEl.updateRightNavBar?. (false);
+      } else {
+        scaffoldEl.closeDrawer?. ();
+        scaffoldEl.updateLeftNavBar?. (true);
+        if (originalRightNavBar) scaffoldEl.updateRightNavBar?. (true);
+      }
+    };
+    const onResize = () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(applyMode, 120);
+    };
+    window.addEventListener("resize", onResize);
+    window.addEventListener("orientationchange", onResize);
+    if (typeof scaffoldEl.onUnmount === "function") {
+      scaffoldEl.onUnmount(() => {
+        clearTimeout(resizeTimer);
+        window.removeEventListener("resize", onResize);
+        window.removeEventListener("orientationchange", onResize);
+      });
+    }
+  }
+
+  return scaffoldEl;
 };
 
 export default Scaffold;
