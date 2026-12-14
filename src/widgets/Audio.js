@@ -94,6 +94,8 @@ export const Audio = (props = {}) => {
   let previousTrackHandler = onPreviousTrack;
   let nextTrackHandler = onNextTrack;
   let mediaSessionWired = false;
+  let nativeMediaWired = false;
+  let lastNativeStateSecond = -1;
   // Set on unmount so deferred work (the duration fallback, in-flight fetches)
   // never touches a discarded widget.
   let disposed = false;
@@ -111,6 +113,11 @@ export const Audio = (props = {}) => {
       try {
         navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate: audio.playbackRate || 1 });
       } catch (_) {}
+    }
+    const wholeSecond = Math.floor(currentTime);
+    if (wholeSecond !== lastNativeStateSecond) {
+      lastNativeStateSecond = wholeSecond;
+      pushNativePlaybackState(audio.paused ? "paused" : "playing");
     }
   };
 
@@ -200,8 +207,59 @@ export const Audio = (props = {}) => {
   // (title/artist/artwork) plus the system transport actions. Play/pause/seek
   // drive this element directly (its events still fire the app callbacks);
   // previous/next are the app's, because only it owns the queue.
+  // Native fallback: some Android WebViews ship without the JS MediaSession
+  // API at all (measured: neither navigator.mediaSession nor MediaMetadata
+  // exists), so the lock-screen widget needs the platform service behind
+  // the MediaSession Capacitor plugin (flet-box native media-session).
+  // Used only when the JS API is absent — never both at once.
+  const nativeMediaSession = () =>
+    typeof globalThis !== "undefined" ? globalThis.Capacitor?.Plugins?.MediaSession ?? null : null;
+
+  const hasJsMediaSession = () => typeof navigator !== "undefined" && "mediaSession" in navigator;
+
+  const pushNativePlaybackState = (stateName) => {
+    if (hasJsMediaSession()) return;
+    const plugin = nativeMediaSession();
+    if (!plugin) return;
+    try {
+      plugin.setState?. ({
+        state: stateName,
+        positionMs: Math.round((audio.currentTime || 0) * 1000),
+        durationMs: Math.round((duration || 0) * 1000),
+      });
+    } catch (_) {}
+  };
+
+  const syncNativeMediaSession = () => {
+    const plugin = nativeMediaSession();
+    if (!plugin) return;
+    try {
+      plugin.setMetadata?. ({
+        title: media.title || "",
+        artist: media.artist || "",
+        album: media.album || "",
+        artworkUrl: media.artwork || "",
+      });
+      if (!nativeMediaWired) {
+        nativeMediaWired = true;
+        plugin.ensurePermission?. ()?.catch?. (() => {});
+        plugin.addListener?. ("mediaAction", (event) => {
+          if (!event) return;
+          if (event.action === "play") nativePlay().catch (() => {});
+          else if (event.action === "pause") nativePause();
+          else if (event.action === "next") nextTrackHandler?. ();
+          else if (event.action === "previous") previousTrackHandler?. ();
+          else if (event.action === "seek" && typeof event.positionMs === "number") audio.currentTime = event.positionMs / 1000;
+        });
+      }
+    } catch (_) {}
+  };
+
   const syncMediaSession = () => {
-    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    if (!hasJsMediaSession()) {
+      syncNativeMediaSession();
+      return;
+    }
     try {
       if (media.title || media.artist || media.artwork) {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -241,14 +299,18 @@ export const Audio = (props = {}) => {
   });
   audio.addEventListener("timeupdate", updateTime);
   audio.addEventListener("play", () => {
-    if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+    if (hasJsMediaSession()) {
       try { navigator.mediaSession.playbackState = "playing"; } catch (_) {}
+    } else {
+      pushNativePlaybackState("playing");
     }
     if (onPlay) onPlay();
   });
   audio.addEventListener("pause", () => {
-    if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+    if (hasJsMediaSession()) {
       try { navigator.mediaSession.playbackState = "paused"; } catch (_) {}
+    } else {
+      pushNativePlaybackState("paused");
     }
     if (onPause) onPause();
   });
@@ -333,6 +395,10 @@ export const Audio = (props = {}) => {
     if (fallbackTimer) {
       clearTimeout(fallbackTimer);
       fallbackTimer = null;
+    }
+    if (nativeMediaWired) {
+      try { nativeMediaSession()?.stop?. (); } catch (_) {}
+      nativeMediaWired = false;
     }
   });
 
