@@ -30,6 +30,7 @@ import { unpack } from "./commands/unpack.js";
 import { packageManager } from "./commands/package.js";
 import { createBundle } from "./commands/createBundle.js";
 import { buildAndroid } from "./commands/buildAndroid.js";
+import { fixOta } from "./commands/fixOta.js";
 import { buildIOS } from "./commands/buildIOS.js";
 import { runNative } from "./commands/runNative.js";
 import { createScreen } from "./commands/createScreen.js";
@@ -116,6 +117,7 @@ ${cmd("rag <action>", "Local RAG for AI: init|sync|build|verify|query|status")}
 ${cmd("   └─ sync", "clone/pull FletBox from GitHub into .fletbox/rag/flet-box")}
 ${cmd("metrics", "The north metric: code that passed with no correction")}
 ${cmd("   └─ --log <file>", "read another project's log")}
+${cmd("fix ota", "Patch OTA URL from the git repo, rebuild bundle (+ Android sync)")}
 ${cmd("audit-fix", "Rewrite broken imports, missing imports and misspelled props")}
 ${cmd("   └─ --only imports|props|migrations", "run one repair instead of the others")}
 ${cmd("   └─ alias", "fix-imports | fix-path-imports | auditFix")}
@@ -159,6 +161,8 @@ ${opt("FLETBOX_STORE_PASSWORD", "Keystore password for --sign (required; this te
 ${opt("FLETBOX_KEY_PASSWORD", "Key password when it differs from the store password (this terminal only)")}
 ${opt("FLETBOX_KEYSTORE", "Path to the .keystore/.jks when discovery is ambiguous; permanent in ~/.zshrc is fine")}
 ${opt("FLETBOX_CERT_SHA256", "Expected signer fingerprint; --sign fails if the key differs")}
+${opt("fix ota --force", "Overwrite even a custom update.url (a custom URL is kept by default)")}
+${opt("fix ota --dry-run", "Report the OTA patch without writing or rebuilding")}
 
 ${section("✨", "EXAMPLES")}
   ${c("gray", "flet-box create my-app --adaptive")}
@@ -452,6 +456,17 @@ async function main() {
         break;
       }
 
+      case "fix": {
+        if (args[1] === "ota") {
+          const { exitCode } = await fixOta(args.slice(2));
+          if (exitCode) process.exit(exitCode);
+        } else {
+          console.error(c("red", `Unknown fix subcommand: ${args[1] || ""}`.trim()));
+          console.log(c("gray", "Use `flet-box fix ota` for the OTA patch, or `flet-box audit-fix` for code repairs."));
+          process.exit(1);
+        }
+        break;
+      }
 
       case "audit-fix":
       case "auditFix":

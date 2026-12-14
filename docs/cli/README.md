@@ -105,6 +105,17 @@ project, so the manifest is never aimed at a host that does not exist. The reaso
 the workflow log, not the header, is the authority on the live address is
 explained in [The Pages address of a generated app](../guides/online-updates.md).
 
+If the project was created **without** `--repo` and the repository was created
+afterwards, `flet-box fix ota` closes the loop in one run: it recognises the
+repo from the `origin` remote (then the `repository` field), writes the real
+Pages address into `fletbox.config.json` when the URL is still the placeholder
+or points at another repo (a custom domain is kept unless `--force`), rebuilds
+the bundle so `www/config.json` and the OTA loader carry it, and syncs
+`android/` when the project has one. `--dry-run` only reports the plan. It
+does not version or push — publishing stays `flet-box release`'s job — and an
+APK already installed with a loader pointing elsewhere needs one fresh install,
+because OTA cannot rewrite the loader inside an installed shell.
+
 ## Project templates
 
 FletBox provides four project templates.
@@ -810,6 +821,7 @@ project records what it proved, and the next release cannot rewrite its past.
 | `flet-box metrics` | Reads the project's log: the north metric and the failures that recur. |
 | `flet-box audit-fix` | Rewrites what it can prove: a broken import, a mistyped prop, a renamed prop. |
 | `flet-box audit-fix --only migrations` | Applies only the renames from [the migration guide](../guides/migration.md). |
+| `flet-box fix ota` | Patches `update.url` from the git repo, rebuilds the bundle and syncs Android (`--dry-run`, `--force`). |
 | `flet-box pkg` | Opens the package manager. |
 | `flet-box --version` | Shows the CLI version. |
 | `flet-box --help` | Shows the command list. |
