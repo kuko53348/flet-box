@@ -38,6 +38,7 @@ const title = Text({
 | `paintOrder` | `string` | The `paintOrder` value for the widget. |
 | `type` | `'h1' \| 'h2' \| 'h3' \| 'h4' \| 'h5' \| 'h6' \| 'p'` | Kind or mode of the widget. |
 | `styles` | `Array<'bold' \| 'italic' \| 'underline' \| 'strikethrough' \| 'mark' \| 'small' \| 'code'>` | Extra inline styles applied to the text. |
+| `userSelect` | `'auto' \| 'none' \| 'text' \| 'contain' \| 'all'` | The `userSelect` value for the widget. |
 | `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
 
 ### Common props

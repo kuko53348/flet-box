@@ -491,6 +491,55 @@ const trackThemeInput = () => {
 // theme change of a session happens before any setTheme had a chance to ask.
 trackThemeInput();
 
+// Base text-selection contract, injected once at boot: press-and-hold is a
+// gesture (row selection, drags), never a copy selection — except inside
+// editable fields, which stay selectable for typing. An explicit inline
+// `userSelect` on a widget still wins over this stylesheet rule, so copyable
+// text opts back in per element. The stylesheet alone is not the whole
+// contract: some WebViews still raise the Copy/Share selection callout or a
+// context menu on a long press, so the same rule is enforced on the events
+// (`selectionstart` / `contextmenu`) without stopping propagation — a widget
+// with its own `onRightClick` still receives the event.
+let baseStylesInjected = false;
+const ensureBaseStyles = () => {
+  if (baseStylesInjected || typeof document === "undefined" || !document.head) return;
+  baseStylesInjected = true;
+  const style = document.createElement("style");
+  style.id = "fletbox-base-styles";
+  style.textContent =
+    "body *:not(input):not(textarea):not(select):not([contenteditable]){-webkit-touch-callout:none}" +
+    "body *:not(input):not(textarea):not(select):not([contenteditable]){-webkit-user-select:none;user-select:none}";
+  document.head.appendChild(style);
+  const copyableTarget = (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return false;
+    if (target.closest("input,textarea,select,[contenteditable]")) return true;
+    let node = target;
+    while (node && node !== document.body) {
+      const value = getComputedStyle(node).userSelect;
+      if (value === "text" || value === "all" || value === "contain") return true;
+      if (value === "none") return false;
+      node = node.parentElement;
+    }
+    return false;
+  };
+  document.addEventListener(
+    "contextmenu",
+    (event) => {
+      if (!copyableTarget(event)) event.preventDefault();
+    },
+    { capture: true },
+  );
+  document.addEventListener(
+    "selectionstart",
+    (event) => {
+      if (!copyableTarget(event)) event.preventDefault();
+    },
+    { capture: true },
+  );
+};
+ensureBaseStyles();
+
 const spawnThemeBall = () => {
   try {
     if (typeof document === "undefined" || !document.body || !document.createElement) return;

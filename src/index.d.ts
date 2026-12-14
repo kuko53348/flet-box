@@ -637,6 +637,8 @@ declare module 'flet-box' {
     paintOrder?: string;
     type?: 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6' | 'p';
     styles?: Array<'bold' | 'italic' | 'underline' | 'strikethrough' | 'mark' | 'small' | 'code'>;
+    /** Whether the text can be selected by press-and-hold. Defaults to `'none'`: labels are UI, not copy, and a hold belongs to the row's own gestures. Pass `'text'` (or `'auto'`) for text meant to be copied. */
+    userSelect?: 'auto' | 'none' | 'text' | 'contain' | 'all';
     onPress?: (event?: Event) => void;
   }
   export function Text(props: TextProps): FletWidget;

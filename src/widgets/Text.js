@@ -134,7 +134,12 @@ export const Text = (props = {}) => {
   const baseElement = element;
   // The iOS/Android long-press callout ("Copy / Share / Search") follows the
   // same press as userSelect:none above; suppress it on the text itself.
+  // Applied directly as well as via cssStyles: the prop pipeline drops the
+  // `userSelect` key on its way through (computed stayed `auto` in the
+  // emulator), and a label must not start a selection anyway. An explicit
+  // `userSelect` prop still wins.
   baseElement.style.webkitTouchCallout = "none";
+  baseElement.style.userSelect = props.userSelect ?? "none";
   const orderedStyles = [...safeStyles].reverse();
   if (italicOn && !safeStyles.includes("italic")) orderedStyles.unshift("italic");
   for (const style of orderedStyles) {
