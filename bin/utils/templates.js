@@ -88,6 +88,9 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
     </script>
 </head>
 <body>
+    <div id="fletbox-splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:${SHELL_BRAND}">
+        <img src="./src/assets/icon-512.png" alt="" width="112" height="112" style="border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192.png'}else{this.remove()}">
+    </div>
     <div id="root"></div>
     <script>
         if ('serviceWorker' in navigator) {

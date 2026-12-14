@@ -5,6 +5,7 @@ import {
   watchSystemTheme,
   colors,
   subscribeTheme,
+  dismissSplash,
 } from "../utils/themes.js";
 import { Container } from "../widgets/Container.js";
 import { setGlobalRender } from "../tools/useState.js";
@@ -293,6 +294,7 @@ export const runApp = (
     // to catch it. Without this the root stayed empty and the screen was
     // blank; now it says what went wrong and where. A thrown null (or 0, or "")
     // still counts as a failure: the flag, not the value, decides.
+    dismissSplash();
     if (failed) {
       renderFailure(root, failure, { widgetName: "App", phase: "app" });
       return;
@@ -316,6 +318,7 @@ export const runApp = (
 
     root.appendChild(mainContainer);
     if (mainContainer.triggerMount) mainContainer.triggerMount();
+    dismissSplash();
     currentMainContainer = mainContainer;
 
     restoreScroll(scrollSnapshot, mainContainer);
@@ -540,6 +543,7 @@ export const createApp = (routes, options = {}) => {
           typeof fallback === "function" ? fallback() : fallback;
         if (fallbackEl instanceof HTMLElement) root.appendChild(fallbackEl);
       }
+      dismissSplash();
     },
     /**
      * Clears the root element, effectively unmounting the application.

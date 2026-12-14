@@ -538,6 +538,56 @@ const ensureBaseStyles = () => {
     { capture: true },
   );
 };
+
+// First-paint splash: the generated index.html ships static markup
+// (#fletbox-splash with the app icon) so the icon is on screen before any
+// JavaScript runs — including while the OTA loader checks for an update.
+// When the bundle executes against an older index.html (an installed APK
+// receiving an OTA update), this creates the same element instead, so the
+// icon still shows from import until the app mounts. `runApp` dismisses it
+// on first render; the timeout is the backstop if boot never gets that far.
+export const dismissSplash = () => {
+  try {
+    document.getElementById("fletbox-splash")?.remove();
+  } catch (_) {}
+};
+
+const ensureSplash = () => {
+  if (typeof document === "undefined") return;
+  setTimeout(dismissSplash, 10000);
+  if (document.getElementById("fletbox-splash") || !document.body) return;
+  const bg =
+    document.querySelector('meta[name="theme-color"]')?.getAttribute("content") ||
+    "#18181b";
+  const splash = document.createElement("div");
+  splash.id = "fletbox-splash";
+  Object.assign(splash.style, {
+    position: "fixed",
+    inset: "0",
+    zIndex: "9999",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    background: bg,
+  });
+  const img = document.createElement("img");
+  img.alt = "";
+  img.width = 112;
+  img.height = 112;
+  img.style.borderRadius = "24px";
+  img.src = "./src/assets/icon-512.png";
+  img.onerror = () => {
+    if (!img.dataset.fbk) {
+      img.dataset.fbk = "1";
+      img.src = "./src/assets/icon-192.png";
+    } else {
+      img.remove();
+    }
+  };
+  splash.appendChild(img);
+  document.body.prepend(splash);
+};
+ensureSplash();
 ensureBaseStyles();
 
 const spawnThemeBall = () => {
