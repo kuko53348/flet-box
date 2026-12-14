@@ -17,6 +17,21 @@ const openLink = (url) => {
   if (url && typeof window !== "undefined") window.open(url, "_blank", "noopener");
 };
 
+// The battery guide's buttons land on system screens, which only the native
+// MediaLibrary plugin can open (intents). Without the plugin (web build, or
+// an APK that predates it) the whole section stays hidden instead of
+// pointing at dead controls.
+const mediaLibraryPlugin = () =>
+  typeof globalThis !== "undefined" ? globalThis.Capacitor?.Plugins?.MediaLibrary ?? null : null;
+
+const openNativeSetting = async(method) => {
+  const plugin = mediaLibraryPlugin();
+  if (!plugin?.[method]) return;
+  try {
+    await plugin[method]();
+  } catch (_) {}
+};
+
 const section = (label) =>
   Text({
     text: String(label).toUpperCase(),
@@ -100,6 +115,9 @@ const choiceSheet = (title, options, value, onPick) => {
  * @property {Array<{id: string, label: string}>} [iconPacks]
  * @property {string} [iconPack]
  * @property {(id: string) => void} [onIconPack]
+ * @property {boolean} [backgroundGuide=true] - Shows the "Background playback"
+ *   section (battery/autostart shortcuts) when the native MediaLibrary plugin
+ *   is present; pass false to hide it on a native build.
  */
 
 /**
@@ -162,6 +180,7 @@ export const SettingsScreen = (props = {}) => {
       { id: "center", label: "Center" },
       { id: "bottom", label: "Bottom" },
     ],
+    backgroundGuide = true,
   } = props;
 
   const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
@@ -263,6 +282,25 @@ export const SettingsScreen = (props = {}) => {
   const linkRow = (icon, title, repo) =>
     repo ? row(icon, title, repo, Icon({ name: "open_in_new", size: 18, color: colors.textSecondary }), () => openLink(`https://github.com/${repo}`)) : null;
 
+  const batterySection =
+    backgroundGuide && mediaLibraryPlugin()?.openBatterySettings
+      ? [
+          section("Background playback"),
+          row("battery_charging_full", "Battery: no restrictions", "Keep audio playing with the screen off", null, () => openNativeSetting("openBatterySettings")),
+          row("restart_alt", "Autostart", "On Xiaomi/MIUI, allow automatic start", null, () => openNativeSetting("openAutostartSettings")),
+          row("notifications", "Notifications", "Media controls on the lock screen", null, () => openNativeSetting("openAppSettings")),
+          Text({
+            text: "Tip: in Recents, long-press this app's card and tap the padlock so the system does not close it when clearing memory.",
+            size: 12,
+            color: colors.textSecondary,
+            paddingLeft: 16,
+            paddingRight: 16,
+            paddingTop: 8,
+            lineHeight: 1.4,
+          }),
+        ]
+      : [];
+
   return Column({
     width: "100%",
     maxWidth: 640,
@@ -295,6 +333,7 @@ export const SettingsScreen = (props = {}) => {
             row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => onLanguage?. (item.id)),
           )
         : []),
+      ...batterySection,
       section("About"),
       Container({
         width: "100%",

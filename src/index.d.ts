@@ -1930,6 +1930,8 @@ declare module 'flet-box' {
     languages?: Array<{ id: string; label: string }>;
     language?: string;
     onLanguage?: (id: string) => void;
+    /** Shows the "Background playback" battery/autostart shortcuts when the native MediaLibrary plugin is present (default true). */
+    backgroundGuide?: boolean;
     backgrounds?: Array<{ id: string; label: string }>;
     background?: string;
     onBackground?: (id: string) => void;

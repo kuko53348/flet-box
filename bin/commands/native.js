@@ -30,6 +30,7 @@ import {
   mediaLibraryNativeReadme,
   mediaLibraryPluginSwift,
   mediaLibraryNativeReadmeIos,
+  newPipePluginJava,
 } from "../utils/templates.js";
 
 const USAGE = `Usage: flet-box native <plugin> [options]
@@ -39,6 +40,9 @@ Plugins:
                         native/android/MediaLibraryPlugin.java
                         native/ios/MediaLibraryPlugin.swift
                       (plus the README that explains how to apply each one)
+  newpipe             YouTube search/stream/download extraction (Android):
+                        native/android/NewPipePlugin.java
+                      (search, stream and download behind the JS data layer)
 
 Options:
   --platform <name>   android, ios or all (default: all)
@@ -68,8 +72,14 @@ const appIdFromConfig = (root) => {
  * @param {string} appId
  * @returns {Array<{platform: string, name: string, content: string}>}
  */
-const pluginFiles = (platform, appId) => {
+const pluginFiles = (platform, appId, plugin = "media-library") => {
   const files = [];
+  if (plugin === "newpipe") {
+    if (platform === "android" || platform === "all") {
+      files.push({ platform: "android", name: "NewPipePlugin.java", content: newPipePluginJava(appId) });
+    }
+    return files;
+  }
   if (platform === "android" || platform === "all") {
     files.push(
       { platform: "android", name: "MediaLibraryPlugin.java", content: mediaLibraryPluginJava(appId) },
@@ -158,9 +168,13 @@ export const native = async(args = []) => {
 
   const consumed = new Set([valueOf("--root"), valueOf("--app-id"), valueOf("--platform")].filter(Boolean));
   const plugin = args.find((arg) => !arg.startsWith("--") && !consumed.has(arg));
-  if (plugin !== "media-library") {
+  if (plugin !== "media-library" && plugin !== "newpipe") {
     if (plugin) print(c("red", `Unknown native plugin: ${plugin}`));
     print(USAGE);
+    return { exitCode: 1 };
+  }
+  if (plugin === "newpipe" && valueOf("--platform") === "ios") {
+    print(c("red", "The newpipe plugin is Android only."));
     return { exitCode: 1 };
   }
 
@@ -189,8 +203,8 @@ export const native = async(args = []) => {
 
   const shown = path.relative(process.cwd(), root);
   const where = !shown || shown === "." ? "." : shown.startsWith("..") ? root : shown;
-  if (!has("--quiet")) print(section("📱", `native media-library (${platform}) — ${where}`));
-  return writePlugin({ root, force: has("--force"), quiet: has("--quiet"), print }, pluginFiles(platform, appId));
+  if (!has("--quiet")) print(section("📱", `native ${plugin} (${platform}) — ${where}`));
+  return writePlugin({ root, force: has("--force"), quiet: has("--quiet"), print }, pluginFiles(platform, appId, plugin));
 };
 
 export default native;
