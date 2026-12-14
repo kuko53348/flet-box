@@ -130,6 +130,9 @@ export const Audio = (props = {}) => {
   const setDuration = (dur) => {
     if (dur > 0 && duration === 0) {
       duration = dur;
+      // The native session needs the duration in its metadata (lock-screen
+      // times/seek bar); publish again now that it is known.
+      try { syncMediaSession(); } catch (_) {}
       if (onLoad) onLoad(duration);
       if (durationPoll) clearInterval(durationPoll);
       durationPoll = null;
@@ -239,6 +242,7 @@ export const Audio = (props = {}) => {
         artist: media.artist || "",
         album: media.album || "",
         artworkUrl: media.artwork || "",
+        durationMs: Math.round((duration || 0) * 1000),
       });
       if (!nativeMediaWired) {
         nativeMediaWired = true;

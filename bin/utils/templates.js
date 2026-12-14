@@ -1416,11 +1416,12 @@ public class MediaSessionPlugin extends Plugin {
         String artist = call.getString("artist", "");
         String album = call.getString("album", "");
         String artworkUrl = call.getString("artworkUrl", "");
+        long durationMs = call.getDouble("durationMs", 0.0).longValue();
         startService();
         executor.execute(() -> {
             Bitmap artwork = loadArtwork(artworkUrl);
             PlaybackService service = PlaybackService.instance;
-            if (service != null) service.applyMetadata(title, artist, album, artwork);
+            if (service != null) service.applyMetadata(title, artist, album, artwork, durationMs);
         });
         call.resolve();
     }
@@ -1533,16 +1534,20 @@ public class MediaSessionPlugin extends Plugin {
             return START_STICKY;
         }
 
-        void applyMetadata(String newTitle, String newArtist, String newAlbum, Bitmap newArtwork) {
+        void applyMetadata(String newTitle, String newArtist, String newAlbum, Bitmap newArtwork, long durationMs) {
             title = newTitle == null ? "" : newTitle;
             artist = newArtist == null ? "" : newArtist;
             album = newAlbum == null ? "" : newAlbum;
             artwork = newArtwork;
+            // Without METADATA_KEY_DURATION the lock-screen widget renders
+            // 00:00 / 00:00 with a frozen thumb even though the position in
+            // PlaybackState advances — the seek bar needs both.
             MediaMetadata.Builder builder = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .putString(MediaMetadata.METADATA_KEY_ALBUM, album);
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, album)
+                .putLong(MediaMetadata.METADATA_KEY_DURATION, Math.max(0, durationMs));
             if (artwork != null) {
                 builder.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artwork);
                 builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork);

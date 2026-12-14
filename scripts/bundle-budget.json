@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 555352,
-    "gzip": 174058,
-    "brotli": 145360,
+    "raw": 555403,
+    "gzip": 174076,
+    "brotli": 145230,
     "modules": {
       "src/widget-factory/translateProps.js": 47712,
       "src/widgets/Markdown.js": 23422,
@@ -26,7 +26,7 @@
       "src/widgets/Tooltip.js": 6338,
       "src/tools/time.js": 6272,
       "src/widgets/FloatingActionButton.js": 5869,
-      "src/widgets/Audio.js": 5658,
+      "src/widgets/Audio.js": 5709,
       "src/widgets/DraggBox.js": 5642,
       "src/navigations/BottomNavigation.js": 5607,
       "src/widgets/Stepper.js": 5329,
