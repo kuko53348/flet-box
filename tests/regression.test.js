@@ -75,6 +75,8 @@ import {
 } from "../src/navigations/index.js";
 import {
   goTo,
+  goBack,
+  canGoBack,
   getCurrentPath,
   getCurrentRouteConfig,
   initRouter,
@@ -6196,6 +6198,24 @@ async function run() {
         new URLSearchParams(location.search).get("page") === "2",
         `address bar search=${location.search}`,
       );
+    } finally {
+      clearRouter();
+      history.replaceState(null, "", originalUrl);
+    }
+  });
+
+  await t("Router: goTo the current location does not stack duplicates", () => {
+    const originalUrl = `${location.pathname}${location.search}${location.hash}`;
+    try {
+      initRouter({ "/": () => WidgetFactory("div"), "/player": () => WidgetFactory("div") }, "/");
+      goTo("/player");
+      // A screen remounting itself for new state (a player on track skip)
+      // navigates to where it already is; that must not bury the way back.
+      goTo("/player");
+      goTo("/player");
+      goBack();
+      ok(getCurrentPath() === "/", `one back landed on ${getCurrentPath()}, expected /`);
+      ok(!canGoBack(), "duplicate entries remained on the stack");
     } finally {
       clearRouter();
       history.replaceState(null, "", originalUrl);

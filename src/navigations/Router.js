@@ -393,6 +393,19 @@ export const goTo = (path, params = {}) => {
   const match = findMatchingRoute(cleanPathStr);
 
   if (match || routes[cleanPathStr]) {
+    const nextQuery = { ...queryParams, ...params };
+    // Same location again: this is a remount (a screen re-rendering itself
+    // for new state), not a navigation. Pushing here stacked one entry per
+    // repeat — a player skipping tracks buried its own back button under
+    // duplicates of itself. Repaint in place instead: notify, but neither
+    // the internal stack nor the browser history grows.
+    const sameQuery =
+      Object.keys(nextQuery).length === Object.keys(currentQuery).length &&
+      Object.keys(nextQuery).every((key) => String(nextQuery[key]) === String(currentQuery[key]));
+    if (cleanPathStr === currentPath && sameQuery) {
+      notify();
+      return;
+    }
     // Push the current location onto the history stack before navigating.
     history.push({
       path: currentPath,
@@ -401,7 +414,7 @@ export const goTo = (path, params = {}) => {
     });
     currentPath = cleanPathStr;
     currentParams = match?.params || {};
-    currentQuery = { ...queryParams, ...params };
+    currentQuery = nextQuery;
 
     if (typeof window !== "undefined") {
       // The address bar has to carry the merged query: the extra params live in
