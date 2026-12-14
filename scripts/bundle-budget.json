@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 550224,
-    "gzip": 172556,
-    "brotli": 144142,
+    "raw": 552234,
+    "gzip": 173161,
+    "brotli": 144447,
     "modules": {
       "src/widget-factory/translateProps.js": 47712,
       "src/widgets/Markdown.js": 23422,
@@ -11,7 +11,7 @@
       "src/utils/themes.js": 14345,
       "src/animations/AnimatedBox.js": 12258,
       "src/widgets/Chart.js": 11639,
-      "src/widgets/Slider.js": 9993,
+      "src/widgets/Slider.js": 10766,
       "src/widgets/CircularChart.js": 9240,
       "src/widgets/Dropdown.js": 9129,
       "src/widgets/Input.js": 8466,
@@ -20,12 +20,12 @@
       "src/widgets/Modal.js": 7097,
       "src/index.js": 7059,
       "src/widgets/Accordion.js": 6882,
+      "src/widgets/SettingsScreen.js": 6547,
       "src/widgets/Calendar.js": 6513,
       "src/widgets/QRCode.js": 6419,
       "src/widgets/Tooltip.js": 6338,
       "src/tools/time.js": 6272,
       "src/widgets/FloatingActionButton.js": 5869,
-      "src/widgets/SettingsScreen.js": 5754,
       "src/widgets/DraggBox.js": 5642,
       "src/navigations/BottomNavigation.js": 5607,
       "src/widgets/Stepper.js": 5329,
@@ -88,6 +88,7 @@
       "src/utils/colors.js": 2324,
       "src/widget-factory/processProps.js": 2297,
       "src/widgets/Switch.js": 2268,
+      "src/widgets/Waveform.js": 2199,
       "src/widgets/Avatar.js": 2187,
       "src/widgets/NavigationRail.js": 2139,
       "src/widgets/ThemePicker.js": 2103,
@@ -100,7 +101,6 @@
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1795,
       "src/services/errorModal.js": 1765,
-      "src/widgets/Waveform.js": 1755,
       "src/animations/motion.js": 1739,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
@@ -187,7 +187,7 @@
   },
   "demo": {
     "raw": 133935,
-    "gzip": 37283,
-    "brotli": 32209
+    "gzip": 37281,
+    "brotli": 32159
   }
 }

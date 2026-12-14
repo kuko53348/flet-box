@@ -64,6 +64,10 @@ export const Waveform = (props = {}) => {
     width: "100%",
     height: toREM(height),
     cursor: onSeek ? "pointer" : "default",
+    // A seek strip must own its drags: without this the page scrolls away
+    // under the finger and the browser cancels the press, so dragging the
+    // waveform never sought anywhere.
+    touchAction: onSeek ? "none" : undefined,
     ...rest,
   });
   root.setAttribute("aria-hidden", "true");
@@ -112,14 +116,43 @@ export const Waveform = (props = {}) => {
 
   build();
 
-  const onPress = (event) => {
-    if (!onSeek) return;
+  const fractionAt = (clientX) => {
     const rect = root.getBoundingClientRect();
-    if (!rect.width) return;
-    onSeek(Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)));
+    if (!rect.width) return null;
+    return Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
   };
-  root.addEventListener("click", onPress);
-  root.onUnmount(() => root.removeEventListener("click", onPress));
+  // Tap seeks on press; dragging keeps seeking under the finger (pointer
+  // capture keeps the stream even if a repaint rebuilds the bars around
+  // it). `touchAction: "none"` above is what lets the move events arrive
+  // instead of turning into a page scroll.
+  let seeking = false;
+  const onPointerDown = (event) => {
+    if (!onSeek) return;
+    const fraction = fractionAt(event.clientX);
+    if (fraction === null) return;
+    seeking = true;
+    try { root.setPointerCapture?. (event.pointerId); } catch (_) {}
+    onSeek(fraction);
+  };
+  const onPointerMove = (event) => {
+    if (!seeking || !onSeek) return;
+    const fraction = fractionAt(event.clientX);
+    if (fraction !== null) onSeek(fraction);
+  };
+  const onPointerUp = () => {
+    seeking = false;
+  };
+  root.addEventListener("pointerdown", onPointerDown);
+  root.addEventListener("pointermove", onPointerMove);
+  root.addEventListener("pointerup", onPointerUp);
+  root.addEventListener("pointercancel", onPointerUp);
+  root.onUnmount(() => {
+    seeking = false;
+    root.removeEventListener("pointerdown", onPointerDown);
+    root.removeEventListener("pointermove", onPointerMove);
+    root.removeEventListener("pointerup", onPointerUp);
+    root.removeEventListener("pointercancel", onPointerUp);
+  });
 
   composeUpdate(root, ["peaks", "progress", "color", "playedColor"], (next) => {
     if (next.color !== undefined) color = next.color;

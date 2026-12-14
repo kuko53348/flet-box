@@ -147,6 +147,12 @@ export const Slider = (props = {}) => {
   const wrapper = WidgetFactory({
     tag: "div",
     position: "relative",
+    // From creation, not from onStart: the browser decides scroll-takeover
+    // from the hit element's touch-action when the gesture begins, so the
+    // drag-time assignment in onStart arrived too late — the first move
+    // scrolled the page, the pointer was cancelled, and every later move
+    // (and onChangeEnd) never fired. A seek bar owns its gestures.
+    touchAction: "none",
     // Mark labels hang below the rail; reserve a line for them so they do
     // not paint over whatever follows the slider.
     marginBottom: isHorizontal && showMarks ? 18 : 0,
@@ -172,6 +178,7 @@ export const Slider = (props = {}) => {
   const track = WidgetFactory({
     tag: "div",
     position: "relative",
+    touchAction: "none",
     ...(isHorizontal
       ? {
           width: "100%",
@@ -227,6 +234,7 @@ export const Slider = (props = {}) => {
   const thumb = WidgetFactory({
     tag: "div",
     position: "absolute",
+    touchAction: "none",
     width: toREM(thumbSizeNum),
     height: toREM(thumbSizeNum),
     backgroundColor: thumbColor,
@@ -408,7 +416,14 @@ export const Slider = (props = {}) => {
   }
 
   function calcValueFromEvent(clientX, clientY) {
-    const rect = track.getBoundingClientRect();
+    // During a drag the rect captured at gesture start wins: an app that
+    // repaints (timeupdate emits, state writes) may replace this element
+    // mid-drag, and a detached node's rect collapses to zeros mid-gesture.
+    const rect = dragRect || track.getBoundingClientRect();
+    // A zero rect (not laid out yet, or just detached) would divide by zero
+    // and poison the value with NaN — the thumb then freezes and callers
+    // paint "--:--" forever. Keep the current value instead.
+    if (!rect.width || !rect.height) return currentValue;
     let percent;
     if (isHorizontal) {
       let x = clientX - rect.left;
@@ -443,6 +458,12 @@ export const Slider = (props = {}) => {
   let dragging = false;
   let currentPointerId = null;
   let hasMoved = false;
+  // Track rect captured at dragstart (see calcValueFromEvent), and an
+  // unmount cleanup deferred until the gesture ends: a repaint that
+  // replaces this slider mid-drag must not kill the drag before
+  // onChangeEnd fires, or the seek the user just made is silently lost.
+  let dragRect = null;
+  let pendingCleanup = false;
 
   const onMove = (e) => {
     if (!dragging) return;
@@ -476,16 +497,25 @@ export const Slider = (props = {}) => {
     document.removeEventListener("mouseup", onEnd);
     document.removeEventListener("touchmove", onMove);
     document.removeEventListener("touchend", onEnd);
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerup", onEnd);
+    document.removeEventListener("pointercancel", onEnd);
     thumb.style.cursor = "grab";
     fill.style.transition = disabled ? "none" : FILL_EASE;
     if (wrapper.style) wrapper.style.touchAction = "";
+    dragRect = null;
+    if (pendingCleanup) {
+      pendingCleanup = false;
+      destroySlider();
+    }
   };
 
   const onStart = (e) => {
-    if (disabled) return;
+    if (disabled || dragging) return;
     e.preventDefault();
     dragging = true;
     hasMoved = false;
+    dragRect = track.getBoundingClientRect();
     // Before the first value write: with the ease still on, the jump to the press
     // point animates and every later move restarts that animation.
     fill.style.transition = "none";
@@ -514,12 +544,23 @@ export const Slider = (props = {}) => {
     document.addEventListener("mouseup", onEnd);
     document.addEventListener("touchmove", onMove);
     document.addEventListener("touchend", onEnd);
+    // Pointer events are the reliable family during a touch drag: modern
+    // WebViews deliver pointermove while suppressing the compatibility
+    // touch/mouse streams entirely, so a drag that only listened to those
+    // froze after the starting tap (measured: 8 moves seen as pointermove,
+    // zero as touchmove). Both families stay wired; setValue's equality
+    // guard makes a duplicate delivery a no-op.
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onEnd);
+    document.addEventListener("pointercancel", onEnd);
   };
 
   track.addEventListener("mousedown", onStart);
   track.addEventListener("touchstart", onStart);
+  track.addEventListener("pointerdown", onStart);
   thumb.addEventListener("mousedown", onStart);
   thumb.addEventListener("touchstart", onStart);
+  thumb.addEventListener("pointerdown", onStart);
 
   // ---------- Keyboard ----------
   // `role="slider"` is a promise of arrow keys: a handle you can drag but not nudge
@@ -703,7 +744,7 @@ export const Slider = (props = {}) => {
   composeUpdate(container, SLIDER_PROP_KEYS, update);
 
   // ---------- Cleanup ----------
-  const cleanup = () => {
+  const destroySlider = () => {
     disposed = true;
     if (thumbRaf) cancelAnimationFrame(thumbRaf);
     if (initTimer) clearTimeout(initTimer);
@@ -714,13 +755,28 @@ export const Slider = (props = {}) => {
     }
     track.removeEventListener("mousedown", onStart);
     track.removeEventListener("touchstart", onStart);
+    track.removeEventListener("pointerdown", onStart);
     thumb.removeEventListener("mousedown", onStart);
     thumb.removeEventListener("touchstart", onStart);
+    thumb.removeEventListener("pointerdown", onStart);
     container.removeEventListener("keydown", onKeyDown);
     document.removeEventListener("mousemove", onMove);
     document.removeEventListener("mouseup", onEnd);
     document.removeEventListener("touchmove", onMove);
     document.removeEventListener("touchend", onEnd);
+    document.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerup", onEnd);
+    document.removeEventListener("pointercancel", onEnd);
+  };
+  // Unmounting mid-drag (the app repainted this slider out of the tree)
+  // must not cancel the gesture: defer the teardown until onEnd has
+  // delivered onChangeEnd, then destroy.
+  const cleanup = () => {
+    if (dragging) {
+      pendingCleanup = true;
+      return;
+    }
+    destroySlider();
   };
   container.onUnmount(cleanup);
 
