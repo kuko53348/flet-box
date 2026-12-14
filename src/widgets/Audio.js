@@ -400,10 +400,12 @@ export const Audio = (props = {}) => {
       clearTimeout(fallbackTimer);
       fallbackTimer = null;
     }
-    if (nativeMediaWired) {
-      try { nativeMediaSession()?.stop?. (); } catch (_) {}
-      nativeMediaWired = false;
-    }
+    // The native service is deliberately NOT stopped here: route rebuilds
+    // unmount/remount this element constantly, and the session must survive
+    // navigation (a paused track still owns its lock-screen widget). The
+    // service ends with the process; the JS MediaSession handlers above are
+    // the ones that must be released.
+    nativeMediaWired = false;
   });
 
   // ========== PUBLIC PLAYBACK API ==========

@@ -1394,6 +1394,30 @@ public class MediaSessionPlugin extends Plugin {
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
 
+    // Metadata/state that arrived before the service finished starting:
+    // startForegroundService is async, and dropping the first update left
+    // the session empty (shown as metadata: null) until the next track.
+    private volatile String pendingTitle;
+    private volatile String pendingArtist = "";
+    private volatile String pendingAlbum = "";
+    private volatile Bitmap pendingArtwork;
+    private volatile long pendingDurationMs = -1;
+    private volatile String pendingState;
+    private volatile long pendingPositionMs = 0;
+
+    private synchronized void applyPending(PlaybackService service) {
+        if (pendingTitle != null) {
+            service.applyMetadata(pendingTitle, pendingArtist, pendingAlbum, pendingArtwork, pendingDurationMs);
+            pendingTitle = null;
+            pendingArtwork = null;
+            pendingDurationMs = -1;
+        }
+        if (pendingState != null) {
+            service.applyState(pendingState, pendingPositionMs);
+            pendingState = null;
+        }
+    }
+
     @PluginMethod
     public void ensurePermission(PluginCall call) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
@@ -1420,8 +1444,18 @@ public class MediaSessionPlugin extends Plugin {
         startService();
         executor.execute(() -> {
             Bitmap artwork = loadArtwork(artworkUrl);
-            PlaybackService service = PlaybackService.instance;
-            if (service != null) service.applyMetadata(title, artist, album, artwork, durationMs);
+            synchronized (this) {
+                PlaybackService service = PlaybackService.instance;
+                if (service != null) {
+                    service.applyMetadata(title, artist, album, artwork, durationMs);
+                } else {
+                    pendingTitle = title;
+                    pendingArtist = artist;
+                    pendingAlbum = album;
+                    pendingArtwork = artwork;
+                    pendingDurationMs = durationMs;
+                }
+            }
         });
         call.resolve();
     }
@@ -1431,8 +1465,15 @@ public class MediaSessionPlugin extends Plugin {
         String state = call.getString("state", "paused");
         double position = call.getDouble("positionMs", 0.0).doubleValue();
         startService();
-        PlaybackService service = PlaybackService.instance;
-        if (service != null) service.applyState(state, (long) position);
+        synchronized (this) {
+            PlaybackService service = PlaybackService.instance;
+            if (service != null) {
+                service.applyState(state, (long) position);
+            } else {
+                pendingState = state;
+                pendingPositionMs = (long) position;
+            }
+        }
         call.resolve();
     }
 
@@ -1514,6 +1555,7 @@ public class MediaSessionPlugin extends Plugin {
             session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
             applyStateInternal();
             startForeground(NOTIFICATION_ID, buildNotification());
+            if (pluginRef != null) pluginRef.applyPending(this);
         }
 
         @Override
