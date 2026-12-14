@@ -33,6 +33,7 @@ import {
   newPipePluginJava,
   mediaSessionPluginJava,
   mediaSessionNativeReadme,
+  mediaSessionPluginSwift,
 } from "../utils/templates.js";
 
 const USAGE = `Usage: flet-box native <plugin> [options]
@@ -46,8 +47,9 @@ Plugins:
                         native/android/NewPipePlugin.java
                       (search, stream and download behind the JS data layer)
   media-session       Lock-screen playback widget where the WebView has no
-                      JS MediaSession API (Android):
+                      JS MediaSession API (Android + iOS):
                         native/android/MediaSessionPlugin.java
+                        native/ios/MediaSessionPlugin.swift
                       (plus the README with the manifest lines it needs)
 
 Options:
@@ -91,6 +93,12 @@ const pluginFiles = (platform, appId, plugin = "media-library") => {
       files.push(
         { platform: "android", name: "MediaSessionPlugin.java", content: mediaSessionPluginJava(appId) },
         { platform: "android", name: "README-media-session.md", content: mediaSessionNativeReadme() },
+      );
+    }
+    if (platform === "ios" || platform === "all") {
+      files.push(
+        { platform: "ios", name: "MediaSessionPlugin.swift", content: mediaSessionPluginSwift() },
+        { platform: "ios", name: "README-media-session.md", content: mediaSessionNativeReadme() },
       );
     }
     return files;
@@ -188,8 +196,8 @@ export const native = async(args = []) => {
     print(USAGE);
     return { exitCode: 1 };
   }
-  if ((plugin === "newpipe" || plugin === "media-session") && valueOf("--platform") === "ios") {
-    print(c("red", `The ${plugin} plugin is Android only.`));
+  if (plugin === "newpipe" && valueOf("--platform") === "ios") {
+    print(c("red", "The newpipe plugin is Android only."));
     return { exitCode: 1 };
   }
 

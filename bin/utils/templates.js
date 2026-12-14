@@ -1666,6 +1666,144 @@ plugin stays unused.
 The Audio widget asks for the notification permission once (ensurePermission)
 when it first publishes metadata. Playback itself stays in the WebView; the
 service only holds the session and relays transport actions back to JS.
+
+## iOS
+
+Add MediaSessionPlugin.swift to the app target (Capacitor discovers it by
+class name; no registration call needed), and enable background audio in
+Info.plist:
+
+    <key>UIBackgroundModes</key>
+    <array><string>audio</string></array>
+
+The Swift half publishes MPNowPlayingInfoCenter metadata (title, artist,
+album, artwork, duration, elapsed time, rate) and forwards remote commands
+(play/pause/next/previous/seek) to JS as mediaAction events, same contract
+as Android. No permission prompt exists on iOS for this.
+`;
+
+export const mediaSessionPluginSwift = () => `import Capacitor
+import Foundation
+import MediaPlayer
+import UIKit
+
+/**
+ * Lock-screen / Control Center playback for the web layer's <audio>.
+ * iOS WebKit does not expose the JS Media Session API either, so the system
+ * widget needs MPNowPlayingInfoCenter behind this plugin. The Audio widget
+ * in flet-box falls back to it when navigator.mediaSession is missing and
+ * routes mediaAction events back to the element and the app's queue
+ * callbacks. Playback itself stays in the WebView; this plugin only
+ * publishes metadata/state and relays remote commands.
+ */
+@objc(MediaSessionPlugin)
+public class MediaSessionPlugin: CAPPlugin {
+    private var title = ""
+    private var artist = ""
+    private var album = ""
+    private var artwork: UIImage?
+    private var durationSec: Double = 0
+    private var positionSec: Double = 0
+    private var playing = false
+    private var commandsWired = false
+
+    @objc func ensurePermission(_ call: CAPPluginCall) {
+        // No runtime permission gates the iOS media widget.
+        call.resolve()
+    }
+
+    @objc func setMetadata(_ call: CAPPluginCall) {
+        title = call.getString("title") ?? ""
+        artist = call.getString("artist") ?? ""
+        album = call.getString("album") ?? ""
+        durationSec = (call.getDouble("durationMs") ?? 0) / 1000
+        wireCommands()
+        let artworkUrl = call.getString("artworkUrl") ?? ""
+        if !artworkUrl.isEmpty, let url = URL(string: artworkUrl) {
+            Task { [weak self] in
+                if let data = try? Data(contentsOf: url), let image = UIImage(data: data) {
+                    await MainActor.run {
+                        self?.artwork = image
+                        self?.publish()
+                    }
+                    return
+                }
+                await MainActor.run { self?.publish() }
+            }
+        } else {
+            publish()
+        }
+        call.resolve()
+    }
+
+    @objc func setState(_ call: CAPPluginCall) {
+        let state = call.getString("state") ?? "paused"
+        positionSec = (call.getDouble("positionMs") ?? 0) / 1000
+        playing = state == "playing"
+        if let durationMs = call.getDouble("durationMs"), durationMs > 0 {
+            durationSec = durationMs / 1000
+        }
+        publish()
+        call.resolve()
+    }
+
+    @objc func stop(_ call: CAPPluginCall) {
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        call.resolve()
+    }
+
+    private func wireCommands() {
+        guard !commandsWired else { return }
+        commandsWired = true
+        let center = MPRemoteCommandCenter.shared()
+        center.playCommand.addTarget { [weak self] _ in
+            self?.notifyListeners("mediaAction", data: ["action": "play", "positionMs": (self?.positionSec ?? 0) * 1000])
+            return .success
+        }
+        center.pauseCommand.addTarget { [weak self] _ in
+            self?.notifyListeners("mediaAction", data: ["action": "pause", "positionMs": (self?.positionSec ?? 0) * 1000])
+            return .success
+        }
+        center.nextTrackCommand.addTarget { [weak self] _ in
+            self?.notifyListeners("mediaAction", data: ["action": "next", "positionMs": (self?.positionSec ?? 0) * 1000])
+            return .success
+        }
+        center.previousTrackCommand.addTarget { [weak self] _ in
+            self?.notifyListeners("mediaAction", data: ["action": "previous", "positionMs": (self?.positionSec ?? 0) * 1000])
+            return .success
+        }
+        center.changePlaybackPositionCommand.addTarget { [weak self] event in
+            if let seek = event as? MPChangePlaybackPositionCommandEvent {
+                self?.notifyListeners("mediaAction", data: ["action": "seek", "positionMs": seek.positionTime * 1000])
+            }
+            return .success
+        }
+        center.seekCommand.addTarget { [weak self] event in
+            if let seek = event as? MPSeekCommandEvent, seek.type == .set {
+                self?.notifyListeners("mediaAction", data: ["action": "seek", "positionMs": seek.positionTime * 1000])
+            }
+            return .success
+        }
+    }
+
+    private func publish() {
+        var info: [String: Any] = [
+            MPMediaItemPropertyTitle: title,
+            MPMediaItemPropertyArtist: artist,
+            MPMediaItemPropertyAlbumTitle: album,
+            MPMediaItemPropertyPlaybackDuration: durationSec,
+            MPNowPlayingInfoPropertyElapsedPlaybackTime: positionSec,
+            MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
+            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
+        ]
+        if let artwork {
+            info[MPMediaItemPropertyArtwork] = MPMediaItemArtwork(boundsSize: artwork.size) { _ in artwork }
+        }
+        let center = MPNowPlayingInfoCenter.default()
+        center.nowPlayingInfo = info
+        center.playbackState = playing ? .playing : .paused
+    }
+}
 `;
 
 export const mediaLibraryNativeReadme = (appId) => `# MediaLibrary (el escaneo nativo)
