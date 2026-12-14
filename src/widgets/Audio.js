@@ -31,6 +31,12 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @param {Function} [props.onTimeUpdate] - Fired on each timeupdate event. Receives `(currentTime, duration, percentPlayed)`.
  * @param {Function} [props.onProgress] - Fired on each timeupdate event with only the percent value.
  * @param {Function} [props.onLoad] - Fired once when the duration is successfully resolved. Receives `(duration)`.
+ * @param {string} [props.mediaTitle] - Lock-screen/notification title (Media Session metadata).
+ * @param {string} [props.mediaArtist] - Lock-screen/notification artist.
+ * @param {string} [props.mediaAlbum] - Lock-screen/notification album.
+ * @param {string} [props.mediaArtwork] - Lock-screen/notification artwork URL.
+ * @param {Function} [props.onPreviousTrack] - System previous-track action (lock screen / headset).
+ * @param {Function} [props.onNextTrack] - System next-track action (lock screen / headset).
  * @param {Function} [props.ref] - Callback that receives the `<audio>` element after creation.
  * @returns {HTMLAudioElement} The audio element, extended with playback control methods.
  */
@@ -48,6 +54,12 @@ export const Audio = (props = {}) => {
     onTimeUpdate,
     onProgress,
     onLoad,
+    mediaTitle,
+    mediaArtist,
+    mediaAlbum,
+    mediaArtwork,
+    onPreviousTrack,
+    onNextTrack,
     ref,
     ...rest
   } = props;
@@ -76,6 +88,12 @@ export const Audio = (props = {}) => {
   let durationPoll = null;
   let currentSrc = src;
   let audioContextFallbackAttempted = false;
+  // Media Session state (lock screen / notification controls). The handlers
+  // for play/pause/seek are wired once; previous/next stay app-owned.
+  let media = { title: mediaTitle, artist: mediaArtist, album: mediaAlbum, artwork: mediaArtwork };
+  let previousTrackHandler = onPreviousTrack;
+  let nextTrackHandler = onNextTrack;
+  let mediaSessionWired = false;
   // Set on unmount so deferred work (the duration fallback, in-flight fetches)
   // never touches a discarded widget.
   let disposed = false;
@@ -89,6 +107,11 @@ export const Audio = (props = {}) => {
     const percent = duration ? (currentTime / duration) * 100 : 0;
     if (onTimeUpdate) onTimeUpdate(currentTime, duration, percent);
     if (onProgress) onProgress(percent);
+    if (duration > 0 && typeof navigator !== "undefined" && "mediaSession" in navigator) {
+      try {
+        navigator.mediaSession.setPositionState({ duration, position: Math.min(currentTime, duration), playbackRate: audio.playbackRate || 1 });
+      } catch (_) {}
+    }
   };
 
   /**
@@ -173,6 +196,41 @@ export const Audio = (props = {}) => {
     }
   };
 
+  // Lock-screen / notification controls via the Media Session API: metadata
+  // (title/artist/artwork) plus the system transport actions. Play/pause/seek
+  // drive this element directly (its events still fire the app callbacks);
+  // previous/next are the app's, because only it owns the queue.
+  const syncMediaSession = () => {
+    if (typeof navigator === "undefined" || !("mediaSession" in navigator)) return;
+    try {
+      if (media.title || media.artist || media.artwork) {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: media.title || "",
+          artist: media.artist || "",
+          album: media.album || "",
+          artwork: media.artwork ? [{ src: media.artwork, sizes: "512x512", type: "image/png" }] : [],
+        });
+      }
+      if (!mediaSessionWired) {
+        mediaSessionWired = true;
+        navigator.mediaSession.setActionHandler("play", () => { nativePlay().catch (() => {}); });
+        navigator.mediaSession.setActionHandler("pause", () => { nativePause(); });
+        navigator.mediaSession.setActionHandler("seekto", (details) => {
+          if (details && typeof details.seekTime === "number") audio.currentTime = details.seekTime;
+        });
+        navigator.mediaSession.setActionHandler("seekbackward", (details) => {
+          audio.currentTime = Math.max(0, audio.currentTime - (details?.seekOffset || 10));
+        });
+        navigator.mediaSession.setActionHandler("seekforward", (details) => {
+          audio.currentTime = audio.currentTime + (details?.seekOffset || 10);
+        });
+      }
+      navigator.mediaSession.setActionHandler("previoustrack", previousTrackHandler ? () => previousTrackHandler() : null);
+      navigator.mediaSession.setActionHandler("nexttrack", nextTrackHandler ? () => nextTrackHandler() : null);
+    } catch (_) {}
+  };
+  syncMediaSession();
+
   // Wire up native audio element events
   audio.addEventListener("loadedmetadata", () => {
     if (!tryGetDurationFromAudio()) pollDuration();
@@ -183,12 +241,21 @@ export const Audio = (props = {}) => {
   });
   audio.addEventListener("timeupdate", updateTime);
   audio.addEventListener("play", () => {
+    if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+      try { navigator.mediaSession.playbackState = "playing"; } catch (_) {}
+    }
     if (onPlay) onPlay();
   });
   audio.addEventListener("pause", () => {
+    if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+      try { navigator.mediaSession.playbackState = "paused"; } catch (_) {}
+    }
     if (onPause) onPause();
   });
   audio.addEventListener("ended", () => {
+    if (typeof navigator !== "undefined" && "mediaSession" in navigator) {
+      try { navigator.mediaSession.playbackState = "none"; } catch (_) {}
+    }
     if (onEnd) onEnd();
   });
   audio.addEventListener("error", (e) => console.warn("[Audio] Error:", e));
@@ -205,7 +272,16 @@ export const Audio = (props = {}) => {
 
   // Live source/media props: swapping `src` restarts duration detection for
   // the new track instead of keeping the old track's duration and callbacks.
-  composeUpdate(audio, ["src", "volume", "controls", "loop", "muted", "autoplay"], (next) => {
+  composeUpdate(audio, ["src", "volume", "controls", "loop", "muted", "autoplay", "mediaTitle", "mediaArtist", "mediaAlbum", "mediaArtwork", "onPreviousTrack", "onNextTrack"], (next) => {
+    if (next.mediaTitle !== undefined || next.mediaArtist !== undefined || next.mediaAlbum !== undefined || next.mediaArtwork !== undefined || next.onPreviousTrack !== undefined || next.onNextTrack !== undefined) {
+      if (next.mediaTitle !== undefined) media.title = next.mediaTitle;
+      if (next.mediaArtist !== undefined) media.artist = next.mediaArtist;
+      if (next.mediaAlbum !== undefined) media.album = next.mediaAlbum;
+      if (next.mediaArtwork !== undefined) media.artwork = next.mediaArtwork;
+      if (next.onPreviousTrack !== undefined) previousTrackHandler = next.onPreviousTrack;
+      if (next.onNextTrack !== undefined) nextTrackHandler = next.onNextTrack;
+      syncMediaSession();
+    }
     if (next.src !== undefined && next.src !== currentSrc) {
       currentSrc = next.src;
       audio.src = next.src;
@@ -240,6 +316,16 @@ export const Audio = (props = {}) => {
   // a tree rebuild does that on every state change.
   audio.onUnmount(() => {
     disposed = true;
+    if (mediaSessionWired && typeof navigator !== "undefined" && "mediaSession" in navigator) {
+      try {
+        for (const action of ["play", "pause", "seekto", "seekbackward", "seekforward", "previoustrack", "nexttrack"]) {
+          navigator.mediaSession.setActionHandler(action, null);
+        }
+        navigator.mediaSession.playbackState = "none";
+        navigator.mediaSession.metadata = null;
+      } catch (_) {}
+      mediaSessionWired = false;
+    }
     if (durationPoll) {
       clearInterval(durationPoll);
       durationPoll = null;

@@ -2515,6 +2515,18 @@ declare module 'flet-box' {
     onTimeUpdate?: (current: number, duration: number, percent: number) => void;
     onProgress?: (percent: number) => void;
     onLoad?: (duration: number) => void;
+    /** Lock-screen/notification title (Media Session metadata). */
+    mediaTitle?: string;
+    /** Lock-screen/notification artist. */
+    mediaArtist?: string;
+    /** Lock-screen/notification album. */
+    mediaAlbum?: string;
+    /** Lock-screen/notification artwork URL. */
+    mediaArtwork?: string;
+    /** System previous-track action (lock screen / headset buttons). */
+    onPreviousTrack?: () => void;
+    /** System next-track action (lock screen / headset buttons). */
+    onNextTrack?: () => void;
     ref?: (audio: HTMLAudioElement) => void;
   }
   export function Audio(props: AudioProps): HTMLAudioElement & {

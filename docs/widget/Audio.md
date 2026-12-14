@@ -34,6 +34,12 @@ const track = Audio({
 | `onTimeUpdate` | `(current: number, duration: number, percent: number) => void` | Fired repeatedly as the playback position changes. |
 | `onProgress` | `(percent: number) => void` | Fired as the media buffers. |
 | `onLoad` | `(duration: number) => void` | Fired when the media finishes loading. |
+| `mediaTitle` | `string` | Title for the media. |
+| `mediaArtist` | `string` | The `mediaArtist` value for the widget. |
+| `mediaAlbum` | `string` | The `mediaAlbum` value for the widget. |
+| `mediaArtwork` | `string` | The `mediaArtwork` value for the widget. |
+| `onPreviousTrack` | `() => void` | Event handler for the `onPreviousTrack` event. |
+| `onNextTrack` | `() => void` | Event handler for the `onNextTrack` event. |
 | `ref` | `(audio: HTMLAudioElement) => void` | Callback that receives the underlying DOM node. |
 
 ### Common props
