@@ -14,6 +14,7 @@ import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { toREM } from "../utils/units.js";
 import { TAP_MINIMUM } from "../tools/index.js";
+import { slideIn } from "../animations/transitions.js";
 
 /**
  * Props owned by the Dropdown's closure state. Routed to the widget's `update`
@@ -563,6 +564,9 @@ export const Dropdown = (inputProps = {}) => {
       menuElement.style.top = "100%";
       menuElement.style.width = "100%";
     }
+
+    // Entrance only, like Menu: the listbox settles in under the field.
+    slideIn(menuElement, { direction: "down", distance: 8, duration: 180, fade: true });
 
     // Only once the listbox is in the DOM: while it is detached these are
     // references to nothing.

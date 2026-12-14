@@ -13,6 +13,7 @@ import { Button } from "./Button.js";
 import { TAP_MINIMUM } from "../tools/index.js";
 import { toREM } from "../utils/units.js";
 import { trapFocus } from "../utils/focusScope.js";
+import { slideIn } from "../animations/transitions.js";
 
 /**
  * Props owned by the closure. They are routed to `update()` and never to the
@@ -258,6 +259,8 @@ export const Menu = (inputProps = {}) => {
     if (portal) document.body.appendChild(panel);
     else root.appendChild(panel);
     positionPanel();
+    // Entrance only: closing stays instant so focus returns without delay.
+    slideIn(panel, { direction: "down", distance: 8, duration: 180, fade: true });
     // The panel holds Tab while it is open and gives focus back on close; this
     // is the same scope the three overlays use, not a second listener.
     releaseFocus = trapFocus(panel);
