@@ -131,6 +131,7 @@ ${cmd("prune-assets [dir]", "Delete images the app never references (dry run unl
 ${cmd("   └─ alias", "prune")}
 ${cmd("build android", "Build Android debug APK")}
 ${cmd("build android --release", "Build unsigned release APK/AAB to sign yourself")}
+${cmd("build android --release --sign", "Build release APK, sign it from env credentials → apk_signed/")}
 ${cmd("build ios", "Build iOS Simulator app (macOS + Xcode)")}
 ${cmd("build ios --archive", "Build unsigned device archive (.xcarchive)")}
 ${cmd("native media-library", "Write the MediaLibrary plugin source (android/ios/all) for scanMedia()")}
@@ -153,11 +154,24 @@ ${opt("--hot", "Hot reload with run")}
 ${opt("--verify", "Run the gates on every edit while the server runs")}
 ${opt("--quiet", "No request logging")}
 ${opt("--dry-run | --list", "kill-server: just list, do not kill")}
+${opt("FLETBOX_KEY_ALIAS", "Signing key alias (username) for --sign; permanent in ~/.zshrc is fine")}
+${opt("FLETBOX_STORE_PASSWORD", "Keystore password for --sign (required; this terminal only, never commit it)")}
+${opt("FLETBOX_KEY_PASSWORD", "Key password when it differs from the store password (this terminal only)")}
+${opt("FLETBOX_KEYSTORE", "Path to the .keystore/.jks when discovery is ambiguous; permanent in ~/.zshrc is fine")}
+${opt("FLETBOX_CERT_SHA256", "Expected signer fingerprint; --sign fails if the key differs")}
 
 ${section("✨", "EXAMPLES")}
   ${c("gray", "flet-box create my-app --adaptive")}
   ${c("gray", "flet-box build android        # create a debug APK")}
   ${c("gray", "flet-box build android --release --aab  # unsigned .aab for Play")}
+  ${c("yellow", "──────────────────────────────────────")}
+  ${c("brightYellow", "# permanent: run once — appends to ~/.zshrc, applies to every new terminal")}
+  ${c("green", "echo")} '${c("brightCyan", "export FLETBOX_KEY_ALIAS")}=myalias' ${c("brightYellow", ">> ~/.zshrc")}  ${c("gray", "# your key alias (username), not secret")}
+  ${c("green", "echo")} '${c("brightCyan", "export FLETBOX_KEYSTORE")}=/path/to/your.keystore' ${c("brightYellow", ">> ~/.zshrc")}  ${c("gray", "# optional, only if the key is not in the project")}
+  ${c("brightYellow", "# this session only: set it right before signing; gone when the terminal closes or the Mac restarts")}
+  ${c("green", "export")} ${c("brightCyan", "FLETBOX_STORE_PASSWORD")}=${c("brightYellow", "'your-password'")}  ${c("brightYellow", "# never commit it, never add it to ~/.zshrc")}
+  ${c("bold", gradient("flet-box build android --release --sign", "#22d3ee", "#6366f1"))}  ${c("gray", "# from your app folder → apk_signed/app-release-signed.apk")}
+  ${c("yellow", "──────────────────────────────────────")}
   ${c("gray", "flet-box build ios            # create an iOS Simulator app")}
   ${c("gray", "flet-box build ios --archive  # create an .xcarchive to sign in Xcode")}
   ${c("gray", "flet-box run-native android    # build & launch on an emulator")}
@@ -437,6 +451,7 @@ async function main() {
         if (exitCode) process.exit(exitCode);
         break;
       }
+
 
       case "audit-fix":
       case "auditFix":

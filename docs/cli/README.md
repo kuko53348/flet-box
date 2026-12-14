@@ -399,6 +399,27 @@ key*). For Play Store, upload the AAB at
 `android/app/build/outputs/bundle/release/app-release.aab` and let Play App
 Signing apply the final key.
 
+Or let the framework sign it in the same command. `--sign` (release APK only)
+reads the credentials from the environment — never from a file in the project
+and never onto the command line — signs into the project's `apk_signed/`
+folder, and verifies the signature (printing the signer and its SHA-256
+fingerprint) before reporting success:
+
+```bash
+export FLETBOX_KEY_ALIAS=myalias
+export FLETBOX_STORE_PASSWORD='…'        # the keystore password
+# export FLETBOX_KEY_PASSWORD='…'        # only if the key password differs
+# export FLETBOX_KEYSTORE=/path/to/key.jks  # only if the project holds several
+# export FLETBOX_CERT_SHA256=AB:CD:…     # expected fingerprint; fails on mismatch
+flet-box build android --release --sign  # → apk_signed/app-release-signed.apk
+```
+
+The keystore itself is discovered in the project root, `android/` or
+`android/app/` when exactly one `.keystore`/`.jks` sits there (generated
+projects gitignore `*.keystore`, `*.jks` and `apk_signed/`); with several, or
+none, the command stops and says which variable to set. Missing credentials
+fail before anything is compiled.
+
 To open the native project in Android Studio, run `npm run android:open`.
 
 ## Preview on an emulator, simulator or device
@@ -760,6 +781,7 @@ project records what it proved, and the next release cannot rewrite its past.
 | `flet-box build` | Creates a production bundle. |
 | `flet-box build android` | Builds the Android debug APK. |
 | `flet-box build android --release` | Builds an unsigned release APK to sign yourself. |
+| `flet-box build android --release --sign` | Builds, signs (credentials from `FLETBOX_*` env vars) and verifies a release APK into `apk_signed/`. |
 | `flet-box build android --release --aab` | Builds an unsigned release AAB for Play. |
 | `flet-box build ios` | Builds an iOS Simulator app (macOS and Xcode required). |
 | `flet-box build ios --archive` | Builds an unsigned device archive to sign in Xcode. |
