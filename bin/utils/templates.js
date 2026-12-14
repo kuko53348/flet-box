@@ -1338,6 +1338,331 @@ public class NewPipePlugin extends Plugin {
 }
 `;
 
+export const mediaSessionPluginJava = (appId) => `package ${appId};
+
+import android.Manifest;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.os.Build;
+import android.os.IBinder;
+
+import com.getcapacitor.JSObject;
+import com.getcapacitor.PermissionState;
+import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
+
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Lock-screen / notification media controls for the web layer's <audio>.
+ *
+ * Android WebViews do not expose the JS MediaSession API, so the system
+ * widget (lock screen, notification shade, Bluetooth buttons) needs a real
+ * platform MediaSession behind a foreground service. The JS half is the
+ * Audio widget in flet-box, which falls back to this plugin when
+ * navigator.mediaSession is missing and routes its mediaAction events back
+ * to the element and the app's queue callbacks.
+ */
+@CapacitorPlugin(
+    name = "MediaSession",
+    permissions = {
+        @Permission(alias = "notifications", strings = { Manifest.permission.POST_NOTIFICATIONS })
+    }
+)
+public class MediaSessionPlugin extends Plugin {
+
+    private static final String CHANNEL = "playback";
+    private static final int NOTIFICATION_ID = 4211;
+
+    private final ExecutorService executor = Executors.newCachedThreadPool();
+
+    @PluginMethod
+    public void ensurePermission(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+            || getPermissionState("notifications") == PermissionState.GRANTED) {
+            call.resolve();
+            return;
+        }
+        requestPermissionForAliases(new String[] { "notifications" }, call, "permissionResult");
+    }
+
+    @PermissionCallback
+    private void permissionResult(PluginCall call) {
+        // Granted or not, playback continues; the notification is best-effort.
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setMetadata(PluginCall call) {
+        String title = call.getString("title", "");
+        String artist = call.getString("artist", "");
+        String album = call.getString("album", "");
+        String artworkUrl = call.getString("artworkUrl", "");
+        startService();
+        executor.execute(() -> {
+            Bitmap artwork = loadArtwork(artworkUrl);
+            PlaybackService service = PlaybackService.instance;
+            if (service != null) service.applyMetadata(title, artist, album, artwork);
+        });
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void setState(PluginCall call) {
+        String state = call.getString("state", "paused");
+        double position = call.getDouble("positionMs", 0.0).doubleValue();
+        startService();
+        PlaybackService service = PlaybackService.instance;
+        if (service != null) service.applyState(state, (long) position);
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void stop(PluginCall call) {
+        PlaybackService service = PlaybackService.instance;
+        if (service != null) service.stopSelf();
+        call.resolve();
+    }
+
+    private void startService() {
+        PlaybackService.pluginRef = this;
+        Intent intent = new Intent(getContext(), PlaybackService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getContext().startForegroundService(intent);
+        } else {
+            getContext().startService(intent);
+        }
+    }
+
+    private Bitmap loadArtwork(String artworkUrl) {
+        if (artworkUrl == null || artworkUrl.isEmpty()) return null;
+        try {
+            HttpURLConnection connection = (HttpURLConnection) new URL(artworkUrl).openConnection();
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(8000);
+            if (connection.getResponseCode() != 200) return null;
+            try (InputStream in = connection.getInputStream()) {
+                return BitmapFactory.decodeStream(in);
+            }
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Forwards a system transport action to the JS player. */
+    static void dispatch(String action, long positionMs) {
+        if (PlaybackService.pluginRef == null) return;
+        JSObject event = new JSObject();
+        event.put("action", action);
+        event.put("positionMs", positionMs);
+        PlaybackService.pluginRef.notifyListeners("mediaAction", event);
+    }
+
+    /**
+     * The foreground media service: owns the platform MediaSession and the
+     * media-style notification. Playback itself stays in the WebView; this
+     * service only publishes state/metadata and relays transport actions.
+     */
+    public static class PlaybackService extends Service {
+        static PlaybackService instance;
+        static MediaSessionPlugin pluginRef;
+
+        private MediaSession session;
+        private String title = "";
+        private String artist = "";
+        private String album = "";
+        private Bitmap artwork;
+        private int state = PlaybackState.STATE_PAUSED;
+        private long positionMs = 0;
+
+        @Override
+        public void onCreate() {
+            super.onCreate();
+            instance = this;
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.createNotificationChannel(new NotificationChannel(
+                    CHANNEL, "Playback", NotificationManager.IMPORTANCE_LOW));
+            }
+            session = new MediaSession(this, "BoxMusic");
+            session.setCallback(new MediaSession.Callback() {
+                @Override public void onPlay() { dispatch("play", positionMs); }
+                @Override public void onPause() { dispatch("pause", positionMs); }
+                @Override public void onSkipToNext() { dispatch("next", positionMs); }
+                @Override public void onSkipToPrevious() { dispatch("previous", positionMs); }
+                @Override public void onSeekTo(long pos) { dispatch("seek", pos); }
+            });
+            session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
+            applyStateInternal();
+            startForeground(NOTIFICATION_ID, buildNotification());
+        }
+
+        @Override
+        public int onStartCommand(Intent intent, int flags, int startId) {
+            if (intent != null) {
+                String action = intent.getAction();
+                if (action != null) {
+                    switch (action) {
+                        case "player.PLAY": dispatch("play", positionMs); break;
+                        case "player.PAUSE": dispatch("pause", positionMs); break;
+                        case "player.NEXT": dispatch("next", positionMs); break;
+                        case "player.PREV": dispatch("previous", positionMs); break;
+                        default: break;
+                    }
+                }
+            }
+            applyStateInternal();
+            return START_STICKY;
+        }
+
+        void applyMetadata(String newTitle, String newArtist, String newAlbum, Bitmap newArtwork) {
+            title = newTitle == null ? "" : newTitle;
+            artist = newArtist == null ? "" : newArtist;
+            album = newAlbum == null ? "" : newAlbum;
+            artwork = newArtwork;
+            MediaMetadata.Builder builder = new MediaMetadata.Builder()
+                .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE, title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM, album);
+            if (artwork != null) {
+                builder.putBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON, artwork);
+                builder.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork);
+            }
+            session.setMetadata(builder.build());
+            refreshNotification();
+        }
+
+        void applyState(String newState, long newPositionMs) {
+            positionMs = newPositionMs;
+            state = "playing".equals(newState) ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED;
+            applyStateInternal();
+            refreshNotification();
+        }
+
+        private void applyStateInternal() {
+            if (session == null) return;
+            session.setPlaybackState(new PlaybackState.Builder()
+                .setState(state, positionMs, 1.0f)
+                .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
+                    | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT
+                    | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
+                .build());
+            session.setActive(true);
+        }
+
+        private void refreshNotification() {
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
+        }
+
+        private PendingIntent actionIntent(String action, int requestCode) {
+            Intent intent = new Intent(this, PlaybackService.class);
+            intent.setAction(action);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            return PendingIntent.getService(this, requestCode, intent, flags);
+        }
+
+        private Notification buildNotification() {
+            boolean playing = state == PlaybackState.STATE_PLAYING;
+            Notification.Action previous = new Notification.Action.Builder(
+                android.R.drawable.ic_media_previous, "Previous", actionIntent("player.PREV", 1)).build();
+            Notification.Action playPause = new Notification.Action.Builder(
+                playing ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play,
+                playing ? "Pause" : "Play",
+                actionIntent(playing ? "player.PAUSE" : "player.PLAY", 2)).build();
+            Notification.Action next = new Notification.Action.Builder(
+                android.R.drawable.ic_media_next, "Next", actionIntent("player.NEXT", 3)).build();
+
+            Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                ? new Notification.Builder(this, CHANNEL)
+                : new Notification.Builder(this);
+            builder.setSmallIcon(android.R.drawable.ic_menu_compass)
+                .setContentTitle(title.isEmpty() ? "Box Music" : title)
+                .setContentText(artist)
+                .setSubText(album)
+                .setOngoing(playing)
+                .setShowWhen(false)
+                .setStyle(new Notification.MediaStyle()
+                    .setMediaSession(session.getSessionToken())
+                    .setShowActionsInCompactView(0, 1, 2))
+                .addAction(previous).addAction(playPause).addAction(next);
+            if (artwork != null) builder.setLargeIcon(artwork);
+            return builder.build();
+        }
+
+        @Override
+        public IBinder onBind(Intent intent) { return null; }
+
+        @Override
+        public void onDestroy() {
+            if (session != null) {
+                session.setActive(false);
+                session.release();
+                session = null;
+            }
+            instance = null;
+            super.onDestroy();
+        }
+    }
+}
+`;
+
+export const mediaSessionNativeReadme = () => `# MediaSession (lock-screen widget)
+
+Android WebViews do not expose the JS MediaSession API, so the lock-screen
+playback widget needs this native half: a foreground media service with a
+platform MediaSession and a media-style notification. The Audio widget in
+flet-box uses it only when navigator.mediaSession is missing; where the JS
+API exists (desktop Chrome, newer WebViews) it is used instead and this
+plugin stays unused.
+
+## Install
+
+1. Copy MediaSessionPlugin.java next to MainActivity.java and register it:
+
+       registerPlugin(MediaSessionPlugin.class);
+
+2. Add to AndroidManifest.xml, inside <application>:
+
+       <service
+           android:name=".MediaSessionPlugin$PlaybackService"
+           android:foregroundServiceType="mediaPlayback"
+           android:exported="true">
+           <intent-filter>
+               <action android:name="android.media.session.MediaButtonReceiver" />
+           </intent-filter>
+       </service>
+
+   And these permissions:
+
+       <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+       <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+       <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+The Audio widget asks for the notification permission once (ensurePermission)
+when it first publishes metadata. Playback itself stays in the WebView; the
+service only holds the session and relays transport actions back to JS.
+`;
+
 export const mediaLibraryNativeReadme = (appId) => `# MediaLibrary (el escaneo nativo)
 
 \`MediaLibraryPlugin.java\` es la mitad nativa de \`scanMedia()\` / \`filterMedia()\`
