@@ -154,3 +154,14 @@ left out of the metric; a run after `Fixed` counts again.
 | 2026-12-13T22:26:59.560Z | flet-box | ✓ | — | — |
 | 2026-12-13T23:39:46.782Z | flet-box | ✓ | — | — |
 | 2026-12-13T23:44:32.352Z | flet-box | ✓ | — | — |
+| 2026-12-14T00:42:11.318Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-14T00:43:52.853Z | flet-box | ✓ | — | — |
+| 2026-12-14T00:57:51.045Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-14T00:59:33.155Z | flet-box | ✓ | — | — |
+| 2026-12-14T01:03:51.104Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-14T01:05:34.490Z | flet-box | ✓ | — | — |
+| 2026-12-14T01:14:24.489Z | flet-box | ✓ | — | — |
+| 2026-12-14T01:16:56.968Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-14T01:18:41.375Z | flet-box | ✓ | — | — |
+| 2026-12-14T01:30:06.093Z | flet-box | ✗ | tests | TEST_SUITE_FAILED |
+| 2026-12-14T01:32:01.125Z | flet-box | ✓ | — | — |
