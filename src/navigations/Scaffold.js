@@ -148,6 +148,10 @@ const baseScaffold = (props = {}) => {
     flexDirection: "column",
     width: "100%",
     height: "100vh",
+    // border-box: the safe-area paddings below must come OUT of the 100vh,
+    // not add to it — with content-box the root overflows the viewport by
+    // the inset height and the bottom bar is clipped off-screen.
+    boxSizing: "border-box",
     backgroundColor: backgroundColor,
     position: "relative",
     overflow: "hidden",
