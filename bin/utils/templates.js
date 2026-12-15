@@ -2598,6 +2598,9 @@ jobs:
           # The release decision below reads the tags pointing at this commit, and
           # a shallow checkout of one commit does not fetch them by itself.
           fetch-tags: true
+          # The OTA release notes in www/config.json are generated from the
+          # git history since the previous tag — a depth-1 clone has none.
+          fetch-depth: 0
 
       # Registers the Pages integration for this run and reports the site's base
       # path, which is /<repo>/ for a project site and empty on a custom domain.

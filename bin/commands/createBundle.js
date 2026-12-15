@@ -419,6 +419,18 @@ export const createBundle = async(targetArg) => {
     );
   }
 
+  if (bundleConfig.update?.notes) {
+    console.log(
+      c("green", "📝 What's new:") +
+        "\n" +
+        bundleConfig.update.notes
+          .split("\n")
+          .map((line) => c("gray", `   ${line}`))
+          .join("\n") +
+        "\n",
+    );
+  }
+
   // ---- OTA loader ---------------------------------------------------------
   // Ship bin/ota/loader.js verbatim as www/loader.js and rewrite index.html so
   // the module entry is the loader instead of src/app.js. The loader runs first,

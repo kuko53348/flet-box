@@ -139,6 +139,11 @@ function showPrompt({ from, to, notes, sizeBytes, mandatory }) {
     card.appendChild(ver);
 
     if (notes) {
+      const label = document.createElement("div");
+      label.textContent = "What's new";
+      label.style.cssText =
+        "font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#9a9ac0;margin-bottom:6px;";
+      card.appendChild(label);
       const n = document.createElement("div");
       n.textContent = notes;
       n.style.cssText =

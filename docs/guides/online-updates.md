@@ -113,8 +113,19 @@ Every bundle ships a small manifest at `www/config.json`. This is what a running
 | `update.url` | Where `config.json` and the bundle are published (your GitHub Pages site). |
 | `update.mode` | `prompt` (ask the user, default) or `auto` (download silently). |
 | `update.mandatory` | `true` hides the "Later" button so the update cannot be skipped. |
-| `update.notes` | Release notes shown in the dialog. |
+| `update.notes` | Release notes shown in the dialog. Empty means auto-generated from git (see below). |
 | `update.channel` | Label for rollout channels (e.g. `stable`, `beta`). |
+
+#### Auto-generated release notes
+
+When `update.notes` is empty, the manifest's notes are generated at bundle
+time from git: the meaningful commits since the previous `v*` tag (merges and
+`chore(release)`/`chore(metrics)` bookkeeping filtered out, conventional
+scopes turned into readable bullets, capped at 12), so the update dialog shows
+*What's new* without anyone hand-writing it per release. Write `update.notes`
+by hand and yours wins verbatim. With no git history to read (no repo, a
+shallow clone), the notes stay empty and the dialog shows none — the generated
+app's CI workflow therefore checks out with `fetch-depth: 0`.
 
 ### Where the update URL comes from
 

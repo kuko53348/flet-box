@@ -326,6 +326,114 @@ export const collectAssets = (projectRoot, patterns = []) => {
 };
 
 /**
+ * Turns a conventional-commit subject into a line a reader can skim in the
+ * update dialog: the scope becomes the headline ("Player — seek survives
+ * repaint"), a bare type is dropped and the rest capitalised, anything else
+ * passes through untouched.
+ *
+ * @param {string} subject
+ * @returns {string}
+ */
+export const humanizeCommitSubject = (subject) => {
+  const match = String(subject || "").match(/^(\w+)(?:\(([^)]+)\))?:\s*(.+)$/);
+  if (!match) return String(subject || "");
+  const [,, scope, rest] = match;
+  const text = rest.trim();
+  if (!text) return String(subject || "");
+  if (scope) {
+    const head = scope.trim();
+    return `${head.charAt(0).toUpperCase()}${head.slice(1)} — ${text}`;
+  }
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+};
+
+/**
+ * Filters commit subjects down to the ones a reader would call improvements
+ * (merges and the bookkeeping commits a release itself creates are noise in
+ * a changelog) and formats them as dialog bullets, newest first.
+ *
+ * @param {string[]} subjects
+ * @param {number} [maxItems=12]
+ * @returns {string} Bulleted notes, or "" when nothing survives the filter.
+ */
+export const releaseNotesFromSubjects = (subjects, maxItems = 12) => {
+  const meaningful = (subjects || [])
+    .map((subject) => String(subject || "").trim())
+    .filter((subject) =>
+      subject &&
+      !/^merge\s/i.test(subject) &&
+      !/^chore\((metrics|release)\)/i.test(subject) &&
+      !/^chore:\s*release\b/i.test(subject),
+    );
+  if (!meaningful.length) return "";
+  return meaningful
+    .slice(0, Math.max(1, maxItems))
+    .map((subject) => `• ${humanizeCommitSubject(subject)}`)
+    .join("\n");
+};
+
+/** Runs a git command in the project, or null when git/the repo is absent. */
+const gitLines = (projectRoot, args) => {
+  try {
+    const out = execSync(`git ${args}`, {
+      cwd: projectRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+      timeout: 5000,
+    }).trim();
+    return out ? out.split("\n") : [];
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Auto-generates the OTA release notes from git history: the meaningful
+ * commits since the previous `v*` tag, so the update dialog can show what
+ * actually improved instead of a hand-written string nobody maintains.
+ *
+ * The range ends at the current version's tag when it exists (a bundle
+ * rebuilt after tagging) and at HEAD when it does not (the moment inside
+ * `flet-box release`, before the tag is created) — both name the same set
+ * of commits. Any failure (no repo, shallow clone without the history,
+ * git missing) yields "" and the dialog simply shows no notes, exactly as
+ * before. A hand-written `update.notes` in fletbox.config.json always wins
+ * over this (see buildBundleConfig).
+ *
+ * @param {string} projectRoot
+ * @param {number} [maxItems=12]
+ * @returns {string}
+ */
+export const collectReleaseNotes = (projectRoot, maxItems = 12) => {
+  try {
+    const pkg = readJsonSafe(path.join(projectRoot, "package.json"), {});
+    const version = isValidVersion(pkg.version) ? pkg.version : null;
+    const currentTag = version ? `v${version}` : null;
+    const tagExists = currentTag
+      ? gitLines(projectRoot, `rev-parse --verify -q refs/tags/${currentTag}^{commit}`) !== null
+      : false;
+    const endRef = tagExists ? currentTag : "HEAD";
+    const mergedTags = gitLines(
+      projectRoot,
+      `tag --merged ${endRef} --sort=-v:refname --list "v*"`,
+    );
+    if (mergedTags === null) return "";
+    const previousTag = mergedTags.find(
+      (tag) => tag !== currentTag && /^v\d+\.\d+\.\d+$/.test(tag),
+    ) || null;
+    const range = previousTag ? `${previousTag}..${endRef}` : endRef;
+    const subjects = gitLines(
+      projectRoot,
+      `log --no-merges --pretty=format:%s ${range}`,
+    );
+    if (subjects === null) return "";
+    return releaseNotesFromSubjects(subjects, maxItems);
+  } catch {
+    return "";
+  }
+};
+
+/**
  * Builds the OTA config manifest object for a freshly written bundle.
  *
  * @param {object} opts
@@ -382,7 +490,13 @@ export const buildBundleConfig = ({
       mode: updateCfg.mode === "auto" ? "auto" : "prompt",
       channel: typeof updateCfg.channel === "string" ? updateCfg.channel : "stable",
       mandatory: updateCfg.mandatory === true,
-      notes: typeof updateCfg.notes === "string" ? updateCfg.notes : "",
+      // Hand-written notes win; empty means "generate them from git" so the
+      // update dialog can show what this release improves (see
+      // collectReleaseNotes). Generated at build time, never stored.
+      notes:
+        typeof updateCfg.notes === "string" && updateCfg.notes.trim()
+          ? updateCfg.notes
+          : collectReleaseNotes(projectRoot),
     },
   };
 };
