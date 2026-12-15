@@ -191,6 +191,14 @@ export const FilePicker = (props = {}) => {
               size: Number(item.size) || 0,
               mimeType: String(item.mimeType || ""),
               uri: String(item.uri || ""),
+              // Media metadata the native scan may carry (folder path, tags):
+              // passed through untouched so a caller grouping files by
+              // folder/artist/album/genre does not lose them at this seam.
+              folder: String(item.folder || ""),
+              artist: String(item.artist || ""),
+              album: String(item.album || ""),
+              genre: String(item.genre || ""),
+              duration: Number(item.duration) || null,
               file: null,
             })),
           );
@@ -257,6 +265,11 @@ export const FilePicker = (props = {}) => {
           size: file.size,
           mimeType: file.type,
           uri: "",
+          // Directory picks carry their path on the File itself
+          // (`webkitRelativePath`); surface the parent folder as metadata.
+          folder: file.webkitRelativePath && file.webkitRelativePath.includes("/")
+            ? file.webkitRelativePath.slice(0, file.webkitRelativePath.lastIndexOf("/"))
+            : "",
           file,
         })),
       );

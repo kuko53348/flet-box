@@ -725,6 +725,14 @@ declare module 'flet-box' {
     uri: string;
     /** The File object (null on Android, where the bytes stay behind the URI). */
     file: File | null;
+    /** Folder path the entry was picked from ("" when unknown or at a root). */
+    folder?: string;
+    /** Media tags when the platform scan provides them ("" when unknown). */
+    artist?: string;
+    album?: string;
+    genre?: string;
+    /** Track length in seconds when known, else null. */
+    duration?: number | null;
   }
   export function FilePicker(props?: FilePickerProps): FletWidget & {
     open(): void;
