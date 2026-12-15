@@ -208,6 +208,39 @@ export const signedOutputPath = (projectRoot, artifactPath) => {
   return path.join(projectRoot, "apk_signed", signedBase);
 };
 
+/**
+ * Reads the app's `applicationId` — from `android/app/build.gradle` first,
+ * then `capacitor.config.json` — so the post-signing install hint can name
+ * the exact package. Returns null when neither declares one.
+ *
+ * @param {string} projectRoot - Absolute project directory.
+ * @returns {string | null}
+ */
+export const readApplicationId = (projectRoot) => {
+  try {
+    const gradle = fs.readFileSync(
+      path.join(projectRoot, "android", "app", "build.gradle"),
+      "utf8",
+    );
+    const fromGradle = gradle.match(/applicationId\s+["']([^"']+)["']/);
+    if (fromGradle) return fromGradle[1];
+  } catch {
+    // No Gradle project yet: fall through to the Capacitor config.
+  }
+  for (const candidate of [
+    path.join(projectRoot, "capacitor.config.json"),
+    path.join(projectRoot, "android", "app", "src", "main", "assets", "capacitor.config.json"),
+  ]) {
+    try {
+      const appId = JSON.parse(fs.readFileSync(candidate, "utf8"))?.appId;
+      if (typeof appId === "string" && appId.trim()) return appId;
+    } catch {
+      // Try the next candidate.
+    }
+  }
+  return null;
+};
+
 /** Runs apksigner capturing output; a failure throws with that output attached. */
 const spawnApksigner = (apksignerPath, args, env, label) => {
   const result = spawnSync(apksignerPath, args, { encoding: "utf8", env });
@@ -463,6 +496,13 @@ export const buildAndroid = (rawArgs = []) => {
       c(
         "green",
         `\n✅ Android APK signed and verified.\n📍 Signed APK: ${signedPath}\n🔏 Signer: ${dn}\n   SHA-256 fingerprint: ${certSha256}\nℹ️ Install or upgrade in place with: adb install -r "${signedPath}"`,
+      ),
+    );
+    const appId = readApplicationId(projectRoot);
+    console.log(
+      c(
+        "yellow",
+        `\n⚠️ If that install fails with INSTALL_FAILED_UPDATE_INCOMPATIBLE, the app already on the device is signed with a different key (usually an Android Debug test build).\n   Uninstall it once${appId ? ` (adb uninstall ${appId})` : ""} — its app data resets — then install again. From then on, updates signed with this key install in place.`,
       ),
     );
     return;

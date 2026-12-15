@@ -425,6 +425,12 @@ export FLETBOX_STORE_PASSWORD='…'        # the keystore password
 flet-box build android --release --sign  # → apk_signed/app-release-signed.apk
 ```
 
+The first time you install a signed build over a test (debug-signed) install,
+Android refuses with `INSTALL_FAILED_UPDATE_INCOMPATIBLE` — the installed app
+uses a different signing key. Uninstall the old app once, install the signed
+build, and from then on same-key updates install in place. The command prints
+this warning with your `applicationId` ready to copy.
+
 The keystore itself is discovered in the project root, `android/` or
 `android/app/` when exactly one `.keystore`/`.jks` sits there (generated
 projects gitignore `*.keystore`, `*.jks` and `apk_signed/`); with several, or

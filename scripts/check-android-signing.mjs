@@ -25,6 +25,7 @@ const {
   findKeystoresInProject,
   normalizeCertSha256,
   parseCertSha256,
+  readApplicationId,
   resolveSigningConfig,
   signedOutputPath,
   verifySignedApk,
@@ -180,6 +181,26 @@ try {
     fail("a password literal must never reach the apksigner command line");
   }
   if (!source.includes("apk_signed")) fail("the signed output folder apk_signed/ is missing from buildAndroid");
+
+  // The terminal itself must explain the classic first-install failure: an
+  // existing debug-signed (or otherwise differently signed) install refuses
+  // a same-key-signed update with INSTALL_FAILED_UPDATE_INCOMPATIBLE, and
+  // the fix is one uninstall — named with the project's own applicationId.
+  if (!source.includes("INSTALL_FAILED_UPDATE_INCOMPATIBLE")) {
+    fail("the post-signing output does not explain INSTALL_FAILED_UPDATE_INCOMPATIBLE");
+  }
+  const gradleProject = path.join(tmp, "gradle-app");
+  fs.mkdirSync(path.join(gradleProject, "android", "app"), { recursive: true });
+  fs.writeFileSync(
+    path.join(gradleProject, "android", "app", "build.gradle"),
+    'android { defaultConfig { applicationId "com.example.signedapp" } }\n',
+  );
+  if (readApplicationId(gradleProject) !== "com.example.signedapp") {
+    fail("applicationId should be read from android/app/build.gradle");
+  }
+  if (readApplicationId(path.join(tmp, "no-such-project")) !== null) {
+    fail("a project without gradle or capacitor config should yield no applicationId");
+  }
 
   // The password warning is the one line a reader must not skim past, so the
   // help paints it bright yellow (the variable names in bright cyan, like
