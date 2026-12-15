@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 556222,
-    "gzip": 174348,
-    "brotli": 145412,
+    "raw": 556681,
+    "gzip": 174518,
+    "brotli": 145471,
     "modules": {
       "src/widget-factory/translateProps.js": 47712,
       "src/widgets/Markdown.js": 23425,
@@ -15,7 +15,7 @@
       "src/widgets/CircularChart.js": 9245,
       "src/widgets/Dropdown.js": 9132,
       "src/widgets/Input.js": 8469,
-      "src/navigations/Scaffold.js": 7785,
+      "src/navigations/Scaffold.js": 7897,
       "src/widgets/ListView.js": 7699,
       "src/widgets/Modal.js": 7100,
       "src/index.js": 7059,
@@ -119,6 +119,7 @@
       "src/widgets/AlertDialog.js": 1112,
       "src/widgets/ThemeToggle.js": 1061,
       "src/widgets/Stack.js": 1031,
+      "src/utils/focusRing.js": 1025,
       "src/widgets/Icon.js": 1022,
       "src/utils/javascriptFormatter.js": 1015,
       "src/widgets/RangeInput.js": 1008,
@@ -139,7 +140,6 @@
       "src/utils/stopWebRefresh.js": 698,
       "src/utils/stackLayout.js": 690,
       "src/helpers/boxEdges.js": 685,
-      "src/utils/focusRing.js": 678,
       "src/tools/print.js": 661,
       "src/widget-factory/reactiveValue.js": 659,
       "src/services/errorReporter.js": 644,
@@ -186,8 +186,8 @@
     }
   },
   "demo": {
-    "raw": 133935,
-    "gzip": 37285,
-    "brotli": 32208
+    "raw": 134282,
+    "gzip": 37437,
+    "brotli": 32307
   }
 }
