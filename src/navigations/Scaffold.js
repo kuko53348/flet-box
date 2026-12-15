@@ -155,6 +155,17 @@ const baseScaffold = (props = {}) => {
     ...(originalBottomBar ? {} : { paddingBottom: "env(safe-area-inset-bottom, 0px)" }),
     ...rest,
   });
+  // Applied directly as well: the prop pipeline's unit conversion is not
+  // guaranteed to pass an env() string through untouched on every widget
+  // path, and a dropped inset is invisible until a notched device ships.
+  // Direct assignment cannot be mangled; a caller-supplied padding via
+  // `rest` still wins because it was applied by the factory after these.
+  if (!originalAppBar && rest.paddingTop === undefined && container.style) {
+    container.style.paddingTop = "env(safe-area-inset-top, 0px)";
+  }
+  if (!originalBottomBar && rest.paddingBottom === undefined && container.style) {
+    container.style.paddingBottom = "env(safe-area-inset-bottom, 0px)";
+  }
 
   // Slot references — populated during buildStructure().
   let appBarContainer = null;

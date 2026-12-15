@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 556681,
-    "gzip": 174518,
-    "brotli": 145471,
+    "raw": 556872,
+    "gzip": 174566,
+    "brotli": 145663,
     "modules": {
       "src/widget-factory/translateProps.js": 47712,
       "src/widgets/Markdown.js": 23425,
@@ -15,7 +15,7 @@
       "src/widgets/CircularChart.js": 9245,
       "src/widgets/Dropdown.js": 9132,
       "src/widgets/Input.js": 8469,
-      "src/navigations/Scaffold.js": 7897,
+      "src/navigations/Scaffold.js": 8088,
       "src/widgets/ListView.js": 7699,
       "src/widgets/Modal.js": 7100,
       "src/index.js": 7059,
