@@ -31,6 +31,8 @@ import {
   mediaLibraryPluginSwift,
   mediaLibraryNativeReadmeIos,
   newPipePluginJava,
+  downloadServiceJava,
+  newPipeNativeReadme,
   mediaSessionPluginJava,
   mediaSessionNativeReadme,
   mediaSessionPluginSwift,
@@ -45,7 +47,10 @@ Plugins:
                       (plus the README that explains how to apply each one)
   newpipe             YouTube search/stream/download extraction (Android):
                         native/android/NewPipePlugin.java
-                      (search, stream and download behind the JS data layer)
+                        native/android/DownloadService.java
+                        native/android/README-newpipe.md
+                      (search, trending, info formats, download/cancel/publish,
+                       HD mux and shared-text intent behind the JS data layer)
   media-session       Lock-screen playback widget where the WebView has no
                       JS MediaSession API (Android + iOS):
                         native/android/MediaSessionPlugin.java
@@ -84,7 +89,11 @@ const pluginFiles = (platform, appId, plugin = "media-library") => {
   const files = [];
   if (plugin === "newpipe") {
     if (platform === "android" || platform === "all") {
-      files.push({ platform: "android", name: "NewPipePlugin.java", content: newPipePluginJava(appId) });
+      files.push(
+        { platform: "android", name: "NewPipePlugin.java", content: newPipePluginJava(appId) },
+        { platform: "android", name: "DownloadService.java", content: downloadServiceJava(appId) },
+        { platform: "android", name: "README-newpipe.md", content: newPipeNativeReadme(appId) },
+      );
     }
     return files;
   }

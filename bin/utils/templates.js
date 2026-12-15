@@ -1083,6 +1083,8 @@ import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.MediaFormat;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ServiceList;
+import org.schabi.newpipe.extractor.StreamingService;
+import org.schabi.newpipe.extractor.kiosk.KioskExtractor;
 import org.schabi.newpipe.extractor.downloader.Downloader;
 import org.schabi.newpipe.extractor.downloader.Request;
 import org.schabi.newpipe.extractor.downloader.Response;
@@ -1092,9 +1094,23 @@ import org.schabi.newpipe.extractor.search.SearchExtractor;
 import org.schabi.newpipe.extractor.services.youtube.YoutubeService;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
+import org.schabi.newpipe.extractor.stream.VideoStream;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 
+import android.content.ContentValues;
+import android.content.Intent;
+import android.media.MediaCodec;
+import android.media.MediaExtractor;
+import android.media.MediaMuxer;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+
+import androidx.core.content.ContextCompat;
+
 import java.io.BufferedReader;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -1109,6 +1125,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Matcher;
@@ -1126,6 +1143,48 @@ public class NewPipePlugin extends Plugin {
     private static volatile boolean initialized = false;
 
     private final ExecutorService executor = Executors.newCachedThreadPool();
+
+    /** Live downloads by their progress id, so cancel() can disconnect them. */
+    private final ConcurrentHashMap<String, HttpURLConnection> activeDownloads = new ConcurrentHashMap<>();
+
+    /** Latest percent per download id, for the aggregate notification. */
+    private final ConcurrentHashMap<String, Integer> progressById = new ConcurrentHashMap<>();
+
+    /** Text shared into the app ("Share to…"), waiting for the JS side to collect it. */
+    private static volatile String pendingSharedText = "";
+
+    /** Called by the host activity for every ACTION_SEND intent it receives. */
+    public static void captureSharedText(String text) {
+        if (text != null && !text.trim().isEmpty()) pendingSharedText = text.trim();
+    }
+
+    /** Hands the pending shared text to JS listeners, if any are attached. */
+    public void emitSharedText() {
+        String text = pendingSharedText;
+        if (text.isEmpty()) return;
+        pendingSharedText = "";
+        JSObject event = new JSObject();
+        event.put("text", text);
+        notifyListeners("sharedText", event);
+    }
+
+    /** The same file name, numbered ("name (1).mp4") until it is free. */
+    private static File uniqueFile(File dir, String name) {
+        File candidate = new File(dir, name);
+        if (!candidate.exists()) return candidate;
+        String stem = name;
+        String ext = "";
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) {
+            stem = name.substring(0, dot);
+            ext = name.substring(dot);
+        }
+        for (int n = 1; n < 1000; n++) {
+            candidate = new File(dir, stem + " (" + n + ")" + ext);
+            if (!candidate.exists()) return candidate;
+        }
+        return candidate;
+    }
 
     /**
      * NewPipe's HTTP layer. It asks for the same requests a browser makes, so a
@@ -1301,10 +1360,62 @@ public class NewPipePlugin extends Plugin {
             String ext = best.getFormat() == MediaFormat.M4A ? "m4a" : "audio";
             File dir = new File(getContext().getFilesDir(), "downloads");
             if (!dir.exists()) dir.mkdirs();
-            File out = new File(dir, id + "." + ext);
-            HttpURLConnection connection = (HttpURLConnection) new URL(best.getUrl()).openConnection();
-            connection.setConnectTimeout(15000);
-            connection.setReadTimeout(120000);
+            File out = uniqueFile(dir, id + "." + ext);
+            downloadTo(best.getUrl(), out, id);
+            JSObject result = new JSObject();
+            result.put("ok", true);
+            result.put("path", out.getAbsolutePath());
+            result.put("format", best.getFormat() == null ? "" : best.getFormat().getName());
+            result.put("size", out.length());
+            return result;
+        });
+    }
+
+    /** Starts the foreground download service (screen-off downloads survive). */
+    private void ensureDownloadService() {
+        try {
+            Intent intent = new Intent(getContext(), DownloadService.class);
+            if (Build.VERSION.SDK_INT >= 26) {
+                ContextCompat.startForegroundService(getContext(), intent);
+            } else {
+                getContext().startService(intent);
+            }
+        } catch (Exception ignored) {
+            // Below API 26 there is no foreground-service start rule to obey;
+            // a failed start only loses the notification, never the download.
+        }
+    }
+
+    /** Refreshes (or, when the last download finishes, stops) the notification. */
+    private void updateDownloadNotification() {
+        if (activeDownloads.isEmpty()) {
+            DownloadService.stopNow(getContext());
+            return;
+        }
+        int percent = -1;
+        if (!progressById.isEmpty()) {
+            int sum = 0;
+            for (Integer value : progressById.values()) sum += value;
+            percent = sum / progressById.size();
+        }
+        DownloadService.update("Descargando " + activeDownloads.size() + " archivo(s)", percent);
+    }
+
+    /**
+     * Streams one URL to a file, reporting dlProgress percentages by id.
+     * Registered in activeDownloads so cancel() can disconnect it; a failed
+     * or cancelled transfer deletes its partial file instead of leaving a
+     * corrupt download behind.
+     */
+    private void downloadTo(String url, File out, String id) throws Exception {
+        HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
+        connection.setConnectTimeout(15000);
+        connection.setReadTimeout(120000);
+        activeDownloads.put(id, connection);
+        progressById.put(id, 0);
+        ensureDownloadService();
+        updateDownloadNotification();
+        try {
             int code = connection.getResponseCode();
             if (code != 200) throw new Exception("http " + code);
             long total = connection.getContentLengthLong();
@@ -1320,6 +1431,8 @@ public class NewPipePlugin extends Plugin {
                         int percent = (int) Math.min(99, received * 100 / total);
                         if (percent != lastPercent) {
                             lastPercent = percent;
+                            progressById.put(id, percent);
+                            updateDownloadNotification();
                             JSObject progress = new JSObject();
                             progress.put("id", id);
                             progress.put("progress", percent);
@@ -1328,15 +1441,497 @@ public class NewPipePlugin extends Plugin {
                     }
                 }
             }
+        } catch (Exception error) {
+            out.delete();
+            throw error;
+        } finally {
+            activeDownloads.remove(id, connection);
+            progressById.remove(id);
+            connection.disconnect();
+            updateDownloadNotification();
+        }
+    }
+
+    /**
+     * Everything a downloader UI needs to offer choices: metadata, the audio
+     * streams, the muxed (audio+video in one file) video streams and the
+     * adaptive video-only streams (for the mux() HD path). Any NewPipe
+     * extractor service may answer — YouTube first, then SoundCloud,
+     * Bandcamp, PeerTube and MediaCCC — by trying each service's link
+     * handler against the URL; a bare 11-char YouTube id is accepted too.
+     */
+    @PluginMethod
+    public void info(PluginCall call) {
+        run(call, () -> {
+            String input = call.getString("url", "");
+            if (input == null || input.isEmpty()) input = call.getString("id", "");
+            String ytId = idOf(input);
+            String watchUrl = input.startsWith("http") ? input : "https://www.youtube.com/watch?v=" + input;
+            StreamInfo info = null;
+            String lastError = "";
+            for (StreamingService service : ServiceList.all()) {
+                try {
+                    info = StreamInfo.getInfo(service, watchUrl);
+                    break;
+                } catch (Exception error) {
+                    lastError = error.getMessage() == null ? "" : error.getMessage();
+                }
+            }
+            if (info == null) throw new Exception("no extractor for this link" + (lastError.isEmpty() ? "" : ": " + lastError));
+            JSObject result = new JSObject();
+            result.put("id", ytId.isEmpty() ? watchUrl : ytId);
+            result.put("sourceUrl", watchUrl);
+            result.put("title", info.getName() == null ? "" : info.getName());
+            result.put("artist", info.getUploaderName() == null ? "" : info.getUploaderName());
+            result.put("duration", info.getDuration());
+            result.put("thumbnail", bestThumbnail(info.getThumbnails()));
+            JSArray audios = new JSArray();
+            for (AudioStream audio : info.getAudioStreams()) {
+                if (!audio.isUrl() || audio.getUrl() == null || audio.getUrl().isEmpty()) continue;
+                JSObject entry = new JSObject();
+                entry.put("format", audio.getFormat() == null ? "" : audio.getFormat().getName());
+                entry.put("mime", audio.getFormat() == null ? "" : audio.getFormat().getMimeType());
+                entry.put("bitrate", audio.getAverageBitrate());
+                entry.put("size", audio.getItagItem() == null ? -1 : audio.getItagItem().getContentLength());
+                entry.put("url", audio.getUrl());
+                audios.put(entry);
+            }
+            result.put("audioStreams", audios);
+            JSArray videos = new JSArray();
+            for (VideoStream video : info.getVideoStreams()) {
+                if (video.isVideoOnly() || !video.isUrl() || video.getUrl() == null || video.getUrl().isEmpty()) continue;
+                JSObject entry = new JSObject();
+                entry.put("resolution", video.getResolution() == null ? "" : video.getResolution());
+                entry.put("width", video.getWidth());
+                entry.put("height", video.getHeight());
+                entry.put("fps", video.getFps());
+                entry.put("format", video.getFormat() == null ? "" : video.getFormat().getName());
+                entry.put("mime", video.getFormat() == null ? "" : video.getFormat().getMimeType());
+                entry.put("bitrate", video.getBitrate());
+                entry.put("size", video.getItagItem() == null ? -1 : video.getItagItem().getContentLength());
+                entry.put("url", video.getUrl());
+                videos.put(entry);
+            }
+            result.put("videoStreams", videos);
+            JSArray videoOnly = new JSArray();
+            for (VideoStream video : info.getVideoOnlyStreams()) {
+                if (!video.isUrl() || video.getUrl() == null || video.getUrl().isEmpty()) continue;
+                JSObject entry = new JSObject();
+                entry.put("resolution", video.getResolution() == null ? "" : video.getResolution());
+                entry.put("width", video.getWidth());
+                entry.put("height", video.getHeight());
+                entry.put("fps", video.getFps());
+                entry.put("format", video.getFormat() == null ? "" : video.getFormat().getName());
+                entry.put("mime", video.getFormat() == null ? "" : video.getFormat().getMimeType());
+                entry.put("bitrate", video.getBitrate());
+                entry.put("size", video.getItagItem() == null ? -1 : video.getItagItem().getContentLength());
+                entry.put("url", video.getUrl());
+                videoOnly.put(entry);
+            }
+            result.put("videoOnlyStreams", videoOnly);
+            return result;
+        });
+    }
+
+    /**
+     * Downloads one already-resolved stream URL (from info) into
+     * files/downloads/<kind>/ under a caller-chosen file name, reporting
+     * the same dlProgress events as download. The URL comes from the app
+     * itself moments earlier — stream URLs expire, so they are never stored.
+     */
+    @PluginMethod
+    public void downloadUrl(PluginCall call) {
+        run(call, () -> {
+            String url = call.getString("url", "");
+            if (url == null || url.isEmpty()) throw new Exception("missing url");
+            String id = call.getString("id", "download");
+            String kind = call.getString("kind", "misc");
+            if (!"audio".equals(kind) && !"video".equals(kind)) kind = "misc";
+            String safeName = call.getString("fileName", "download.bin")
+                .replaceAll("[^A-Za-z0-9._ -]", "_").trim();
+            if (safeName.isEmpty() || safeName.equals(".") || safeName.equals("..")) safeName = "download.bin";
+            File dir = new File(getContext().getFilesDir(), "downloads/" + kind);
+            if (!dir.exists()) dir.mkdirs();
+            File out = uniqueFile(dir, safeName);
+            downloadTo(url, out, id);
             JSObject result = new JSObject();
             result.put("ok", true);
             result.put("path", out.getAbsolutePath());
-            result.put("format", best.getFormat() == null ? "" : best.getFormat().getName());
             result.put("size", out.length());
             return result;
         });
     }
+
+    /** Disconnects a running download by its progress id (partial file removed). */
+    @PluginMethod
+    public void cancel(PluginCall call) {
+        run(call, () -> {
+            String id = call.getString("id", "");
+            HttpURLConnection connection = activeDownloads.remove(id);
+            if (connection != null) connection.disconnect();
+            JSObject result = new JSObject();
+            result.put("cancelled", connection != null);
+            return result;
+        });
+    }
+
+    /** Consumes text shared into the app via ACTION_SEND (empty when none). */
+    @PluginMethod
+    public void getSharedText(PluginCall call) {
+        run(call, () -> {
+            String text = pendingSharedText;
+            pendingSharedText = "";
+            JSObject result = new JSObject();
+            result.put("text", text);
+            return result;
+        });
+    }
+
+    /**
+     * Copies a finished private download into the public Downloads folder
+     * (Download/VideoTouch/) where file managers and other apps can see it.
+     * API 29+ goes through MediaStore with IS_PENDING; older versions write
+     * the public directory directly (WRITE_EXTERNAL_STORAGE, maxSdk 28).
+     */
+    @PluginMethod
+    public void publish(PluginCall call) {
+        run(call, () -> {
+            String path = call.getString("path", "");
+            String kind = call.getString("kind", "misc");
+            File source = new File(path);
+            if (!source.exists()) throw new Exception("downloaded file not found");
+            String name = source.getName();
+            String lower = name.toLowerCase(Locale.ROOT);
+            String mime = lower.endsWith(".mp4") ? "video/mp4"
+                : lower.endsWith(".webm") ? ("audio".equals(kind) ? "audio/webm" : "video/webm")
+                : lower.endsWith(".m4a") ? "audio/mp4"
+                : lower.endsWith(".mp3") ? "audio/mpeg"
+                : (lower.endsWith(".ogg") || lower.endsWith(".opus")) ? "audio/ogg"
+                : "application/octet-stream";
+            JSObject result = new JSObject();
+            if (Build.VERSION.SDK_INT < 29) {
+                File dir = new File(
+                    Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+                    "VideoTouch"
+                );
+                if (!dir.exists()) dir.mkdirs();
+                File dest = uniqueFile(dir, name);
+                try (InputStream in = new FileInputStream(source); OutputStream os = new FileOutputStream(dest)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) > 0) os.write(buffer, 0, read);
+                }
+                result.put("path", dest.getAbsolutePath());
+                return result;
+            }
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+            values.put(MediaStore.Downloads.MIME_TYPE, mime);
+            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/VideoTouch/");
+            values.put(MediaStore.Downloads.IS_PENDING, 1);
+            Uri uri = getContext().getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new Exception("could not create downloads entry");
+            try (InputStream in = new FileInputStream(source);
+                 OutputStream os = getContext().getContentResolver().openOutputStream(uri)) {
+                if (os == null) throw new Exception("could not open downloads entry");
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) > 0) os.write(buffer, 0, read);
+            }
+            values.clear();
+            values.put(MediaStore.Downloads.IS_PENDING, 0);
+            getContext().getContentResolver().update(uri, values, null, null);
+            result.put("uri", uri.toString());
+            result.put("name", name);
+            return result;
+        });
+    }
+
+    /** First track of the wanted kind (video/* or audio/*), or -1. */
+    private static int selectTrack(MediaExtractor extractor, boolean video) {
+        for (int i = 0; i < extractor.getTrackCount(); i++) {
+            String mime = extractor.getTrackFormat(i).getString(android.media.MediaFormat.KEY_MIME);
+            if (mime != null && mime.startsWith(video ? "video/" : "audio/")) return i;
+        }
+        return -1;
+    }
+
+    /** Reads one sample into the buffer; false at end of stream. */
+    private static boolean advanceSample(MediaExtractor extractor, java.nio.ByteBuffer buffer, MediaCodec.BufferInfo info) {
+        int size = extractor.readSampleData(buffer, 0);
+        if (size < 0) return false;
+        info.set(0, size, Math.max(0, extractor.getSampleTime()), extractor.getSampleFlags());
+        extractor.advance();
+        return true;
+    }
+
+    /**
+     * Muxes one video-only file and one audio file into a single MP4 with
+     * MediaMuxer (the HD path: YouTube serves 1080p+ video-only, which only
+     * becomes a playable single file once its audio track is merged in).
+     * Samples are interleaved by presentation time so sync is preserved;
+     * progress reports on the dlProgress channel as the muxing id. MP4
+     * output means AVC/HEVC video and AAC audio — the JS side only offers
+     * this path for MP4+M4A pairs.
+     */
+    @PluginMethod
+    public void mux(PluginCall call) {
+        run(call, () -> {
+            File videoFile = new File(call.getString("videoPath", ""));
+            File audioFile = new File(call.getString("audioPath", ""));
+            if (!videoFile.exists() || !audioFile.exists()) throw new Exception("source file not found");
+            String id = call.getString("id", "mux");
+            String name = call.getString("fileName", "video.mp4");
+            if (!name.toLowerCase(Locale.ROOT).endsWith(".mp4")) name = name + ".mp4";
+            File dir = new File(getContext().getFilesDir(), "downloads/video");
+            if (!dir.exists()) dir.mkdirs();
+            File out = uniqueFile(dir, name);
+            MediaExtractor videoExtractor = new MediaExtractor();
+            MediaExtractor audioExtractor = new MediaExtractor();
+            MediaMuxer muxer = null;
+            try {
+                videoExtractor.setDataSource(videoFile.getAbsolutePath());
+                audioExtractor.setDataSource(audioFile.getAbsolutePath());
+                int videoTrack = selectTrack(videoExtractor, true);
+                int audioTrack = selectTrack(audioExtractor, false);
+                if (videoTrack < 0 || audioTrack < 0) throw new Exception("missing audio or video track");
+                muxer = new MediaMuxer(out.getAbsolutePath(), MediaMuxer.OutputFormat.MUXER_OUTPUT_MPEG_4);
+                int videoOut = muxer.addTrack(videoExtractor.getTrackFormat(videoTrack));
+                int audioOut = muxer.addTrack(audioExtractor.getTrackFormat(audioTrack));
+                muxer.start();
+                videoExtractor.selectTrack(videoTrack);
+                audioExtractor.selectTrack(audioTrack);
+                long durationUs = -1;
+                try {
+                    durationUs = videoExtractor.getTrackFormat(videoTrack).getLong(android.media.MediaFormat.KEY_DURATION);
+                } catch (Exception ignored) {
+                    durationUs = -1;
+                }
+                java.nio.ByteBuffer videoBuffer = java.nio.ByteBuffer.allocate(4 * 1024 * 1024);
+                java.nio.ByteBuffer audioBuffer = java.nio.ByteBuffer.allocate(4 * 1024 * 1024);
+                MediaCodec.BufferInfo videoInfo = new MediaCodec.BufferInfo();
+                MediaCodec.BufferInfo audioInfo = new MediaCodec.BufferInfo();
+                boolean hasVideo = advanceSample(videoExtractor, videoBuffer, videoInfo);
+                boolean hasAudio = advanceSample(audioExtractor, audioBuffer, audioInfo);
+                int lastPercent = -1;
+                while (hasVideo || hasAudio) {
+                    if (hasAudio && (!hasVideo || audioInfo.presentationTimeUs <= videoInfo.presentationTimeUs)) {
+                        audioBuffer.position(0);
+                        audioBuffer.limit(audioInfo.size);
+                        muxer.writeSampleData(audioOut, audioBuffer, audioInfo);
+                        hasAudio = advanceSample(audioExtractor, audioBuffer, audioInfo);
+                    } else {
+                        videoBuffer.position(0);
+                        videoBuffer.limit(videoInfo.size);
+                        muxer.writeSampleData(videoOut, videoBuffer, videoInfo);
+                        if (durationUs > 0) {
+                            int percent = (int) Math.min(99, videoInfo.presentationTimeUs * 100 / durationUs);
+                            if (percent != lastPercent) {
+                                lastPercent = percent;
+                                JSObject progress = new JSObject();
+                                progress.put("id", id);
+                                progress.put("progress", percent);
+                                notifyListeners("dlProgress", progress);
+                            }
+                        }
+                        hasVideo = advanceSample(videoExtractor, videoBuffer, videoInfo);
+                    }
+                }
+                muxer.stop();
+            } catch (Exception error) {
+                out.delete();
+                throw error;
+            } finally {
+                if (muxer != null) {
+                    try { muxer.release(); } catch (Exception ignored) {}
+                }
+                videoExtractor.release();
+                audioExtractor.release();
+            }
+            JSObject result = new JSObject();
+            result.put("ok", true);
+            result.put("path", out.getAbsolutePath());
+            result.put("size", out.length());
+            return result;
+        });
+    }
+
+    /** The YouTube default kiosk (trending) as search-shaped items. */
+    @PluginMethod
+    public void trending(PluginCall call) {
+        run(call, () -> {
+            int limit = Math.max(1, Math.min(call.getInt("limit", 20), 50));
+            YoutubeService service = ServiceList.YouTube;
+            KioskExtractor extractor = service.getKioskList().getDefaultKioskExtractor();
+            extractor.fetchPage();
+            ListExtractor.InfoItemsPage<InfoItem> page = extractor.getInitialPage();
+            JSArray items = new JSArray();
+            for (InfoItem item : page.getItems()) {
+                if (items.length() >= limit) break;
+                if (!(item instanceof StreamInfoItem)) continue;
+                StreamInfoItem stream = (StreamInfoItem) item;
+                String id = idOf(stream.getUrl());
+                if (id.isEmpty()) continue;
+                JSObject entry = new JSObject();
+                entry.put("id", id);
+                entry.put("title", stream.getName() == null ? "" : stream.getName());
+                entry.put("artist", stream.getUploaderName() == null ? "" : stream.getUploaderName());
+                entry.put("duration", stream.getDuration());
+                entry.put("thumbnail", bestThumbnail(stream.getThumbnails()));
+                items.put(entry);
+            }
+            JSObject result = new JSObject();
+            result.put("items", items);
+            return result;
+        });
+    }
 }
+`;
+
+export const downloadServiceJava = (appId) => `package ${appId};
+
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.IBinder;
+
+import androidx.core.app.NotificationCompat;
+
+/**
+ * Keeps downloads running with the screen off: NewPipePlugin starts this
+ * foreground service while any download is active and updates its
+ * notification from the dlProgress stream; when the last download finishes
+ * the service removes itself. One low-importance channel, one ongoing
+ * notification — no wake locks, no timers of its own.
+ */
+public class DownloadService extends Service {
+
+    private static final String CHANNEL = "downloads";
+    private static final int NOTIFICATION_ID = 4201;
+
+    private static volatile DownloadService instance;
+    private static volatile String currentText = "Descargando…";
+    private static volatile int currentProgress = -1;
+
+    private NotificationManager manager;
+
+    /** Updates the notification text/progress (no-op while not running). */
+    public static void update(String text, int percent) {
+        currentText = text;
+        currentProgress = percent;
+        DownloadService service = instance;
+        if (service != null && service.manager != null) {
+            service.manager.notify(NOTIFICATION_ID, service.buildNotification());
+        }
+    }
+
+    /** Removes the notification and stops the service, if it is running. */
+    public static void stopNow(Context context) {
+        DownloadService service = instance;
+        if (service != null) {
+            service.stopForeground(STOP_FOREGROUND_REMOVE);
+            service.stopSelf();
+            instance = null;
+        }
+    }
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        instance = this;
+        manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (Build.VERSION.SDK_INT >= 26 && manager != null) {
+            NotificationChannel channel = new NotificationChannel(
+                CHANNEL, "Descargas", NotificationManager.IMPORTANCE_LOW);
+            channel.setShowBadge(false);
+            manager.createNotificationChannel(channel);
+        }
+    }
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        startForeground(NOTIFICATION_ID, buildNotification());
+        return START_NOT_STICKY;
+    }
+
+    @Override
+    public void onDestroy() {
+        instance = null;
+        super.onDestroy();
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    private android.app.Notification buildNotification() {
+        String label = "Video Touch";
+        try {
+            label = getPackageManager().getApplicationLabel(getApplicationInfo()).toString();
+        } catch (Exception ignored) {
+            // Keep the default title.
+        }
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(label)
+            .setContentText(currentText)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true);
+        if (currentProgress >= 0) {
+            builder.setProgress(100, currentProgress, false);
+        }
+        return builder.build();
+    }
+}
+`;
+
+export const newPipeNativeReadme = (appId) => `# NewPipe plugin — wiring it into the Android project
+
+Files: NewPipePlugin.java (extraction + downloads) and DownloadService.java
+(foreground download notification). Package: ${appId}.
+
+1. Copy both .java files into android/app/src/main/java/ following the
+   package path (for example com/example/app/).
+2. Register the plugin in MainActivity, before super.onCreate:
+
+       registerPlugin(NewPipePlugin.class);
+
+3. Declare the service and permissions in AndroidManifest.xml, inside
+   <application>:
+
+       <service
+           android:name=".DownloadService"
+           android:exported="false"
+           android:foregroundServiceType="dataSync" />
+
+   and with the other uses-permission lines:
+
+       <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+       <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+       <uses-permission
+           android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+           android:maxSdkVersion="28" />
+
+4. Gradle: add jitpack to allprojects repositories in android/build.gradle
+   and this dependency to android/app/build.gradle:
+
+       implementation "com.github.TeamNewPipe:NewPipeExtractor:v0.27.1"
+
+5. To also receive links shared from other apps, add a SEND intent-filter
+   (text/plain) to the launcher activity and capture it as Box Music's
+   MainActivity does (NewPipePlugin.captureSharedText / emitSharedText).
+
+JS surface: search({query,limit}), info({url|id}) -> metadata + audioStreams
++ videoStreams (muxed) + videoOnlyStreams, download({id}) best-audio file,
+downloadUrl({id,url,fileName,kind}) any resolved stream, mux({id,videoPath,
+audioPath,fileName}) HD merge, trending({limit}), cancel({id}),
+publish({path,kind}) public Downloads copy, getSharedText() and the
+sharedText/dlProgress listener events.
 `;
 
 export const mediaSessionPluginJava = (appId) => `package ${appId};
