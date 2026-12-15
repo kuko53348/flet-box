@@ -847,6 +847,10 @@ export const capacitorConfig = (appName, appId) => `${JSON.stringify(
     webDir: "www",
     backgroundColor: SHELL_BRAND,
     server: { androidScheme: "https", iosScheme: "https" },
+    // "never" keeps Capacitor's automatic scrollview inset adjustment from
+    // zeroing the CSS env(safe-area-inset-*) values the shell relies on;
+    // measured on a Dynamic Island simulator: 0px by default, 62px with it.
+    ios: { contentInset: "never" },
   },
   null,
   2,
@@ -1095,6 +1099,15 @@ import org.schabi.newpipe.extractor.services.youtube.YoutubeService;
 import org.schabi.newpipe.extractor.stream.AudioStream;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.VideoStream;
+
+import com.yausername.ffmpeg.FFmpeg;
+import com.yausername.youtubedl_android.YoutubeDL;
+import com.yausername.youtubedl_android.YoutubeDLRequest;
+import com.yausername.youtubedl_android.YoutubeDLResponse;
+import com.yausername.youtubedl_android.mapper.VideoFormat;
+import com.yausername.youtubedl_android.mapper.VideoInfo;
+import org.json.JSONArray;
+import org.json.JSONObject;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 
 import android.content.ContentValues;
@@ -1149,6 +1162,42 @@ public class NewPipePlugin extends Plugin {
 
     /** Latest percent per download id, for the aggregate notification. */
     private final ConcurrentHashMap<String, Integer> progressById = new ConcurrentHashMap<>();
+
+    private volatile boolean ytInitialized = false;
+    private volatile boolean ytFfmpegInitialized = false;
+
+    /**
+     * One-time yt-dlp bootstrap (extracts the bundled Python on first use;
+     * ffmpeg is attempted separately so info() still works if it cannot be
+     * installed — merging formats is the only feature that needs it).
+     */
+    private void ensureYtInit() throws Exception {
+        if (!ytInitialized) {
+            YoutubeDL.getInstance().init(getContext());
+            ytInitialized = true;
+        }
+        if (!ytFfmpegInitialized) {
+            try {
+                FFmpeg.getInstance().init(getContext());
+                ytFfmpegInitialized = true;
+            } catch (Exception ignored) {
+                // Merging will report yt-dlp's own error if ffmpeg is absent.
+            }
+        }
+    }
+
+    private static String mimeFromExt(String ext, boolean video) {
+        String value = ext == null ? "" : ext.toLowerCase(Locale.ROOT);
+        switch (value) {
+            case "mp4": return video ? "video/mp4" : "audio/mp4";
+            case "m4a": return "audio/mp4";
+            case "mp3": return "audio/mpeg";
+            case "webm": return video ? "video/webm" : "audio/webm";
+            case "ogg": case "opus": return "audio/ogg";
+            case "mkv": return "video/x-matroska";
+            default: return "application/octet-stream";
+        }
+    }
 
     /** Text shared into the app ("Share to…"), waiting for the JS side to collect it. */
     private static volatile String pendingSharedText = "";
@@ -1569,8 +1618,14 @@ public class NewPipePlugin extends Plugin {
             String id = call.getString("id", "");
             HttpURLConnection connection = activeDownloads.remove(id);
             if (connection != null) connection.disconnect();
+            boolean ytCancelled = false;
+            try {
+                ytCancelled = YoutubeDL.getInstance().destroyProcessById(id);
+            } catch (Exception ignored) {
+                // yt-dlp may simply not be initialized for this id.
+            }
             JSObject result = new JSObject();
-            result.put("cancelled", connection != null);
+            result.put("cancelled", connection != null || ytCancelled);
             return result;
         });
     }
@@ -1785,6 +1840,236 @@ public class NewPipePlugin extends Plugin {
             return result;
         });
     }
+
+    /**
+     * Multi-site info via yt-dlp for everything NewPipe does not cover
+     * (TikTok, Instagram, Facebook, Vimeo…). Same result shape as info():
+     * audioStreams / videoStreams (muxed) / videoOnlyStreams, each entry
+     * carrying its yt-dlp format_id so ytDownload can ask for exactly it.
+     */
+    @PluginMethod
+    public void ytInfo(PluginCall call) {
+        run(call, () -> {
+            String url = call.getString("url", "");
+            if (url == null || url.isEmpty()) throw new Exception("missing url");
+            ensureYtInit();
+            VideoInfo info = YoutubeDL.getInstance().getInfo(url);
+            JSObject result = new JSObject();
+            result.put("id", info.getId() == null ? "" : info.getId());
+            result.put("sourceUrl", info.getWebpageUrl() == null ? url : info.getWebpageUrl());
+            result.put("title", info.getTitle() == null ? "" : info.getTitle());
+            result.put("artist", info.getUploader() == null ? "" : info.getUploader());
+            result.put("duration", info.getDuration());
+            result.put("thumbnail", info.getThumbnail() == null ? "" : info.getThumbnail());
+            JSArray audios = new JSArray();
+            JSArray videos = new JSArray();
+            JSArray videoOnly = new JSArray();
+            if (info.getFormats() != null) {
+                for (VideoFormat format : info.getFormats()) {
+                    if (format.getUrl() == null || format.getUrl().isEmpty()) continue;
+                    boolean hasVideo = format.getVcodec() != null && !"none".equalsIgnoreCase(format.getVcodec());
+                    boolean hasAudio = format.getAcodec() != null && !"none".equalsIgnoreCase(format.getAcodec());
+                    if (!hasVideo && !hasAudio) continue;
+                    JSObject entry = new JSObject();
+                    entry.put("ytFormatId", format.getFormatId() == null ? "" : format.getFormatId());
+                    entry.put("format", format.getExt() == null ? "" : format.getExt());
+                    entry.put("mime", mimeFromExt(format.getExt(), hasVideo));
+                    entry.put("bitrate", hasVideo ? format.getTbr() : format.getAbr());
+                    entry.put("size", format.getFileSize() > 0 ? format.getFileSize() : format.getFileSizeApproximate());
+                    entry.put("width", format.getWidth());
+                    entry.put("height", format.getHeight());
+                    entry.put("fps", format.getFps());
+                    entry.put("resolution", format.getHeight() > 0 ? format.getHeight() + "p" : "");
+                    entry.put("url", format.getUrl());
+                    if (hasVideo && hasAudio) videos.put(entry);
+                    else if (hasVideo) videoOnly.put(entry);
+                    else audios.put(entry);
+                }
+            }
+            result.put("audioStreams", audios);
+            result.put("videoStreams", videos);
+            result.put("videoOnlyStreams", videoOnly);
+            return result;
+        });
+    }
+
+    /**
+     * A playlist, channel, album or set: yt-dlp runs with --flat-playlist -J
+     * and every entry it reports comes back (no cap, the list is the list),
+     * each one {id, title, artist, duration, thumbnail, url}. The result
+     * carries kind:"playlist" so the app can tell a list from one video.
+     */
+    @PluginMethod
+    public void ytPlaylist(PluginCall call) {
+        run(call, () -> {
+            String url = call.getString("url", "");
+            if (url == null || url.isEmpty()) throw new Exception("missing url");
+            ensureYtInit();
+            YoutubeDLRequest request = new YoutubeDLRequest(url);
+            request.addOption("-J");
+            request.addOption("--flat-playlist");
+            request.addOption("--no-warnings");
+            YoutubeDLResponse response = YoutubeDL.getInstance().execute(request);
+            String out = response.getOut();
+            JSONObject data = new JSONObject(out == null || out.trim().isEmpty() ? "{}" : out.trim());
+            JSONArray entries = data.optJSONArray("entries");
+            JSArray items = new JSArray();
+            if (entries != null) {
+                for (int i = 0; i < entries.length(); i++) {
+                    Object raw = entries.opt(i);
+                    if (!(raw instanceof JSONObject)) continue;
+                    JSONObject entry = (JSONObject) raw;
+                    String id = entry.optString("id", "");
+                    String entryUrl = entry.optString("webpage_url", entry.optString("url", ""));
+                    if (id.isEmpty() && entryUrl.isEmpty()) continue;
+                    JSObject item = new JSObject();
+                    item.put("id", id);
+                    item.put("title", entry.optString("title", ""));
+                    item.put("artist", entry.optString("channel",
+                            entry.optString("uploader", entry.optString("creator", ""))));
+                    item.put("duration", entry.optDouble("duration", 0));
+                    String thumb = entry.optString("thumbnail", "");
+                    JSONArray thumbs = entry.optJSONArray("thumbnails");
+                    if (thumbs != null && thumbs.length() > 0) {
+                        int bestWidth = -1;
+                        for (int t = 0; t < thumbs.length(); t++) {
+                            JSONObject candidate = thumbs.optJSONObject(t);
+                            if (candidate == null) continue;
+                            String candidateUrl = candidate.optString("url", "");
+                            int width = candidate.optInt("width", 0);
+                            if (!candidateUrl.isEmpty() && width >= bestWidth) {
+                                bestWidth = width;
+                                thumb = candidateUrl;
+                            }
+                        }
+                    }
+                    if (thumb.isEmpty() && id.matches("[A-Za-z0-9_-]{11}")) {
+                        thumb = "https://i.ytimg.com/vi/" + id + "/hqdefault.jpg";
+                    }
+                    item.put("thumbnail", thumb);
+                    item.put("url", entryUrl);
+                    items.put(item);
+                }
+            }
+            JSObject result = new JSObject();
+            result.put("kind", "playlist");
+            result.put("id", data.optString("id", ""));
+            result.put("title", data.optString("title", "Lista"));
+            result.put("artist", data.optString("channel", data.optString("uploader", "")));
+            result.put("itemCount", items.length());
+            result.put("entries", items);
+            return result;
+        });
+    }
+
+    /**
+     * Downloads through yt-dlp itself: formatId is a yt-dlp -f selector
+     * (a single format id, or "videoId+audioId" to merge with ffmpeg into
+     * MP4). Progress is reported on dlProgress by polling the output
+     * folder size against expectedSize when known; cancel(id) destroys the
+     * yt-dlp process (the id is the process id).
+     */
+    @PluginMethod
+    public void ytDownload(PluginCall call) {
+        run(call, () -> {
+            String url = call.getString("url", "");
+            if (url == null || url.isEmpty()) throw new Exception("missing url");
+            String id = call.getString("id", "yt");
+            String kind = call.getString("kind", "misc");
+            if (!"audio".equals(kind) && !"video".equals(kind)) kind = "misc";
+            String baseName = call.getString("fileName", "download")
+                .replaceAll("[^A-Za-z0-9._ -]", "_").trim();
+            if (baseName.isEmpty()) baseName = "download";
+            long expected = call.getLong("expectedSize", -1L);
+            ensureYtInit();
+            File dir = new File(getContext().getFilesDir(), "downloads/" + kind);
+            if (!dir.exists()) dir.mkdirs();
+            long baseline = 0;
+            File[] before = dir.listFiles();
+            if (before != null) {
+                for (File file : before) baseline += file.length();
+            }
+            final long baselineTotal = baseline;
+            YoutubeDLRequest request = new YoutubeDLRequest(url);
+            request.addOption("--no-playlist");
+            String formatId = call.getString("formatId", "");
+            if (!formatId.isEmpty()) {
+                request.addOption("-f", formatId);
+                if (formatId.contains("+")) request.addOption("--merge-output-format", "mp4");
+            }
+            // Audio conversion (MP3 for music): yt-dlp downloads the best
+            // audio and hands it to the bundled ffmpeg, so the saved file is
+            // a real .mp3 every player understands — not the raw m4a/opus
+            // stream. audioQuality is ffmpeg's own scale ("320K", "128K").
+            String audioFormat = call.getString("audioFormat", "");
+            if (!audioFormat.isEmpty()) {
+                request.addOption("-x");
+                request.addOption("--audio-format", audioFormat);
+                String audioQuality = call.getString("audioQuality", "");
+                if (!audioQuality.isEmpty()) request.addOption("--audio-quality", audioQuality);
+            }
+            request.addOption("-o", new File(dir, baseName + ".%(ext)s").getAbsolutePath());
+            java.util.concurrent.atomic.AtomicBoolean done = new java.util.concurrent.atomic.AtomicBoolean(false);
+            Thread watcher = new Thread(() -> {
+                while (!done.get()) {
+                    try {
+                        Thread.sleep(600);
+                    } catch (InterruptedException interrupted) {
+                        return;
+                    }
+                    if (expected > 0) {
+                        long total = 0;
+                        File[] files = dir.listFiles();
+                        if (files != null) {
+                            for (File file : files) total += file.length();
+                        }
+                        long received = Math.max(0, total - baselineTotal);
+                        int percent = (int) Math.min(99, received * 100 / expected);
+                        JSObject progress = new JSObject();
+                        progress.put("id", id);
+                        progress.put("progress", percent);
+                        notifyListeners("dlProgress", progress);
+                    }
+                }
+            });
+            watcher.setDaemon(true);
+            watcher.start();
+            YoutubeDLResponse response;
+            try {
+                response = YoutubeDL.getInstance().execute(request, id);
+            } finally {
+                done.set(true);
+            }
+            File found = null;
+            String out = response.getOut() == null ? "" : response.getOut();
+            String dirPath = dir.getAbsolutePath();
+            for (String line : out.split("\\r?\\n")) {
+                String trimmed = line.trim();
+                if (trimmed.startsWith(dirPath)) {
+                    File candidate = new File(trimmed);
+                    if (candidate.isFile()) found = candidate;
+                }
+            }
+            if (found == null) {
+                File[] files = dir.listFiles();
+                long newest = -1;
+                if (files != null) {
+                    for (File file : files) {
+                        if (file.lastModified() > newest) {
+                            newest = file.lastModified();
+                            found = file;
+                        }
+                    }
+                }
+            }
+            if (found == null || !found.exists()) throw new Exception("yt-dlp finished without output file");
+            JSObject result = new JSObject();
+            result.put("ok", true);
+            result.put("path", found.getAbsolutePath());
+            result.put("size", found.length());
+            return result;
+        });
+    }
 }
 `;
 
@@ -1918,9 +2203,17 @@ Files: NewPipePlugin.java (extraction + downloads) and DownloadService.java
            android:maxSdkVersion="28" />
 
 4. Gradle: add jitpack to allprojects repositories in android/build.gradle
-   and this dependency to android/app/build.gradle:
+   and these dependencies to android/app/build.gradle:
 
        implementation "com.github.TeamNewPipe:NewPipeExtractor:v0.27.1"
+       implementation "io.github.junkfood02.youtubedl-android:library:0.18.1"
+       implementation "io.github.junkfood02.youtubedl-android:ffmpeg:0.18.1"
+
+   yt-dlp (ytInfo/ytDownload) also needs, in the manifest application tag,
+   android:extractNativeLibs="true", an ndk abiFilters line with the
+   ABIs you ship (for example 'arm64-v8a', 'armeabi-v7a') — the bundled
+   Python/ffmpeg libraries are per-ABI native code — and minSdkVersion 24
+   in android/variables.gradle (the library's own minimum).
 
 5. To also receive links shared from other apps, add a SEND intent-filter
    (text/plain) to the launcher activity and capture it as Box Music's
@@ -1928,10 +2221,15 @@ Files: NewPipePlugin.java (extraction + downloads) and DownloadService.java
 
 JS surface: search({query,limit}), info({url|id}) -> metadata + audioStreams
 + videoStreams (muxed) + videoOnlyStreams, download({id}) best-audio file,
-downloadUrl({id,url,fileName,kind}) any resolved stream, mux({id,videoPath,
-audioPath,fileName}) HD merge, trending({limit}), cancel({id}),
-publish({path,kind}) public Downloads copy, getSharedText() and the
-sharedText/dlProgress listener events.
+downloadUrl({id,url,fileName,kind}) any resolved stream, ytInfo({url}) the
+same shape for any site yt-dlp knows, ytPlaylist({url}) a playlist/channel
+({kind:"playlist", title, artist, itemCount, entries:[{id,title,artist,
+duration,thumbnail,url}]} — every entry, no cap), ytDownload({id,url,formatId,fileName,
+kind,expectedSize,audioFormat,audioQuality}) one stream (a "videoId+audioId"
+formatId merges to MP4; audioFormat:"mp3" with audioQuality:"320K" converts
+to a real MP3), mux({id,videoPath,audioPath,fileName}) HD merge,
+trending({limit}), cancel({id}), publish({path,kind}) public Downloads copy,
+getSharedText() and the sharedText/dlProgress listener events.
 `;
 
 export const mediaSessionPluginJava = (appId) => `package ${appId};
@@ -2412,12 +2710,6 @@ public class MediaSessionPlugin: CAPPlugin {
         }
         center.changePlaybackPositionCommand.addTarget { [weak self] event in
             if let seek = event as? MPChangePlaybackPositionCommandEvent {
-                self?.notifyListeners("mediaAction", data: ["action": "seek", "positionMs": seek.positionTime * 1000])
-            }
-            return .success
-        }
-        center.seekCommand.addTarget { [weak self] event in
-            if let seek = event as? MPSeekCommandEvent, seek.type == .set {
                 self?.notifyListeners("mediaAction", data: ["action": "seek", "positionMs": seek.positionTime * 1000])
             }
             return .success
