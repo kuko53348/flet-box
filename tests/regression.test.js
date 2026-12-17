@@ -124,6 +124,7 @@ import { loadFont, fontsReady } from "../src/tools/fonts.js";
 import { waitUntil, formatDate, parseDate } from "../src/tools/time.js";
 import { ensureFieldFont, looksLikeIOS } from "../src/utils/fieldFont.js";
 import { stackPosition } from "../src/utils/stackPosition.js";
+import { getUiPref, setUiPref } from "../src/utils/uiPrefs.js";
 import {
   runActions,
   setVar,
@@ -1362,6 +1363,52 @@ async function run() {
     const button = [...el.querySelectorAll("button")].find((b) => (b.textContent || "").includes("Try the error report"));
     ok(button, "the error-report button is missing");
     el.remove();
+  });
+
+  await t("Ajustes appearance picks repaint the chrome live and persist", async() => {
+    // The Settings rows used to write `body.dataset` and nothing read it back:
+    // the pick looked applied until the next reload, and the choice was lost.
+    // Now uiPrefs owns the value, the chrome subscribes, and localStorage keeps it.
+    const defaults = { icons: "filled", nav: "solid", appbar: "solid", bartheme: "solid" };
+    const before = { ...defaults };
+    for (const key of Object.keys(defaults)) before[key] = getUiPref(key);
+    const reset = () => {
+      for (const [key, value] of Object.entries(before)) setUiPref(key, value);
+    };
+    try {
+      const nav = BottomNavigation({ items: [{ icon: "home", label: "Home", route: "/" }], useRouter: false });
+      const bar = AppBar({ title: "prefs" });
+      const side = CollapsibleSideBar({ expanded: false });
+      host.append(nav, bar, side);
+      await wait(30);
+      const solidRadius = nav.style.borderRadius;
+
+      setUiPref("bartheme", "neon");
+      ok(nav.style.borderRadius !== solidRadius, `bar did not repaint (${nav.style.borderRadius})`);
+      ok(getComputedStyle(nav).borderRadius === "999px", `the neon pill radius is ${getComputedStyle(nav).borderRadius}`);
+      ok(String(nav.style.boxShadow).includes("34, 166, 242"), "the neon glow is missing");
+
+      setUiPref("appbar", "glass");
+      ok(getComputedStyle(bar).backdropFilter === "blur(16px)", `app bar did not repaint (${getComputedStyle(bar).backdropFilter})`);
+
+      setUiPref("icons", "sharp");
+      ok(document.body.dataset.icons === "sharp", "the icon pack did not reach <body>");
+      ok(JSON.parse(localStorage.getItem("fletbox-ui") || "{}").icons === "sharp", "the icon pack was not persisted");
+
+      setUiPref("nav", "rounded");
+      ok(side.style.borderRadius === "24px" || side.style.borderRadius === "1.5rem", `sidebar did not repaint (${side.style.borderRadius})`);
+
+      setUiPref("bartheme", "solid");
+      setUiPref("appbar", "solid");
+      setUiPref("nav", "solid");
+      ok(nav.style.borderRadius === solidRadius, "the bar did not return to solid");
+      ok(!getComputedStyle(bar).backdropFilter || getComputedStyle(bar).backdropFilter === "none", "the app bar kept the glass blur");
+      nav.remove();
+      bar.remove();
+      side.remove();
+    } finally {
+      reset();
+    }
   });
 
   await t("Scaffold: static mode mounts the appBar, bottomBar and FAB", async() => {

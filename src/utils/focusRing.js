@@ -60,6 +60,13 @@ const FOCUS_RULE = `:where(a[href], button, input, select, textarea, summary, [t
 }
 :where(textarea[data-fb-code-editor-input]):focus-visible {
   outline-color: transparent;
+}
+/* A dialog is focused only to move the keyboard into it (focusScope sets
+   tabindex="-1"); the UA's default focus outline around the whole sheet is a
+   browser artifact, not a control the reader can tab to. */
+:where([role="dialog"], [role="alertdialog"]):focus,
+:where([role="dialog"], [role="alertdialog"]):focus-visible {
+  outline: none;
 }`;
 
 /**

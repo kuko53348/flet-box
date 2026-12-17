@@ -34,6 +34,8 @@ const app = Scaffold({
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `appBar` | Widget or boolean | — | Top bar. Pass `AppBar(...)`. `false` hides the top slot and any per-route top bar. |
+| `adaptiveNav` | boolean | `true` | With both `leftNavBar` and `bottomBar`, show one at a time: the sidebar from `navBreakpoint` up, the bottom bar below it, re-evaluated on every viewport crossing. `false` keeps both. |
+| `navBreakpoint` | `'xs'`/`'sm'`/`'md'`/`'lg'`/`'xl'` | `'lg'` | Breakpoint where the sidebar replaces the bottom bar. |
 | `body` | Widget or route map | — | The main content. Pass a widget, **or** a `{ path: route }` map to enable router mode. |
 | `bottomBar` | Widget or boolean | — | Bottom bar (e.g. `BottomNavigation`). `false` hides it. |
 | `fab` | Widget or boolean | — | Floating action button slot, positioned `16px` from the bottom-right. |

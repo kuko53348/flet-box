@@ -320,6 +320,7 @@ export const createProject = async(projectName, rawArgs = []) => {
   // framework's SettingsScreen. Every template gets them.
   createFile(path.join(projectPath, "src/core/appInfo.js"), templates.appInfoJs());
   createFile(path.join(projectPath, "src/core/i18n.js"), templates.i18nJs());
+  createFile(path.join(projectPath, "src/core/uiPrefs.js"), templates.uiPrefsJs());
   createFile(path.join(projectPath, "src/database/backgrounds.js"), templates.backgroundsJs());
   createFile(
     path.join(projectPath, "src/screens/PreferencesScreen.js"),

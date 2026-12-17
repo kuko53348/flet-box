@@ -28,6 +28,9 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
     <link rel="stylesheet" href="./src/assets/fonts/roboto.css">
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" href="./src/assets/icon-192.png" sizes="192x192" type="image/png">
+    <!-- iOS ignores rel="icon"/manifest for the home-screen shortcut: without
+         apple-touch-icon it puts a page screenshot there instead of the brand. -->
+    <link rel="apple-touch-icon" href="./src/assets/icon-192.png">
 
     <title>${appName}</title>
     <meta name="description" content="${appName} built with Flet-Box.">
@@ -813,13 +816,13 @@ export const packageJson = (name) => `{
     "api": "flet-box unpack --all --md",
     "build": "flet-box createBundle www",
     "start": "npm run dev",
-    "android:init": "npm run build && cap add android",
+    "android:init": "npm run build && cap add android && npm run android:icons",
     "android:sync": "npm run build && cap sync android && npm run android:icons",
     "android:icons": "node scripts/sync-android-icons.mjs",
     "android:open": "cap open android",
     "android:run": "cap run android",
     "android:sign": "flet-box build android --release --sign",
-    "ios:init": "npm run build && cap add ios",
+    "ios:init": "npm run build && cap add ios && npm run ios:icons",
     "ios:sync": "npm run build && cap sync ios && npm run ios:icons",
     "ios:icons": "node scripts/sync-ios-assets.mjs",
     "ios:open": "cap open ios",
@@ -1080,6 +1083,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.getcapacitor.annotation.ActivityCallback;
 
 import org.schabi.newpipe.extractor.Image;
 import org.schabi.newpipe.extractor.InfoItem;
@@ -1112,6 +1116,7 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 
 import android.content.ContentValues;
 import android.content.Intent;
+import android.app.Activity;
 import android.media.MediaCodec;
 import android.media.MediaExtractor;
 import android.media.MediaMuxer;
@@ -1121,6 +1126,8 @@ import android.os.Environment;
 import android.provider.MediaStore;
 
 import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import androidx.activity.result.ActivityResult;
 
 import java.io.BufferedReader;
 import java.io.FileInputStream;
@@ -1162,6 +1169,9 @@ public class NewPipePlugin extends Plugin {
 
     /** Latest percent per download id, for the aggregate notification. */
     private final ConcurrentHashMap<String, Integer> progressById = new ConcurrentHashMap<>();
+
+    /** Downloads the reader paused: the transfer waits, it is not restarted. */
+    private final java.util.Set<String> pausedDownloads = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private volatile boolean ytInitialized = false;
     private volatile boolean ytFfmpegInitialized = false;
@@ -1411,6 +1421,7 @@ public class NewPipePlugin extends Plugin {
             if (!dir.exists()) dir.mkdirs();
             File out = uniqueFile(dir, id + "." + ext);
             downloadTo(best.getUrl(), out, id);
+            DownloadService.notifyDone(getContext());
             JSObject result = new JSObject();
             result.put("ok", true);
             result.put("path", out.getAbsolutePath());
@@ -1474,6 +1485,14 @@ public class NewPipePlugin extends Plugin {
                 byte[] buffer = new byte[8192];
                 int read;
                 while ((read = in.read(buffer)) > 0) {
+                    // Paused: hold the bytes here. The connection stays open, so
+                    // continuing resumes the same transfer instead of restarting.
+                    while (pausedDownloads.contains(id) && activeDownloads.containsKey(id)) {
+                        try {
+                            Thread.sleep(200);
+                        } catch (InterruptedException ignored) {
+                        }
+                    }
                     os.write(buffer, 0, read);
                     received += read;
                     if (total > 0) {
@@ -1603,6 +1622,7 @@ public class NewPipePlugin extends Plugin {
             if (!dir.exists()) dir.mkdirs();
             File out = uniqueFile(dir, safeName);
             downloadTo(url, out, id);
+            DownloadService.notifyDone(getContext());
             JSObject result = new JSObject();
             result.put("ok", true);
             result.put("path", out.getAbsolutePath());
@@ -1616,6 +1636,7 @@ public class NewPipePlugin extends Plugin {
     public void cancel(PluginCall call) {
         run(call, () -> {
             String id = call.getString("id", "");
+            pausedDownloads.remove(id);
             HttpURLConnection connection = activeDownloads.remove(id);
             if (connection != null) connection.disconnect();
             boolean ytCancelled = false;
@@ -1628,6 +1649,101 @@ public class NewPipePlugin extends Plugin {
             result.put("cancelled", connection != null || ytCancelled);
             return result;
         });
+    }
+
+    /** Holds a running download: the reader loop waits before writing more. */
+    @PluginMethod
+    public void pause(PluginCall call) {
+        String id = call.getString("id", "");
+        if (id != null) pausedDownloads.add(id);
+        JSObject result = new JSObject();
+        result.put("paused", true);
+        call.resolve(result);
+    }
+
+    /** Lets a paused download continue from where it stopped. */
+    @PluginMethod
+    public void resume(PluginCall call) {
+        String id = call.getString("id", "");
+        if (id != null) pausedDownloads.remove(id);
+        JSObject result = new JSObject();
+        result.put("paused", false);
+        call.resolve(result);
+    }
+
+    /**
+     * Deletes a file this plugin wrote (an entry removed from the queue). The
+     * path is the one download/downloadUrl/ytDownload resolved with; nothing
+     * outside the app's own files should ever be passed here.
+     */
+    @PluginMethod
+    public void delete(PluginCall call) {
+        String path = call.getString("path", "");
+        boolean deleted = false;
+        if (path != null && !path.isEmpty()) {
+            File file = new File(path);
+            if (file.exists()) deleted = file.delete();
+        }
+        JSObject result = new JSObject();
+        result.put("deleted", deleted);
+        call.resolve(result);
+    }
+
+    /**
+     * Opens a finished file with the system player. The app's FileProvider
+     * exposes its files dir (res/xml/file_paths.xml), so the player receives a
+     * content:// URI it is allowed to read.
+     */
+    @PluginMethod
+    public void open(PluginCall call) {
+        String path = call.getString("path", "");
+        String mime = call.getString("mime", "");
+        if (path == null || path.isEmpty()) {
+            call.reject("missing path");
+            return;
+        }
+        try {
+            File file = new File(path);
+            Uri uri = FileProvider.getUriForFile(
+                getContext(),
+                getContext().getPackageName() + ".fileprovider",
+                file
+            );
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, mime == null || mime.isEmpty() ? "video/*" : mime);
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            JSObject result = new JSObject();
+            result.put("ok", true);
+            call.resolve(result);
+        } catch (Exception error) {
+            String message = error.getMessage() == null ? error.toString() : error.getMessage();
+            call.reject("No se pudo abrir: " + message);
+        }
+    }
+
+    /**
+     * Opens the in-app browser and resolves with the URL the reader picked
+     * there ("Descargar" on the page they were watching).
+     */
+    @PluginMethod
+    public void openBrowser(PluginCall call) {
+        Intent intent = new Intent(getContext(), BrowserActivity.class);
+        intent.putExtra(BrowserActivity.EXTRA_URL, call.getString("url", "https://www.youtube.com"));
+        startActivityForResult(call, intent, "browserResult");
+    }
+
+    @ActivityCallback
+    private void browserResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+            call.reject("cancelled");
+            return;
+        }
+        JSObject out = new JSObject();
+        out.put("url", result.getData().getStringExtra(BrowserActivity.RESULT_URL));
+        out.put("media", result.getData().getStringExtra(BrowserActivity.RESULT_MEDIA));
+        call.resolve(out);
     }
 
     /** Consumes text shared into the app via ACTION_SEND (empty when none). */
@@ -2075,8 +2191,10 @@ public class NewPipePlugin extends Plugin {
 
 export const downloadServiceJava = (appId) => `package ${appId};
 
+import android.Manifest;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
@@ -2085,6 +2203,7 @@ import android.os.Build;
 import android.os.IBinder;
 
 import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
 
 /**
  * Keeps downloads running with the screen off: NewPipePlugin starts this
@@ -2097,6 +2216,8 @@ public class DownloadService extends Service {
 
     private static final String CHANNEL = "downloads";
     private static final int NOTIFICATION_ID = 4201;
+    private static final String DONE_CHANNEL = "downloads-done";
+    private static final int DONE_NOTIFICATION_ID = 4202;
 
     private static volatile DownloadService instance;
     private static volatile String currentText = "Descargando…";
@@ -2122,6 +2243,41 @@ public class DownloadService extends Service {
             service.stopSelf();
             instance = null;
         }
+    }
+
+    /**
+     * Posts a "download finished" notification, separate from the ongoing one
+     * so it survives stopNow() and can be dismissed. Tapping it opens the app.
+     * Does nothing when the reader denied notifications (Android 13+).
+     */
+    public static void notifyDone(Context context) {
+        if (context == null) return;
+        if (Build.VERSION.SDK_INT >= 33
+            && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return;
+        if (Build.VERSION.SDK_INT >= 26) {
+            NotificationChannel channel =
+                new NotificationChannel(DONE_CHANNEL, "Descargas terminadas", NotificationManager.IMPORTANCE_DEFAULT);
+            manager.createNotificationChannel(channel);
+        }
+        Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
+        PendingIntent pending =
+            open == null
+                ? null
+                : PendingIntent.getActivity(
+                    context, 0, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        NotificationCompat.Builder builder =
+            new NotificationCompat.Builder(context, DONE_CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("Descarga terminada")
+                .setContentText("Toca para abrir la app.")
+                .setAutoCancel(true);
+        if (pending != null) builder.setContentIntent(pending);
+        manager.notify(DONE_NOTIFICATION_ID, builder.build());
     }
 
     @Override
@@ -2175,12 +2331,198 @@ public class DownloadService extends Service {
 }
 `;
 
+export const browserActivityJava = (appId) => `package ${appId};
+
+import android.app.Activity;
+import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.text.InputType;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+
+/**
+ * A small in-app browser for video sites: browse, then hand the current page
+ * URL back to the app with "Descargar". The app analyzes it with the same
+ * extractor the rest of the downloader uses (NewPipe / yt-dlp), so the reader
+ * never leaves the app to find a link.
+ */
+public class BrowserActivity extends Activity {
+
+    public static final String EXTRA_URL = "url";
+    public static final String RESULT_URL = "resultUrl";
+    public static final String RESULT_MEDIA = "resultMedia";
+
+    private static final int BRAND = Color.rgb(59, 130, 246);
+    private static final int SURFACE = Color.rgb(18, 20, 24);
+    private static final int INK = Color.rgb(243, 245, 248);
+    private static final int MUTED = Color.rgb(163, 171, 184);
+
+    private WebView webView;
+    private EditText urlField;
+    private Button grabButton;
+    // Progressive media the page asked for, in load order (segments skipped).
+    private final java.util.LinkedHashSet<String> mediaUrls = new java.util.LinkedHashSet<>();
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(SURFACE);
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(24, 24, 24, 12);
+
+        urlField = new EditText(this);
+        urlField.setSingleLine(true);
+        urlField.setTextColor(INK);
+        urlField.setHintTextColor(MUTED);
+        urlField.setHint("Pega o escribe el enlace");
+        urlField.setInputType(InputType.TYPE_TEXT_VARIATION_URI);
+        urlField.setImeOptions(EditorInfo.IME_ACTION_GO);
+        urlField.setOnEditorActionListener((view, action, event) -> {
+            load(urlField.getText().toString());
+            return true;
+        });
+        bar.addView(urlField, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        Button go = pill("Ir");
+        go.setOnClickListener((view) -> load(urlField.getText().toString()));
+        bar.addView(go);
+
+        Button grab = pill("Descargar");
+        grabButton = grab;
+        grab.setOnClickListener((view) -> {
+            String url = webView.getUrl();
+            Intent data = new Intent();
+            data.putExtra(RESULT_URL, url == null ? urlField.getText().toString() : url);
+            // What the page actually loaded beats the page URL: an embedded
+            // player is often not extractable, its media URL is.
+            String media = bestMedia();
+            data.putExtra(RESULT_MEDIA, media == null ? "" : media);
+            setResult(RESULT_OK, data);
+            finish();
+        });
+        bar.addView(grab);
+        root.addView(bar);
+
+        webView = new WebView(this);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setMediaPlaybackRequiresUserGesture(true);
+        webView.setBackgroundColor(SURFACE);
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (!isFinishing()) urlField.setText(url);
+            }
+
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                // Read-only: the request is never modified, just noted.
+                if (request.getUrl() != null) captureMedia(request.getUrl().toString());
+                return null;
+            }
+        });
+        webView.setWebChromeClient(new WebChromeClient());
+        root.addView(webView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        setContentView(root);
+        String start = getIntent().getStringExtra(EXTRA_URL);
+        load(TextUtils.isEmpty(start) ? "https://www.youtube.com" : start);
+    }
+
+    private Button pill(String text) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setTextColor(Color.WHITE);
+        button.setAllCaps(false);
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(BRAND);
+        shape.setCornerRadius(999f);
+        button.setBackground(shape);
+        LinearLayout.LayoutParams params =
+            new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        params.leftMargin = 12;
+        button.setLayoutParams(params);
+        return button;
+    }
+
+    private void load(String input) {
+        String url = String.valueOf(input == null ? "" : input).trim();
+        if (url.isEmpty()) return;
+        if (!url.startsWith("http://") && !url.startsWith("https://")) url = "https://" + url;
+        urlField.setText(url);
+        webView.loadUrl(url);
+    }
+
+    /** Keeps a whole-file media URL; segments and partial ranges are noise. */
+    private void captureMedia(String url) {
+        if (url == null || url.isEmpty()) return;
+        String lower = url.toLowerCase(java.util.Locale.ROOT);
+        if (lower.contains(".m4s") || lower.contains(".ts") || lower.contains("segment")) return;
+        boolean media =
+            lower.contains(".mp4") || lower.contains(".webm") || lower.contains(".m4a")
+            || lower.contains(".mp3") || lower.contains(".ogg") || lower.contains(".m3u8")
+            || (lower.contains("googlevideo.com") && lower.contains("mime=") && !lower.contains("range="));
+        if (!media) return;
+        if (mediaUrls.add(url) && grabButton != null) {
+            grabButton.setText(mediaUrls.size() == 1 ? "Descargar (1 medio)" : "Descargar (" + mediaUrls.size() + " medios)");
+        }
+    }
+
+    /** The last video file the page loaded, else the last audio/stream one. */
+    private String bestMedia() {
+        String best = null;
+        for (String url : mediaUrls) {
+            String lower = url.toLowerCase(java.util.Locale.ROOT);
+            if (lower.contains("mime=video") || lower.contains(".mp4") || lower.contains(".webm")) best = url;
+        }
+        if (best != null) return best;
+        for (String url : mediaUrls) best = url;
+        return best;
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (webView != null) webView.destroy();
+        super.onDestroy();
+    }
+}
+`;
+
 export const newPipeNativeReadme = (appId) => `# NewPipe plugin — wiring it into the Android project
 
-Files: NewPipePlugin.java (extraction + downloads) and DownloadService.java
-(foreground download notification). Package: ${appId}.
+Files: NewPipePlugin.java (extraction + downloads), DownloadService.java
+(foreground download notification) and BrowserActivity.java (in-app browser
+for video sites). Package: ${appId}.
 
-1. Copy both .java files into android/app/src/main/java/ following the
+1. Copy the three .java files into android/app/src/main/java/ following the
    package path (for example com/example/app/).
 2. Register the plugin in MainActivity, before super.onCreate:
 
@@ -2194,10 +2536,16 @@ Files: NewPipePlugin.java (extraction + downloads) and DownloadService.java
            android:exported="false"
            android:foregroundServiceType="dataSync" />
 
+       <activity
+           android:name=".BrowserActivity"
+           android:exported="false"
+           android:configChanges="orientation|screenSize|keyboardHidden" />
+
    and with the other uses-permission lines:
 
        <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
        <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+       <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
        <uses-permission
            android:name="android.permission.WRITE_EXTERNAL_STORAGE"
            android:maxSdkVersion="28" />
@@ -2228,7 +2576,9 @@ duration,thumbnail,url}]} — every entry, no cap), ytDownload({id,url,formatId,
 kind,expectedSize,audioFormat,audioQuality}) one stream (a "videoId+audioId"
 formatId merges to MP4; audioFormat:"mp3" with audioQuality:"320K" converts
 to a real MP3), mux({id,videoPath,audioPath,fileName}) HD merge,
-trending({limit}), cancel({id}), publish({path,kind}) public Downloads copy,
+trending({limit}), cancel({id}), pause({id}), resume({id}), delete({path}),
+open({path,mime}) system player, openBrowser({url}) -> {url} (the in-app
+browser), publish({path,kind}) public Downloads copy,
 getSharedText() and the sharedText/dlProgress listener events.
 `;
 
@@ -4316,10 +4666,17 @@ export default BottomNav;
 `;
 
 export const sidebarJs = () => `// components/layouts/Sidebar.js
-import { Container, Column, Row, Text, Icon, colors, goTo, getCurrentPath } from 'flet-box';
+import { CollapsibleSideBar, Row, Text, Icon, Container, colors, goTo, getCurrentPath } from 'flet-box';
 import { t } from '../../core/i18n.js';
+import { uiPrefs, sidebarPinnedNow, currentRailPosition } from '../../core/uiPrefs.js';
 
-// Scaffold re-runs this on every route change, so the active item can read the
+export const SIDEBAR_EXPANDED = 240;
+export const SIDEBAR_COLLAPSED = 72;
+
+/** Width the shell must give the sidebar for its current pin. */
+export const sidebarWidth = () => (sidebarPinnedNow() ? SIDEBAR_EXPANDED : SIDEBAR_COLLAPSED);
+
+// Scaffold re-runs this on every route change, so the active row can read the
 // route itself instead of being rebuilt by the app.
 export const Sidebar = ({ items = [] } = {}) => {
     const defaultItems = [
@@ -4329,43 +4686,105 @@ export const Sidebar = ({ items = [] } = {}) => {
     ];
     const menuItems = items.length ? items : defaultItems;
     const currentRoute = getCurrentPath();
-    // Scaffold puts this in a flex row *below* the app bar and sizes it with
-    // leftNavBarWidth, so the sidebar has to stay in flow. A position: fixed
-    // panel escapes that box: its header ends up hidden behind the bar and the
-    // width prop stops meaning anything.
-    return Column({
-        height: '100%',
-        backgroundColor: colors.surface,
-        borderRight: \`1px solid \${colors.border}\`,
-        children: [
-            Container({
-                padding: 24,
-                borderBottom: \`1px solid \${colors.border}\`,
-                child: Column({
-                    alignItems: 'center',
-                    children: [
-                        Icon({ name: 'rocket_launch', size: 40, color: colors.primary }),
-                        Text({ text: 'FletBox', size: 18, weight: 'bold', color: colors.text, marginTop: 12 })
-                    ]
-                })
-            }),
-            ...menuItems.map(item => Container({
-                padding: '12px 16px',
-                cursor: 'pointer',
-                backgroundColor: currentRoute === item.route ? colors.primaryBg : 'transparent',
-                borderLeft: currentRoute === item.route ? \`3px solid \${colors.primary}\` : 'none',
-                child: Row({
-                    gap: 12,
-                    alignItems: 'center',
-                    children: [
-                        Icon({ name: item.icon, size: 20, color: currentRoute === item.route ? colors.primary : colors.textSecondary }),
-                        Text({ text: item.label, size: 14, weight: currentRoute === item.route ? 'bold' : 'normal', color: colors.text })
-                    ]
-                }),
-                onclick: () => goTo(item.route)
-            }))
-        ]
+    const entries = menuItems.map((item) => {
+        const icon = Icon({ name: item.icon, size: 22, color: colors.textSecondary });
+        const label = Text({ text: item.label, size: 14, weight: '500', color: colors.textSecondary, lineClamp: 1 });
+        const row = Row({
+            width: '100%',
+            height: 44,
+            gap: 12,
+            paddingLeft: 12,
+            paddingRight: 12,
+            borderRadius: 999,
+            alignItems: 'center',
+            cursor: 'pointer',
+            'aria-label': item.label,
+            onPress: () => goTo(item.route),
+            children: [icon, label]
+        });
+        return { item, row, icon, label };
     });
+    // A fresh mark per header: the rail swaps the whole header row in, and a
+    // shared Icon node would be moved out of the expanded one on the first swap.
+    const brandMark = () => Container({
+        width: 32,
+        height: 32,
+        alignItems: 'center',
+        justifyContent: 'center',
+        children: [Icon({ name: 'rocket_launch', size: 24, color: colors.primary, 'aria-label': 'FletBox' })]
+    });
+    const sidebar = CollapsibleSideBar({
+        id: 'app-sidebar',
+        header: Row({
+            width: '100%',
+            gap: 12,
+            paddingLeft: 16,
+            alignItems: 'center',
+            children: [brandMark(), Text({ text: 'FletBox', size: 16, weight: '700', color: colors.text, lineClamp: 1 })]
+        }),
+        collapsedHeader: Row({ width: '100%', paddingLeft: 16, alignItems: 'center', children: [brandMark()] }),
+        widthExpanded: SIDEBAR_EXPANDED,
+        widthCollapsed: SIDEBAR_COLLAPSED,
+        railGroups: [{ items: entries.map((entry) => entry.row), position: 'center' }],
+        pinned: sidebarPinnedNow(),
+        railPosition: currentRailPosition(),
+        railBgColor: colors.surface2,
+        onPinChange: (pinned) => uiPrefs.set({ sidebarPinned: pinned }),
+        // Rows and panel follow the real level, not a width measured
+        // mid-transition (that is how labels ended up beside the icons).
+        onExpansionChange: () => sync()
+    });
+
+    const layout = (narrow) => {
+        entries.forEach(({ row, label }) => {
+            row.update({
+                width: narrow ? 44 : '100%',
+                justifyContent: narrow ? 'center' : 'flex-start',
+                paddingLeft: narrow ? 0 : 12,
+                paddingRight: narrow ? 0 : 12,
+                gap: narrow ? 0 : 12
+            });
+            label.update({ visible: !narrow });
+        });
+    };
+    const paintPanel = () => {
+        const expanded = (sidebar.getExpansion?.() || 'rail') !== 'rail';
+        sidebar.update({
+            bgColor: expanded ? colors.surface : 'transparent',
+            borderRight: expanded ? '1px solid ' + colors.border : 'none'
+        });
+    };
+    const sync = () => {
+        layout((sidebar.getExpansion?.() || 'rail') === 'rail');
+        paintPanel();
+    };
+    const observer = new ResizeObserver(() => {
+        // The level is the only truth; re-apply it once the bar is rendered.
+        if (sidebar.getBoundingClientRect().width > 0) sync();
+    });
+    observer.observe(sidebar);
+
+    entries.forEach(({ item, row, icon, label }) => {
+        const active = item.route === currentRoute;
+        row.update({ bgColor: active ? colors.surface2 : 'transparent' });
+        icon.update({ color: active ? colors.primary : colors.textSecondary });
+        label.update({ color: active ? colors.primary : colors.textSecondary, weight: active ? '700' : '500' });
+    });
+    // The sidebar follows the shell prefs (Settings → Pin sidebar /
+    // Rail position) without rebuilding: pin moves the level, the rail
+    // position moves the pill anchors.
+    const offPrefs = uiPrefs.subscribe(() => {
+        if (sidebar.isPinned?.() !== sidebarPinnedNow()) {
+            sidebar.setPinned(sidebarPinnedNow());
+        }
+        sidebar.setRailPosition(currentRailPosition());
+        sync();
+    });
+    sidebar.onUnmount(() => {
+        observer.disconnect();
+        offPrefs();
+    });
+    return sidebar;
 };
 
 export default Sidebar;
@@ -4423,6 +4842,57 @@ export const APP_NAME = 'FletBox App';
 export const APP_VERSION = '1.0.0';
 export const APP_REPO = 'OWNER/REPO';
 export const FRAMEWORK_REPO = 'kuko53348/flet-box';
+`;
+
+export const uiPrefsJs = () => `// core/uiPrefs.js
+// Shell preferences (sidebar pin, rail position): Ajustes edits them and the
+// navigation reads them. Chrome, not content.
+import { getData, saveData } from 'flet-box';
+
+const KEY = 'app.ui.v1';
+const DEFAULTS = { sidebarPinned: true, railPosition: 'center' };
+
+const listeners = new Set();
+let state = { ...DEFAULTS };
+try {
+    Object.assign(state, getData(KEY) || {});
+} catch {
+    // Storage unavailable (private mode): defaults for this session.
+}
+
+export const uiPrefs = {
+    get: () => state,
+
+    set(patch) {
+        state = { ...state, ...patch };
+        try {
+            saveData(KEY, state);
+        } catch {
+            // Storage unavailable: this session keeps the change.
+        }
+        for (const listener of [...listeners]) listener(state);
+    },
+
+    subscribe(listener) {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+    }
+};
+
+/** The pin as the shell reads it: anything but an explicit false is pinned. */
+export const sidebarPinnedNow = () => uiPrefs.get().sidebarPinned !== false;
+
+/** @returns {'top' | 'center' | 'bottom'} The rail position, defaulting to center. */
+export const currentRailPosition = () => {
+    switch (uiPrefs.get().railPosition) {
+        case 'top':
+            return 'top';
+        case 'bottom':
+            return 'bottom';
+        default:
+            return 'center';
+    }
+};
 `;
 
 export const i18nJs = () => `// core/i18n.js
@@ -4492,6 +4962,7 @@ export const preferencesScreenJs = () => `// screens/PreferencesScreen.js
 import { SettingsScreen as FletBoxSettings } from 'flet-box';
 import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from '../core/appInfo.js';
 import { LANGUAGES, currentLanguage, changeLanguage } from '../core/i18n.js';
+import { uiPrefs, sidebarPinnedNow, currentRailPosition } from '../core/uiPrefs.js';
 import { BACKGROUNDS, currentBackground, changeBackground } from '../database/backgrounds.js';
 
 export const PreferencesScreen = () => FletBoxSettings({
@@ -4510,7 +4981,12 @@ export const PreferencesScreen = () => FletBoxSettings({
     // Theme is the framework's own; the background is this app's gradient.
     backgrounds: BACKGROUNDS,
     background: currentBackground().valueOf(),
-    onBackground: (id) => changeBackground(id)
+    onBackground: (id) => changeBackground(id),
+    // The shell's sidebar: the same prefs the navigation reads, applied live.
+    sidebarPinned: sidebarPinnedNow(),
+    onSidebarPinned: (pinned) => uiPrefs.set({ sidebarPinned: pinned }),
+    railPosition: currentRailPosition(),
+    onRailPosition: (position) => uiPrefs.set({ railPosition: position })
 });
 `;
 
@@ -4680,7 +5156,7 @@ import './database/themes.js';
 import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
 import { backgroundGradient } from './database/backgrounds.js';
 import { AppBarComponent } from './components/layouts/AppBarComponent.js';
-import { Sidebar } from './components/layouts/Sidebar.js';
+import { Sidebar, sidebarWidth } from './components/layouts/Sidebar.js';
 import { RootScreen, HomeScreen, AboutScreen, PreferencesScreen } from './screens/index.js';
 
 // The report offers this app's tracker and FletBox's own: one place, appInfo.js.
@@ -4705,6 +5181,7 @@ const MyApp = () => Scaffold({
     // A function, not an element: Scaffold re-runs it on each route change,
     // which is what keeps the active row lit.
     leftNavBar: () => Sidebar(),
+    leftNavBarWidth: sidebarWidth(),
     backgroundColor: colors.background
 });
 
@@ -4724,7 +5201,7 @@ import { t } from './core/i18n.js';
 import { AppBarComponent } from './components/layouts/AppBarComponent.js';
 import { DrawerMenu } from './components/layouts/DrawerMenu.js';
 import { BottomNav } from './components/layouts/BottomNav.js';
-import { Sidebar } from './components/layouts/Sidebar.js';
+import { Sidebar, sidebarWidth } from './components/layouts/Sidebar.js';
 
 // make sure to export all screens in screens/index.js for easier imports
 import { RootScreen } from './screens/RootScreen.js';
@@ -4751,9 +5228,10 @@ const routes = {
 
 // State is key-based, so the layout answer survives re-renders. The breakpoint
 // subscription is registered once at module scope; doing it inside the component
-// would add another listener on every render.
-const [isWide, setIsWide] = useState('isWide', atLeast('md'));
-onBreakpointChange(() => setIsWide(atLeast('md')));
+// would add another listener on every render. lg (1024), not md: a phone in
+// landscape is ~844-932 wide and must keep its bottom bar when rotated.
+const [isWide, setIsWide] = useState('isWide', atLeast('lg'));
+onBreakpointChange(() => setIsWide(atLeast('lg')));
 
 // One menu, three surfaces: the drawer and the bottom bar on a phone, the
 // sidebar on a desktop. The labels stay short because the bottom bar has to fit
@@ -4787,6 +5265,9 @@ const MyApp = () => {
         drawer,
         bottomBar,
         leftNavBar,
+        // The sidebar's own width for its current pin: the shell follows it
+        // when Ajustes pins or unpins the rail.
+        leftNavBarWidth: sidebarWidth(),
         backgroundColor: colors.background
     });
 };
@@ -4940,6 +5421,18 @@ export const agentsMd = (appName, template, version) =>
     'screen and its shell cannot disagree. A number that really wants to be',
     'different at 400px and 1400px comes from `pick({ xs: 16, md: 24 })`.',
     'See `src/app.js` in this project.',
+    '',
+    '**Law of the adaptive shell.** Navigation never disappears. One surface at a',
+    'time, re-chosen on every breakpoint crossing, never once at boot: the sidebar',
+    'from `lg` (1024) up, the bottom bar below it. `md` (768) is not that line — a',
+    'phone in landscape is ~844-932 wide and would lose its tabs when rotated.',
+    'Mount both navigations as elements and let one paint function show exactly',
+    'one of them (and set the sidebar slot width), so portrait, landscape and a',
+    'desktop each get an answer. On wide screens the bottom keeps only the mini',
+    'player. A custom bottom bar carries its own `env(safe-area-inset-bottom)`;',
+    '`Scaffold` only pads when it has no bar of its own. The sidebar pin and rail',
+    'position are reader settings: pass `sidebarPinned` / `railPosition` to',
+    '`SettingsScreen` and persist them.',
     '',
     'Custom widgets follow the same shape every framework widget uses',
     '(`QRCode.js` is the reference):',

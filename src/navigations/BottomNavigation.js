@@ -57,6 +57,7 @@ import { getCurrentPath, subscribe, goTo } from "./Router.js";
  */
 import { toREM } from "../utils/units.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
+import { getUiPref, subscribeUiPrefs } from "../utils/uiPrefs.js";
 import { SHADOW_LEVELS } from "../tools/shadow.js";
 
 export const BottomNavigation = (props = {}) => {
@@ -131,38 +132,55 @@ export const BottomNavigation = (props = {}) => {
     ...rest,
   });
 
-  // Bar themes: the same bar, dressed differently. `body[data-bartheme]` lets a
-  // Settings screen switch it (the bar reads it when it is built).
-  const barTheme =
-    props.barTheme ||
-    (typeof document !== "undefined" ? document.body?.dataset?.bartheme : null) ||
-    "solid";
-  if (barTheme === "glass") {
-    container.style.backdropFilter = "blur(16px)";
-    container.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
-    container.style.borderRadius = toREM(24);
-    container.style.border = "1px solid rgba(255, 255, 255, 0.07)";
-  } else if (barTheme === "neon") {
-    container.style.backgroundColor = "rgba(6, 10, 16, 0.92)";
-    container.style.borderRadius = toREM(999);
-    container.style.border = "1px solid rgba(34, 166, 242, 0.55)";
-    container.style.boxShadow = "0 0 18px rgba(34, 166, 242, 0.35)";
-  } else if (barTheme === "floating") {
-    container.style.backgroundColor = "rgba(24, 27, 33, 0.9)";
-    container.style.borderRadius = toREM(999);
-    container.style.marginLeft = toREM(12);
-    container.style.marginRight = toREM(12);
-    container.style.marginBottom = toREM(12);
-  }
+  // Bar themes: the same bar, dressed differently. The preference lives in
+  // uiPrefs (Ajustes → Tab bar), mirrored on `body[data-bartheme]`; the bar
+  // repaints live when it changes instead of only reading it once at build.
+  // An explicit `barTheme` prop wins over the preference.
+  const themeFromProps = props.barTheme || null;
+  let barTheme = themeFromProps || getUiPref("bartheme");
+  // What the bar looks like with no theme: restoring it is what makes
+  // switching back to Solid possible without a rebuild.
+  const themeBase = {
+    backdropFilter: container.style.backdropFilter,
+    backgroundColor: container.style.backgroundColor,
+    borderRadius: container.style.borderRadius,
+    border: container.style.border,
+    boxShadow: container.style.boxShadow,
+    marginLeft: container.style.marginLeft,
+    marginRight: container.style.marginRight,
+    marginBottom: container.style.marginBottom,
+  };
+  const paintBarTheme = () => {
+    barTheme = themeFromProps || getUiPref("bartheme");
+    for (const [key, value] of Object.entries(themeBase)) container.style[key] = value;
+    if (barTheme === "glass") {
+      container.style.backdropFilter = "blur(16px)";
+      container.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+      container.style.borderRadius = toREM(24);
+      container.style.border = "1px solid rgba(255, 255, 255, 0.07)";
+    } else if (barTheme === "neon") {
+      container.style.backgroundColor = "rgba(6, 10, 16, 0.92)";
+      container.style.borderRadius = toREM(999);
+      container.style.border = "1px solid rgba(34, 166, 242, 0.55)";
+      container.style.boxShadow = "0 0 18px rgba(34, 166, 242, 0.35)";
+    } else if (barTheme === "floating") {
+      container.style.backgroundColor = "rgba(24, 27, 33, 0.9)";
+      container.style.borderRadius = toREM(999);
+      container.style.marginLeft = toREM(12);
+      container.style.marginRight = toREM(12);
+      container.style.marginBottom = toREM(12);
+    }
 
-  // A themed bar is a floating pill: it needs air on every side or the rounded
-  // corners sit on the screen edge and read as a flat strip. The container's
-  // width already subtracts these margins, so nothing overflows.
-  if (barTheme !== "solid") {
-    if (!container.style.marginLeft) container.style.marginLeft = toREM(8);
-    if (!container.style.marginRight) container.style.marginRight = toREM(8);
-    if (!container.style.marginBottom) container.style.marginBottom = toREM(8);
-  }
+    // A themed bar is a floating pill: it needs air on every side or the
+    // rounded corners sit on the screen edge and read as a flat strip. The
+    // container's width already subtracts these margins, so nothing overflows.
+    if (barTheme !== "solid") {
+      if (!container.style.marginLeft) container.style.marginLeft = toREM(8);
+      if (!container.style.marginRight) container.style.marginRight = toREM(8);
+      if (!container.style.marginBottom) container.style.marginBottom = toREM(8);
+    }
+  };
+  paintBarTheme();
 
   // The active pill: one plate that slides under the selected tab instead of
   // each tab painting its own. The tabs sit above it, and the bar clips it.
@@ -183,12 +201,22 @@ export const BottomNavigation = (props = {}) => {
           zIndex: 0,
         })
       : null;
-  if (pill) {
+  /** Dresses the active plate for the current bar theme. */
+  const paintPillTheme = () => {
+    if (!pill) return;
     // Animated variants of the active plate (barTheme):
     //  · bounce    – an overshooting spring as it moves, plus a little pop
     //  · neon      – a glowing, bordered lens
     //  · spotlight – a cone of light under the active tab
     //  · glass     – the plate frosts what is under it
+    pill.style.transition = "transform 220ms cubic-bezier(.22, 1, .36, 1)";
+    pill.style.backgroundColor = `color-mix(in srgb, ${selectedColor} 12%, transparent)`;
+    pill.style.background = "";
+    pill.style.border = "";
+    pill.style.borderRadius = toREM(borderRadius);
+    pill.style.boxShadow = "";
+    pill.style.backdropFilter = "";
+    pill.style.animation = "";
     if (barTheme === "bounce") pill.style.transition = "transform 320ms cubic-bezier(.34, 1.56, .64, 1)";
     if (barTheme === "neon") {
       pill.style.backgroundColor = "rgba(34, 166, 242, 0.18)";
@@ -213,7 +241,20 @@ export const BottomNavigation = (props = {}) => {
         "fb-neon-wave",
       );
     }
+  };
+  if (pill) {
+    paintPillTheme();
     container.appendChild(pill);
+  }
+
+  // One subscription for the whole bar: a Settings change repaints the bar
+  // and its plate without rebuilding the app.
+  if (!themeFromProps) {
+    const offPrefs = subscribeUiPrefs(() => {
+      paintBarTheme();
+      paintPillTheme();
+    });
+    container.onUnmount(offPrefs);
   }
 
   /** Moves the active plate; the transition does the animation. */
@@ -221,8 +262,10 @@ export const BottomNavigation = (props = {}) => {
     if (!pill) return;
     pill.style.transform = `translateX(${index * 100}%)`;
     // Entrance: the plate lands (a short fade + scale) instead of only
-    // sliding, so a tab change reads as one gesture.
-    pill.style.transition = `${pill.style.transition}, opacity 200ms ease, scale 200ms ease`;
+    // sliding, so a tab change reads as one gesture. The transform timing is
+    // restated instead of appended: appending grew the transition list on
+    // every tab change.
+    pill.style.transition = `${barTheme === "bounce" ? "transform 320ms cubic-bezier(.34, 1.56, .64, 1)" : "transform 220ms cubic-bezier(.22, 1, .36, 1)"}, opacity 200ms ease, scale 200ms ease`;
     pill.style.opacity = "0.4";
     pill.style.scale = barTheme === "bounce" ? "1.12" : "0.94";
     clearTimeout(pill._enter);

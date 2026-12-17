@@ -7,6 +7,7 @@ import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
 import { Drawer } from "./Drawer.js";
 import { CollapsibleSideBar } from "./CollapsibleSideBar.js";
 import { BREAKPOINTS } from "../tools/breakpoints.js";
+import { atLeast, onBreakpointChange } from "../tools/breakpoints.js";
 import { slideIn } from "../animations/transitions.js";
 
 /**
@@ -66,6 +67,12 @@ const baseScaffold = (props = {}) => {
     basePath,
     backgroundColor = colors.background,
     closeDrawerOnNavigate = false,
+    // Adaptive shells: when the app provides BOTH a sidebar and a bottom bar,
+    // only one is shown at a time - the sidebar from `navBreakpoint` up, the
+    // bottom bar below it - re-evaluated whenever the viewport crosses a step.
+    // An app that wants both at once passes adaptiveNav: false.
+    adaptiveNav = true,
+    navBreakpoint = "lg",
     ...rest
   } = props;
 
@@ -178,6 +185,27 @@ const baseScaffold = (props = {}) => {
   let leftNavBarContainer = null;
   let rightNavBarContainer = null;
   let mainContentContainer = null;
+
+  // Adaptive navigation: one bar at a time when both exist. `bottomBarWanted`
+  // and `leftBarWanted` are what the route asked for; the width decides which
+  // of the two is actually shown.
+  const adaptiveNavActive = Boolean(adaptiveNav && finalLeftNavBar && originalBottomBar);
+  let bottomBarWanted = Boolean(originalBottomBar);
+  let leftBarWanted = Boolean(finalLeftNavBar);
+  const applyNavVisibility = () => {
+    const wide = atLeast(navBreakpoint);
+    if (bottomBarContainer) {
+      bottomBarContainer.style.display =
+        bottomBarWanted && !(adaptiveNavActive && wide) ? "block" : "none";
+    }
+    if (leftNavBarContainer) {
+      const showLeft = leftBarWanted && !(adaptiveNavActive && !wide);
+      leftNavBarContainer.style.display = showLeft ? "block" : "none";
+      if (mainContentContainer) {
+        mainContentContainer.style.width = showLeft ? `calc(100% - ${toREM(finalLeftWidth)})` : "";
+      }
+    }
+  };
 
   /**
    * Removes all direct children from a container, calling their `_cleanup`
@@ -349,12 +377,9 @@ const baseScaffold = (props = {}) => {
           ? toElement(originalBottomBar)
           : toElement(cfg);
     clearContainer(bottomBarContainer, widget);
-    if (cfg === false) {
-      bottomBarContainer.style.display = "none";
-      return;
-    }
-    bottomBarContainer.style.display = "block";
+    bottomBarWanted = cfg !== false;
     if (widget && widget.parentNode !== bottomBarContainer) bottomBarContainer.appendChild(widget);
+    applyNavVisibility();
   };
 
   /**
@@ -413,19 +438,12 @@ const baseScaffold = (props = {}) => {
           ? toElement(finalLeftNavBar)
           : toElement(cfg);
     clearContainer(leftNavBarContainer, widget);
-    if (cfg === false) {
-      leftNavBarContainer.style.display = "none";
-      // Restore full width to the main content area.
-      if (mainContentContainer) mainContentContainer.style.width = "";
-      return;
-    }
-    leftNavBarContainer.style.display = "block";
+    leftBarWanted = cfg !== false;
     if (widget) {
       if (widget.parentNode !== leftNavBarContainer) leftNavBarContainer.appendChild(widget);
-      if (mainContentContainer)
-        mainContentContainer.style.width = `calc(100% - ${toREM(finalLeftWidth)})`;
       syncSlotWidth(leftNavBarContainer, widget, true);
     }
+    applyNavVisibility();
   };
 
   /**
@@ -627,6 +645,14 @@ const baseScaffold = (props = {}) => {
   });
 
   buildStructure();
+  applyNavVisibility();
+  if (adaptiveNavActive) {
+    // Crossing `navBreakpoint` (a rotated tablet, a resized window) switches
+    // between the sidebar and the bottom bar instead of keeping whichever one
+    // existed at boot.
+    const offAdaptive = onBreakpointChange(() => applyNavVisibility());
+    if (typeof container.onUnmount === "function") container.onUnmount(offAdaptive);
+  }
 
   // Automatic garbage collection via MutationObserver:
   // When any child node is removed from the tree, call its _cleanup hook
@@ -757,7 +783,13 @@ export const Scaffold = (props = {}) => {
     forceMobile ||
     (!forceDesktop && window.innerWidth < BREAKPOINTS.md);
 
-  let modeMobile = isMobile;
+  // A shell that carries BOTH navigations does not need the left one as a
+  // phone drawer: the bottom bar is the phone navigation, and the adaptive
+  // switch in baseScaffold decides which of the two is shown. A sidebar
+  // without a bottom bar still becomes the off-canvas drawer on a phone.
+  const adaptiveNav = props.adaptiveNav !== false;
+  const drawerFromLeftNav = !(adaptiveNav && originalLeftNavBar && bottomBar);
+  let modeMobile = drawerFromLeftNav && isMobile;
   const callNav = (source) => (typeof source === "function" ? source() : source);
 
   let cachedDrawer = null;
@@ -853,7 +885,7 @@ export const Scaffold = (props = {}) => {
   // mount it again going wide. The drawer-from-leftNavBar remains a
   // boot-mode decision — baseScaffold wires its drawer at construction —
   // so no new drawer is fabricated on a flip.
-  if (!forceMobile && !forceDesktop && typeof window !== "undefined" && (originalLeftNavBar || originalRightNavBar)) {
+  if (!forceMobile && !forceDesktop && drawerFromLeftNav && typeof window !== "undefined" && (originalLeftNavBar || originalRightNavBar)) {
     let resizeTimer = null;
     const applyMode = () => {
       const nowMobile = window.innerWidth < BREAKPOINTS.md;

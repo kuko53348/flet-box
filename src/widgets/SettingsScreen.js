@@ -12,6 +12,7 @@ import { Button } from "./Button.js";
 import { Container } from "./Container.js";
 import { BottomSheet } from "./BottomSheet.js";
 import { colors, setTheme, getTheme, applySystemTheme, isSystemTheme, useSystemTheme } from "../utils/themes.js";
+import { getUiPref, setUiPref } from "../utils/uiPrefs.js";
 
 const openLink = (url) => {
   if (url && typeof window !== "undefined") window.open(url, "_blank", "noopener");
@@ -147,14 +148,14 @@ export const SettingsScreen = (props = {}) => {
       { id: "outlined", label: "Outlined" },
       { id: "sharp", label: "Sharp" },
     ],
-    iconPack = "filled",
+    iconPack = getUiPref("icons"),
     onIconPack,
     navStyles = [
       { id: "solid", label: "Solid" },
       { id: "glass", label: "Glass (blur)" },
       { id: "rounded", label: "Rounded" },
     ],
-    navStyle = "solid",
+    navStyle = getUiPref("nav"),
     onNavStyle,
     barThemes = [
       { id: "solid", label: "Solid" },
@@ -165,9 +166,9 @@ export const SettingsScreen = (props = {}) => {
       { id: "spotlight", label: "Spotlight" },
       { id: "neon-wave", label: "Neon wave" },
     ],
-    barTheme = "solid",
+    barTheme = getUiPref("bartheme"),
     onBarTheme,
-    appBarTheme = "solid",
+    appBarTheme = getUiPref("appbar"),
     onAppBarTheme,
     // The sidebar's pin and rail anchor: the app owns the value (a pref) and
     // applies it to its CollapsibleSideBar.
@@ -207,8 +208,8 @@ export const SettingsScreen = (props = {}) => {
   });
 
   const iconRow = row("interests", "Icons", iconPacks.find((pack) => pack.id === iconPack)?.label || iconPack, null, () => {
-    choiceSheet("Icons", iconPacks, iconPack, (id) => {
-      if (typeof document !== "undefined") document.body.dataset.icons = id;
+    choiceSheet("Icons", iconPacks, getUiPref("icons"), (id) => {
+      setUiPref("icons", id);
       onIconPack?. (id);
       iconRow.update({ children: [...iconRow.children.slice(0, 2), Text({ text: iconPacks.find((pack) => pack.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
     });
@@ -216,41 +217,46 @@ export const SettingsScreen = (props = {}) => {
 
   // The web navbar / drawer theme: one attribute read by the sidebar shell.
   const navRow = row("dock_to_right", "Navigation bar", navStyles.find((item) => item.id === navStyle)?.label || navStyle, null, () => {
-    choiceSheet("Navigation bar", navStyles, navStyle, (id) => {
-      if (typeof document !== "undefined") document.body.dataset.nav = id;
+    choiceSheet("Navigation bar", navStyles, getUiPref("nav"), (id) => {
+      setUiPref("nav", id);
       onNavStyle?. (id);
       navRow.update({ children: [...navRow.children.slice(0, 2), Text({ text: navStyles.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
     });
   });
 
   // Pin: expanded (the full panel) or the icon rail. The value lives in the
-  // app, which passes it to CollapsibleSideBar.
-  const pinRow = row("push_pin", "Pin sidebar", sidebarPinned ? "Pinned" : "Icon rail", null, () => {
+  // app, which passes it to CollapsibleSideBar; a local shadow keeps the sheet's
+  // check mark honest until the app re-renders the screen.
+  let pinnedValue = sidebarPinned;
+  const pinRow = row("push_pin", "Pin sidebar", pinnedValue ? "Pinned" : "Icon rail", null, () => {
     choiceSheet(
       "Pin sidebar",
       [
         { id: "pinned", label: "Pinned (expanded)" },
         { id: "rail", label: "Icon rail" },
       ],
-      sidebarPinned ? "pinned" : "rail",
+      pinnedValue ? "pinned" : "rail",
       (id) => {
-        onSidebarPinned?. (id === "pinned");
-        pinRow.update({ children: [...pinRow.children.slice(0, 2), Text({ text: id === "pinned" ? "Pinned" : "Icon rail", size: 14, color: colors.textSecondary })] });
+        pinnedValue = id === "pinned";
+        onSidebarPinned?. (pinnedValue);
+        pinRow.update({ children: [...pinRow.children.slice(0, 2), Text({ text: pinnedValue ? "Pinned" : "Icon rail", size: 14, color: colors.textSecondary })] });
       },
     );
   });
 
   // Where the rail sits vertically (and where the expanded panel anchors).
-  const railRow = row("align_vertical_center", "Rail position", railPositions.find((item) => item.id === railPosition)?.label || railPosition, null, () => {
-    choiceSheet("Rail position", railPositions, railPosition, (id) => {
+  let railValue = railPosition;
+  const railRow = row("align_vertical_center", "Rail position", railPositions.find((item) => item.id === railValue)?.label || railValue, null, () => {
+    choiceSheet("Rail position", railPositions, railValue, (id) => {
+      railValue = id;
       onRailPosition?. (id);
       railRow.update({ children: [...railRow.children.slice(0, 2), Text({ text: railPositions.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
     });
   });
 
   const barRow = row("tune", "Tab bar", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
-    choiceSheet("Tab bar", barThemes, barTheme, (id) => {
-      if (typeof document !== "undefined") document.body.dataset.bartheme = id;
+    choiceSheet("Tab bar", barThemes, getUiPref("bartheme"), (id) => {
+      setUiPref("bartheme", id);
       onBarTheme?. (id);
       barRow.update({ children: [...barRow.children.slice(0, 2), Text({ text: barThemes.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
     });
@@ -263,16 +269,18 @@ export const SettingsScreen = (props = {}) => {
       { id: "neon", label: "neon" },
       { id: "floating", label: "floating" },
     ];
-    choiceSheet("App bar", options, appBarTheme, (id) => {
-      if (typeof document !== "undefined") document.body.dataset.appbar = id;
+    choiceSheet("App bar", options, getUiPref("appbar"), (id) => {
+      setUiPref("appbar", id);
       onAppBarTheme?. (id);
       appBarRow.update({ children: [...appBarRow.children.slice(0, 2), Text({ text: id, size: 14, color: colors.textSecondary })] });
     });
   });
 
+  let backgroundValue = background;
   const backgroundRow = backgrounds.length
-    ? row("wallpaper", "Background", backgrounds.find((item) => item.id === background)?.label || "", null, () => {
-        choiceSheet("Background", backgrounds, background, (id) => {
+    ? row("wallpaper", "Background", backgrounds.find((item) => item.id === backgroundValue)?.label || "", null, () => {
+        choiceSheet("Background", backgrounds, backgroundValue, (id) => {
+          backgroundValue = id;
           onBackground?. (id);
           backgroundRow.update({ children: [...backgroundRow.children.slice(0, 2), Text({ text: backgrounds.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
         });

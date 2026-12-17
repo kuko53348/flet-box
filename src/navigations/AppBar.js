@@ -7,6 +7,7 @@ import { Icon } from "../widgets/Icon.js";
 import { colors } from "../utils/themes.js";
 import { goBack, goTo } from "./Router.js";
 import { applyEffects } from "../widget-factory/effects.js";
+import { getUiPref, subscribeUiPrefs } from "../utils/uiPrefs.js";
 
 /**
  * @typedef {Object} AppBarProps
@@ -205,21 +206,45 @@ export const AppBar = (props = {}) => {
     ...rest,
   });
 
-  // AppBar themes (body[data-appbar], picked in Settings): the same bar in a
-  // frosted, neon or floating dress.
-  const appBarTheme =
-    props.appBarTheme ||
-    (typeof document !== "undefined" ? document.body?.dataset?.appbar : null) ||
-    "solid";
-  if (appBarTheme === "glass") {
-    appBar.style.backdropFilter = "blur(16px)";
-    appBar.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
-  } else if (appBarTheme === "neon") {
-    appBar.style.borderBottom = "1px solid rgba(34, 166, 242, 0.6)";
-    appBar.style.boxShadow = "0 4px 18px rgba(34, 166, 242, 0.25)";
-  } else if (appBarTheme === "floating") {
-    appBar.style.borderRadius = toREM(24);
-    appBar.style.margin = toREM(8);
+  // AppBar themes (Ajustes → App bar): the same bar in a frosted, neon or
+  // floating dress. The preference lives in uiPrefs and is mirrored on
+  // `body[data-appbar]`; the bar repaints live when it changes. An explicit
+  // `appBarTheme` prop wins over the preference.
+  const themeFromProps = props.appBarTheme || null;
+  const themeBase = {
+    backdropFilter: appBar.style.backdropFilter,
+    backgroundColor: appBar.style.backgroundColor,
+    borderBottom: appBar.style.borderBottom,
+    boxShadow: appBar.style.boxShadow,
+    borderRadius: appBar.style.borderRadius,
+    marginTop: appBar.style.marginTop,
+    marginRight: appBar.style.marginRight,
+    marginBottom: appBar.style.marginBottom,
+    marginLeft: appBar.style.marginLeft,
+  };
+  const paintAppBarTheme = () => {
+    const appBarTheme = themeFromProps || getUiPref("appbar");
+    for (const [key, value] of Object.entries(themeBase)) appBar.style[key] = value;
+    if (appBarTheme === "glass") {
+      appBar.style.backdropFilter = "blur(16px)";
+      appBar.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+    } else if (appBarTheme === "neon") {
+      appBar.style.borderBottom = "1px solid rgba(34, 166, 242, 0.6)";
+      appBar.style.boxShadow = "0 4px 18px rgba(34, 166, 242, 0.25)";
+    } else if (appBarTheme === "floating") {
+      appBar.style.borderRadius = toREM(24);
+      appBar.style.marginTop = toREM(8);
+      appBar.style.marginRight = toREM(8);
+      appBar.style.marginBottom = toREM(8);
+      appBar.style.marginLeft = toREM(8);
+    }
+  };
+  paintAppBarTheme();
+  if (!themeFromProps) {
+    const offPrefs = subscribeUiPrefs((_, key) => {
+      if (key === "appbar") paintAppBarTheme();
+    });
+    appBar.onUnmount(offPrefs);
   }
 
   // ========== LEFT SECTION ==========

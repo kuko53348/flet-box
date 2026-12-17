@@ -75,23 +75,25 @@
     font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
 }
 
-/* Icon pack switch (Ajustes → Iconos). */
-body[data-icons="filled"] .material-icons {
+/* Icon pack switch (Ajustes → Iconos). The pack picks the family; the fill
+   state stays the icon's own (`fill: false` opts out with `.outlined`), so an
+   outlined request is never repainted by the pack. */
+body[data-icons="filled"] .material-icons:not(.outlined) {
     font-family: 'Material Symbols Rounded Filled';
 }
 
-body[data-icons="rounded"] .material-icons {
+body[data-icons="rounded"] .material-icons:not(.outlined) {
     font-family: 'Material Symbols Rounded';
 }
 
-body[data-icons="rounded-medium"] .material-icons {
+body[data-icons="rounded-medium"] .material-icons:not(.outlined) {
     font-family: 'Material Symbols Rounded Medium';
 }
 
-body[data-icons="outlined"] .material-icons {
+body[data-icons="outlined"] .material-icons:not(.outlined) {
     font-family: 'Material Symbols Outlined';
 }
 
-body[data-icons="sharp"] .material-icons {
+body[data-icons="sharp"] .material-icons:not(.outlined) {
     font-family: 'Material Symbols Sharp';
 }

@@ -7,6 +7,7 @@ import { Row } from "../widgets/Row.js";
 import { Text } from "../widgets/Text.js";
 import { useState } from "../tools/useState.js";
 import { colors } from "../utils/themes.js";
+import { getUiPref, subscribeUiPrefs } from "../utils/uiPrefs.js";
 
 /**
  * @typedef {Object} CollapsibleSideBarProps
@@ -175,14 +176,6 @@ export const CollapsibleSideBar = ({
   const currentWidth = levelWidth(expansionLevel);
 
   // Main sidebar container — fixed width with smooth CSS width transition.
-  // A nav theme chosen in Settings is one data attribute on <body>.
-  const navTheme = typeof document !== "undefined" ? document.body?.dataset?.nav || "solid" : "solid";
-  const themeProps =
-    navTheme === "glass"
-      ? { backgroundColor: "rgba(18, 20, 24, 0.72)", backdropFilter: "blur(16px)", borderRight: "1px solid rgba(255, 255, 255, 0.07)" }
-      : navTheme === "rounded"
-        ? { borderRadius: 24, overflow: "hidden" }
-        : {};
   const container = WidgetFactory({
     tag: "div",
     id,
@@ -193,12 +186,46 @@ export const CollapsibleSideBar = ({
     flexDirection: "column",
     backgroundColor: bgColor,
     borderRight: borderRight,
-    ...themeProps,
     transition: "width 0.3s ease",
     overflow: "hidden",
     flexShrink: 0,
     ...rest,
   });
+
+  // The nav theme chosen in Ajustes (uiPrefs, mirrored on `<body data-nav>`):
+  // Glass frosts the panel, Rounded softens its corners. It repaints live and
+  // survives the app's own `update({ bgColor })` because that method is
+  // wrapped to reassert the theme afterwards.
+  let lastBg = bgColor;
+  let lastBorderRight = borderRight;
+  const paintNavTheme = () => {
+    const navTheme = getUiPref("nav");
+    container.style.backgroundColor = lastBg;
+    container.style.borderRight = lastBorderRight;
+    container.style.backdropFilter = "";
+    container.style.borderRadius = "";
+    if (navTheme === "glass") {
+      container.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+      container.style.backdropFilter = "blur(16px)";
+      container.style.borderRight = "1px solid rgba(255, 255, 255, 0.07)";
+    } else if (navTheme === "rounded") {
+      container.style.borderRadius = toREM(24);
+    }
+  };
+  const baseUpdate = container.update;
+  container.update = (newProps = {}) => {
+    if (newProps.bgColor !== undefined) lastBg = newProps.bgColor;
+    else if (newProps.backgroundColor !== undefined) lastBg = newProps.backgroundColor;
+    if (newProps.borderRight !== undefined) lastBorderRight = newProps.borderRight;
+    const result = baseUpdate(newProps);
+    paintNavTheme();
+    return result;
+  };
+  paintNavTheme();
+  const offUiPrefs = subscribeUiPrefs((_, key) => {
+    if (key === "nav") paintNavTheme();
+  });
+  container.onUnmount(offUiPrefs);
 
   // Toggle button — always visible so the user can expand/collapse regardless
   // of the current state. The icon flips direction to reflect the state.

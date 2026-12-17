@@ -3,6 +3,7 @@ import { Container } from "../widgets/Container.js";
 import { Column } from "../widgets/Column.js";
 import { dimensions } from "../tools/dimensions.js";
 import { colors } from "../utils/themes.js";
+import { getUiPref, subscribeUiPrefs } from "../utils/uiPrefs.js";
 
 /**
  * Module-level singleton reference to the most recently created Drawer.
@@ -125,6 +126,21 @@ export const Drawer = (props = {}) => {
   drawerPanel.style.display = "flex";
   drawerPanel.style.flexDirection = "column";
   drawerPanel.style.backgroundColor = bgColor;
+  // The nav theme from Ajustes ("Navigation bar") dresses the drawer too: on a
+  // phone it is the navigation surface. Glass frosts it; rounded is already
+  // the panel's default shape. Repainted live, and released on destroy().
+  const paintNavTheme = () => {
+    drawerPanel.style.backgroundColor = bgColor;
+    drawerPanel.style.backdropFilter = "";
+    if (getUiPref("nav") === "glass") {
+      drawerPanel.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+      drawerPanel.style.backdropFilter = "blur(16px)";
+    }
+  };
+  paintNavTheme();
+  const offUiPrefs = subscribeUiPrefs((_, key) => {
+    if (key === "nav") paintNavTheme();
+  });
   drawerPanel.style.overflow = "hidden";
   // A full-height panel reaches both edges of the screen, and on a notched
   // phone those edges are the status bar and the home indicator: the header
@@ -313,6 +329,7 @@ export const Drawer = (props = {}) => {
     releaseFocusScope();
     if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
     removeResizeListener();
+    offUiPrefs();
     if (element.parentNode) element.parentNode.removeChild(element);
   };
 

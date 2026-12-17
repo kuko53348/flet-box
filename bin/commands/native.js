@@ -32,6 +32,7 @@ import {
   mediaLibraryNativeReadmeIos,
   newPipePluginJava,
   downloadServiceJava,
+  browserActivityJava,
   newPipeNativeReadme,
   mediaSessionPluginJava,
   mediaSessionNativeReadme,
@@ -92,6 +93,7 @@ const pluginFiles = (platform, appId, plugin = "media-library") => {
       files.push(
         { platform: "android", name: "NewPipePlugin.java", content: newPipePluginJava(appId) },
         { platform: "android", name: "DownloadService.java", content: downloadServiceJava(appId) },
+        { platform: "android", name: "BrowserActivity.java", content: browserActivityJava(appId) },
         { platform: "android", name: "README-newpipe.md", content: newPipeNativeReadme(appId) },
       );
     }

@@ -1325,6 +1325,15 @@ declare module 'flet-box' {
   // =========================================================================
   export interface ScaffoldProps extends CommonProps {
     appBar?: Slot;
+    /**
+     * One navigation at a time when the app passes BOTH `leftNavBar` and
+     * `bottomBar`: the sidebar from `navBreakpoint` up, the bottom bar below
+     * it, re-evaluated whenever the viewport crosses a step. `false` keeps both.
+     * @default true
+     */
+    adaptiveNav?: boolean;
+    /** Breakpoint where the sidebar replaces the bottom bar. @default "lg" */
+    navBreakpoint?: "xs" | "sm" | "md" | "lg" | "xl";
     /** Lock the mobile layout (drawer, no right nav) while testing. */
     forceMobile?: boolean;
     /** Lock the desktop layout (pinned side bars) while testing. */
