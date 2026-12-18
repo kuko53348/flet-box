@@ -1949,6 +1949,10 @@ declare module 'flet-box' {
     onLanguage?: (id: string) => void;
     /** Shows the "Background playback" battery/autostart shortcuts when the native MediaLibrary plugin is present (default true). */
     backgroundGuide?: boolean;
+    /** URL of the community group: one row above Appearance. No row when omitted. */
+    communityUrl?: string | null;
+    /** The project's license, printed in About (e.g. "MIT"). */
+    license?: string;
     backgrounds?: Array<{ id: string; label: string }>;
     background?: string;
     onBackground?: (id: string) => void;

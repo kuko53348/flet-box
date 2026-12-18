@@ -318,7 +318,13 @@ export const createProject = async(projectName, rawArgs = []) => {
   // The shared app modules: one place for the app's identity, one language
   // dictionary, the background presets and the Settings manager built on the
   // framework's SettingsScreen. Every template gets them.
-  createFile(path.join(projectPath, "src/core/appInfo.js"), templates.appInfoJs());
+  // The project's own repo travels into appInfo.js so the error report (and
+  // the Settings screen) point at this project's tracker, not a placeholder.
+  const reportRepo = (() => {
+    const match = String(repoInput || "").trim().match(/(?:github\.com\/)?([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/);
+    return match ? `${match[1]}/${match[2]}` : null;
+  })();
+  createFile(path.join(projectPath, "src/core/appInfo.js"), templates.appInfoJs(finalName, reportRepo));
   createFile(path.join(projectPath, "src/core/i18n.js"), templates.i18nJs());
   createFile(path.join(projectPath, "src/core/uiPrefs.js"), templates.uiPrefsJs());
   createFile(path.join(projectPath, "src/database/backgrounds.js"), templates.backgroundsJs());

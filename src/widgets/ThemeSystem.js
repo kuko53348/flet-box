@@ -268,6 +268,9 @@ export const ThemeSystem = (props = {}) => {
           children: [
             Container({
               flex: 1,
+              // A segmented control needs room for its longest label: with
+              // the row's label also flexing, "Standard" was cut to "St…".
+              minWidth: 190,
               child: ButtonGroup({
                 value: highContrast ? "high" : "standard",
                 items: [

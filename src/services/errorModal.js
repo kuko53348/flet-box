@@ -109,6 +109,20 @@ const githubButton = (entry, repo, label = "Create GitHub issue") => {
   });
 };
 
+// The quick way out for a reader without GitHub: the system share sheet
+// (WhatsApp, Telegram, mail). Only where the browser has it; copying the
+// report stays for everything else.
+const shareButton = () => {
+  if (typeof navigator === "undefined" || typeof navigator.share !== "function") return null;
+  return Button({
+    text: "Share",
+    iconLeft: "share",
+    onPress: () => {
+      navigator.share({ title: "Error report", text: reportText() }).catch(() => {});
+    },
+  });
+};
+
 const resolveFrameworkRepo = () => {
   const source = getErrorFrameworkRepoSource();
   const repo = typeof source === "function" ? source() : source;
@@ -126,6 +140,7 @@ const showErrorReport = (entry) => {
         // a bug in the framework goes to FletBox's own.
         githubButton(entry, resolveGithubRepo()),
         githubButton(entry, resolveFrameworkRepo(), "Report to FletBox"),
+        shareButton(),
         Button({
           text: "Copy report",
           iconLeft: "content_copy",

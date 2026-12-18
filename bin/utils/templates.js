@@ -643,12 +643,12 @@ export const themesJs = () => `// database/themes.js
 // text, inputs, dialogs and every surface at once - no screen has to be
 // touched. Theme choice itself is handled by the framework and follows the
 // saved or system setting.
-import { palettes, registerPalette } from 'flet-box';
+import { palettes, registerPalette, getData, saveData, getTheme, applyPalette } from 'flet-box';
 
 // Color theme: one entry per token, starting at the framework's own value.
-// Replace a value with a color to change it (e.g. primary: '#facc15'), or
-// delete a line to keep the framework's. Any other token of the palette can be
-// added the same way: this object is merged over palettes.light / dark.
+// Replace a value with a color to change it, or delete a line to keep the
+// framework's. Any other token of the palette can be added the same way: this
+// object is merged over palettes.light / dark.
 const themed = (base) => ({
   // Brand: buttons, active tab, links, focus ring
   primary: base.primary,
@@ -686,8 +686,109 @@ export const darkColors = { ...palettes.dark, ...colorTheme.dark };
 // the system preference both open with these colors.
 registerPalette('light', lightColors);
 registerPalette('dark', darkColors);
-`;
 
+// ── Per-token overrides (Ajustes -> Colores) ───────────────────────────────
+// What the color modal writes: token -> color, per mode, stored so it
+// survives a restart. The base is kept aside because re-registering over the
+// live palette would make every change permanent (an override could never be
+// undone).
+const BASE = { light: { ...lightColors }, dark: { ...darkColors } };
+const OVERRIDES_KEY = 'color-theme-overrides.v1';
+
+export const COLOR_TOKENS = [
+  'primary',
+  'onPrimary',
+  'text',
+  'textSecondary',
+  'background',
+  'surface',
+  'card',
+  'border',
+  'success',
+  'warning',
+  'danger',
+  'focusRing',
+];
+
+export const COLOR_TOKEN_LABELS = {
+  primary: 'Brand',
+  onPrimary: 'On brand',
+  text: 'Text',
+  textSecondary: 'Soft text',
+  background: 'Background',
+  surface: 'Panel',
+  card: 'Card',
+  border: 'Border',
+  success: 'Success',
+  warning: 'Warning',
+  danger: 'Danger',
+  focusRing: 'Focus',
+};
+
+const readOverrides = () => {
+  try {
+    return getData(OVERRIDES_KEY) || {};
+  } catch {
+    return {};
+  }
+};
+
+const paintOverrides = () => {
+  const overrides = readOverrides();
+  for (const mode of ['light', 'dark']) {
+    registerPalette(mode, { ...BASE[mode], ...(overrides[mode] || {}) });
+  }
+  applyPalette(getTheme());
+};
+
+/** The color a token shows right now (override, else the base). */
+export const colorValue = (token, mode = getTheme()) =>
+  (readOverrides()[mode] || {})[token] || (BASE[mode] || BASE.light)[token] || '#000000';
+
+/** The colors offered for any token: the palette's families and neutrals. */
+export const colorSwatches = (mode = getTheme()) => {
+  const base = BASE[mode] || BASE.light;
+  const names = [
+    'primary',
+    'secondary',
+    'success',
+    'warning',
+    'danger',
+    'info',
+    'focusRing',
+    'text',
+    'textSecondary',
+    'background',
+    'surface',
+    'card',
+    'border',
+    'gray200',
+    'gray400',
+    'gray600',
+    'gray800',
+  ];
+  return [...new Set(names.map((name) => base[name]).filter(Boolean))];
+};
+
+export const setColorToken = (token, value) => {
+  const mode = getTheme();
+  const overrides = readOverrides();
+  overrides[mode] = { ...(overrides[mode] || {}), [token]: value };
+  saveData(OVERRIDES_KEY, overrides);
+  paintOverrides();
+};
+
+export const resetColorTheme = () => {
+  saveData(OVERRIDES_KEY, {});
+  paintOverrides();
+};
+
+// Saved overrides apply from the first paint, without flashing the base.
+const savedOverrides = readOverrides();
+for (const mode of ['light', 'dark']) {
+  registerPalette(mode, { ...BASE[mode], ...(savedOverrides[mode] || {}) });
+}
+`;
 export const runSh = () => `#!/bin/bash
 PORT=8000
 BIND="localhost"
@@ -4879,12 +4980,18 @@ export default DrawerMenu;
 
 // Shared modules every template ships: a language dictionary, the background
 // presets and the app-manager screen built on the framework's SettingsScreen.
-export const appInfoJs = () => `// core/appInfo.js
+export const appInfoJs = (appName = "FletBox App", repo = null) => `// core/appInfo.js
 // One place to fill in when this project is yours: the error report and the
-// Settings screen read the same values.
-export const APP_NAME = 'FletBox App';
+// Settings screen read the same values. APP_REPO is the project's own GitHub
+// repository (from --repo when the app was created), so the error report files
+// the issue in the right tracker.
+export const APP_NAME = '${appName}';
 export const APP_VERSION = '1.0.0';
-export const APP_REPO = 'OWNER/REPO';
+export const APP_REPO = '${repo || "OWNER/REPO"}';
+// The community group (one row above Appearance in Settings) and the license
+// line in About. Change them per project.
+export const APP_COMMUNITY = 'https://chat.whatsapp.com/Jqo7fxMOXXj5bcXpVd8SIE?mode=gi_t';
+export const APP_LICENSE = 'MIT';
 export const FRAMEWORK_REPO = 'kuko53348/flet-box';
 `;
 
@@ -4919,7 +5026,7 @@ export const uiPrefs = {
 
     subscribe(listener) {
         listeners.add(listener);
-        return () => listeners.delete(listener);
+        return () => listeners.delete (listener);
     }
 };
 
@@ -4968,43 +5075,67 @@ export const t = (key) => MESSAGES[language.valueOf()]?.[key] ?? MESSAGES.en[key
 `;
 
 export const backgroundsJs = () => `// database/backgrounds.js
-// The app's background presets: one gradient per id, kept in reactive state so
-// the shell repaints when the Settings screen changes it.
+// The app's background system: a gradient per preset (the shell repaints when
+// the Settings screen changes it), a "cover" preset tinted by whatever the app
+// is showing, and an optional wallpaper image an app can layer on top.
 import { useState, Storage } from 'flet-box';
 
 export const BACKGROUNDS = [
+    { id: 'cover', label: 'Cover' },
     { id: 'default', label: 'Default' },
     { id: 'ocean', label: 'Ocean' },
     { id: 'sunset', label: 'Sunset' },
-    { id: 'forest', label: 'Forest' }
+    { id: 'forest', label: 'Forest' },
+    { id: 'black', label: 'Black' }
 ];
 
 const GRADIENTS = {
     default: '',
     ocean: 'linear-gradient(160deg, #0b2545 0%, #13315c 55%, #08101c 100%)',
     sunset: 'linear-gradient(160deg, #3b0d1a 0%, #7a1f3d 55%, #14060b 100%)',
-    forest: 'linear-gradient(160deg, #0b2a1d 0%, #14532d 55%, #06130c 100%)'
+    forest: 'linear-gradient(160deg, #0b2a1d 0%, #14532d 55%, #06130c 100%)',
+    black: '#000000'
 };
+
+// The "cover" preset: tinted by whatever the app is showing, darkened so text
+// stays readable on top. The screen that opens something calls
+// setBackgroundCover(url) and the shell follows.
+const COVER_TINT = 'linear-gradient(180deg, rgba(9, 9, 11, 0.45) 0%, rgba(9, 9, 11, 0.92) 78%)';
+const coverGradient = (url) => (url ? \`\${COVER_TINT}, url("\${url}") center / cover no-repeat\` : '');
 
 const stored = Storage.getData('background') || 'default';
 const [background, setBackgroundState] = useState('template-background', stored);
-const [gradient, setGradientState] = useState('template-background-gradient', GRADIENTS[stored] || '');
+const [coverUrl, setCoverState] = useState('template-background-cover', '');
+const [gradient, setGradientState] = useState(
+    'template-background-gradient',
+    stored === 'cover' ? coverGradient(Storage.getData('background-cover') || '') : GRADIENTS[stored] || ''
+);
 
 export const currentBackground = () => background;
 export const backgroundGradient = () => gradient;
 
+/** Follows what the app is showing (a video, a song): its artwork tints "cover". */
+export const setBackgroundCover = (url) => {
+    const clean = String(url || '');
+    if (!clean || clean === coverUrl) return;
+    Storage.saveData('background-cover', clean);
+    setCoverState(clean);
+    if (background === 'cover') setGradientState(coverGradient(clean));
+};
+
 export const changeBackground = (id) => {
     Storage.saveData('background', id);
     setBackgroundState(id);
-    setGradientState(GRADIENTS[id] || '');
+    setGradientState(id === 'cover' ? coverGradient(coverUrl || Storage.getData('background-cover') || '') : GRADIENTS[id] || '');
 };
 `;
 
 export const preferencesScreenJs = () => `// screens/PreferencesScreen.js
 // The app manager: the framework's Settings screen, wired to this app's
-// language, background and shell presets. Each app trims it with its own rows.
+// language, background, shell presets, community group and license. Each app
+// trims it with its own rows.
 import { SettingsScreen as FletBoxSettings } from 'flet-box';
-import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from '../core/appInfo.js';
+import { APP_NAME, APP_VERSION, APP_REPO, APP_COMMUNITY, APP_LICENSE, FRAMEWORK_REPO } from '../core/appInfo.js';
 import { LANGUAGES, currentLanguage, changeLanguage } from '../core/i18n.js';
 import { uiPrefs, sidebarPinnedNow, currentRailPosition } from '../core/uiPrefs.js';
 import { BACKGROUNDS, currentBackground, changeBackground } from '../database/backgrounds.js';
@@ -5014,6 +5145,9 @@ export const PreferencesScreen = () => FletBoxSettings({
     appVersion: APP_VERSION,
     appRepo: APP_REPO,
     frameworkRepo: FRAMEWORK_REPO,
+    // The community group row (above Appearance) and the license in About.
+    communityUrl: APP_COMMUNITY,
+    license: APP_LICENSE,
     // Languages: the choice is stored and the app reads it through t().
     languages: LANGUAGES,
     language: currentLanguage().valueOf(),
@@ -5033,7 +5167,6 @@ export const PreferencesScreen = () => FletBoxSettings({
     onRailPosition: (position) => uiPrefs.set({ railPosition: position })
 });
 `;
-
 // App templates (blank, basic, full, sidebar, adaptive)
 export const blankAppJs = () => `// app.js - Blank template
 import { runApp, Scaffold, Container, Column, Text, Button, goTo, colors, ensureErrorReporter } from 'flet-box';

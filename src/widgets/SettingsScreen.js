@@ -11,6 +11,9 @@ import { Icon } from "./Icon.js";
 import { Button } from "./Button.js";
 import { Container } from "./Container.js";
 import { BottomSheet } from "./BottomSheet.js";
+import { Modal } from "./Modal.js";
+import { ThemeSystem } from "./ThemeSystem.js";
+import { Accordion } from "./Accordion.js";
 import { colors, setTheme, getTheme, applySystemTheme, isSystemTheme, useSystemTheme } from "../utils/themes.js";
 import { getUiPref, setUiPref } from "../utils/uiPrefs.js";
 
@@ -182,29 +185,40 @@ export const SettingsScreen = (props = {}) => {
       { id: "bottom", label: "Bottom" },
     ],
     backgroundGuide = true,
+    // The community group (one row above Appearance) and the project's
+    // license (in About). Both come from the app: the framework has no group.
+    communityUrl = null,
+    license = "",
   } = props;
 
   const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
+  // The row opens the framework's whole theme panel (brightness, both, contrast,
+  // the accent families and a custom color) instead of a three-item sheet.
+  let themeModal = null;
+  const refreshThemeLabel = () =>
+    themeRow.update({ children: [...themeRow.children.slice(0, 2), Text({ text: themeLabel(), size: 14, color: colors.textSecondary })] });
   const themeRow = row("contrast", "Theme", themeLabel(), null, () => {
-    choiceSheet(
-      "Theme",
-      [
-        { id: "system", label: "System" },
-        { id: "light", label: "Light" },
-        { id: "dark", label: "Dark" },
-      ],
-      isSystemTheme() ? "system" : getTheme(),
-      (id) => {
-        if (id === "system") {
-          useSystemTheme(true);
-          applySystemTheme();
-        } else {
-          useSystemTheme(false);
-          setTheme(id);
-        }
-        themeRow.update({ children: [...themeRow.children.slice(0, 2), Text({ text: themeLabel(), size: 14, color: colors.textSecondary })] });
-      },
-    );
+    if (!themeModal) {
+      themeModal = Modal({
+        title: "Theme",
+        "aria-label": "Theme",
+        content: Column({
+          width: "100%",
+          gap: 12,
+          children: [ThemeSystem({ onChange: refreshThemeLabel })],
+        }),
+        actions: [Button({ text: "Done", onPress: () => themeModal?.close() })],
+        width: "92vw",
+        maxWidth: 520,
+        maxHeight: "80vh",
+        padding: 16,
+        borderRadius: 16,
+        closeOnOverlayClick: true,
+        closeOnEsc: true,
+        showCloseButton: true,
+      });
+    }
+    themeModal.open();
   });
 
   const iconRow = row("interests", "Icons", iconPacks.find((pack) => pack.id === iconPack)?.label || iconPack, null, () => {
@@ -324,6 +338,9 @@ export const SettingsScreen = (props = {}) => {
         paddingRight: 16,
         children: [Text({ text: "Settings", size: 24, weight: "700", color: colors.text })],
       }),
+      communityUrl
+        ? row("groups", "Community group", null, Icon({ name: "open_in_new", size: 18, color: colors.textSecondary }), () => openLink(communityUrl))
+        : null,
       section("Appearance"),
       themeRow,
       iconRow,
@@ -334,13 +351,17 @@ export const SettingsScreen = (props = {}) => {
       barRow,
       backgroundRow,
       languages.length
-        ? section("Language")
+        ? Accordion({
+            title: "Language",
+            variant: "ghost",
+            children: Column({
+              gap: 4,
+              children: languages.map((item) =>
+                row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => onLanguage?. (item.id)),
+              ),
+            }),
+          })
         : null,
-      ...(languages.length
-        ? languages.map((item) =>
-            row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => onLanguage?. (item.id)),
-          )
-        : []),
       ...batterySection,
       section("About"),
       Container({
@@ -351,6 +372,7 @@ export const SettingsScreen = (props = {}) => {
         children: [
           Text({ text: appName, size: 18, weight: "700", color: colors.text }),
           Text({ text: `Version ${appVersion}`, size: 12, color: colors.textSecondary }),
+          license ? Text({ text: `License ${license}`, size: 12, color: colors.textSecondary }) : null,
         ],
       }),
       linkRow("code", "This app", appRepo),
