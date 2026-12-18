@@ -340,6 +340,66 @@ export const SettingsScreen = (props = {}) => {
   const linkRow = (icon, title, repo) =>
     repo ? row(icon, title, repo, Icon({ name: "open_in_new", size: 18, color: colors.textSecondary }), () => openLink(`https://github.com/${repo}`)) : null;
 
+  // About lives in a modal now, opened from the row under Community group:
+  // the page keeps only what the reader acts on, the credits and the sample
+  // error report sit one tap away.
+  let aboutModal = null;
+  const aboutRow = row("info", "About", appVersion || "", null, () => {
+    if (!aboutModal) {
+      aboutModal = Modal({
+        title: "About",
+        "aria-label": "About",
+        content: Column({
+          width: "100%",
+          gap: 8,
+          children: [
+            Container({
+              width: "100%",
+              padding: 8,
+              gap: 4,
+              alignItems: "center",
+              children: [
+                Text({ text: appName, size: 18, weight: "700", color: colors.text }),
+                Text({ text: `Version ${appVersion}`, size: 12, color: colors.textSecondary }),
+                license ? Text({ text: `License ${license}`, size: 12, color: colors.textSecondary }) : null,
+              ],
+            }),
+            linkRow("code", "This app", appRepo),
+            linkRow("widgets", "FletBox framework", frameworkRepo),
+            Button({
+              text: "Try the error report",
+              icon: "bug_report",
+              variant: "outlined",
+              fullWidth: true,
+              // Throws on purpose: the boundary catches it and opens the same
+              // report a real failure does, with both issue destinations.
+              onPress: () => {
+                throw new Error("FletBox sample error: this is how a report looks");
+              },
+            }),
+            Text({
+              text: "The report offers the app's tracker and FletBox's own: a bug in the app goes to the app, one in the framework goes to the framework.",
+              size: 12,
+              color: colors.textSecondary,
+              align: "left",
+              lineHeight: 1.4,
+            }),
+          ].filter(Boolean),
+        }),
+        actions: [Button({ text: "Done", onPress: () => aboutModal?.close() })],
+        width: "92vw",
+        maxWidth: 520,
+        maxHeight: "80vh",
+        padding: 16,
+        borderRadius: 16,
+        closeOnOverlayClick: true,
+        closeOnEsc: true,
+        showCloseButton: true,
+      });
+    }
+    aboutModal.open();
+  });
+
   const batterySection =
     backgroundGuide && mediaLibraryPlugin()?.openBatterySettings
       ? [
@@ -377,6 +437,7 @@ export const SettingsScreen = (props = {}) => {
       communityUrl
         ? row("groups", "Community group", null, Icon({ name: "open_in_new", size: 18, color: colors.textSecondary }), () => openLink(communityUrl))
         : null,
+      aboutRow,
       section("Appearance"),
       themeRow,
       iconRow,
@@ -388,49 +449,6 @@ export const SettingsScreen = (props = {}) => {
       backgroundRow,
       languages.length ? languageRow : null,
       ...batterySection,
-      section("About"),
-      Container({
-        width: "100%",
-        padding: 16,
-        gap: 4,
-        alignItems: "center",
-        children: [
-          Text({ text: appName, size: 18, weight: "700", color: colors.text }),
-          Text({ text: `Version ${appVersion}`, size: 12, color: colors.textSecondary }),
-          license ? Text({ text: `License ${license}`, size: 12, color: colors.textSecondary }) : null,
-        ],
-      }),
-      linkRow("code", "This app", appRepo),
-      linkRow("widgets", "FletBox framework", frameworkRepo),
-      Container({
-        width: "100%",
-        paddingLeft: 16,
-        paddingRight: 16,
-        paddingTop: 16,
-        children: [
-          Button({
-            text: "Try the error report",
-            icon: "bug_report",
-            variant: "outlined",
-            fullWidth: true,
-            // Throws on purpose: the boundary catches it and opens the same
-            // report a real failure does, with both issue destinations.
-            onPress: () => {
-              throw new Error("FletBox sample error: this is how a report looks");
-            },
-          }),
-        ],
-      }),
-      Text({
-        text: "The report offers the app's tracker and FletBox's own: a bug in the app goes to the app, one in the framework goes to the framework.",
-        size: 12,
-        color: colors.textSecondary,
-        align: "left",
-        paddingTop: 12,
-        paddingLeft: 16,
-        paddingRight: 16,
-        lineHeight: 1.4,
-      }),
     ].filter(Boolean),
   });
 };

@@ -3345,6 +3345,15 @@ declare module 'flet-box' {
    */
   export function pick<T>(values: Partial<Record<Breakpoint, T>>, fallback?: T): T;
 
+  /** Shell appearance preference (icon pack, nav bar, tab bar, app bar). */
+  export function getUiPref(key: string): string | undefined;
+  /** Snapshot of every appearance preference. */
+  export function getUiPrefs(): Record<string, string>;
+  /** Change one preference: persists it and repaints the chrome. */
+  export function setUiPref(key: string, value: string): void;
+  /** Subscribe to appearance changes; returns the unsubscribe. */
+  export function subscribeUiPrefs(listener: (prefs: Record<string, string>, changedKey: string) => void): () => void;
+
   /**
    * Subscribe to breakpoint crossings — not to every pixel of a resize.
    * @returns The unsubscribe. Call it from `onUnmount`.

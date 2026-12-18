@@ -218,6 +218,10 @@ export {
   formatMediaProgress,
 } from "./utils/index.js";
 
+// Shell UI preferences (icon pack, navigation bar, tab bar, app bar): what
+// Ajustes writes and every bar reads, an app's own bars included.
+export { getUiPref, getUiPrefs, setUiPref, subscribeUiPrefs } from "./utils/uiPrefs.js";
+
 // ========== WIDGETS ==========
 export {
   AdSense,
