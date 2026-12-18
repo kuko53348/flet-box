@@ -266,8 +266,8 @@ export const SettingsScreen = (props = {}) => {
   });
 
   // The web navbar / drawer theme: one attribute read by the sidebar shell.
-  const navRow = row("dock_to_right", "Navigation bar", navStyles.find((item) => item.id === navStyle)?.label || navStyle, null, () => {
-    choiceSheet("Navigation bar", navStyles, getUiPref("nav"), (id) => {
+  const navRow = row("dock_to_right", "Collapsible bar", navStyles.find((item) => item.id === navStyle)?.label || navStyle, null, () => {
+    choiceSheet("Collapsible bar", navStyles, getUiPref("nav"), (id) => {
       setUiPref("nav", id);
       onNavStyle?. (id);
       navRow.update({ children: [...navRow.children.slice(0, 2), Text({ text: navStyles.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
@@ -304,8 +304,8 @@ export const SettingsScreen = (props = {}) => {
     });
   });
 
-  const barRow = row("tune", "Tab bar", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
-    choiceSheet("Tab bar", barThemes, getUiPref("bartheme"), (id) => {
+  const barRow = row("tune", "Bottom navigation", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
+    choiceSheet("Bottom navigation", barThemes, getUiPref("bartheme"), (id) => {
       setUiPref("bartheme", id);
       onBarTheme?. (id);
       barRow.update({ children: [...barRow.children.slice(0, 2), Text({ text: barThemes.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
