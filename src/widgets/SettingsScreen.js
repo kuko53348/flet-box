@@ -13,7 +13,6 @@ import { Container } from "./Container.js";
 import { BottomSheet } from "./BottomSheet.js";
 import { Modal } from "./Modal.js";
 import { ThemeSystem } from "./ThemeSystem.js";
-import { Accordion } from "./Accordion.js";
 import { colors, setTheme, getTheme, applySystemTheme, isSystemTheme, useSystemTheme } from "../utils/themes.js";
 import { getUiPref, setUiPref } from "../utils/uiPrefs.js";
 
@@ -221,6 +220,43 @@ export const SettingsScreen = (props = {}) => {
     themeModal.open();
   });
 
+  // Language: one row with the current value, the list in a modal (same
+  // shape as the theme panel).
+  let languageModal = null;
+  const languageRow = row(
+    "translate",
+    "Language",
+    languages.find((item) => item.id === language)?.label || language || "",
+    null,
+    () => {
+      if (!languageModal) {
+        languageModal = Modal({
+          title: "Language",
+          "aria-label": "Language",
+          content: Column({
+            width: "100%",
+            gap: 4,
+            children: languages.map((item) =>
+              row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => {
+                onLanguage?. (item.id);
+                languageModal?.close();
+              }),
+            ),
+          }),
+          actions: [Button({ text: "Done", onPress: () => languageModal?.close() })],
+          width: "92vw",
+          maxWidth: 520,
+          padding: 16,
+          borderRadius: 16,
+          closeOnOverlayClick: true,
+          closeOnEsc: true,
+          showCloseButton: true,
+        });
+      }
+      languageModal.open();
+    },
+  );
+
   const iconRow = row("interests", "Icons", iconPacks.find((pack) => pack.id === iconPack)?.label || iconPack, null, () => {
     choiceSheet("Icons", iconPacks, getUiPref("icons"), (id) => {
       setUiPref("icons", id);
@@ -350,18 +386,7 @@ export const SettingsScreen = (props = {}) => {
       railRow,
       barRow,
       backgroundRow,
-      languages.length
-        ? Accordion({
-            title: "Language",
-            variant: "ghost",
-            children: Column({
-              gap: 4,
-              children: languages.map((item) =>
-                row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => onLanguage?. (item.id)),
-              ),
-            }),
-          })
-        : null,
+      languages.length ? languageRow : null,
       ...batterySection,
       section("About"),
       Container({
