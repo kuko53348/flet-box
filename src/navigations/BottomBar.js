@@ -1,4 +1,4 @@
-// navigations/BottomNavigation.js
+// navigations/BottomBar.js
 import { WidgetFactory } from "../widget-factory/index.js";
 import { Container } from "../widgets/Container.js";
 import { Text } from "../widgets/Text.js";
@@ -7,7 +7,7 @@ import { colors } from "../utils/themes.js";
 import { getCurrentPath, subscribe, goTo } from "./Router.js";
 
 /**
- * @typedef {Object} BottomNavigationItem
+ * @typedef {Object} BottomBarItem
  * @property {string} icon - Material Icon name.
  * @property {string} [label] - Display label shown below the icon.
  * @property {string|null} [route] - Router path this tab navigates to.
@@ -18,8 +18,8 @@ import { getCurrentPath, subscribe, goTo } from "./Router.js";
  */
 
 /**
- * @typedef {Object} BottomNavigationProps
- * @property {BottomNavigationItem[]} [items=[]] - Tab definitions.
+ * @typedef {Object} BottomBarProps
+ * @property {BottomBarItem[]} [items=[]] - Tab definitions.
  * @property {number} [currentIndex=0] - Initially active tab index (non-router mode).
  * @property {Function} [onTabChange] - Callback fired with the new index whenever the active tab changes.
  * @property {string} [backgroundColor] - Background fill color of the bar.
@@ -41,7 +41,7 @@ import { getCurrentPath, subscribe, goTo } from "./Router.js";
  */
 
 /**
- * BottomNavigation renders a bottom tab bar with icon and optional label tabs.
+ * BottomBar renders a bottom tab bar with icon and optional label tabs.
  *
  * By default (`useRouter=true`) it integrates with the Router module: tapping
  * a tab calls `goTo(route)` and the active highlighting is driven entirely by
@@ -49,7 +49,7 @@ import { getCurrentPath, subscribe, goTo } from "./Router.js";
  * programmatic route changes. Set `useRouter=false` to operate in standalone
  * mode where the bar manages its own active index.
  *
- * @param {BottomNavigationProps} props
+ * @param {BottomBarProps} props
  * @returns {HTMLElement} The `<nav>` element, augmented with:
  *   - `setActiveIndex(index: number)` — programmatically activate a tab.
  *   - `getActiveIndex(): number` — returns the currently active tab index.
@@ -60,7 +60,7 @@ import { injectKeyframes } from "../utils/styleInjector.js";
 import { getUiPref, subscribeUiPrefs } from "../utils/uiPrefs.js";
 import { SHADOW_LEVELS } from "../tools/shadow.js";
 
-export const BottomNavigation = (props = {}) => {
+export const BottomBar = (props = {}) => {
   const {
     items = [],
     currentIndex = 0,
@@ -568,4 +568,4 @@ export const BottomNavigation = (props = {}) => {
   return container;
 };
 
-export default BottomNavigation;
+export default BottomBar;

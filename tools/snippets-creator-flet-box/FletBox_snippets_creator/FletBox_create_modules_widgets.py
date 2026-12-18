@@ -82,7 +82,7 @@ const App = () => {
 
 runApp(App, 'root');''',
 
-    'createPageScaffold.bottomnav': '''import { runApp, Scaffold, AppBar, BottomNavigation, Text, colors } from 'flet-box';
+    'createPageScaffold.bottomnav': '''import { runApp, Scaffold, AppBar, BottomBar, Text, colors } from 'flet-box';
 
 const HomeScreen = () => Text({ text: "Home", size: 20 });
 const SearchScreen = () => Text({ text: "Search", size: 20 });
@@ -97,7 +97,7 @@ const routes = {
 const App = () => {
     return Scaffold({
         appBar: AppBar({ title: "My App", centerTitle: true }),
-        bottomBar: BottomNavigation({
+        bottomBar: BottomBar({
             items: [
                 { icon: "home", label: "Home", route: "/" },
                 { icon: "search", label: "Search", route: "/search" },
@@ -134,7 +134,7 @@ const App = () => {
 
 runApp(App, 'root');''',
 
-    'createPageScaffold.full': '''import { runApp, Scaffold, AppBar, Drawer, DrawerItem, BottomNavigation, Text, colors, Icon, openDrawer } from 'flet-box';
+    'createPageScaffold.full': '''import { runApp, Scaffold, AppBar, Drawer, DrawerItem, BottomBar, Text, colors, Icon, openDrawer } from 'flet-box';
 
 const HomeScreen = () => Text({ text: "Home", size: 20 });
 const SearchScreen = () => Text({ text: "Search", size: 20 });
@@ -161,7 +161,7 @@ const App = () => {
                 DrawerItem({ icon: "person", label: "Profile", route: "/profile" })
             ]
         }),
-        bottomBar: BottomNavigation({
+        bottomBar: BottomBar({
             items: [
                 { icon: "home", label: "Home", route: "/" },
                 { icon: "search", label: "Search", route: "/search" },

@@ -5,7 +5,7 @@
  * Supported templates:
  * - `basic`    — AppBar + Drawer (default)
  * - `blank`    — Minimal app with a single screen
- * - `full`     — AppBar + Drawer + BottomNavigation
+ * - `full`     — AppBar + Drawer + BottomBar
  * - `sidebar`  — AppBar + Sidebar (desktop-first)
  * - `adaptive` — Responsive layout that adapts between mobile and desktop
  */

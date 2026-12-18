@@ -1463,7 +1463,7 @@ declare module 'flet-box' {
   export function toggleDrawer(): void;
   export function destroyDrawer(): void;
 
-  export interface BottomNavigationProps extends Omit<CommonProps, 'shadow'> {
+  export interface BottomBarProps extends Omit<CommonProps, 'shadow'> {
     /** `route: null` makes an action-only tab: `onPress` fires, no navigation. */
     items: Array<{ icon: string; label?: string; route?: string | null; onPress?: () => void; badge?: number | string }>;
     currentIndex?: number;
@@ -1487,7 +1487,7 @@ declare module 'flet-box' {
     /** Keeps the bar above the iPhone home indicator (`env(safe-area-inset-bottom)`). Defaults to true. */
     safeArea?: boolean;
   }
-  export function BottomNavigation(props: BottomNavigationProps): FletWidget & {
+  export function BottomBar(props: BottomBarProps): FletWidget & {
     setActiveIndex(index: number): void;
     getActiveIndex(): number;
     getCurrentRoute(): string | null;

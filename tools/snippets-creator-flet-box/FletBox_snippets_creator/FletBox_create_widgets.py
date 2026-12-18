@@ -607,7 +607,7 @@ Column({
 'Scaffold.full': '''Scaffold({
     appBar: AppBar({ title: "Dashboard", actions: [Icon({ name: "search" }), Icon({ name: "more_vert" })] }),
     body: Column({ children: [Text({ text: "Dashboard" })] }),
-    bottomBar: BottomNavigation({ items: [{ icon: "home", label: "Home", route: "/" }, { icon: "person", label: "Profile", route: "/profile" }] }),
+    bottomBar: BottomBar({ items: [{ icon: "home", label: "Home", route: "/" }, { icon: "person", label: "Profile", route: "/profile" }] }),
     drawer: Drawer({ header: Text({ text: "Menu" }), body: [DrawerItem({ label: "Home", route: "/" }), DrawerItem({ label: "Settings", route: "/settings" })] }),
     fab: FloatingActionButton({ icon: "add", onPress: () => console.log("add") }),
     leftNavBar: CollapsibleSideBar({ children: Column({ children: [Text({ text: "Menu" })] }) }),
@@ -665,9 +665,9 @@ Column({
     margin: 16
 })''',
 
-'BottomNavigation.basic': 'BottomNavigation({ items: [{ icon: "home" }, { icon: "person" }] })',
-'BottomNavigation.normal': 'BottomNavigation({ items: [{ icon: "home", label: "Home", route: "/" }, { icon: "search", label: "Search", route: "/search" }], useRouter: true })',
-'BottomNavigation.full': '''BottomNavigation({
+'BottomBar.basic': 'BottomBar({ items: [{ icon: "home" }, { icon: "person" }] })',
+'BottomBar.normal': 'BottomBar({ items: [{ icon: "home", label: "Home", route: "/" }, { icon: "search", label: "Search", route: "/search" }], useRouter: true })',
+'BottomBar.full': '''BottomBar({
     items: [
         { icon: "home", label: "Home", route: "/", onPress: () => analytics.track("home") },
         { icon: "favorite", label: "Favorites", route: "/favorites", badge: 3 },

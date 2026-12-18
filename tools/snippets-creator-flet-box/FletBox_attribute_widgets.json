@@ -5248,7 +5248,7 @@
     "prefix": "bottomBar",
     "description": "Make a FletBox widgets bottomBar widget",
     "body": [
-      "bottomBar: BottomNavigation({ items }),"
+      "bottomBar: BottomBar({ items }),"
     ]
   },
   "FletBox widgets fab": {

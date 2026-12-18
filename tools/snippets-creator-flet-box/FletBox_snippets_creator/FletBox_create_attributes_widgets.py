@@ -959,7 +959,7 @@ attrs_all_placeholders_complete = {
     # ---------- Scaffold ----------
     'appBar': 'appBar: AppBar({ title: "Home" }),',
     'body': 'body: Text({ text: "Content" }),',
-    'bottomBar': 'bottomBar: BottomNavigation({ items }),',
+    'bottomBar': 'bottomBar: BottomBar({ items }),',
     'fab': 'fab: FloatingActionButton({ icon: "add" }),',
     'drawer': 'drawer: Drawer({ header, body }),',
     'leftNavBar': 'leftNavBar: CollapsibleSideBar({ children }),',

@@ -5248,7 +5248,7 @@
     "prefix": "bottomBar",
     "description": "Make a FletBox widgets bottomBar widget",
     "body": [
-      "bottomBar: BottomNavigation({ items }),"
+      "bottomBar: BottomBar({ items }),"
     ]
   },
   "FletBox widgets fab": {
@@ -8116,7 +8116,7 @@
       "Scaffold({",
       "    appBar: AppBar({ title: \"Dashboard\", actions: [Icon({ name: \"search\" }), Icon({ name: \"more_vert\" })] }),",
       "    body: Column({ children: [Text({ text: \"Dashboard\" })] }),",
-      "    bottomBar: BottomNavigation({ items: [{ icon: \"home\", label: \"Home\", route: \"/\" }, { icon: \"person\", label: \"Profile\", route: \"/profile\" }] }),",
+      "    bottomBar: BottomBar({ items: [{ icon: \"home\", label: \"Home\", route: \"/\" }, { icon: \"person\", label: \"Profile\", route: \"/profile\" }] }),",
       "    drawer: Drawer({ header: Text({ text: \"Menu\" }), body: [DrawerItem({ label: \"Home\", route: \"/\" }), DrawerItem({ label: \"Settings\", route: \"/settings\" })] }),",
       "    fab: FloatingActionButton({ icon: \"add\", onPress: () => console.log(\"add\") }),",
       "    leftNavBar: CollapsibleSideBar({ children: Column({ children: [Text({ text: \"Menu\" })] }) }),",
@@ -8208,25 +8208,25 @@
       "})"
     ]
   },
-  "FletBox widgets BottomNavigation.basic": {
-    "prefix": "BottomNavigation.basic",
-    "description": "Make a FletBox widgets BottomNavigation.basic widget",
+  "FletBox widgets BottomBar.basic": {
+    "prefix": "BottomBar.basic",
+    "description": "Make a FletBox widgets BottomBar.basic widget",
     "body": [
-      "BottomNavigation({ items: [{ icon: \"home\" }, { icon: \"person\" }] })"
+      "BottomBar({ items: [{ icon: \"home\" }, { icon: \"person\" }] })"
     ]
   },
-  "FletBox widgets BottomNavigation.normal": {
-    "prefix": "BottomNavigation.normal",
-    "description": "Make a FletBox widgets BottomNavigation.normal widget",
+  "FletBox widgets BottomBar.normal": {
+    "prefix": "BottomBar.normal",
+    "description": "Make a FletBox widgets BottomBar.normal widget",
     "body": [
-      "BottomNavigation({ items: [{ icon: \"home\", label: \"Home\", route: \"/\" }, { icon: \"search\", label: \"Search\", route: \"/search\" }], useRouter: true })"
+      "BottomBar({ items: [{ icon: \"home\", label: \"Home\", route: \"/\" }, { icon: \"search\", label: \"Search\", route: \"/search\" }], useRouter: true })"
     ]
   },
-  "FletBox widgets BottomNavigation.full": {
-    "prefix": "BottomNavigation.full",
-    "description": "Make a FletBox widgets BottomNavigation.full widget",
+  "FletBox widgets BottomBar.full": {
+    "prefix": "BottomBar.full",
+    "description": "Make a FletBox widgets BottomBar.full widget",
     "body": [
-      "BottomNavigation({",
+      "BottomBar({",
       "    items: [",
       "        { icon: \"home\", label: \"Home\", route: \"/\", onPress: () => analytics.track(\"home\") },",
       "        { icon: \"favorite\", label: \"Favorites\", route: \"/favorites\", badge: 3 },",
@@ -10832,7 +10832,7 @@
     "prefix": "createPageScaffold.bottomnav",
     "description": "Make a FletBox modules widgets createPageScaffold.bottomnav widget",
     "body": [
-      "import { runApp, Scaffold, AppBar, BottomNavigation, Text, colors } from 'flet-box';",
+      "import { runApp, Scaffold, AppBar, BottomBar, Text, colors } from 'flet-box';",
       "",
       "const HomeScreen = () => Text({ text: \"Home\", size: 20 });",
       "const SearchScreen = () => Text({ text: \"Search\", size: 20 });",
@@ -10847,7 +10847,7 @@
       "const App = () => {",
       "    return Scaffold({",
       "        appBar: AppBar({ title: \"My App\", centerTitle: true }),",
-      "        bottomBar: BottomNavigation({",
+      "        bottomBar: BottomBar({",
       "            items: [",
       "                { icon: \"home\", label: \"Home\", route: \"/\" },",
       "                { icon: \"search\", label: \"Search\", route: \"/search\" },",
@@ -10894,7 +10894,7 @@
     "prefix": "createPageScaffold.full",
     "description": "Make a FletBox modules widgets createPageScaffold.full widget",
     "body": [
-      "import { runApp, Scaffold, AppBar, Drawer, DrawerItem, BottomNavigation, Text, colors, Icon, openDrawer } from 'flet-box';",
+      "import { runApp, Scaffold, AppBar, Drawer, DrawerItem, BottomBar, Text, colors, Icon, openDrawer } from 'flet-box';",
       "",
       "const HomeScreen = () => Text({ text: \"Home\", size: 20 });",
       "const SearchScreen = () => Text({ text: \"Search\", size: 20 });",
@@ -10921,7 +10921,7 @@
       "                DrawerItem({ icon: \"person\", label: \"Profile\", route: \"/profile\" })",
       "            ]",
       "        }),",
-      "        bottomBar: BottomNavigation({",
+      "        bottomBar: BottomBar({",
       "            items: [",
       "                { icon: \"home\", label: \"Home\", route: \"/\" },",
       "                { icon: \"search\", label: \"Search\", route: \"/search\" },",

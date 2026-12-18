@@ -308,7 +308,7 @@ export {
   Scaffold,
   AppBar,
   Drawer,
-  BottomNavigation,
+  BottomBar,
   Tabs,
   DrawerItem,
   CollapsibleSideBar,

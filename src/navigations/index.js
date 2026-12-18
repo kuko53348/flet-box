@@ -19,7 +19,7 @@ export {
   toggleDrawer,
   destroyDrawer,
 } from "./Drawer.js";
-export { BottomNavigation } from "./BottomNavigation.js";
+export { BottomBar } from "./BottomBar.js";
 export { Tabs } from "./Tabs.js";
 export { DrawerItem } from "./DrawerItem.js";
 export {

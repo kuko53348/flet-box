@@ -4784,7 +4784,7 @@ export default AppBarComponent;
 `;
 
 export const bottomNavJs = () => `// components/layouts/BottomNav.js
-import { BottomNavigation, colors, goTo, getCurrentPath } from 'flet-box';
+import { BottomBar, colors, goTo, getCurrentPath } from 'flet-box';
 import { t } from '../../core/i18n.js';
 
 // Scaffold re-runs this on every route change, which is why the current path is
@@ -4796,9 +4796,9 @@ export const BottomNav = ({ items = [] } = {}) => {
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const navItems = items.length ? items : defaultItems;
-    // BottomNavigation selects a tab by index, not by route.
+    // BottomBar selects a tab by index, not by route.
     const currentIndex = Math.max(0, navItems.findIndex((item) => item.route === getCurrentPath()));
-    return BottomNavigation({
+    return BottomBar({
         items: navItems,
         currentIndex,
         onTabChange: (index) => goTo(navItems[index].route),
