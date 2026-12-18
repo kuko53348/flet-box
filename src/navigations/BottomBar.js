@@ -177,7 +177,7 @@ export const BottomBar = (props = {}) => {
     if (barTheme !== "solid") {
       if (!container.style.marginLeft) container.style.marginLeft = toREM(8);
       if (!container.style.marginRight) container.style.marginRight = toREM(8);
-      if (!container.style.marginBottom) container.style.marginBottom = toREM(8);
+      if (!container.style.marginBottom) container.style.marginBottom = toREM(12);
     }
   };
   paintBarTheme();
