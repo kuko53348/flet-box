@@ -73,9 +73,22 @@ const row = (icon, title, subtitle, trailing, onPress) =>
     ].filter(Boolean),
   });
 
+// The row's value lives inside the middle Column (title, then subtitle): a
+// row.update({ children }) appended a stray node and left the visible value
+// old (children is an HTMLCollection, and the value is nested one level).
+const setRowValue = (rowElement, value) => {
+  const column = [...rowElement.children].find((child) => child.style && child.style.flexDirection === "column");
+  if (!column) return;
+  const node = column.children[1];
+  if (node) node.textContent = String(value);
+  else column.appendChild(Text({ text: String(value), size: 12, color: colors.textSecondary }));
+};
+
 const choiceSheet = (title, options, value, onPick) => {
   const host = Column({ width: "100%", gap: 4 });
   const sheet = BottomSheet({ title, content: host });
+  // The check follows the pick: the sheet repaints itself after choosing.
+  let selected = value;
   const paint = () => {
     host.update({
       children: options.map((option) =>
@@ -86,13 +99,14 @@ const choiceSheet = (title, options, value, onPick) => {
           alignItems: "center",
           cursor: "pointer",
           onPress: () => {
+            selected = option.id;
             onPick(option.id);
             paint();
             sheet.close();
           },
           children: [
             Text({ text: option.label, size: 16, color: colors.text, flex: 1 }),
-            option.id === value ? Icon({ name: "check", size: 20, color: colors.primary }) : null,
+            option.id === selected ? Icon({ name: "check", size: 20, color: colors.primary }) : null,
           ].filter(Boolean),
         }),
       ),
@@ -195,7 +209,7 @@ export const SettingsScreen = (props = {}) => {
   // the accent families and a custom color) instead of a three-item sheet.
   let themeModal = null;
   const refreshThemeLabel = () =>
-    themeRow.update({ children: [...[...themeRow.children].slice(0, 2), Text({ text: themeLabel(), size: 14, color: colors.textSecondary })] });
+    setRowValue(themeRow, themeLabel());
   const themeRow = row("contrast", "Theme", themeLabel(), null, () => {
     if (!themeModal) {
       themeModal = Modal({
@@ -261,7 +275,7 @@ export const SettingsScreen = (props = {}) => {
     choiceSheet("Icons", iconPacks, getUiPref("icons"), (id) => {
       setUiPref("icons", id);
       onIconPack?. (id);
-      iconRow.update({ children: [...[...iconRow.children].slice(0, 2), Text({ text: iconPacks.find((pack) => pack.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+      setRowValue(iconRow, iconPacks.find((pack) => pack.id === id)?.label || id);
     });
   });
 
@@ -270,7 +284,7 @@ export const SettingsScreen = (props = {}) => {
     choiceSheet("Collapsible bar", navStyles, getUiPref("nav"), (id) => {
       setUiPref("nav", id);
       onNavStyle?. (id);
-      navRow.update({ children: [...[...navRow.children].slice(0, 2), Text({ text: navStyles.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+      setRowValue(navRow, navStyles.find((item) => item.id === id)?.label || id);
     });
   });
 
@@ -289,7 +303,7 @@ export const SettingsScreen = (props = {}) => {
       (id) => {
         pinnedValue = id === "pinned";
         onSidebarPinned?. (pinnedValue);
-        pinRow.update({ children: [...[...pinRow.children].slice(0, 2), Text({ text: pinnedValue ? "Pinned" : "Icon rail", size: 14, color: colors.textSecondary })] });
+        setRowValue(pinRow, pinnedValue ? "Pinned" : "Icon rail");
       },
     );
   });
@@ -300,7 +314,7 @@ export const SettingsScreen = (props = {}) => {
     choiceSheet("Rail position", railPositions, railValue, (id) => {
       railValue = id;
       onRailPosition?. (id);
-      railRow.update({ children: [...[...railRow.children].slice(0, 2), Text({ text: railPositions.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+      setRowValue(railRow, railPositions.find((item) => item.id === id)?.label || id);
     });
   });
 
@@ -308,7 +322,7 @@ export const SettingsScreen = (props = {}) => {
     choiceSheet("Bottom navigation", barThemes, getUiPref("bartheme"), (id) => {
       setUiPref("bartheme", id);
       onBarTheme?. (id);
-      barRow.update({ children: [...[...barRow.children].slice(0, 2), Text({ text: barThemes.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+      setRowValue(barRow, barThemes.find((item) => item.id === id)?.label || id);
     });
   });
 
@@ -322,7 +336,7 @@ export const SettingsScreen = (props = {}) => {
     choiceSheet("App bar", options, getUiPref("appbar"), (id) => {
       setUiPref("appbar", id);
       onAppBarTheme?. (id);
-      appBarRow.update({ children: [...[...appBarRow.children].slice(0, 2), Text({ text: id, size: 14, color: colors.textSecondary })] });
+      setRowValue(appBarRow, id);
     });
   });
 
@@ -332,7 +346,7 @@ export const SettingsScreen = (props = {}) => {
         choiceSheet("Background", backgrounds, backgroundValue, (id) => {
           backgroundValue = id;
           onBackground?. (id);
-          backgroundRow.update({ children: [...[...backgroundRow.children].slice(0, 2), Text({ text: backgrounds.find((item) => item.id === id)?.label || id, size: 14, color: colors.textSecondary })] });
+          setRowValue(backgroundRow, backgrounds.find((item) => item.id === id)?.label || id);
         });
       })
     : null;
