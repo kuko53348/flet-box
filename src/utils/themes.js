@@ -427,6 +427,12 @@ export const applyPalette = (themeName) => {
         }
       : null;
     const merged = layer ? { ...palette, ...layer } : palette;
+    // The focus ring follows the brand the reader chose. The neutral ring is
+    // deliberate for the shipped palettes (it says "the keys are here", not
+    // "this is selected"), but an accent IS the app's identity: a blue ring
+    // on a yellow app reads as a foreign element. An accent that declares
+    // its own `focusRing` still wins.
+    if (layer && !layer.focusRing && layer.primary) merged.focusRing = layer.primary;
     // Extra tokens an earlier palette seeded leave with it; the shipped keys
     // always carry over, so a partial palette (custom brand tokens only)
     // still paints over the current scale instead of blanking what it omits.
