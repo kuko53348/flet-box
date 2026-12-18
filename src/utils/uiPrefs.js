@@ -16,7 +16,9 @@ const DEFAULTS = Object.freeze({
   icons: "filled",
   nav: "solid",
   appbar: "solid",
-  bartheme: "solid",
+  // The rounded pill is the framework default: a bar inset from the
+  // edges, with its own surface (solid stays available per app).
+  bartheme: "floating",
 });
 
 const VALID = {
