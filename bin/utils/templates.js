@@ -636,12 +636,56 @@ export default DrawerMenu;
 `;
 
 export const themesJs = () => `// database/themes.js
-// Use FletBox's own palettes so the starter app always matches the framework demo.
-// Theme choice is handled by the framework and follows the saved or system setting.
-import { palettes } from 'flet-box';
+// The one place an app changes its colors.
+//
+// Every widget reads its colors from the framework's tokens (colors.text,
+// colors.primary, colors.border...), so a value changed here changes buttons,
+// text, inputs, dialogs and every surface at once - no screen has to be
+// touched. Theme choice itself is handled by the framework and follows the
+// saved or system setting.
+import { palettes, registerPalette } from 'flet-box';
 
-export const lightColors = palettes.light;
-export const darkColors = palettes.dark;
+// Color theme: one entry per token, starting at the framework's own value.
+// Replace a value with a color to change it (e.g. primary: '#facc15'), or
+// delete a line to keep the framework's. Any other token of the palette can be
+// added the same way: this object is merged over palettes.light / dark.
+const themed = (base) => ({
+  // Brand: buttons, active tab, links, focus ring
+  primary: base.primary,
+  onPrimary: base.onPrimary,
+  secondary: base.secondary,
+  onSecondary: base.onSecondary,
+  // Text
+  text: base.text,
+  textSecondary: base.textSecondary,
+  textDisabled: base.textDisabled,
+  // Surfaces: the page, panels, cards and controls
+  background: base.background,
+  surface: base.surface,
+  card: base.card,
+  border: base.border,
+  divider: base.divider,
+  // Feedback: status only, never decoration
+  success: base.success,
+  warning: base.warning,
+  danger: base.danger,
+  error: base.error,
+});
+
+// One color theme per mode: a value that reads on white rarely reads on the
+// dark page, so they are edited separately.
+export const colorTheme = {
+  light: themed(palettes.light),
+  dark: themed(palettes.dark),
+};
+
+export const lightColors = { ...palettes.light, ...colorTheme.light };
+export const darkColors = { ...palettes.dark, ...colorTheme.dark };
+
+// Registered under the framework's own palette names: setTheme('light') and
+// the system preference both open with these colors.
+registerPalette('light', lightColors);
+registerPalette('dark', darkColors);
 `;
 
 export const runSh = () => `#!/bin/bash
