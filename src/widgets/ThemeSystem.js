@@ -23,6 +23,7 @@ import { Text } from "./Text.js";
 import { Switch } from "./Switch.js";
 import { Input } from "./Input.js";
 import { Chip } from "./Chip.js";
+import { Tabs } from "../navigations/Tabs.js";
 import {
   colors,
   getAccent,
@@ -177,16 +178,21 @@ export const ThemeSystem = (props = {}) => {
       alignItems: "stretch",
       children: [
         Text({ text: L.primaryColor, size: 14, weight: 600, color: colors.text }),
-        ButtonGroup({
-          value: tab,
-          items: [
-            { value: "palettes", icon: "palette", label: L.palettes },
-            { value: "custom", icon: "colorize", label: L.custom },
+        // The framework's own tab control (pills) instead of a segmented
+        // button group: it is the same choice, in the app's language.
+        Tabs({
+          tabs: [
+            { label: L.palettes, icon: "palette" },
+            { label: L.custom, icon: "colorize" },
           ],
-          onChange: (next) => {
-            tab = next;
+          activeIndex: tab === "palettes" ? 0 : 1,
+          onChange: (index) => {
+            tab = index === 0 ? "palettes" : "custom";
             notify();
           },
+          variant: "pills",
+          fullWidth: true,
+          children: [Container({}), Container({})],
         }),
         ...(tab === "custom"
           ? [
