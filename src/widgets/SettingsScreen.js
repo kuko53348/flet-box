@@ -8,6 +8,7 @@ import { Column } from "./Column.js";
 import { Row } from "./Row.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
+import { Image } from "./Image.js";
 import { Button } from "./Button.js";
 import { Container } from "./Container.js";
 import { BottomSheet } from "./BottomSheet.js";
@@ -367,6 +368,31 @@ export const SettingsScreen = (props = {}) => {
           width: "100%",
           gap: 8,
           children: [
+            // The developer behind the app and the framework, first.
+            Container({
+              width: "100%",
+              padding: 8,
+              gap: 4,
+              alignItems: "center",
+              children: [
+                Image({
+                  src: "https://avatars.githubusercontent.com/u/41095474?s=400&u=9a9c7487d3a3983e7ab548603aae4da4112ff666&v=4",
+                  alt: "kuko53348",
+                  width: 72,
+                  height: 72,
+                  borderRadius: 999,
+                  fit: "cover",
+                }),
+                Text({ text: "Maenys Javier Quesada Reyes", size: 16, weight: "600", color: colors.text, align: "center" }),
+                Text({
+                  text: "Desarrollador de esta app y de FletBox · Cuba",
+                  size: 12,
+                  color: colors.textSecondary,
+                  align: "center",
+                }),
+              ],
+            }),
+            linkRow("person", "kuko53348 en GitHub", "kuko53348"),
             Container({
               width: "100%",
               padding: 8,
