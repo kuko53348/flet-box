@@ -22,6 +22,7 @@ import { Icon } from "./Icon.js";
 import { Text } from "./Text.js";
 import { Switch } from "./Switch.js";
 import { Input } from "./Input.js";
+import { Chip } from "./Chip.js";
 import {
   colors,
   getAccent,
@@ -232,9 +233,10 @@ export const ThemeSystem = (props = {}) => {
               flex: 1,
               child: ButtonGroup({
                 value: dark ? "dark" : "light",
+                // Only the sun and the moon: the icons are the choice.
                 items: [
-                  { value: "light", icon: "wb_sunny", label: L.light },
-                  { value: "dark", icon: "dark_mode", label: L.dark },
+                  { value: "light", icon: "wb_sunny", ariaLabel: L.light },
+                  { value: "dark", icon: "dark_mode", ariaLabel: L.dark },
                 ],
                 onChange: (next) => {
                   setTheme(next);
@@ -266,22 +268,28 @@ export const ThemeSystem = (props = {}) => {
           icon: "contrast",
           label: L.contrast,
           children: [
-            Container({
+            Row({
               flex: 1,
-              // A segmented control needs room for its longest label: with
-              // the row's label also flexing, "Standard" was cut to "St…".
-              minWidth: 190,
-              child: ButtonGroup({
-                value: highContrast ? "high" : "standard",
-                items: [
-                  { value: "standard", label: L.standard },
-                  { value: "high", label: L.high },
-                ],
-                onChange: (next) => {
-                  setContrast(next === "high");
-                  notify();
-                },
-              }),
+              gap: 8,
+              justifyContent: "flex-end",
+              children: [
+                Chip({
+                  label: L.standard,
+                  variant: highContrast ? "outlined" : "filled",
+                  onPress: () => {
+                    setContrast(false);
+                    notify();
+                  },
+                }),
+                Chip({
+                  label: L.high,
+                  variant: highContrast ? "filled" : "outlined",
+                  onPress: () => {
+                    setContrast(true);
+                    notify();
+                  },
+                }),
+              ],
             }),
           ],
         }),
