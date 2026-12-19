@@ -319,8 +319,8 @@ export const SettingsScreen = (props = {}) => {
     });
   });
 
-  const barRow = row("tune", "Bottom navigation", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
-    choiceSheet("Bottom navigation", barThemes, getUiPref("bartheme"), (id) => {
+  const barRow = row("tune", "bottomBar", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
+    choiceSheet("bottomBar", barThemes, getUiPref("bartheme"), (id) => {
       setUiPref("bartheme", id);
       onBarTheme?. (id);
       setRowValue(barRow, barThemes.find((item) => item.id === id)?.label || id);
@@ -403,45 +403,96 @@ export const SettingsScreen = (props = {}) => {
                 }),
               ],
             }),
-            linkRow("person", "kuko53348 en GitHub", "kuko53348"),
             Container({
               width: "100%",
               padding: 8,
               gap: 4,
               alignItems: "center",
               children: [
-                Text({ text: appName, size: 18, weight: "700", color: colors.text }),
-                Text({ text: `Version ${appVersion}`, size: 12, color: colors.textSecondary }),
-                license ? Text({ text: `License ${license}`, size: 12, color: colors.textSecondary }) : null,
+                // One line, not a three-line stack: name, version, license.
+                Text({
+                  text: [appName, `Version ${appVersion}`, license ? `License ${license}` : ""].filter(Boolean).join(" · "),
+                  size: 14,
+                  weight: "600",
+                  color: colors.text,
+                  align: "center",
+                }),
+                Text({
+                  text: "Desde Cuba. ¿Tienes un proyecto propio -una app, una web o una herramienta a medida-? Puedes contactarme: kuko53348 en GitHub.",
+                  size: 14,
+                  color: colors.textSecondary,
+                  align: "left",
+                  lineHeight: 1.5,
+                  paddingTop: 8,
+                }),
               ],
             }),
-            linkRow("code", "This app", appRepo),
-            linkRow("widgets", "FletBox framework", frameworkRepo),
-            Button({
-              text: "Try the error report",
-              icon: "bug_report",
-              variant: "outlined",
-              fullWidth: true,
-              // Throws on purpose: the boundary catches it and opens the same
-              // report a real failure does, with both issue destinations.
-              onPress: () => {
-                throw new Error("FletBox sample error: this is how a report looks");
-              },
+            // The two repositories as cards, not rows: they are destinations,
+            // and the pair reads better side by side.
+            Row({
+              width: "100%",
+              gap: 8,
+              children: [
+                appRepo
+                  ? Container({
+                      flex: 1,
+                      padding: 12,
+                      gap: 4,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      bgColor: colors.card,
+                      cursor: "pointer",
+                      "aria-label": "This app repository",
+                      onPress: () => openLink(`https://github.com/${appRepo}`),
+                      children: [
+                        Icon({ name: "code", size: 20, color: colors.primary }),
+                        Text({ text: "This app", size: 14, weight: "600", color: colors.text }),
+                        Text({ text: appRepo, size: 12, color: colors.textSecondary, lineClamp: 1 }),
+                      ],
+                    })
+                  : null,
+                frameworkRepo
+                  ? Container({
+                      flex: 1,
+                      padding: 12,
+                      gap: 4,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                      bgColor: colors.card,
+                      cursor: "pointer",
+                      "aria-label": "Framework repository",
+                      onPress: () => openLink(`https://github.com/${frameworkRepo}`),
+                      children: [
+                        Icon({ name: "widgets", size: 20, color: colors.primary }),
+                        Text({ text: "Framework", size: 14, weight: "600", color: colors.text }),
+                        Text({ text: frameworkRepo, size: 12, color: colors.textSecondary, lineClamp: 1 }),
+                      ],
+                    })
+                  : null,
+              ].filter(Boolean),
             }),
-            Text({
-              text: "The report offers the app's tracker and FletBox's own: a bug in the app goes to the app, one in the framework goes to the framework.",
-              size: 12,
-              color: colors.textSecondary,
-              align: "left",
-              lineHeight: 1.4,
-            }),
+            // One button, one destination: the issue tracker of THIS app. The
+            // repository comes from the app, so it changes with it.
+            appRepo
+              ? Button({
+                  text: "Report an issue",
+                  icon: "bug_report",
+                  variant: "outlined",
+                  color: colors.dangerStrong,
+                  borderColor: colors.danger,
+                  fullWidth: true,
+                  onPress: () => openLink(`https://github.com/${appRepo}/issues/new`),
+                })
+              : null,
           ].filter(Boolean),
         }),
         width: "92vw",
         maxWidth: 520,
         maxHeight: "80vh",
         padding: 16,
-        borderRadius: 16,
+        borderRadius: 32,
         closeOnOverlayClick: true,
         closeOnEsc: true,
         showCloseButton: false,
@@ -491,11 +542,13 @@ export const SettingsScreen = (props = {}) => {
       section("Appearance"),
       themeRow,
       iconRow,
-      appBarRow,
+      // The bars first, in the order the reader meets them: the bar at the
+      // bottom, the collapsible one, then the app bar.
+      barRow,
       navRow,
       pinRow,
       railRow,
-      barRow,
+      appBarRow,
       backgroundRow,
       languages.length ? languageRow : null,
       ...batterySection,

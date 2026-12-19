@@ -36,7 +36,7 @@ export const SPACING_SCALE = new Set([0, 4, 8, 12, 16, 18, 24, 32, 40, 48, 64, 9
  * scale that stops at 16 makes the correct radius illegal and pushes the screen to a
  * pill it did not ask for.
  */
-export const RADIUS_SCALE = new Set([0, 4, 8, 12, 16, 20, 24, PILL]);
+export const RADIUS_SCALE = new Set([0, 4, 8, 12, 16, 20, 24, 32, PILL]);
 
 /** Type sizes. Two steps per jump: a 15 next to a 16 reads as a mistake, not as hierarchy. */
 export const TYPE_SCALE = new Set([12, 14, 16, 18, 24, 32, 40, 48]);
