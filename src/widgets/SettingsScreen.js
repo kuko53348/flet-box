@@ -362,31 +362,42 @@ export const SettingsScreen = (props = {}) => {
   const aboutRow = row("info", "About", appVersion || "", null, () => {
     if (!aboutModal) {
       aboutModal = Modal({
-        title: "About",
+        // No header and no action bar: the reader closes it by tapping out.
         "aria-label": "About",
         content: Column({
           width: "100%",
           gap: 8,
           children: [
-            // The developer behind the app and the framework, first.
+            // The developer behind the app and the framework, first: a
+            // portrait with a brand ring over the name, not a bare thumbnail.
             Container({
               width: "100%",
-              padding: 8,
-              gap: 4,
+              paddingTop: 8,
+              paddingBottom: 8,
+              gap: 8,
               alignItems: "center",
               children: [
-                Image({
-                  src: "https://avatars.githubusercontent.com/u/41095474?s=400&u=9a9c7487d3a3983e7ab548603aae4da4112ff666&v=4",
-                  alt: "kuko53348",
-                  width: 72,
-                  height: 72,
+                Container({
+                  width: 88,
+                  height: 88,
                   borderRadius: 999,
-                  fit: "cover",
+                  overflow: "hidden",
+                  borderWidth: 2,
+                  borderColor: colors.primary,
+                  children: [
+                    Image({
+                      src: "https://avatars.githubusercontent.com/u/41095474?s=400&u=9a9c7487d3a3983e7ab548603aae4da4112ff666&v=4",
+                      alt: "kuko53348",
+                      width: "100%",
+                      height: "100%",
+                      fit: "cover",
+                    }),
+                  ],
                 }),
-                Text({ text: "Maenys Javier Quesada Reyes", size: 16, weight: "600", color: colors.text, align: "center" }),
+                Text({ text: "Maenys Javier Quesada Reyes", size: 18, weight: "700", color: colors.text, align: "center" }),
                 Text({
-                  text: "Desarrollador de esta app y de FletBox · Cuba",
-                  size: 12,
+                  text: "Desarrollador de esta app y de FletBox",
+                  size: 14,
                   color: colors.textSecondary,
                   align: "center",
                 }),
@@ -426,7 +437,6 @@ export const SettingsScreen = (props = {}) => {
             }),
           ].filter(Boolean),
         }),
-        actions: [Button({ text: "Done", onPress: () => aboutModal?.close() })],
         width: "92vw",
         maxWidth: 520,
         maxHeight: "80vh",
@@ -434,7 +444,7 @@ export const SettingsScreen = (props = {}) => {
         borderRadius: 16,
         closeOnOverlayClick: true,
         closeOnEsc: true,
-        showCloseButton: true,
+        showCloseButton: false,
       });
     }
     aboutModal.open();
