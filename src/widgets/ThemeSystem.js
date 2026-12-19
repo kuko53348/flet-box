@@ -229,20 +229,49 @@ export const ThemeSystem = (props = {}) => {
           icon: "brightness_6",
           label: L.brightness,
           children: [
-            Container({
+            Row({
               flex: 1,
-              child: ButtonGroup({
-                value: dark ? "dark" : "light",
-                // Only the sun and the moon: the icons are the choice.
-                items: [
-                  { value: "light", icon: "wb_sunny", ariaLabel: L.light },
-                  { value: "dark", icon: "dark_mode", ariaLabel: L.dark },
-                ],
-                onChange: (next) => {
-                  setTheme(next);
-                  notify();
-                },
-              }),
+              gap: 8,
+              justifyContent: "flex-end",
+              // Two circles, not a segmented pill: the chosen one is filled.
+              children: [
+                Container({
+                  width: 40,
+                  height: 40,
+                  borderRadius: 999,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  bgColor: dark ? "transparent" : colors.primary,
+                  borderWidth: dark ? 1 : 0,
+                  borderColor: colors.border,
+                  cursor: "pointer",
+                  "aria-label": L.light,
+                  "aria-pressed": dark ? "false" : "true",
+                  onPress: () => {
+                    setTheme("light");
+                    notify();
+                  },
+                  children: [Icon({ name: "wb_sunny", size: 20, color: dark ? colors.textSecondary : colors.onPrimary })],
+                }),
+                Container({
+                  width: 40,
+                  height: 40,
+                  borderRadius: 999,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  bgColor: dark ? colors.primary : "transparent",
+                  borderWidth: dark ? 0 : 1,
+                  borderColor: colors.border,
+                  cursor: "pointer",
+                  "aria-label": L.dark,
+                  "aria-pressed": dark ? "true" : "false",
+                  onPress: () => {
+                    setTheme("dark");
+                    notify();
+                  },
+                  children: [Icon({ name: "dark_mode", size: 20, color: dark ? colors.onPrimary : colors.textSecondary })],
+                }),
+              ],
             }),
           ],
         }),
