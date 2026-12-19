@@ -15,6 +15,7 @@ import { BottomSheet } from "./BottomSheet.js";
 import { Modal } from "./Modal.js";
 import { ThemeSystem } from "./ThemeSystem.js";
 import { colors, setTheme, getTheme, applySystemTheme, isSystemTheme, useSystemTheme } from "../utils/themes.js";
+import { FLETBOX_VERSION } from "../version.js";
 import { getUiPref, setUiPref } from "../utils/uiPrefs.js";
 
 const openLink = (url) => {
@@ -417,6 +418,7 @@ export const SettingsScreen = (props = {}) => {
                   color: colors.text,
                   align: "center",
                 }),
+                Text({ text: `FletBox ${FLETBOX_VERSION}`, size: 12, color: colors.textSecondary }),
                 Text({
                   text: "Desde Cuba. ¿Tienes un proyecto propio -una app, una web o una herramienta a medida-? Puedes contactarme: kuko53348 en GitHub.",
                   size: 14,

@@ -3,6 +3,7 @@
 // ========== CORE ==========
 // src/index.js
 import { installErrorBoundary } from "./utils/errorBoundary.js";
+import { FLETBOX_VERSION } from "./version.js";
 import { ensureErrorReporter } from "./services/errorReporter.js";
 import { registerErrorReportModal } from "./services/errorModal.js";
 
@@ -221,6 +222,9 @@ export {
 // Shell UI preferences (icon pack, navigation bar, tab bar, app bar): what
 // Ajustes writes and every bar reads, an app's own bars included.
 export { getUiPref, getUiPrefs, setUiPref, subscribeUiPrefs } from "./utils/uiPrefs.js";
+
+// The framework's own version (kept in step with package.json by a gate).
+export { FLETBOX_VERSION };
 
 // ========== WIDGETS ==========
 export {

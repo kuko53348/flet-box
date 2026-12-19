@@ -73,6 +73,23 @@ export const readModuleExports = (absFile, cache = new Map(), chain = new Set())
   // opaque throwaway keeps the caller from reporting names the cycle does export.
   if (chain.has(absFile)) return emptySurface(true);
 
+  // A JSON module (import { version } from "./package.json" with { type: "json" })
+  // exports its top-level keys as named exports, plus the whole object.
+  if (absFile.endsWith(".json")) {
+    const surface = emptySurface(false);
+    try {
+      const data = JSON.parse(fs.readFileSync(absFile, "utf8"));
+      if (data && typeof data === "object" && !Array.isArray(data)) {
+        for (const key of Object.keys(data)) surface.named.add(key);
+      }
+      surface.hasDefault = true;
+    } catch {
+      surface.opaque = true;
+    }
+    cache.set(absFile, surface);
+    return surface;
+  }
+
   const surface = emptySurface(false);
   let raw;
   try {
