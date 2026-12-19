@@ -205,9 +205,9 @@ export const CollapsibleSideBar = ({
     container.style.backdropFilter = "";
     container.style.borderRadius = "";
     if (navTheme === "glass") {
-      container.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+      container.style.backgroundColor = colors.glass;
       container.style.backdropFilter = "blur(16px)";
-      container.style.borderRight = "1px solid rgba(255, 255, 255, 0.07)";
+      container.style.borderRight = `1px solid ${colors.glassBorder}`;
     } else if (navTheme === "rounded") {
       container.style.borderRadius = toREM(24);
     }

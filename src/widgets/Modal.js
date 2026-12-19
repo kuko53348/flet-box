@@ -4,7 +4,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { transition } from "../tools/index.js";
-import { colors } from "../utils/themes.js";
+import { colors, subscribeTheme } from "../utils/themes.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
 import { trapFocus } from "../utils/focusScope.js";
 import { Container } from "./Container.js";
@@ -16,6 +16,14 @@ import { Icon } from "./Icon.js";
 // ========== INTERNAL COMPONENTS ==========
 
 import { toREM } from "../utils/units.js";
+
+// Plain-string modal content is wrapped in Text here, not by the caller. The
+// marker lets the theme subscription repaint those nodes too.
+const modalText = (text) => {
+  const node = Text({ text, size: 14, color: colors.text });
+  node.dataset.modalText = "1";
+  return node;
+};
 
 // Open modals, bottom first. Escape must close only the topmost: every
 // open instance used to hear the same keydown and dismiss together.
@@ -174,16 +182,11 @@ const ModalContent = ({
     if (content instanceof HTMLElement) {
       wrapper.appendChild(content);
     } else if (typeof content === "string") {
-      wrapper.appendChild(
-        Text({ text: content, size: 14, color: colors.text }),
-      );
+      wrapper.appendChild(modalText(content));
     } else if (Array.isArray(content)) {
       content.forEach((item) => {
         if (item instanceof HTMLElement) wrapper.appendChild(item);
-        else if (typeof item === "string")
-          wrapper.appendChild(
-            Text({ text: item, size: 14, color: colors.text }),
-          );
+        else if (typeof item === "string") wrapper.appendChild(modalText(item));
       });
     }
   }
@@ -302,36 +305,37 @@ export const Modal = (props = {}) => {
     maxWidth = "90%",
     maxHeight = "80vh",
 
-    // Main container styles
-    backgroundColor = colors.surface,
+    // Main container styles. Leaving a color undefined follows the live
+    // palette token; an explicit value wins as before.
+    backgroundColor,
     borderRadius = 16,
     border = null,
-    borderColor = colors.border,
+    borderColor,
     borderWidth = 1,
     shadow = null,
-    elevation = 3, // ← New: shadow by elevation
+    elevation = 3,
 
     // Content padding
     padding = 24,
-    contentBgColor = colors.surface,
-    contentElevation = 0, // ← Optional inner shadow
+    contentBgColor,
+    contentElevation = 0,
 
     // Customizable header
     showCloseButton = true,
-    headerBgColor = colors.surface,
-    headerTextColor = null,
-    headerBorder = null,
+    headerBgColor,
+    headerTextColor,
+    headerBorder,
     headerPadding = null,
     headerElevation = 0,
 
     // Customizable footer
-    footerBgColor = colors.surface,
-    footerBorder = null,
+    footerBgColor,
+    footerBorder,
     footerPadding = null,
     footerElevation = 0,
 
     // Overlay
-    overlayColor = colors.overlay,
+    overlayColor,
     backdropFilter = "blur(8px)",
     zIndex = 9998,
 
@@ -407,14 +411,33 @@ export const Modal = (props = {}) => {
     handleClose();
   };
 
+  // Resolve each token-backed prop against the live palette. Explicit values
+  // stay untouched; defaults follow a theme flip while the dialog is open.
+  const resolveContainerBg = () =>
+    props.backgroundColor == null ? colors.surface : backgroundColor;
+  const resolveContainerBorderColor = () =>
+    borderColor === undefined ? colors.border : borderColor;
+  const resolveHeaderBg = () =>
+    props.headerBgColor === undefined ? colors.surface : headerBgColor || "transparent";
+  const resolveHeaderBorder = () =>
+    headerBorder === false ? "none" : headerBorder || `1px solid ${colors.border}`;
+  const resolveFooterBg = () =>
+    props.footerBgColor === undefined ? colors.surface : footerBgColor || "transparent";
+  const resolveFooterBorder = () =>
+    footerBorder === false ? "none" : footerBorder || `1px solid ${colors.border}`;
+  const resolveContentBg = () =>
+    props.contentBgColor === undefined ? colors.surface : contentBgColor || "transparent";
+  const resolveOverlayColor = () =>
+    props.overlayColor == null ? colors.overlay : props.overlayColor;
+
   // Build modal UI
   let headerElement = ModalHeader({
     title,
     showCloseButton,
     onClose: handleClose,
-    headerBgColor,
+    headerBgColor: resolveHeaderBg(),
     headerTextColor,
-    headerBorder,
+    headerBorder: resolveHeaderBorder(),
     headerPadding,
     headerElevation,
   });
@@ -422,14 +445,14 @@ export const Modal = (props = {}) => {
   const contentElement = ModalContent({
     content,
     padding: toREM(padding),
-    contentBgColor,
+    contentBgColor: resolveContentBg(),
     contentElevation,
   });
 
   const footerElement = ModalFooter({
     actions,
-    footerBgColor,
-    footerBorder,
+    footerBgColor: resolveFooterBg(),
+    footerBorder: resolveFooterBorder(),
     footerPadding,
     footerElevation,
   });
@@ -444,10 +467,10 @@ export const Modal = (props = {}) => {
     minWidth,
     maxWidth,
     maxHeight,
-    backgroundColor,
+    backgroundColor: resolveContainerBg(),
     borderRadius,
     border,
-    borderColor,
+    borderColor: resolveContainerBorderColor(),
     borderWidth,
     shadow,
     elevation,
@@ -458,7 +481,7 @@ export const Modal = (props = {}) => {
     closeOnOverlayClick,
     onClose: handleClose,
     zIndex,
-    overlayColor,
+    overlayColor: resolveOverlayColor(),
     backdropFilter,
   });
   // What the panel is to an assistive technology: a dialog, modal while it is
@@ -475,6 +498,46 @@ export const Modal = (props = {}) => {
   overlay.appendChild(modalBody);
   document.body.appendChild(overlay);
 
+  // The dialog shell is built once, so its own surface, border, header and
+  // footer used to keep the palette that was active when it was created — the
+  // Theme modal stayed white after picking Dark. Repaint them with the widgets
+  // inside it on every palette change.
+  const applyThemeTokens = () => {
+    if (modalBody) {
+      modalBody.style.backgroundColor = resolveContainerBg();
+      if (!border && borderWidth !== undefined) {
+        const edge = resolveContainerBorderColor();
+        if (edge) modalBody.style.border = `${borderWidth}px solid ${edge}`;
+      }
+    }
+    if (overlay) overlay.style.backgroundColor = resolveOverlayColor();
+    if (contentElement) {
+      contentElement.style.backgroundColor = resolveContentBg();
+      contentElement.querySelectorAll("[data-modal-text]").forEach((node) => {
+        node.style.color = colors.text;
+      });
+    }
+    if (headerElement) {
+      headerElement.style.backgroundColor = resolveHeaderBg();
+      headerElement.style.borderBottom = resolveHeaderBorder();
+      const titleEl = headerElement.querySelector(".modal-title");
+      if (titleEl) titleEl.style.color = headerTextColor == null ? colors.text : headerTextColor;
+      const closeEl = headerElement.querySelector('[aria-label="Close dialog"]');
+      if (closeEl) closeEl.style.color = headerTextColor == null ? colors.textSecondary : headerTextColor;
+    }
+    if (footerElement) {
+      footerElement.style.backgroundColor = resolveFooterBg();
+      footerElement.style.borderTop = resolveFooterBorder();
+    }
+  };
+  const unsubscribeModalTheme = subscribeTheme(applyThemeTokens);
+  let modalThemeReleased = false;
+  const releaseModalTheme = () => {
+    if (modalThemeReleased) return;
+    modalThemeReleased = true;
+    unsubscribeModalTheme();
+  };
+
   // The overlay lives in `document.body` and can be removed without `close()`
   // ever running (a state rebuild, a route change, a plain removeChild of the
   // host). `_cleanup` is not called on that path, so release the document
@@ -487,6 +550,7 @@ export const Modal = (props = {}) => {
     removeFromStack();
     if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
     releaseFocusScope();
+    releaseModalTheme();
   });
 
   // Public API
@@ -510,6 +574,7 @@ export const Modal = (props = {}) => {
         overlay.parentNode.removeChild(overlay);
       if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
       releaseFocusScope();
+      releaseModalTheme();
     },
     get isOpen() {
       return isOpen;
@@ -526,15 +591,13 @@ export const Modal = (props = {}) => {
         if (newContent instanceof HTMLElement) {
           contentElement.appendChild(newContent);
         } else if (typeof newContent === "string") {
-          contentElement.appendChild(
-            Text({ text: newContent, size: 14, color: colors.text }),
-          );
+          contentElement.appendChild(modalText(newContent));
         } else if (Array.isArray(newContent)) {
           // Construction accepts an array; dropping it here emptied the dialog.
           newContent.forEach((item) => {
             if (item instanceof HTMLElement) contentElement.appendChild(item);
             else if (typeof item === "string")
-              contentElement.appendChild(Text({ text: item, size: 14, color: colors.text }));
+              contentElement.appendChild(modalText(item));
           });
         }
       }

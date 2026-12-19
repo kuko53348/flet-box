@@ -464,6 +464,7 @@ Column({
 })''',
 'Modal.full': '''Modal({
     title: "Settings",
+    ariaLabel: "Settings dialog",
     content: Column({ children: [Input({ placeholder: "Name" }), Slider({})] }),
     actions: [Button({ text: "Save", onPress: save }), Button({ text: "Cancel", variant: "outlined", onPress: close })],
     closeOnOverlayClick: false,

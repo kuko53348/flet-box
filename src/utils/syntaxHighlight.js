@@ -52,7 +52,7 @@ const fletboxKeywords = [
   "Scaffold",
   "AppBar",
   "Drawer",
-  "BottomNavigation",
+  "BottomBar",
   "Tabs",
   "DraggBox",
   "DroppBox",

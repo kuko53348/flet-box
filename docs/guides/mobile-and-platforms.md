@@ -391,7 +391,7 @@ page, unless the page rewrites it.
 
 FletBox rewrites it. Every `setTheme`, `registerPalette` and system-preference
 change updates that single meta tag with the live `colors.surface`, the color the
-`AppBar` and the `BottomNavigation` are painted with, so the bars meet the app
+`AppBar` and the `BottomBar` are painted with, so the bars meet the app
 instead of sitting against it. It also sets `color-scheme` on the root element,
 which is what tells the operating system to draw dark scrollbars, dark form
 controls and light status-bar glyphs on a dark page.

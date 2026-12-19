@@ -106,7 +106,7 @@ AppBar({
 ## Related widgets
 - [Scaffold](Scaffold.md)
 - [Icon](Icon.md)
-- [BottomNavigation](BottomNavigation.md)
+- [BottomBar](BottomBar.md)
 
 ---
 

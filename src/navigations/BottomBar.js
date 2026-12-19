@@ -153,18 +153,21 @@ export const BottomBar = (props = {}) => {
   const paintBarTheme = () => {
     barTheme = themeFromProps || getUiPref("bartheme");
     for (const [key, value] of Object.entries(themeBase)) container.style[key] = value;
+    // The chrome themes read the live palette tokens: a literal charcoal glass
+    // or neon blue ignored the theme, so in a warm light palette the "glass"
+    // bar turned into a dark slab. colors.* follows every palette and accent.
     if (barTheme === "glass") {
       container.style.backdropFilter = "blur(16px)";
-      container.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+      container.style.backgroundColor = colors.glass;
       container.style.borderRadius = toREM(24);
-      container.style.border = "1px solid rgba(255, 255, 255, 0.07)";
+      container.style.border = `1px solid ${colors.glassBorder}`;
     } else if (barTheme === "neon") {
-      container.style.backgroundColor = "rgba(6, 10, 16, 0.92)";
+      container.style.backgroundColor = `color-mix(in srgb, ${colors.background} 92%, transparent)`;
       container.style.borderRadius = toREM(999);
-      container.style.border = "1px solid rgba(34, 166, 242, 0.55)";
-      container.style.boxShadow = "0 0 18px rgba(34, 166, 242, 0.35)";
+      container.style.border = `1px solid ${colors.info}`;
+      container.style.boxShadow = `0 0 18px color-mix(in srgb, ${colors.info} 35%, transparent)`;
     } else if (barTheme === "floating") {
-      container.style.backgroundColor = "rgba(24, 27, 33, 0.9)";
+      container.style.backgroundColor = `color-mix(in srgb, ${colors.surface} 94%, transparent)`;
       container.style.borderRadius = toREM(999);
       container.style.marginLeft = toREM(12);
       container.style.marginRight = toREM(12);
@@ -219,25 +222,25 @@ export const BottomBar = (props = {}) => {
     pill.style.animation = "";
     if (barTheme === "bounce") pill.style.transition = "transform 320ms cubic-bezier(.34, 1.56, .64, 1)";
     if (barTheme === "neon") {
-      pill.style.backgroundColor = "rgba(34, 166, 242, 0.18)";
-      pill.style.border = "1px solid rgba(34, 166, 242, 0.8)";
-      pill.style.boxShadow = "0 0 12px rgba(34, 166, 242, 0.6)";
+      pill.style.backgroundColor = `color-mix(in srgb, ${colors.info} 18%, transparent)`;
+      pill.style.border = `1px solid ${colors.info}`;
+      pill.style.boxShadow = `0 0 12px color-mix(in srgb, ${colors.info} 60%, transparent)`;
     }
     if (barTheme === "spotlight") {
-      pill.style.background = "radial-gradient(circle at 50% 120%, rgba(34, 166, 242, 0.55), transparent 70%)";
+      pill.style.background = `radial-gradient(circle at 50% 120%, color-mix(in srgb, ${colors.info} 55%, transparent), transparent 70%)`;
     }
     if (barTheme === "glass") pill.style.backdropFilter = "blur(8px)";
     if (barTheme === "neon-wave") {
       // A distinct wave: the glow rides the edge and pulses, instead of a
       // static lens.
-      pill.style.backgroundColor = "rgba(34, 166, 242, 0.14)";
+      pill.style.backgroundColor = `color-mix(in srgb, ${colors.info} 14%, transparent)`;
       pill.style.borderRadius = toREM(999);
       pill.style.animation = "fbNeonWave 1.4s ease-in-out infinite alternate";
       // The keyframes are the engine's to inject: a second <style> here would
       // own a second dedupe set and the same name could be appended twice.
       injectKeyframes(
         "fbNeonWave",
-        "from { box-shadow: 0 0 4px rgba(34,166,242,.45); } to { box-shadow: 0 0 20px rgba(34,166,242,.9); }",
+        `from { box-shadow: 0 0 4px color-mix(in srgb, ${colors.info} 45%, transparent); } to { box-shadow: 0 0 20px color-mix(in srgb, ${colors.info} 90%, transparent); }`,
         "fb-neon-wave",
       );
     }

@@ -4,7 +4,7 @@ A vertical navigation bar: one destination per item, an active pill, optional ba
 
 ## When to use it
 
-Use it as the side rail of a dashboard or admin app, where the sections are many and the content needs the rest of the width. For a phone's bottom bar use BottomNavigation.
+Use it as the side rail of a dashboard or admin app, where the sections are many and the content needs the rest of the width. For a phone's bottom bar use BottomBar.
 
 ## Quick start
 
@@ -267,7 +267,7 @@ const rail = NavigationRail({
 
 ## Related widgets
 
-- [BottomNavigation](BottomNavigation.md)
+- [BottomBar](BottomBar.md)
 - [Drawer](Drawer.md)
 - [Tabs](Tabs.md)
 

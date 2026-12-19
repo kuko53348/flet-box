@@ -70,7 +70,7 @@ import {
   Scaffold,
   Drawer,
   DrawerItem,
-  BottomNavigation,
+  BottomBar,
   CollapsibleSideBar,
 } from "../src/navigations/index.js";
 import {
@@ -1356,12 +1356,45 @@ async function run() {
     host.appendChild(el);
     await wait(60);
     const text = el.textContent;
-    ok(text.includes("Demo App") && text.includes("Version 2.0.0"), "the app name/version is missing");
-    ok(text.includes("me/demo-app") && text.includes("kuko53348/flet-box"), "the two repositories are not shown");
-    ok(text.includes("Español") && text.includes("English"), "the language rows are missing");
+    ok(text.includes("Español"), "the current language row is missing");
     ok(text.toUpperCase().includes("APPEARANCE") && text.toUpperCase().includes("ABOUT"), "a section header is missing");
-    const button = [...el.querySelectorAll("button")].find((b) => (b.textContent || "").includes("Try the error report"));
-    ok(button, "the error-report button is missing");
+    // The language list lives in a modal now: open it and check both choices.
+    const languageRow = [...el.querySelectorAll('button, [role="button"]')].find((b) => (b.textContent || "").includes("Language"));
+    ok(languageRow, "the Language row is missing");
+    languageRow?.click();
+    await wait(80);
+    const languageDialog = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.getAttribute("aria-label") === "Language");
+    ok(
+      !!languageDialog && languageDialog.textContent.includes("Español") && languageDialog.textContent.includes("English"),
+      "the language choices are missing",
+    );
+    if (languageDialog) {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await wait(350);
+      const scrim = languageDialog.parentElement;
+      scrim?._cleanup?.();
+      scrim?.remove();
+    }
+    // About is a modal now: the app name, version, repositories and the issue
+    // button live there instead of on the settings page itself.
+    const aboutRow = [...el.querySelectorAll('button, [role="button"]')].find((b) => (b.textContent || "").includes("About"));
+    ok(aboutRow, "the About row is missing");
+    aboutRow?.click();
+    await wait(80);
+    const dialog = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.getAttribute("aria-label") === "About");
+    ok(dialog, "the About modal did not open with an accessible name");
+    const aboutText = dialog ? dialog.textContent : "";
+    ok(aboutText.includes("Demo App") && aboutText.includes("Version 2.0.0"), "the app name/version is missing");
+    ok(aboutText.includes("me/demo-app") && aboutText.includes("kuko53348/flet-box"), "the two repositories are not shown");
+    const button = dialog ? [...dialog.querySelectorAll("button")].find((b) => (b.textContent || "").includes("Report an issue")) : null;
+    ok(button, "the issue-report button is missing");
+    if (dialog) {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+      await wait(350);
+      const scrim = dialog.parentElement;
+      scrim?._cleanup?.();
+      scrim?.remove();
+    }
     el.remove();
   });
 
@@ -1376,7 +1409,7 @@ async function run() {
       for (const [key, value] of Object.entries(before)) setUiPref(key, value);
     };
     try {
-      const nav = BottomNavigation({ items: [{ icon: "home", label: "Home", route: "/" }], useRouter: false });
+      const nav = BottomBar({ items: [{ icon: "home", label: "Home", route: "/" }], useRouter: false });
       const bar = AppBar({ title: "prefs" });
       const side = CollapsibleSideBar({ expanded: false });
       host.append(nav, bar, side);
@@ -1386,7 +1419,7 @@ async function run() {
       setUiPref("bartheme", "neon");
       ok(nav.style.borderRadius !== solidRadius, `bar did not repaint (${nav.style.borderRadius})`);
       ok(getComputedStyle(nav).borderRadius === "999px", `the neon pill radius is ${getComputedStyle(nav).borderRadius}`);
-      ok(String(nav.style.boxShadow).includes("34, 166, 242"), "the neon glow is missing");
+      ok(String(nav.style.boxShadow).includes("color-mix"), `the neon glow is missing (${nav.style.boxShadow})`);
 
       setUiPref("appbar", "glass");
       ok(getComputedStyle(bar).backdropFilter === "blur(16px)", `app bar did not repaint (${getComputedStyle(bar).backdropFilter})`);
@@ -4179,9 +4212,9 @@ async function run() {
     toggle.remove();
   });
 
-  await t("BottomNavigation slides its active plate, carries badges and the safe area", () => {
+  await t("BottomBar slides its active plate, carries badges and the safe area", () => {
     const bar = mount(
-      BottomNavigation({
+      BottomBar({
         items: [
           { icon: "home", label: "Home", route: "/home" },
           { icon: "receipt_long", label: "Activity", route: "/activity", badge: 3 },
@@ -4474,7 +4507,7 @@ async function run() {
     clearVars();
   });
 
-  await t("BottomNavigation: a navigating onTabChange does not recurse", async() => {
+  await t("BottomBar: a navigating onTabChange does not recurse", async() => {
     // updateColorsFromRouter() fired onTabChange on every router event, so the
     // documented usage (go to the tab's route from the callback) looped
     // route change -> goTo -> route change until the call stack blew and the
@@ -4491,7 +4524,7 @@ async function run() {
 
     let calls = 0;
     mount(
-      BottomNavigation({
+      BottomBar({
         items,
         onTabChange: (index) => {
           calls++;
@@ -6289,7 +6322,7 @@ async function run() {
     ok(root.textContent.includes("Both"), "the follow-the-OS row is missing");
     ok(root.textContent.includes("Contrast"), "the contrast row is missing");
     ok(root.textContent.includes("Palettes"), "the palette rows are missing");
-    const customTab = [...root.querySelectorAll("button")].find((b) => b.textContent.trim().includes("Custom"));
+    const customTab = [...root.querySelectorAll('[role="tab"]')].find((b) => b.textContent.trim().includes("Custom"));
     ok(!!customTab, "the Custom tab segment is missing");
     customTab?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     await wait(150);

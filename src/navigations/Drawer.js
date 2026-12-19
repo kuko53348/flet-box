@@ -133,7 +133,7 @@ export const Drawer = (props = {}) => {
     drawerPanel.style.backgroundColor = bgColor;
     drawerPanel.style.backdropFilter = "";
     if (getUiPref("nav") === "glass") {
-      drawerPanel.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+      drawerPanel.style.backgroundColor = colors.glass;
       drawerPanel.style.backdropFilter = "blur(16px)";
     }
   };

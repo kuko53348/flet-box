@@ -37,7 +37,7 @@ NAV_PAGES = [
     ("AppBar", "a top bar for titles, actions, and back navigation"),
     ("Drawer", "a panel that slides in from the side"),
     ("DrawerItem", "a router-aware row for a drawer or side bar"),
-    ("BottomNavigation", "a bottom tab bar synced with the router"),
+    ("BottomBar", "a bottom tab bar synced with the router"),
     ("Tabs", "switch panes inside a screen"),
     ("CollapsibleSideBar", "a side panel that collapses to icons"),
 ]

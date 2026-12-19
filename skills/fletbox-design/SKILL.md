@@ -250,7 +250,7 @@ unrelated things, and that difference is the whole message (Playbook p.013, p.02
 ## 10 Depth is a scale
 
 - `elevation: 0-5` is the shadow scale the framework ships (`SHADOW_LEVELS`), and
-  these widgets read it: `Accordion`, `AppBar`, `BottomNavigation`, `Button`,
+  these widgets read it: `Accordion`, `AppBar`, `BottomBar`, `Button`,
   `Card`, `Chip`, `Drawer`, `FloatingActionButton`, `ListTile`, `Modal`, `SnackBar`.
   Elsewhere — `Container` and `ListView` included — the number reaches
   `style.boxShadow` as a bare number, CSS drops it, and the box stays flat
@@ -868,7 +868,7 @@ Stack({ alignment: "bottom-left", height: 420, children: [
 | pick a color/size | dot row, selected gets a ring | `Avatar({ shape: "circle", size: 28 })` row, ring via `borderColor` + `borderWidth` |
 | pick the app's accent | two-tone square per hue family | `ThemePicker({ size: 48, showLabels: true })` — it repaints the screen and remembers the choice; hand-built swatches do neither |
 | count then buy | stepper merged into the CTA | one `Row` of `Button`s inside the add-to-cart bar, not two actions |
-| navigate the app | bottom bar, active = accent + label | `BottomNavigation({ items, currentIndex, selectedColor, unselectedColor, showLabels: true })` |
+| navigate the app | bottom bar, active = accent + label | `BottomBar({ items, currentIndex, selectedColor, unselectedColor, showLabels: true })` |
 | a badge on an icon | dot, never a word | `Badge({ value, size, offset, borderColor: colors.background })` |
 
 - Selected state is **inverted**, not tinted: on dark, the selected chip goes
@@ -912,7 +912,7 @@ permission slip: rules 01-24 still decide what ships.
 | Genre | The five moves |
 | --- | --- |
 | Onboarding | full-bleed image or one-hue field · one line at display size · dots or a ghost skip · one pill CTA at the bottom · nothing tappable else |
-| Dashboard | greeting + avatar · one hero number or card · 2-up tinted stat tiles · one chart, no axes · `BottomNavigation` |
+| Dashboard | greeting + avatar · one hero number or card · 2-up tinted stat tiles · one chart, no axes · `BottomBar` |
 | Commerce list | pill search · horizontal `Chip` rail · 2-col `GridView` of image-first cards · price bold, strike-through muted · a circular add on the card |
 | Product detail | photo top half · sheet overlapping it with 24 top radius · dot swatch + size pills · sticky bar with price inside the CTA |
 | Wallet | dark ramp · card plate as the hero · signed rows, `+` in `successStrong`, `-` in `dangerStrong` · tabular amounts right-aligned |

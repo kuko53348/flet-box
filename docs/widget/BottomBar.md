@@ -1,7 +1,7 @@
-# BottomNavigation
+# BottomBar
 
 ## Overview
-`BottomNavigation` renders a bottom tab bar as a `<nav>` flex row. Each `item` shows an `icon` (and an optional `label` below it). With `useRouter: true` (the default) tapping a tab calls `goTo(route)` and the active state follows the URL; with `useRouter: false` the bar keeps its own `currentIndex` and reports changes through `onTabChange`. It is sticky-sized for the bottom of a [Scaffold](Scaffold.md)'s `bottomBar` slot.
+`BottomBar` renders a bottom tab bar as a `<nav>` flex row. Each `item` shows an `icon` (and an optional `label` below it). With `useRouter: true` (the default) tapping a tab calls `goTo(route)` and the active state follows the URL; with `useRouter: false` the bar keeps its own `currentIndex` and reports changes through `onTabChange`. It is sticky-sized for the bottom of a [Scaffold](Scaffold.md)'s `bottomBar` slot.
 
 ## When to use
 - Give a phone-style app its primary navigation at the bottom.
@@ -10,7 +10,7 @@
 ## Import
 
 ```javascript
-import { BottomNavigation } from "flet-box";
+import { BottomBar } from "flet-box";
 ```
 
 ## Basic example
@@ -18,9 +18,9 @@ import { BottomNavigation } from "flet-box";
 The smallest useful version. Start here if this widget is new to you.
 
 ```javascript
-import { BottomNavigation } from "flet-box";
+import { BottomBar } from "flet-box";
 
-BottomNavigation({
+BottomBar({
   items: [
     { icon: "home", label: "Home" },
     { icon: "shopping_cart", label: "Cart" },
@@ -52,7 +52,7 @@ BottomNavigation({
 | `shadow` | boolean or string | `true` | `true` uses the shadow map for `elevation`; a CSS string is applied directly; `false` removes it. |
 | `elevation` | number (0-5) | `2` | Shadow level used when `shadow` is `true`. |
 
-These are the props specific to `BottomNavigation`. Item routes default to `/${label?.toLowerCase()}`, so `{ icon: "home", label: "Home" }` targets `/home`.
+These are the props specific to `BottomBar`. Item routes default to `/${label?.toLowerCase()}`, so `{ icon: "home", label: "Home" }` targets `/home`.
 
 ## Instance methods
 
@@ -65,9 +65,9 @@ These are the props specific to `BottomNavigation`. Item routes default to `/${l
 ### Everyday example
 
 ```javascript
-import { BottomNavigation } from "flet-box";
+import { BottomBar } from "flet-box";
 
-BottomNavigation({
+BottomBar({
   items: [
     { icon: "home", label: "Home" },
     { icon: "search", label: "Search" },
@@ -81,11 +81,11 @@ BottomNavigation({
 ### Full example
 
 ```javascript
-import { runApp, Scaffold, Text, BottomNavigation } from "flet-box";
+import { runApp, Scaffold, Text, BottomBar } from "flet-box";
 
 const app = Scaffold({
   body: Text({ text: "Main screen" }),
-  bottomBar: BottomNavigation({
+  bottomBar: BottomBar({
     items: [
       { icon: "home", label: "Home", route: "/", onPress: () => console.log("tap home") },
       { icon: "settings", label: "Settings", route: "/settings" },

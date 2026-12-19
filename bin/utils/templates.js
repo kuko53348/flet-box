@@ -81,6 +81,9 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
     <style>
         * { -webkit-text-size-adjust: 100%; }
         body { margin: 0; padding: 0; font-family: 'Roboto', system-ui, sans-serif}
+        /* The splash follows the reader's colour scheme before any script runs. */
+        #fletbox-splash { background: ${SHELL_BRAND}; }
+        @media (prefers-color-scheme: light) { #fletbox-splash { background: #ffffff; } }
     </style>
     <script type="importmap">
         {
@@ -91,8 +94,11 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
     </script>
 </head>
 <body>
-    <div id="fletbox-splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:${SHELL_BRAND}">
-        <img src="./src/assets/icon-512.png" alt="" width="112" height="112" style="border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192.png'}else{this.remove()}">
+    <!-- Splash: an optional src/assets/splash-bg.webp blurs to a 5% texture
+         behind the icon; without the file the layer removes itself. -->
+    <div id="fletbox-splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden">
+        <img src="./src/assets/splash-bg.webp" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.05;filter:blur(28px) saturate(1.3);transform:scale(1.2);pointer-events:none" onerror="this.remove()">
+        <img src="./src/assets/icon-512.png" alt="" width="112" height="112" style="position:relative;border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192.png'}else{this.remove()}">
     </div>
     <div id="root"></div>
     <script>
@@ -5195,11 +5201,9 @@ export const PreferencesScreen = () => FletBoxSettings({
     // Languages: the choice is stored and the app reads it through t().
     languages: LANGUAGES,
     language: currentLanguage().valueOf(),
-    onLanguage: (id) => {
-        changeLanguage(id);
-        // Labels are built at render time: one reload repaints the shell.
-        location.reload();
-    },
+    // Labels read t() inside the app render, so the language repaints the
+    // shell in place - no reload, and deep routes keep working on any host.
+    onLanguage: (id) => changeLanguage(id),
     // Theme is the framework's own; the background is this app's gradient.
     backgrounds: BACKGROUNDS,
     background: currentBackground().valueOf(),
@@ -5454,17 +5458,17 @@ const routes = {
 const [isWide, setIsWide] = useState('isWide', atLeast('lg'));
 onBreakpointChange(() => setIsWide(atLeast('lg')));
 
-// One menu, three surfaces: the drawer and the bottom bar on a phone, the
-// sidebar on a desktop. The labels stay short because the bottom bar has to fit
-// all four across a 360px screen.
-const menu = [
-    { icon: 'home', label: t('home'), route: '/' },
-    { icon: 'palette', label: 'System', route: '/home' },
-    { icon: 'tune', label: t('settings'), route: '/ajustes' },
-    { icon: 'person', label: t('profile'), route: '/profile' }
-];
-
 const MyApp = () => {
+    // One menu, three surfaces: the drawer and the bottom bar on a phone, the
+    // sidebar on a desktop. The labels stay short because the bottom bar has to
+    // fit all four across a 360px screen. Built inside the render pass so the
+    // t() reads are structural: changing the language repaints the shell.
+    const menu = [
+        { icon: 'home', label: t('home'), route: '/' },
+        { icon: 'palette', label: 'System', route: '/home' },
+        { icon: 'tune', label: t('settings'), route: '/ajustes' },
+        { icon: 'person', label: t('profile'), route: '/profile' }
+    ];
     // Structural read of the keyed layout state, so crossing the breakpoint
     // re-renders the shell (drawer + bottom bar <-> sidebar).
     const isMobile = !isWide.valueOf();

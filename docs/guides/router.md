@@ -174,7 +174,7 @@ const App = () => Scaffold({
 runApp(App, "root", true, routes);
 ```
 
-Use `AppBar`, `DrawerItem`, `BottomNavigation`, or `Button` to call `goTo()`.
+Use `AppBar`, `DrawerItem`, `BottomBar`, or `Button` to call `goTo()`.
 
 ## Deploy under a subpath
 

@@ -134,6 +134,8 @@ const choiceSheet = (title, options, value, onPick) => {
  * @property {Array<{id: string, label: string}>} [iconPacks]
  * @property {string} [iconPack]
  * @property {(id: string) => void} [onIconPack]
+ * @property {boolean} [showAppBarTheme=true] - Shows the "App bar" row. An app
+ *   that mounts no AppBar passes false: the row would edit a pref nothing paints.
  * @property {boolean} [backgroundGuide=true] - Shows the "Background playback"
  *   section (battery/autostart shortcuts) when the native MediaLibrary plugin
  *   is present; pass false to hide it on a native build.
@@ -199,6 +201,7 @@ export const SettingsScreen = (props = {}) => {
       { id: "center", label: "Center" },
       { id: "bottom", label: "Bottom" },
     ],
+    showAppBarTheme = true,
     backgroundGuide = true,
     // The community group (one row above Appearance) and the project's
     // license (in About). Both come from the app: the framework has no group.
@@ -216,7 +219,7 @@ export const SettingsScreen = (props = {}) => {
     if (!themeModal) {
       themeModal = Modal({
         title: "Theme",
-        "aria-label": "Theme",
+        ariaLabel: "Theme",
         content: Column({
           width: "100%",
           gap: 12,
@@ -248,7 +251,7 @@ export const SettingsScreen = (props = {}) => {
       if (!languageModal) {
         languageModal = Modal({
           title: "Language",
-          "aria-label": "Language",
+          ariaLabel: "Language",
           content: Column({
             width: "100%",
             gap: 4,
@@ -364,7 +367,7 @@ export const SettingsScreen = (props = {}) => {
     if (!aboutModal) {
       aboutModal = Modal({
         // No header and no action bar: the reader closes it by tapping out.
-        "aria-label": "About",
+        ariaLabel: "About",
         content: Column({
           width: "100%",
           gap: 8,
@@ -550,7 +553,7 @@ export const SettingsScreen = (props = {}) => {
       navRow,
       pinRow,
       railRow,
-      appBarRow,
+      showAppBarTheme ? appBarRow : null,
       backgroundRow,
       languages.length ? languageRow : null,
       ...batterySection,

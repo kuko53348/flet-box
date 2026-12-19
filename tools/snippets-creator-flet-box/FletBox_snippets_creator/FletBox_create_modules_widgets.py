@@ -473,6 +473,14 @@ export const keywordColor = highlightColors.keyword;
 export const safeText = (raw) => escapeHtml(raw);
 export const blocks = () => markdownToWidgets('# Title\\n\\nBody text');''',
 
+    'createModule.uiPrefs': '''import { getUiPref, getUiPrefs, setUiPref, subscribeUiPrefs, FLETBOX_VERSION } from 'flet-box';
+
+// Appearance preferences for the framework chrome, persisted and repaint live.
+const barTheme = getUiPref('bartheme');
+const all = getUiPrefs();
+const stop = subscribeUiPrefs((prefs, key) => console.log(key, prefs[key]));
+setUiPref('icons', 'outlined');
+console.log('FletBox', FLETBOX_VERSION, barTheme, all, stop);''',
     'createModule.settings': '''import { SettingsScreen } from 'flet-box';
 
 // The default Settings page of the template: appearance, language, About with

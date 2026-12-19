@@ -752,8 +752,8 @@ const tools = ButtonGroup({
         "summary": "A vertical navigation bar: one destination per item, an active pill, "
                    "optional badges, and a compact mode that keeps only the icons.",
         "when": "Use it as the side rail of a dashboard or admin app, where the sections are many "
-                "and the content needs the rest of the width. For a phone's bottom bar use BottomNavigation.",
-        "related": ["BottomNavigation", "Drawer", "Tabs"],
+                "and the content needs the rest of the width. For a phone's bottom bar use BottomBar.",
+        "related": ["BottomBar", "Drawer", "Tabs"],
         "tips": [
             "The rail is controlled: selectedIndex is what it paints, and onSelect is how you change it (usually a useState).",
             "extended: false collapses it to an icon rail; each item keeps its label as its accessible name.",

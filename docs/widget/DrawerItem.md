@@ -94,7 +94,7 @@ DrawerItem({
 ## Continue reading
 
 - **Previous:** [Drawer](Drawer.md)
-- **Next:** [BottomNavigation](BottomNavigation.md)
+- **Next:** [BottomBar](BottomBar.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
 You are reading **Chapter 8 · App navigation** (4 of 7).

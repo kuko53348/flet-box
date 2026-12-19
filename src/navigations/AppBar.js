@@ -227,10 +227,10 @@ export const AppBar = (props = {}) => {
     for (const [key, value] of Object.entries(themeBase)) appBar.style[key] = value;
     if (appBarTheme === "glass") {
       appBar.style.backdropFilter = "blur(16px)";
-      appBar.style.backgroundColor = "rgba(18, 20, 24, 0.72)";
+      appBar.style.backgroundColor = colors.glass;
     } else if (appBarTheme === "neon") {
-      appBar.style.borderBottom = "1px solid rgba(34, 166, 242, 0.6)";
-      appBar.style.boxShadow = "0 4px 18px rgba(34, 166, 242, 0.25)";
+      appBar.style.borderBottom = `1px solid ${colors.info}`;
+      appBar.style.boxShadow = `0 4px 18px color-mix(in srgb, ${colors.info} 25%, transparent)`;
     } else if (appBarTheme === "floating") {
       appBar.style.borderRadius = toREM(24);
       appBar.style.marginTop = toREM(8);

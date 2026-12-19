@@ -37,7 +37,7 @@ const app = Scaffold({
 | `adaptiveNav` | boolean | `true` | With both `leftNavBar` and `bottomBar`, show one at a time: the sidebar from `navBreakpoint` up, the bottom bar below it, re-evaluated on every viewport crossing. `false` keeps both. |
 | `navBreakpoint` | `'xs'`/`'sm'`/`'md'`/`'lg'`/`'xl'` | `'lg'` | Breakpoint where the sidebar replaces the bottom bar. |
 | `body` | Widget or route map | — | The main content. Pass a widget, **or** a `{ path: route }` map to enable router mode. |
-| `bottomBar` | Widget or boolean | — | Bottom bar (e.g. `BottomNavigation`). `false` hides it. |
+| `bottomBar` | Widget or boolean | — | Bottom bar (e.g. `BottomBar`). `false` hides it. |
 | `fab` | Widget or boolean | — | Floating action button slot, positioned `16px` from the bottom-right. |
 | `drawer` | Widget | — | A `Drawer` instance to embed; also auto-wired to a `menu` icon in the app bar. |
 | `leftNavBar` | Widget | — | Fixed left side column; the main area is narrowed by `leftNavBarWidth`. |
@@ -93,12 +93,12 @@ Per-route keys the shell understands: `body` (the screen), `appBar`, `bottomBar`
 ### Everyday example
 
 ```javascript
-import { runApp, Scaffold, AppBar, BottomNavigation, Text } from "flet-box";
+import { runApp, Scaffold, AppBar, BottomBar, Text } from "flet-box";
 
 const app = Scaffold({
   appBar: AppBar({ title: "Store" }),
   body: Text({ text: "Catalog" }),
-  bottomBar: BottomNavigation({
+  bottomBar: BottomBar({
     items: [
       { icon: "home", label: "Home" },
       { icon: "shopping_cart", label: "Cart" },
@@ -143,7 +143,7 @@ runApp(app, "root");
 ## Related widgets
 - [AppBar](AppBar.md)
 - [Drawer](Drawer.md)
-- [BottomNavigation](BottomNavigation.md)
+- [BottomBar](BottomBar.md)
 - [CollapsibleSideBar](CollapsibleSideBar.md)
 
 ---

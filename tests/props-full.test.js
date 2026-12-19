@@ -978,7 +978,7 @@ const navigationConfigs = {
     elevation: 2,
     blur: false,
   }),
-  BottomNavigation: () => ({
+  BottomBar: () => ({
     items: [
       { icon: "home", label: "Home", route: "/" },
       { icon: "person", label: "Me", route: "/me" },

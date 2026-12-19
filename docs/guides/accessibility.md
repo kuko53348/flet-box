@@ -174,7 +174,7 @@ is already in place; the table exists so you know what not to duplicate.
 | `Accordion` | `button` / `region` | `aria-expanded`, `aria-controls` |
 | `Pagination` | `navigation` | `aria-current="page"` |
 | `Stepper` | — | `aria-current="step"` |
-| `BottomNavigation` | — | `aria-current="page"` |
+| `BottomBar` | — | `aria-current="page"` |
 | `Modal`, `BottomSheet`, `Drawer` | `dialog` | `aria-modal="true"` |
 | `SnackBar` | live region | `aria-live="polite"`, `"assertive"` for error and warning |
 | `Tooltip` | `tooltip` | `aria-describedby` on the trigger while shown |

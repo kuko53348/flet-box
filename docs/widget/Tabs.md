@@ -109,7 +109,7 @@ tabs.setActiveTab(1); // switch to the second tab
 - `children`/`tabs` length mismatch: panes are mounted by index; if there is no pane for the active index, the pane area stays empty.
 
 ## Related widgets
-- [BottomNavigation](BottomNavigation.md)
+- [BottomBar](BottomBar.md)
 - [Badge](Badge.md)
 - [Icon](Icon.md)
 
@@ -117,7 +117,7 @@ tabs.setActiveTab(1); // switch to the second tab
 
 ## Continue reading
 
-- **Previous:** [BottomNavigation](BottomNavigation.md)
+- **Previous:** [BottomBar](BottomBar.md)
 - **Next:** [CollapsibleSideBar](CollapsibleSideBar.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 

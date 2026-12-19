@@ -145,7 +145,7 @@ const baseScaffold = (props = {}) => {
 
   // Root container: full-viewport flex column that holds all layout zones.
   // Safe-area insets live here when the shell has no bar of its own to carry
-  // them (AppBar pads its own top, BottomNavigation its own bottom): a
+  // them (AppBar pads its own top, BottomBar its own bottom): a
   // Scaffold without an appBar — screens with custom headers — otherwise
   // paints its first row under the notch/dynamic island on iPhone and
   // punch-hole Androids, where the system bars overlap the web content.

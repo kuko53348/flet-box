@@ -37,7 +37,7 @@ import {
 } from "../src/widgets/index.js";
 import {
   AppBar,
-  BottomNavigation,
+  BottomBar,
   Drawer,
   Scaffold,
   Tabs,
@@ -473,7 +473,7 @@ const run = () => {
   steps.remove();
 
   const bar = mount(
-    BottomNavigation({
+    BottomBar({
       items: [{ icon: "home", label: "Home" }, { icon: "person", label: "Profile" }],
       useRouter: false,
       currentIndex: 1,

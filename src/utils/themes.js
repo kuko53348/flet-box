@@ -360,7 +360,7 @@ const syncBrowserChrome = () => {
       meta.name = "theme-color";
       document.head.appendChild(meta);
     }
-    // The bars sit directly against the AppBar and the BottomNavigation, and
+    // The bars sit directly against the AppBar and the BottomBar, and
     // both paint `surface` — matching `background` would put a band of the page
     // color between two panels and look like a gap in the chrome.
     meta.setAttribute("content", colors.surface);
@@ -574,13 +574,35 @@ const ensureSplash = () => {
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
+    overflow: "hidden",
     background: bg,
   });
+  // An app that ships `src/assets/splash-bg.webp` wakes up behind its own
+  // world: the photo blurs into a texture at 5% behind the icon instead of a
+  // flat slab. Missing file is not an error - the layer removes itself.
+  const backdrop = document.createElement("img");
+  backdrop.alt = "";
+  backdrop.setAttribute("aria-hidden", "true");
+  backdrop.src = "./src/assets/splash-bg.webp";
+  Object.assign(backdrop.style, {
+    position: "absolute",
+    inset: "0",
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+    opacity: "0.05",
+    filter: "blur(28px) saturate(1.3)",
+    transform: "scale(1.2)",
+    pointerEvents: "none",
+  });
+  backdrop.onerror = () => backdrop.remove();
+  splash.appendChild(backdrop);
   const img = document.createElement("img");
   img.alt = "";
   img.width = 112;
   img.height = 112;
   img.style.borderRadius = "24px";
+  img.style.position = "relative";
   img.src = "./src/assets/icon-512.png";
   img.onerror = () => {
     if (!img.dataset.fbk) {

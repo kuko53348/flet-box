@@ -550,6 +550,7 @@ export const ALL_PROPS = [
 
   // ---- Modal / BottomSheet / AlertDialog / SnackBar ----
   { prop: "content", domProp: "content", type: "special" },
+  { prop: "ariaLabel", domProp: "aria-label", type: "special", reactive: true },
   { prop: "confirmText", domProp: "confirmText", type: "special" },
   { prop: "cancelText", domProp: "cancelText", type: "special" },
   { prop: "showCancel", domProp: "showCancel", type: "special" },

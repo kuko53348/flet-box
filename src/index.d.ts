@@ -1947,6 +1947,8 @@ declare module 'flet-box' {
     languages?: Array<{ id: string; label: string }>;
     language?: string;
     onLanguage?: (id: string) => void;
+    /** Shows the "App bar" theme row (default true). An app that mounts no AppBar passes false so no row edits a pref nothing paints. */
+    showAppBarTheme?: boolean;
     /** Shows the "Background playback" battery/autostart shortcuts when the native MediaLibrary plugin is present (default true). */
     backgroundGuide?: boolean;
     /** URL of the community group: one row above Appearance. No row when omitted. */
@@ -3379,6 +3381,9 @@ declare module 'flet-box' {
 
   /** Wait for the faces the document has already started, before a canvas paint. */
   export function fontsReady(): Promise<boolean>;
+
+  /** The framework's own version ("1.2.2"), for About screens and reports. */
+  export const FLETBOX_VERSION: string;
 
   export const os: {
     name(): string;

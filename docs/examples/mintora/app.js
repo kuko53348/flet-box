@@ -1,7 +1,7 @@
 /**
  * Mintora-style phone shell, rebuilt with FletBox.
  *
- * The point of this example is the upgraded BottomNavigation: the active plate
+ * The point of this example is the upgraded BottomBar: the active plate
  * slides under the selected tab, items carry badges, and the bar keeps clear of
  * the iPhone home indicator. It is built once (no re-render) so the pill's CSS
  * transition is actually visible; the caption is updated directly from the
@@ -20,7 +20,7 @@ import {
   Avatar,
   Chip,
   ProgressBar,
-  BottomNavigation,
+  BottomBar,
 } from "../../../src/index.js";
 
 // Mintora's palette: deep green ground, mint ink, one warm accent.
@@ -112,7 +112,7 @@ const App = () => {
     }),
   });
 
-  const bar = BottomNavigation({
+  const bar = BottomBar({
     items: SECTIONS.map((section) => ({
       icon: section.icon,
       label: section.label,

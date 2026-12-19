@@ -562,6 +562,20 @@
       "export const blocks = () => markdownToWidgets('# Title\\n\\nBody text');"
     ]
   },
+  "FletBox modules widgets createModule.uiPrefs": {
+    "prefix": "createModule.uiPrefs",
+    "description": "Make a FletBox modules widgets createModule.uiPrefs widget",
+    "body": [
+      "import { getUiPref, getUiPrefs, setUiPref, subscribeUiPrefs, FLETBOX_VERSION } from 'flet-box';",
+      "",
+      "// Appearance preferences for the framework chrome, persisted and repaint live.",
+      "const barTheme = getUiPref('bartheme');",
+      "const all = getUiPrefs();",
+      "const stop = subscribeUiPrefs((prefs, key) => console.log(key, prefs[key]));",
+      "setUiPref('icons', 'outlined');",
+      "console.log('FletBox', FLETBOX_VERSION, barTheme, all, stop);"
+    ]
+  },
   "FletBox modules widgets createModule.settings": {
     "prefix": "createModule.settings",
     "description": "Make a FletBox modules widgets createModule.settings widget",

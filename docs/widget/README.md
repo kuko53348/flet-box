@@ -133,7 +133,7 @@ _Build the shell of a real application and wire it to the router._
 75. [AppBar](AppBar.md) — a top bar for titles, actions, and back navigation
 76. [Drawer](Drawer.md) — a panel that slides in from the side
 77. [DrawerItem](DrawerItem.md) — a router-aware row for a drawer or side bar
-78. [BottomNavigation](BottomNavigation.md) — a bottom tab bar synced with the router
+78. [BottomBar](BottomBar.md) — a bottom tab bar synced with the router
 79. [Tabs](Tabs.md) — switch panes inside a screen
 80. [CollapsibleSideBar](CollapsibleSideBar.md) — a side panel that collapses to icons
 
@@ -151,7 +151,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Audio](Audio.md)
 - [Avatar](Avatar.md)
 - [Badge](Badge.md)
-- [BottomNavigation](BottomNavigation.md)
+- [BottomBar](BottomBar.md)
 - [BottomSheet](BottomSheet.md)
 - [Button](Button.md)
 - [ButtonGroup](ButtonGroup.md)

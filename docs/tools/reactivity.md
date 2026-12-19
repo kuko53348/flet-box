@@ -128,7 +128,7 @@ const unsubscribeTheme = subscribeTheme((palette) => {
 
 ## 9. Router reactivity — `subscribe`
 
-The router notifies subscribers on navigation. Layout shells and navigation widgets (`Scaffold`, `BottomNavigation`, `DrawerItem`) subscribe so highlighting and route content stay in sync; they unsubscribe automatically when removed from the DOM.
+The router notifies subscribers on navigation. Layout shells and navigation widgets (`Scaffold`, `BottomBar`, `DrawerItem`) subscribe so highlighting and route content stay in sync; they unsubscribe automatically when removed from the DOM.
 
 ```javascript
 subscribe((route, params, query) => setBreadcrumb(route.path));
