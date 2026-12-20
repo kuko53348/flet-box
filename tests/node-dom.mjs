@@ -10,6 +10,7 @@ class MiniElement extends EventTarget {
     this.parentNode = null;
     this.style = {};
     this.attributes = {};
+    this.dataset = {};
     this._text = "";
     this.id = "";
     this.className = "";
@@ -115,6 +116,10 @@ export const installNodeDom = () => {
   Object.assign(globalThis, {
     window,
     document,
+    // The widgets test their children with instanceof HTMLElement.
+    HTMLElement: MiniElement,
+    Element: MiniElement,
+    Node: MiniElement,
     localStorage: memoryStorage(),
     sessionStorage: memoryStorage(),
     getComputedStyle: window.getComputedStyle,

@@ -1915,6 +1915,15 @@ instead of seven copies of the same thing in every project.
   guard was red first (`the press did not reach onPress (0)`), then green
   (`headless: ok SPAN hola`); `npm test` exit 0 and the full browser suite
   **1272 OK**.
+- **2026-12-21 - Batch 182 (headless: construction smoke, §9.1):** the Node
+  guard now builds thirteen layout and control widgets (Container, Row,
+  Column, Stack, Icon, Avatar, Badge, Divider, Card, Chip, ProgressBar, Switch,
+  Radio) and collects every failure at once instead of stopping at the first.
+  Growing it was the red-first loop: the import failed on `documentElement
+  .dataset`, then Badge on a missing `HTMLElement`, and each gap was filled in
+  the minimal DOM (`dataset`, then `HTMLElement`/`Element`/`Node` aliases).
+  It is Node-only, so the browser suite is untouched: last verified
+  **1272 OK**; `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

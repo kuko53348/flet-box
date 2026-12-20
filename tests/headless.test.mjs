@@ -30,4 +30,32 @@ const box = Checkbox({ label: "Acepto", onPress: (value) => { toggled = value; }
 box.dispatchEvent(new Event("click"));
 check(toggled === true, `the checkbox did not report its state (${toggled})`);
 
+// Construction smoke: the widgets that need no layout must build here too.
+const W = await import("../src/widgets/index.js");
+const cases = {
+  Container: () => W.Container({ child: W.Text({ text: "c" }) }),
+  Row: () => W.Row({ children: [W.Text({ text: "a" })] }),
+  Column: () => W.Column({ children: [W.Text({ text: "b" })] }),
+  Stack: () => W.Stack({ children: [W.Text({ text: "s" })] }),
+  Icon: () => W.Icon({ name: "home" }),
+  Avatar: () => W.Avatar({ name: "Ada" }),
+  Badge: () => W.Badge({ value: 1, child: W.Text({ text: "x" }) }),
+  Divider: () => W.Divider({}),
+  Card: () => W.Card({ child: W.Text({ text: "card" }) }),
+  Chip: () => W.Chip({ label: "chip" }),
+  ProgressBar: () => W.ProgressBar({ value: 40 }),
+  Switch: () => W.Switch({ value: true }),
+  Radio: () => W.Radio({}),
+};
+const problems = [];
+for (const [name, make] of Object.entries(cases)) {
+  try {
+    const built = make();
+    if (!built || built.nodeType !== 1) problems.push(`${name}: no element`);
+  } catch (error) {
+    problems.push(`${name}: ${error.message}`);
+  }
+}
+check(problems.length === 0, "did not build in Node:\n  " + problems.join("\n  "));
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
