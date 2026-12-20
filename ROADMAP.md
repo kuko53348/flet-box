@@ -2004,6 +2004,16 @@ instead of seven copies of the same thing in every project.
   framework-UI, a11y, prop-registry and scale gates passed; `npm test` exit 0;
   the last verified full browser suite is **1273 OK** (the run after this
   change printed nothing, so it is not claimed).
+- **2026-12-21 - Batch 196 (media.js uses the bridge, §9.2):** `scanMedia` now
+  calls the plugin through `callPlugin` instead of awaiting `native.scan`
+  directly, and rethrows `answer.error` so its rejection contract is exactly
+  what it was (the plugin's own message). One error policy for native answers,
+  and the web path is untouched. A parity guard stubs `globalThis.Capacitor`
+  with a fake plugin (items read, a throw still rejects with its message).
+  Evidence: regression **491 OK**, the guard green by construction (it is a
+  refactor, not a bug fix); the framework-UI, a11y, prop-registry and scale
+  gates passed; bundle accepted; the full browser suite **1275 OK** and
+  `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

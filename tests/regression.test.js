@@ -12182,6 +12182,42 @@ async function run() {
     ok(none.ok === false && none.unsupported === true, "a missing method was not reported");
   });
 
+  // ------------------------------------------------- audit batch 196 (2026-12)
+  await t("tools: scanMedia normalizes a native answer and keeps its rejection", async () => {
+    // The bridge answered in its own shape; one helper now reads them all.
+    const { scanMedia } = await import("../src/tools/media.js");
+    const original = globalThis.Capacitor;
+    try {
+      globalThis.Capacitor = {
+        Plugins: {
+          MediaLibrary: {
+            scan: async () => ({ items: [{ uri: "file:///a.mp3", type: "audio", fileName: "a.mp3" }] }),
+          },
+        },
+      };
+      const found = await scanMedia({ type: "audio" });
+      ok(found.length === 1, `the native items were not read (${found.length})`);
+      globalThis.Capacitor = {
+        Plugins: {
+          MediaLibrary: {
+            scan: () => {
+              throw new Error("denied");
+            },
+          },
+        },
+      };
+      let rejected = null;
+      try {
+        await scanMedia({});
+      } catch (error) {
+        rejected = error;
+      }
+      ok(rejected && /denied/.test(rejected.message), `rejected ${rejected && rejected.message}`);
+    } finally {
+      globalThis.Capacitor = original;
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

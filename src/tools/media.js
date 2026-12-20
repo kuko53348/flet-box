@@ -52,6 +52,8 @@
  */
 
 /** The native bridge, when the app runs inside Capacitor. */
+import { callPlugin } from "./native.js";
+
 const bridge = () => globalThis.Capacitor?.Plugins?.MediaLibrary ?? null;
 
 const TYPE_HEADS = new Set(["audio", "video", "image"]);
@@ -246,8 +248,11 @@ const webFiles = async(options) => {
 export const scanMedia = async(options = {}) => {
   const native = bridge();
   if (native && typeof native.scan === "function") {
-    const response = await native.scan({ type: options.type || "audio" });
-    const raw = Array.isArray(response?.items) ? response.items : [];
+    // The shared bridge shape: a throw comes back as a value, and the
+    // rejection contract of this function is preserved below.
+    const answer = await callPlugin(native, "scan", { type: options.type || "audio" });
+    if (!answer.ok) throw answer.error;
+    const raw = Array.isArray(answer.value?.items) ? answer.value.items : [];
     return filterMedia(raw.map(normalize).filter(Boolean), options);
   }
   const files = await webFiles(options);
