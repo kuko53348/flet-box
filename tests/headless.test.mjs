@@ -272,4 +272,25 @@ sheet.open();
 check(typeof sheet.getElement === "function" && sheet.getElement(), "no overlay element");
 sheet.destroy();
 
+// A preset dialog: the unified overlay controller from batch 112.
+const { AlertDialog } = await import("../src/widgets/AlertDialog.js");
+const dialog = AlertDialog({
+  title: "dialog",
+  message: "are you sure?",
+  confirmText: "yes",
+  cancelText: "no",
+  onConfirm: () => {},
+  onCancel: () => {},
+  onClose: () => {},
+  variant: "danger",
+  showCancel: true,
+  width: 300,
+  borderRadius: 12,
+});
+check(dialog && dialog.el && dialog.el.nodeType === 1, "AlertDialog exposes no element");
+check(typeof dialog.setLoading === "function", "AlertDialog lost the controller methods");
+dialog.open();
+dialog.close();
+dialog.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

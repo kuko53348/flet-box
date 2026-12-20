@@ -1973,6 +1973,11 @@ instead of seven copies of the same thing in every project.
   `MiniElement.getContext("2d")` returned a no-op context (drawing and
   measuring stubs, gradients included), which is enough for widgets that draw
   but are checked structurally, not visually. `npm test` exit 0.
+- **2026-12-21 - Batch 192 (headless: the AlertDialog fixture, §9.1):** the
+  Node guard builds `AlertDialog` with its whole documented prop set and walks
+  its whole cycle (the element `el`, `setLoading` present, `open`, `close`,
+  `destroy`) on the unified overlay controller. No new gap in the minimal DOM.
+  `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
