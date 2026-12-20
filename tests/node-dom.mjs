@@ -8,7 +8,13 @@ class MiniElement extends EventTarget {
     this.nodeType = 1;
     this.children = [];
     this.parentNode = null;
-    this.style = {};
+    // A CSSStyleDeclaration is not a plain object: widgets use the methods.
+    this.style = {
+      setProperty(name, value) { this[name] = String(value); },
+      getPropertyValue(name) { return this[name] === undefined ? "" : String(this[name]); },
+      removeProperty(name) { const previous = this[name]; delete this[name]; return previous ?? ""; },
+      cssText: "",
+    };
     this.attributes = {};
     this.dataset = {};
     this._text = "";

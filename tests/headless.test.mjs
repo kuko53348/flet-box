@@ -90,4 +90,40 @@ const fullButton = Button({
 });
 check(fullButton && fullButton.textContent.includes("btn"), "the full Button prop set did not build");
 
+// The field is the next browser-only shape: it touches fonts, validation and
+// the native input, all of which the minimal DOM has to provide.
+const { Input } = await import("../src/widgets/Input.js");
+let validated = null;
+const field = Input({
+  value: "abc",
+  placeholder: "type",
+  type: "text",
+  label: "label",
+  error: false,
+  disabled: false,
+  readonly: false,
+  required: true,
+  size: "medium",
+  variant: "outlined",
+  fullWidth: true,
+  borderRadius: 8,
+  validation: "letters",
+  maxLength: 20,
+  iconLeft: "search",
+  iconColor: "#888",
+  iconSize: 18,
+  onIconPress: () => {},
+  clearable: true,
+  showValidationMessage: true,
+  showValidationIcon: true,
+  onValidated: (valid) => { validated = valid; },
+  onChange: () => {},
+  onInput: () => {},
+  onFocus: () => {},
+  onBlur: () => {},
+});
+check(field && typeof field.getValue === "function", "Input did not build");
+check(field.getValue() === "abc", `Input lost its value (${field.getValue()})`);
+check(field.isValid() === true, "a letters-only value was not valid");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

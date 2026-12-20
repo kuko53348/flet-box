@@ -1930,6 +1930,13 @@ instead of seven copies of the same thing in every project.
   fails here too. No red was possible: the minimal DOM already supported both,
   and the guard stayed green on its first run (`headless: ok SPAN hola`). It is
   the first browser-only shape moved into Node.
+- **2026-12-21 - Batch 184 (headless: the Input fixture, §9.1):** the Node
+  guard builds `Input` with its whole documented prop set (the `props-full`
+  fixture) and checks the value survives and `isValid()` answers. It grew
+  through real gaps: `style` was a plain object without `setProperty`, which
+  is now a CSSStyleDeclaration-like shim, and the first draft asserted
+  `onValidated` at construction, which the widget does not do (removed: live
+  validation stays a browser test). `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
