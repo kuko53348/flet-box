@@ -1886,6 +1886,16 @@ instead of seven copies of the same thing in every project.
   selftest was red first ("the injected divergence was not reported"), then
   green; the checker reports 55 known, 0 new; `npm test` exit 0; the full
   browser suite **1271 OK**.
+- **2026-12-21 - Batch 179 (read a picked file, §7.2):** `readFileAsText(file)`
+  in `src/tools/file.js` resolves the text of a `File`/`Blob` (JSON, CSV,
+  Markdown) and rejects on a missing file instead of hanging like a
+  hand-written `FileReader` promise. It pairs with `FilePicker` and
+  `downloadFile`. Exported from the tools and the package, typed and
+  snippet-covered (helper count 163 → 164). Evidence: regression **488 OK**,
+  the guard proven red first (`readFileAsText is not a function`) and then
+  reading a text file, parsing a JSON one and rejecting a missing one; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1272 OK** and `npm test` exit 0.
 - **2026-12-21 - checkpoint:** every batch above is committed on `features`
   and the four checkers, `npm test` and the 11 browser suites are green.
 ---

@@ -12106,6 +12106,24 @@ async function run() {
     clearRouter();
   });
 
+  // ------------------------------------------------- audit batch 179 (2026-12)
+  await t("tools: readFileAsText resolves what a picked file holds", async () => {
+    // Reading a File was another hand-written FileReader promise.
+    const { readFileAsText } = await import("../src/tools/file.js");
+    const file = new File(["hola mundo"], "a.txt", { type: "text/plain" });
+    ok((await readFileAsText(file)) === "hola mundo", "text mismatch");
+    const json = new File(['{"a":1}'], "a.json", { type: "application/json" });
+    const parsed = JSON.parse(await readFileAsText(json));
+    ok(parsed.a === 1, "json mismatch");
+    let failed = false;
+    try {
+      await readFileAsText(null);
+    } catch {
+      failed = true;
+    }
+    ok(failed, "a missing file should reject");
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

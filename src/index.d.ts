@@ -4193,6 +4193,8 @@ declare module 'flet-box' {
   export function useFirstRun(key?: string): boolean;
   /** Downloads content as a file (a Blob keeps its own type). Returns false outside a browser. */
   export function downloadFile(name: string, content: string | Blob | ArrayBuffer | Uint8Array, options?: { type?: string }): boolean;
+  /** Reads a picked File as text; rejects when there is no file. */
+  export function readFileAsText(file: File | Blob): Promise<string>;
   /** Tracks a pointer drag on one axis; the end carries distance, velocity and direction. */
   export function trackDrag(element: HTMLElement, options?: {
     axis?: "x" | "y";

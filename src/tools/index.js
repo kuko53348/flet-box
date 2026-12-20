@@ -11,7 +11,7 @@ export { getSafeAreaInsets } from "./insets.js";
 export { formatCode, isFormatted } from "./jsFormat.js";
 export { parseFletBoxModule, printFletBoxModule } from "./fletboxModule.js";
 export { trackDrag } from "./gesture.js";
-export { downloadFile } from "./file.js";
+export { downloadFile, readFileAsText } from "./file.js";
 export { useFirstRun } from "./firstRun.js";
 export {
   BREAKPOINTS,

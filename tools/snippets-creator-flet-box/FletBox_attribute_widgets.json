@@ -1023,6 +1023,13 @@
       "if (useFirstRun(\"tour\")) console.log(\"show the tour\");"
     ]
   },
+  "FletBox widgets readFileAsText": {
+    "prefix": "readFileAsText",
+    "description": "Make a FletBox widgets readFileAsText widget",
+    "body": [
+      "const text = await readFileAsText(file);"
+    ]
+  },
   "FletBox widgets downloadFile": {
     "prefix": "downloadFile",
     "description": "Make a FletBox widgets downloadFile widget",

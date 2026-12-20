@@ -31,3 +31,24 @@ export const downloadFile = (name, content, { type = "text/plain;charset=utf-8" 
   setTimeout(() => URL.revokeObjectURL(url), 0);
   return true;
 };
+
+/**
+ * Read a picked `File` as text (JSON, CSV, Markdown…).
+ *
+ * A missing file rejects instead of hanging: a promise nobody settles is the
+ * usual shape of a hand-written FileReader.
+ *
+ * @param {File|Blob} file
+ * @returns {Promise<string>}
+ */
+export const readFileAsText = (file) =>
+  new Promise((resolve, reject) => {
+    if (!file || typeof FileReader === "undefined") {
+      reject(new Error("readFileAsText: a File is required in a browser"));
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(reader.error || new Error("readFileAsText failed"));
+    reader.readAsText(file);
+  });
