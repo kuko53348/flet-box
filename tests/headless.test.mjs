@@ -253,4 +253,22 @@ check(carousel && carousel.nodeType === 1, "Carousel did not build");
 carousel.next();
 check(carousel.getCurrentIndex() === 1, `next() did not move (${carousel.getCurrentIndex()})`);
 
+// A sheet is a controller too, with a drag handle and its own overlay.
+const { BottomSheet } = await import("../src/widgets/BottomSheet.js");
+const sheet = BottomSheet({
+  title: "sheet",
+  content: Text({ text: "body" }),
+  actions: [Button({ text: "ok" })],
+  height: 200,
+  showDragHandle: true,
+  closeOnOverlayClick: true,
+  showCloseButton: true,
+  onOpen: () => {},
+  onClose: () => {},
+});
+check(sheet && typeof sheet.open === "function", "BottomSheet did not build");
+sheet.open();
+check(typeof sheet.getElement === "function" && sheet.getElement(), "no overlay element");
+sheet.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

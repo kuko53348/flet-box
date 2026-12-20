@@ -1961,6 +1961,12 @@ instead of seven copies of the same thing in every project.
   guard builds `Carousel` with its whole documented prop set and calls
   `next()`, checking `getCurrentIndex()` moved: the slide/track bookkeeping
   runs without a browser. No new gap in the minimal DOM. `npm test` exit 0.
+- **2026-12-21 - Batch 190 (headless: the BottomSheet fixture, §9.1):** the
+  Node guard builds `BottomSheet` with its whole documented prop set, opens it
+  and checks the overlay element before destroying it. The first draft read
+  `isOpen`, which is not part of the sheet's public surface (it was
+  `undefined`, not `false`), so the guard now asks `getElement()` instead.
+  `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
