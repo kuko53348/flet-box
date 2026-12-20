@@ -1896,8 +1896,16 @@ instead of seven copies of the same thing in every project.
   reading a text file, parsing a JSON one and rejecting a missing one; the
   framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
   the full browser suite **1272 OK** and `npm test` exit 0.
-- **2026-12-21 - checkpoint:** every batch above is committed on `features`
-  and the four checkers, `npm test` and the 11 browser suites are green.
+- **2026-12-21 - Batch 180 (first slice of the headless harness, §9.1):**
+  `tests/node-dom.mjs` installs the smallest DOM `WidgetFactory` can build on
+  (elements with style/attributes/children/events, a document with head and
+  body, memory localStorage and sessionStorage, stub observers, rAF) and
+  `tests/headless.test.mjs` mounts a real `Text` widget in Node and checks its
+  text and style. It runs first in `npm test`. It is not a browser: no layout,
+  no paint, no real events, so it is for construction and prop logic, not
+  measurement. Evidence: the first run failed on the missing `prepend`
+  (`document.body.prepend is not a function`) and the second printed
+  `headless: ok SPAN hola`; `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

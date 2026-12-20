@@ -1,0 +1,123 @@
+// tests/node-dom.mjs
+// The smallest DOM WidgetFactory can build a widget on, for Node tests.
+// It is not a browser: no layout, no paint, no real events.
+class MiniElement extends EventTarget {
+  constructor(tag) {
+    super();
+    this.tagName = String(tag).toUpperCase();
+    this.nodeType = 1;
+    this.children = [];
+    this.parentNode = null;
+    this.style = {};
+    this.attributes = {};
+    this._text = "";
+    this.id = "";
+    this.className = "";
+    this.classList = {
+      add: (...names) => { const set = new Set(this.className.split(" ").filter(Boolean)); names.forEach((n) => set.add(n)); this.className = [...set].join(" "); },
+      remove: (...names) => { const set = new Set(this.className.split(" ").filter(Boolean)); names.forEach((n) => set.delete(n)); this.className = [...set].join(" "); },
+      contains: (name) => this.className.split(" ").includes(name),
+      toggle: (name) => (this.classList.contains(name) ? (this.classList.remove(name), false) : (this.classList.add(name), true)),
+    };
+  }
+  get textContent() { return this._text + this.children.map((child) => child.textContent).join(""); }
+  set textContent(value) { this._text = String(value); this.children = []; }
+  get innerHTML() { return this.textContent; }
+  set innerHTML(value) { this.textContent = value; }
+  setAttribute(name, value) { this.attributes[name] = String(value); if (name === "id") this.id = String(value); if (name === "class") this.className = String(value); }
+  getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; }
+  removeAttribute(name) { delete this.attributes[name]; }
+  hasAttribute(name) { return name in this.attributes; }
+  appendChild(child) { if (child.parentNode) child.parentNode.removeChild(child); child.parentNode = this; this.children.push(child); return child; }
+  insertBefore(child, reference) { if (child.parentNode) child.parentNode.removeChild(child); const at = reference ? this.children.indexOf(reference) : -1; if (at < 0) this.children.push(child); else this.children.splice(at, 0, child); child.parentNode = this; return child; }
+  removeChild(child) { const at = this.children.indexOf(child); if (at >= 0) this.children.splice(at, 1); child.parentNode = null; return child; }
+  remove() { if (this.parentNode) this.parentNode.removeChild(this); }
+  replaceChildren(...nodes) { [...this.children].forEach((child) => this.removeChild(child)); nodes.forEach((node) => this.appendChild(node)); }
+  prepend(...nodes) { [...nodes].reverse().forEach((node) => this.insertBefore(node, this.firstChild)); }
+  append(...nodes) { nodes.forEach((node) => this.appendChild(node)); }
+  get firstChild() { return this.children[0] ?? null; }
+  get firstElementChild() { return this.children[0] ?? null; }
+  get lastElementChild() { return this.children[this.children.length - 1] ?? null; }
+  get childNodes() { return this.children; }
+  get isConnected() { let node = this; while (node.parentNode) node = node.parentNode; return node === globalThis.document?.documentElement; }
+  get offsetWidth() { return 0; }
+  get offsetHeight() { return 0; }
+  getBoundingClientRect() { return { x: 0, y: 0, width: 0, height: 0, top: 0, left: 0, right: 0, bottom: 0 }; }
+  getClientRects() { return []; }
+  focus() {}
+  blur() {}
+  matches(selector) { return match(this, selector); }
+  querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
+  querySelectorAll(selector) {
+    const found = [];
+    const walk = (node) => { for (const child of node.children) { if (match(child, selector)) found.push(child); walk(child); } };
+    walk(this);
+    return found;
+  }
+}
+const match = (node, selector) => {
+  if (selector.startsWith("#")) return node.id === selector.slice(1);
+  if (selector.startsWith(".")) return node.classList.contains(selector.slice(1));
+  const attr = /^\[([\w-]+)(?:=["']?([^"']*)["']?)?\]$/.exec(selector);
+  if (attr) return attr[2] === undefined ? node.hasAttribute(attr[1]) : node.getAttribute(attr[1]) === attr[2];
+  return node.tagName === selector.toUpperCase();
+};
+class MiniDocument extends EventTarget {
+  constructor() {
+    super();
+    this.documentElement = new MiniElement("html");
+    this.head = new MiniElement("head");
+    this.body = new MiniElement("body");
+    this.documentElement.appendChild(this.head);
+    this.documentElement.appendChild(this.body);
+    this.scrollingElement = this.documentElement;
+    this.hidden = false;
+  }
+  createElement(tag) { return new MiniElement(tag); }
+  createTextNode(text) { const node = new MiniElement("#text"); node.nodeType = 3; node._text = String(text); return node; }
+  createDocumentFragment() { return new MiniElement("#fragment"); }
+  getElementById(id) { return this.documentElement.querySelector("#" + id); }
+  querySelector(selector) { return this.documentElement.querySelector(selector); }
+  querySelectorAll(selector) { return this.documentElement.querySelectorAll(selector); }
+}
+const memoryStorage = () => {
+  const data = new Map();
+  return {
+    get length() { return data.size; },
+    key: (index) => [...data.keys()][index] ?? null,
+    getItem: (key) => (data.has(key) ? data.get(key) : null),
+    setItem: (key, value) => { data.set(String(key), String(value)); },
+    removeItem: (key) => { data.delete(key); },
+    clear: () => data.clear(),
+  };
+};
+export const installNodeDom = () => {
+  const document = new MiniDocument();
+  const window = {
+    document,
+    innerWidth: 1024,
+    innerHeight: 768,
+    devicePixelRatio: 1,
+    location: { pathname: "/", search: "", hash: "" },
+    history: { pushState() {}, replaceState() {}, state: null },
+    matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+    getComputedStyle: () => ({ getPropertyValue: () => "", transitionDuration: "0s", overflowY: "visible" }),
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  Object.assign(globalThis, {
+    window,
+    document,
+    localStorage: memoryStorage(),
+    sessionStorage: memoryStorage(),
+    getComputedStyle: window.getComputedStyle,
+    matchMedia: window.matchMedia,
+    devicePixelRatio: 1,
+    MutationObserver: class { observe() {} disconnect() {} takeRecords() { return []; } },
+    ResizeObserver: class { observe() {} unobserve() {} disconnect() {} },
+    IntersectionObserver: class { observe() {} disconnect() {} },
+    requestAnimationFrame: (callback) => setTimeout(() => callback(Date.now()), 0),
+    cancelAnimationFrame: (handle) => clearTimeout(handle),
+  });
+  return { document, window };
+};
