@@ -1924,6 +1924,12 @@ instead of seven copies of the same thing in every project.
   the minimal DOM (`dataset`, then `HTMLElement`/`Element`/`Node` aliases).
   It is Node-only, so the browser suite is untouched: last verified
   **1272 OK**; `npm test` exit 0.
+- **2026-12-21 - Batch 183 (headless: full prop sets, §9.1):** the Node guard
+  now also constructs `Text` and `Button` with their whole documented prop set
+  (the shapes `props-full` checks in Chrome), so a prop that needs a DOM API
+  fails here too. No red was possible: the minimal DOM already supported both,
+  and the guard stayed green on its first run (`headless: ok SPAN hola`). It is
+  the first browser-only shape moved into Node.
 ---
 
 ## 1. Where we are (what not to touch)

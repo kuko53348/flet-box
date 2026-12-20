@@ -58,4 +58,36 @@ for (const [name, make] of Object.entries(cases)) {
 }
 check(problems.length === 0, "did not build in Node:\n  " + problems.join("\n  "));
 
+// Moved from the browser (props-full): the whole documented prop set of one
+// widget must construct here too, not only in Chrome.
+const fullText = Text({
+  text: "text",
+  size: 14,
+  color: "#222",
+  weight: "600",
+  align: "left",
+  italic: true,
+  decoration: "underline",
+  lineHeight: 1.4,
+  letterSpacing: 0.4,
+  textStroke: "2px #fff",
+  paintOrder: "stroke fill",
+});
+check(fullText && fullText.textContent.includes("text"), "the full Text prop set did not build");
+const fullButton = Button({
+  text: "btn",
+  onPress: () => {},
+  variant: "filled",
+  bgColor: "#3366ff",
+  color: "#fff",
+  size: "medium",
+  fullWidth: false,
+  borderRadius: 10,
+  elevation: 2,
+  icon: "home",
+  iconPosition: "left",
+  padding: 8,
+});
+check(fullButton && fullButton.textContent.includes("btn"), "the full Button prop set did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
