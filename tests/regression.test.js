@@ -12218,6 +12218,27 @@ async function run() {
     }
   });
 
+  // ------------------------------------------------- audit batch 197 (2026-12)
+  await t("Scaffold: a kept screen is dropped when its path stops existing", () => {
+    // The kept-screen cache was keyed by path forever: a route that went away
+    // kept its screen mounted (and its memory) for the app's life.
+    let built = 0;
+    const screen = () => {
+      built += 1;
+      return W.Text({ text: `gone ${built}` });
+    };
+    const home = () => W.Text({ text: "home" });
+    initRouter({ "/": home, "/gone": { body: screen, keepAlive: true } }, "/gone");
+    const shell = mount(Scaffold({ routes: { "/": home, "/gone": { body: screen, keepAlive: true } } }));
+    ok(built === 1, `built ${built}`);
+    // The path disappears from the map, then comes back.
+    initRouter({ "/": home }, "/");
+    initRouter({ "/": home, "/gone": { body: screen, keepAlive: true } }, "/gone");
+    ok(built === 2, `the stale kept screen was reused (${built})`);
+    shell.remove();
+    clearRouter();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

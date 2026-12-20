@@ -18,6 +18,7 @@
  */
 
 import { parseQuery, buildQuery } from "../tools/url.js";
+import { dropKeptScreen } from "../core/keepAlive.js";
 
 /**
  * The router's state. One object per router: the module-level exports work on
@@ -340,7 +341,14 @@ const flattenRoutes = (map, prefix = "", layouts = [], inherited = null) => {
 };
 
 export const initRouter = (routesConfig, initialPath = null, options = {}) => {
+  // A path that stops existing cannot be visited again: its kept screen
+  // would stay mounted (and retained) for the app's life. Only the paths this
+  // router owned before are touched, so another embedded router keeps its own.
+  const previousPaths = new Set(Object.keys(routerState.routes));
   routerState.routes = flattenRoutes(routesConfig);
+  for (const gone of previousPaths) {
+    if (!(gone in routerState.routes)) dropKeptScreen(`path:${gone}`);
+  }
   routerState.hashMode = Boolean(options.hash);
 
   // Prefer the explicit initialPath; fall back to the live browser URL so

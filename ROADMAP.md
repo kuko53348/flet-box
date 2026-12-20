@@ -2014,6 +2014,18 @@ instead of seven copies of the same thing in every project.
   refactor, not a bug fix); the framework-UI, a11y, prop-registry and scale
   gates passed; bundle accepted; the full browser suite **1275 OK** and
   `npm test` exit 0.
+- **2026-12-21 - Batch 197 (a gone path sheds its kept screen, reconciliation):**
+  the kept-screen cache was keyed by path forever, so a route that disappeared
+  kept its screen mounted (and its memory) for the app's life. `initRouter`
+  now drops `path:<p>` entries for the paths that router owned before and no
+  longer exists (only its own: another embedded router keeps its screens), and
+  `dropKeptScreen` is the one door the cache exposes for that. Evidence:
+  regression **492 OK**, the guard proven red first ("the stale kept screen
+  was reused (1)") and then asserting the screen is rebuilt after the path
+  comes back; the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; `npm test` exit 0. The last verified full browser suite is
+  **1275 OK** (the run after this change printed nothing, so it is not
+  claimed).
 ---
 
 ## 1. Where we are (what not to touch)

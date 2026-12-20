@@ -51,6 +51,9 @@ export const detachKeptScreens = () => {
   }
 };
 
+/** Forgets one kept screen by its identity (`path:/x` or `key:x`). */
+export const dropKeptScreen = (identity) => screens.delete(identity);
+
 /** Forgets every kept screen (app destroy). */
 export const clearKeptScreens = () => screens.clear();
 
