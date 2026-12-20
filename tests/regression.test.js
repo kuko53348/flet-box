@@ -11954,6 +11954,45 @@ async function run() {
     }
   });
 
+  // ------------------------------------------------- audit batch 170 (2026-12)
+  await t("router: matchesPath is the segment rule isActive uses", async () => {
+    // The rule lived inside a stateful isActive, so nothing else could reuse it.
+    const { matchesPath } = await import("../src/navigations/Router.js");
+    ok(matchesPath("/users", "/users/42") === true, "nested path");
+    ok(matchesPath("/user", "/users") === false, "segment boundary");
+    ok(matchesPath("/", "/users") === false, "root is not a prefix");
+    ok(matchesPath("/users/42", "/users/42") === true, "exact");
+    ok(matchesPath("/users/", "/users/42") === true, "trailing slash");
+  });
+
+  // ------------------------------------------------- audit batch 171 (2026-12)
+  await t("storage: an instance can target another backend", async () => {
+    // createStorage always wrote to localStorage: Session could not share it.
+    const { createStorage } = await import("../src/services/Storage.js");
+    const session = createStorage({ namespace: "guard.sess", backend: sessionStorage });
+    ok(session.saveData("k", { a: 1 }) === true, "not saved");
+    ok(sessionStorage.getItem("guard.sess::k") !== null, "not in sessionStorage");
+    ok(localStorage.getItem("guard.sess::k") === null, "leaked into localStorage");
+    ok(session.getData("k").a === 1, "not read back");
+    session.deleteData("k");
+    ok(sessionStorage.getItem("guard.sess::k") === null, "not deleted");
+  });
+
+  // ------------------------------------------------- audit batch 172 (2026-12)
+  await t("session: one storage implementation, over sessionStorage", async () => {
+    // Session was a 300-line copy of Storage with a different error policy.
+    const { saveSession, getSession, deleteSession, getAllSessionKeys } =
+      await import("../src/services/Session.js");
+    const key = `guard.session.${Date.now()}`;
+    ok(saveSession(key, { b: 2 }) === true, "not saved");
+    ok(sessionStorage.getItem(key) !== null, "not in sessionStorage");
+    ok(localStorage.getItem(key) === null, "leaked into localStorage");
+    ok(getSession(key).b === 2, "not read back");
+    ok(getAllSessionKeys().includes(key), "keys do not list it");
+    deleteSession(key);
+    ok(sessionStorage.getItem(key) === null, "not deleted");
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

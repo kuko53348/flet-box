@@ -1773,6 +1773,47 @@ instead of seven copies of the same thing in every project.
   source carries the given repo after `start()`; the framework-UI, a11y,
   prop-registry and scale gates passed; bundle accepted; the full browser
   suite **1263 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 170 (matchesPath, §6/§5.4 groundwork):** the segment
+  rule lived inside the stateful `isActive`, so nothing else could reuse it.
+  It is now `matchesPath(path, current)` (a pure function: root is the root
+  only, a segment boundary decides, a trailing slash is ignored) and
+  `isActive(path, exact)` is one line over it. The Router's own guards and
+  `BottomBar`/`DrawerItem` keep working unchanged, and the first AppShell piece
+  can ask the same question without touching the global router. It stays an
+  internal export (not in the package barrel), so no public surface grows.
+  Evidence: regression **481 OK**, the guard proven red first (`matchesPath
+  is not a function`) and then checking nested path, segment boundary, root,
+  exact and trailing slash; the framework-UI, a11y, prop-registry and scale
+  gates passed; bundle accepted; the full browser suite **1264 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 171 (createStorage over any backend, §7.3):** the first
+  half of the Session unification. `Storage.js` reads its backend from
+  `store()` (localStorage by default) and `createStorage({ backend })` swaps
+  it for the length of each call with `withBackend`, restoring it after
+  (Storage is synchronous, so the swap cannot interleave). `createStorage({
+  namespace, ttl, backend: sessionStorage })` is then what `Session` will be
+  rebuilt on. The envelope needed no option after all: `withTtl` only wraps
+  when a ttl is given, so a ttl-0 write is already Session's plain JSON (the
+  decision recorded above stands). Evidence: regression **482 OK**, the guard
+  proven red first by temporarily making the swap a no-op ("not in
+  sessionStorage"), then asserting the write lands in sessionStorage, not
+  localStorage, reads back and deletes; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1265 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 172 (Session on the shared storage, §7.3):** `Session.js`
+  is now 48 lines instead of 313: it is `createStorage({ backend:
+  sessionStorage })` and its fourteen historical names are one-line aliases
+  (`saveSession` → `saveData`, `getSessionSize` → `getStorageSize`, …), with the
+  same default `Session` object. It inherits everything the copy lacked (ttl,
+  named errors, change notifications, the same prefix/suffix deletes) from one
+  implementation, and every existing Session guard stayed green. Evidence: a
+  parity guard (save lands in sessionStorage and not localStorage, reads
+  back, lists, deletes) plus the whole suite: regression **483 OK**, the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1266 OK** and `npm test` exit 0. It is a
+  swap-the-implementation refactor, so the parity guard is green by
+  construction (as for the earlier dedupes); the 17 existing Session/Storage
+  checks are what prove nothing changed.
 ---
 
 ## 1. Where we are (what not to touch)
@@ -2249,6 +2290,8 @@ music apps rewrite it as `m:ss` — add `{ pad, hours, empty }` options.
 - **Storage/Session/RamStore**: per-app namespace (`clearAllData` wiped the
   origin ✅), TTL, schema migrations, change subscription, named quota errors;
   `Session` is a 300-line copy of `Storage` → one factory over the same backend.
+  **Decided 2026-12-20:** the factory keeps `Session`'s plain-JSON format
+  (`envelope: false` for that backend), so no saved session becomes unreadable.
 - **Errors**: the journal lives in memory and is lost on reload exactly when it
   is needed; persist it, group it, allow downloading it. Stacks have no source
   maps in production.

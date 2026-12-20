@@ -845,15 +845,17 @@ export const getRoute = (path) => {
  * @param {boolean} [exact=true] - When false, matches any path that starts with `path`.
  * @returns {boolean}
  */
-export const isActive = (path, exact = true) => {
-  if (exact) return routerState.currentPath === path;
+export const matchesPath = (path, current = routerState.currentPath) => {
   // "/" is the whole app, not a prefix of it: only the root is the root.
-  if (!path || path === "/") return routerState.currentPath === "/" || routerState.currentPath === "";
+  if (!path || path === "/") return current === "/" || current === "";
   const base = path.endsWith("/") ? path.slice(0, -1) : path;
   // A segment boundary decides: /user must not match /users, but /users does
   // stay active on /users/42.
-  return routerState.currentPath === base || routerState.currentPath.startsWith(`${base}/`);
+  return current === base || current.startsWith(`${base}/`);
 };
+
+export const isActive = (path, exact = true) =>
+  exact ? routerState.currentPath === path : matchesPath(path);
 
 /**
  * Build a URL from a pattern with dynamic segments, filling in params and

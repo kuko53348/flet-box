@@ -29,6 +29,21 @@ import { clearAppStorage } from "../helpers/originStorage.js";
  * const allData = getAllData();
  */
 
+// The backend this call writes to. null means the page's localStorage;
+// createStorage({ backend }) swaps it for the length of a call, so one
+// implementation serves localStorage, sessionStorage or a test double.
+let storageBackend = null;
+const store = () => storageBackend || localStorage;
+const withBackend = (next, fn) => {
+  const previous = storageBackend;
+  storageBackend = next;
+  try {
+    return fn();
+  } finally {
+    storageBackend = previous;
+  }
+};
+
 // ========== TTL ==========
 /**
  * A value saved with a `ttl` wears this envelope so the expiry survives a
@@ -158,7 +173,7 @@ export const saveData = (key, value, options = {}) => {
   try {
     const previous = getData(key);
     const serialized = JSON.stringify(withTtl(value, options?.ttl));
-    localStorage.setItem(key, serialized);
+    store().setItem(key, serialized);
     notifyStorage(key, value, previous);
     return true;
   } catch (error) {
@@ -175,11 +190,11 @@ export const saveData = (key, value, options = {}) => {
  */
 export const getData = (key) => {
   try {
-    const value = localStorage.getItem(key);
+    const value = store().getItem(key);
     if (value === null) return null;
     const parsed = JSON.parse(value);
     if (expired(parsed)) {
-      localStorage.removeItem(key);
+      store().removeItem(key);
       return null;
     }
     return payload(parsed);
@@ -212,7 +227,7 @@ export const updateData = (key, newValue) => {
     if (!hasData(key)) return false;
 
     const previous = getData(key);
-    localStorage.setItem(key, JSON.stringify(newValue));
+    store().setItem(key, JSON.stringify(newValue));
     notifyStorage(key, newValue, previous);
     return true;
   } catch (error) {
@@ -229,9 +244,9 @@ export const updateData = (key, newValue) => {
  */
 export const deleteData = (key) => {
   try {
-    const raw = localStorage.getItem(key);
+    const raw = store().getItem(key);
     const previous = getData(key);
-    localStorage.removeItem(key);
+    store().removeItem(key);
     if (raw !== null) notifyStorage(key, null, previous);
     return true;
   } catch (error) {
@@ -250,7 +265,7 @@ export const clearAllData = () => {
     // Only the app's keys: `localStorage.clear()` also deleted the
     // framework's own preferences (theme, accent, contrast, shell UI)
     // and every other app on the origin.
-    const removed = clearAppStorage(localStorage);
+    const removed = clearAppStorage(store());
     removed.forEach((key) => notifyStorage(key, null, null));
     return true;
   } catch (error) {
@@ -268,7 +283,7 @@ export const clearAllData = () => {
 export const hasData = (key) => {
   let raw;
   try {
-    raw = localStorage.getItem(key);
+    raw = store().getItem(key);
   } catch (error) {
     console.error("Error checking data:", error);
     return false;
@@ -276,7 +291,7 @@ export const hasData = (key) => {
   if (raw === null) return false;
   try {
     if (expired(JSON.parse(raw))) {
-      localStorage.removeItem(key);
+      store().removeItem(key);
       return false;
     }
   } catch {
@@ -292,8 +307,8 @@ export const hasData = (key) => {
 export const getAllKeys = () => {
   try {
     const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < store().length; i++) {
+      const key = store().key(i);
       if (key) keys.push(key);
     }
     return keys;
@@ -313,10 +328,10 @@ export const getAllData = () => {
     // Expired entries are removed after the walk, never during it: removing
     // shifts the indices `localStorage.key(i)` is being read with.
     const expiredKeys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < store().length; i++) {
+      const key = store().key(i);
       if (key) {
-        const raw = localStorage.getItem(key);
+        const raw = store().getItem(key);
         if (raw === null) {
           result[key] = null;
           continue;
@@ -333,7 +348,7 @@ export const getAllData = () => {
         }
       }
     }
-    expiredKeys.forEach((key) => localStorage.removeItem(key));
+    expiredKeys.forEach((key) => store().removeItem(key));
     return result;
   } catch (error) {
     console.error("Error getting all data:", error);
@@ -350,7 +365,7 @@ export const getAllData = () => {
  */
 const sizeOfKeys = (keys) =>
   keys.reduce((total, key) => {
-    const value = localStorage.getItem(key);
+    const value = store().getItem(key);
     return total + (key.length + (value?.length || 0)) * 2;
   }, 0);
 
@@ -361,8 +376,8 @@ const sizeOfKeys = (keys) =>
 export const getStorageSize = () => {
   try {
     const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < store().length; i++) {
+      const key = store().key(i);
       if (key) keys.push(key);
     }
     return sizeOfKeys(keys);
@@ -382,15 +397,15 @@ export const deleteDataByPrefix = (prefix) => {
     let deleted = 0;
     const keysToRemove = [];
 
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < store().length; i++) {
+      const key = store().key(i);
       if (key && key.startsWith(prefix)) {
         keysToRemove.push(key);
       }
     }
 
     keysToRemove.forEach((key) => {
-      localStorage.removeItem(key);
+      store().removeItem(key);
       deleted++;
     });
 
@@ -411,15 +426,15 @@ export const deleteDataBySuffix = (suffix) => {
     let deleted = 0;
     const keysToRemove = [];
 
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
+    for (let i = 0; i < store().length; i++) {
+      const key = store().key(i);
       if (key && key.endsWith(suffix)) {
         keysToRemove.push(key);
       }
     }
 
     keysToRemove.forEach((key) => {
-      localStorage.removeItem(key);
+      store().removeItem(key);
       deleted++;
     });
 
@@ -436,7 +451,7 @@ export const deleteDataBySuffix = (suffix) => {
  */
 export const getItemCount = () => {
   try {
-    return localStorage.length;
+    return store().length;
   } catch (error) {
     console.error("Error getting item count:", error);
     return 0;
@@ -450,8 +465,8 @@ export const getItemCount = () => {
 export const isStorageAvailable = () => {
   try {
     const test = "__storage_test__";
-    localStorage.setItem(test, test);
-    localStorage.removeItem(test);
+    store().setItem(test, test);
+    store().removeItem(test);
     return true;
   } catch (e) {
     return false;
@@ -474,51 +489,58 @@ const NAMESPACE_SEPARATOR = "::";
  * @param {number} [options.ttl=0] - Default ttl for saved values (0 = never).
  * @returns {Object} The same API as `Storage`, scoped to the namespace.
  */
-export const createStorage = ({ namespace = "", ttl = 0 } = {}) => {
+export const createStorage = ({ namespace = "", ttl = 0, backend = null } = {}) => {
   const prefix = namespace ? `${namespace}${NAMESPACE_SEPARATOR}` : "";
   const keyOf = (key) => `${prefix}${key}`;
   const relative = (key) =>
     prefix && key.startsWith(prefix) ? key.slice(prefix.length) : key;
+  // With a backend, each call runs under it (Storage is synchronous, so the
+  // swap cannot interleave) and the module state is put back afterwards. One
+  // implementation, then, for localStorage, sessionStorage or a test double.
+  const run = (fn) => (backend ? withBackend(backend, fn) : fn());
   const ownedKeys = () =>
-    getAllKeys().filter((key) => !prefix || key.startsWith(prefix));
+    run(() => getAllKeys().filter((key) => !prefix || key.startsWith(prefix)));
 
   return {
     namespace,
     saveData: (key, value, options = {}) =>
-      saveData(keyOf(key), value, { ttl: options.ttl ?? ttl }),
-    getData: (key) => getData(keyOf(key)),
-    getDataSync: (key) => getDataSync(keyOf(key)),
-    updateData: (key, value) => updateData(keyOf(key), value),
-    deleteData: (key) => deleteData(keyOf(key)),
-    hasData: (key) => hasData(keyOf(key)),
+      run(() => saveData(keyOf(key), value, { ttl: options.ttl ?? ttl })),
+    getData: (key) => run(() => getData(keyOf(key))),
+    getDataSync: (key) => run(() => getDataSync(keyOf(key))),
+    updateData: (key, value) => run(() => updateData(keyOf(key), value)),
+    deleteData: (key) => run(() => deleteData(keyOf(key))),
+    hasData: (key) => run(() => hasData(keyOf(key))),
     getAllKeys: () => ownedKeys().map(relative),
-    getAllData: () => {
-      const all = getAllData();
-      const result = {};
-      for (const [key, value] of Object.entries(all)) {
-        if (!prefix || key.startsWith(prefix)) result[relative(key)] = value;
-      }
-      return result;
-    },
-    getStorageSize: () => sizeOfKeys(ownedKeys()),
-    deleteDataByPrefix: (keyPrefix) => deleteDataByPrefix(keyOf(keyPrefix)),
-    deleteDataBySuffix: (suffix) => {
-      let deleted = 0;
-      ownedKeys().forEach((key) => {
-        if (key.endsWith(suffix)) {
-          deleteData(key);
-          deleted++;
+    getAllData: () =>
+      run(() => {
+        const all = getAllData();
+        const result = {};
+        for (const [key, value] of Object.entries(all)) {
+          if (!prefix || key.startsWith(prefix)) result[relative(key)] = value;
         }
-      });
-      return deleted;
-    },
+        return result;
+      }),
+    getStorageSize: () => run(() => sizeOfKeys(ownedKeys())),
+    deleteDataByPrefix: (keyPrefix) => run(() => deleteDataByPrefix(keyOf(keyPrefix))),
+    deleteDataBySuffix: (suffix) =>
+      run(() => {
+        let deleted = 0;
+        ownedKeys().forEach((key) => {
+          if (key.endsWith(suffix)) {
+            deleteData(key);
+            deleted++;
+          }
+        });
+        return deleted;
+      }),
     getItemCount: () => ownedKeys().length,
-    clearAllData: () => {
-      if (!prefix) return clearAllData();
-      deleteDataByPrefix(prefix);
-      return true;
-    },
-    isStorageAvailable,
+    clearAllData: () =>
+      run(() => {
+        if (!prefix) return clearAllData();
+        deleteDataByPrefix(prefix);
+        return true;
+      }),
+    isStorageAvailable: () => run(() => isStorageAvailable()),
   };
 };
 

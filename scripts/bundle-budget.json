@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 680691,
-    "gzip": 212964,
-    "brotli": 176848,
+    "raw": 678812,
+    "gzip": 212672,
+    "brotli": 176737,
     "modules": {
       "src/widget-factory/translateProps.js": 50658,
       "src/widgets/Markdown.js": 23412,
@@ -15,7 +15,7 @@
       "src/navigations/Scaffold.js": 9286,
       "src/widgets/Dropdown.js": 9260,
       "src/widgets/CircularChart.js": 9258,
-      "src/navigations/Router.js": 8928,
+      "src/navigations/Router.js": 8897,
       "src/index.js": 8650,
       "src/widgets/SettingsScreen.js": 8632,
       "src/widgets/Input.js": 8476,
@@ -47,7 +47,7 @@
       "src/widgets/MultiSelect.js": 4394,
       "src/navigations/CollapsibleSideBar.js": 4356,
       "src/widgets/FilePicker.js": 4339,
-      "src/services/Storage.js": 4285,
+      "src/services/Storage.js": 4287,
       "src/navigations/AppBar.js": 4273,
       "src/widgets/ThemeSystem.js": 4239,
       "src/navigations/Drawer.js": 4067,
@@ -89,7 +89,6 @@
       "src/widgets/WheelPicker.js": 2625,
       "src/services/errorJournal.js": 2593,
       "src/widget-factory/processProps.js": 2559,
-      "src/services/Session.js": 2556,
       "src/utils/navigation.js": 2529,
       "src/widget-factory/effects.js": 2483,
       "src/animations/motion.js": 2458,
@@ -177,6 +176,7 @@
       "src/tools/store.js": 733,
       "src/tools/mapList.js": 733,
       "src/utils/mediaTime.js": 712,
+      "src/services/Session.js": 706,
       "src/utils/stopWebRefresh.js": 698,
       "src/utils/stackLayout.js": 690,
       "src/helpers/boxEdges.js": 685,
@@ -247,8 +247,8 @@
     }
   },
   "demo": {
-    "raw": 158250,
-    "gzip": 44905,
-    "brotli": 38903
+    "raw": 162028,
+    "gzip": 46339,
+    "brotli": 40140
   }
 }
