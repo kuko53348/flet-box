@@ -152,4 +152,29 @@ const slider = Slider({
 });
 check(slider && slider.nodeType === 1, "Slider did not build");
 
+// A dropdown owns a menu panel that opens on press.
+const { Dropdown } = await import("../src/widgets/Dropdown.js");
+const picker = Dropdown({
+  options: [
+    { label: "one", value: "1" },
+    { label: "two", value: "2" },
+  ],
+  value: "1",
+  placeholder: "pick",
+  disabled: false,
+  label: "l",
+  error: false,
+  variant: "outlined",
+  size: "medium",
+  borderRadius: 8,
+  color: "#222",
+  bgColor: "#fff",
+  textColor: "#222",
+  optionHoverColor: "#f0f0f0",
+  clearable: true,
+  width: 180,
+  onChange: () => {},
+});
+check(picker && picker.nodeType === 1, "Dropdown did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

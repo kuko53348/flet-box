@@ -1942,6 +1942,10 @@ instead of seven copies of the same thing in every project.
   orientation, the three callbacks). No gap this time: the minimal DOM already
   provides what it reads (zero geometry is enough to construct), and the guard
   stayed green on the first run. `npm test` exit 0.
+- **2026-12-21 - Batch 186 (headless: the Dropdown fixture, §9.1):** the Node
+  guard builds `Dropdown` with its whole documented prop set (options, value,
+  clearable, the colour family). It stayed green on the first run: no new gap.
+  `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
