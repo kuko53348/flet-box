@@ -1982,6 +1982,15 @@ instead of seven copies of the same thing in every project.
   guard builds `SnackBar` with its documented props (the action object
   included), shows it and checks the element before closing. No new gap in
   the minimal DOM. `npm test` exit 0.
+- **2026-12-21 - Batch 194 (reuse a route body, reconciliation):** `updateBody`
+  takes `{ repaint }` and a route config `reuse: true` keeps its body when a
+  notify arrives for the same path: the screen's own bindings patch its
+  widgets, so rebuilding it only threw its state away. The theme subscription
+  passes `repaint: true`, because a repaint must still rebuild (the colors
+  are baked at build). The guard was red first ("the same-path rebuild
+  rebuilt it (2)"), green after, and the theme guards of the full suite stay
+  green: regression **489 OK**, `npm test` exit 0, full browser suite
+  **1273 OK**.
 ---
 
 ## 1. Where we are (what not to touch)

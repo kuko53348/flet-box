@@ -531,7 +531,7 @@ const baseScaffold = (props = {}) => {
    * In router mode, also updates the AppBar, bottom bar, FAB, and sidebars
    * according to per-route visibility configuration.
    */
-  const updateBody = () => {
+  const updateBody = ({ repaint = false } = {}) => {
     if (!mainContentContainer) return;
     // No upfront clear: each branch resolves its incoming body first and
     // clears with that element kept, so reinstalling the same instance
@@ -572,6 +572,20 @@ const baseScaffold = (props = {}) => {
       // A keepAlive route is mounted once and then only shown or hidden: its
       // state (fields, scroll inside it, open panels) is the reason to ask.
       const nextPath = routerApi.getCurrentPath();
+      // A route that says `reuse` owns its updates: its own bindings patch the
+      // widgets they own, so a same-path notify must not throw them away. A
+      // repaint (theme) still rebuilds, because the colors are baked at build.
+      if (
+        routeConfig &&
+        typeof routeConfig === "object" &&
+        routeConfig.reuse === true &&
+        renderedPath === nextPath &&
+        !repaint &&
+        mainContentContainer &&
+        mainContentContainer.firstElementChild
+      ) {
+        return;
+      }
       // What identifies the mounted body: an explicit route `key` (the screen
       // is the same whatever the path, like a tab set), or the path itself for
       // a keepAlive route. Everything else is rebuilt.
@@ -742,7 +756,8 @@ const baseScaffold = (props = {}) => {
   // yesterday's palette (the canvas looked right while the bars stayed on
   // the old theme).
   unsubscribeTheme = subscribeTheme(() => {
-    updateBody();
+    // The shell repaints by rebuilding the body: the colors are in the widgets.
+    updateBody({ repaint: true });
   });
 
   buildStructure();

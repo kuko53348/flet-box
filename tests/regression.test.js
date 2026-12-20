@@ -12124,6 +12124,33 @@ async function run() {
     ok(failed, "a missing file should reject");
   });
 
+  // ------------------------------------------------- audit batch 194 (2026-12)
+  await t("Scaffold: a reuse route keeps its body on a same-path rebuild", async () => {
+    // A notify on the same path rebuilt the whole body, throwing away the
+    // screen's own state for nothing.
+    let built = 0;
+    const screen = () => {
+      built += 1;
+      return W.Text({ text: `reuse ${built}` });
+    };
+    const routes = {
+      "/": () => W.Text({ text: "home" }),
+      "/stable": { body: screen, reuse: true },
+    };
+    initRouter(routes, "/stable");
+    const shell = mount(Scaffold({ routes }));
+    const first = [...shell.querySelectorAll("*")].find(
+      (el) => !el.children.length && el.textContent.startsWith("reuse "),
+    );
+    ok(first, "the screen did not render");
+    ok(built === 1, `built ${built}`);
+    goTo("/stable"); // same location: the router notifies, the shell rebuilds
+    ok(built === 1, `the same-path rebuild rebuilt it (${built})`);
+    ok(first.isConnected, "the body was replaced");
+    shell.remove();
+    clearRouter();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
