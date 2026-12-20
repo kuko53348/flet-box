@@ -91,6 +91,14 @@ declare module 'flet-box' {
   export interface CommonProps extends StackPositionProps {
     width?: Size;
     height?: Size;
+    /** Alias of `width`. */
+    w?: Size;
+    /** Alias of `height`. */
+    h?: Size;
+    minW?: Size;
+    maxW?: Size;
+    minH?: Size;
+    maxH?: Size;
     // The engine routes `textAlign` as plain style on every widget (it is in
     // the prop registry next to `align`), so leaving it out of the contract
     // made `Container({ textAlign: 'center' })` a false error in the editor.
@@ -145,6 +153,12 @@ declare module 'flet-box' {
     paddingRight?: Size;
     paddingBottom?: Size;
     paddingLeft?: Size;
+    /** Alias of \`padding\` (uniform). */
+    p?: Padding;
+    /** Alias of \`paddingLeft\` + \`paddingRight\`. */
+    px?: Size;
+    /** Alias of \`paddingTop\` + \`paddingBottom\`. */
+    py?: Size;
     /** Logical paddings: they follow the element's `dir`. */
     paddingStart?: Size;
     paddingEnd?: Size;
@@ -166,7 +180,17 @@ declare module 'flet-box' {
     mr?: Size;
     mb?: Size;
     ml?: Size;
+    /** Alias of `margin` (uniform). */
+    m?: Margin;
+    /** Alias of `marginLeft` + `marginRight`. */
+    mx?: Size;
+    /** Alias of `marginTop` + `marginBottom`. */
+    my?: Size;
+    marginVertical?: Size;
+    marginHorizontal?: Size;
     bgColor?: Color;
+    /** Alias of `bgColor`. */
+    bg?: Color;
     // Alias kept because the engine routes it and every generated template uses
     // it: `bgColor` is the Flet-style short name for the same style.
     backgroundColor?: Color;

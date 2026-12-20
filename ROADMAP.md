@@ -1865,6 +1865,18 @@ instead of seven copies of the same thing in every project.
   was replaced when going to /b) and then asserting it is still connected;
   the framework-UI, a11y, prop-registry and scale gates passed; bundle
   accepted; the full browser suite **1271 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 177 (the short prop aliases in the types, §8):** the
+  engine routes `w`, `h`, `minW`, `maxW`, `minH`, `maxH`, `p`, `m`, `px`,
+  `py`, `mx`, `my`, `marginVertical`, `marginHorizontal` and `bg` on every
+  widget, but `CommonProps` declared none of them, so the editor underlined
+  documented calls. They are declared now (measured with the API parser: 15
+  missing before, none after) and the 100 prop tables were regenerated. It is
+  an additive type change, so there is no red guard to have: the evidence is
+  the parser measurement and the template type gate, which type-checks the
+  generated apps against `index.d.ts` (npm test exit 0). No runtime change;
+  the full browser suite **1271 OK**.
+- **2026-12-21 - checkpoint:** every batch above is committed on `features`
+  and the four checkers, `npm test` and the 11 browser suites are green.
 ---
 
 ## 1. Where we are (what not to touch)

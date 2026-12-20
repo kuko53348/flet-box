@@ -51,6 +51,12 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `position` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | CSS `position` value, or `stack` for centered stacking. |
 | `width` | `Size` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `w` | `Size` | The `w` value for the widget. |
+| `h` | `Size` | The `h` value for the widget. |
+| `minW` | `Size` | The `minW` value for the widget. |
+| `maxW` | `Size` | The `maxW` value for the widget. |
+| `minH` | `Size` | The `minH` value for the widget. |
+| `maxH` | `Size` | The `maxH` value for the widget. |
 | `textAlign` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | The `textAlign` value for the widget. |
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
@@ -82,6 +88,9 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `paddingRight` | `Size` | Space inside the widget, on the right edge only. |
 | `paddingBottom` | `Size` | Space inside the widget, on the bottom edge only. |
 | `paddingLeft` | `Size` | Space inside the widget, on the left edge only. |
+| `p` | `Padding` | The `p` value for the widget. |
+| `px` | `Size` | The `px` value for the widget. |
+| `py` | `Size` | The `py` value for the widget. |
 | `paddingStart` | `Size` | The `paddingStart` value for the widget. |
 | `paddingEnd` | `Size` | The `paddingEnd` value for the widget. |
 | `pt` | `Size` | Alias of `paddingTop`. |
@@ -99,7 +108,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `mr` | `Size` | Alias of `marginRight`. |
 | `mb` | `Size` | Alias of `marginBottom`. |
 | `ml` | `Size` | Alias of `marginLeft`. |
+| `m` | `Margin` | The `m` value for the widget. |
+| `mx` | `Size` | The `mx` value for the widget. |
+| `my` | `Size` | The `my` value for the widget. |
+| `marginVertical` | `Size` | The `marginVertical` value for the widget. |
+| `marginHorizontal` | `Size` | The `marginHorizontal` value for the widget. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
+| `bg` | `Color` | The `bg` value for the widget. |
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
