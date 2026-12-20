@@ -21,7 +21,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { checkUi } from "../bin/commands/checkUi.js";
+import { appPalette, checkUi } from "../bin/commands/checkUi.js";
 import { formatReport, runGates } from "../bin/commands/verify.js";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "fletbox-clean-ui-"));
@@ -671,6 +671,21 @@ await check("verify still reports the same finding inside an app", async() => {
   assert.ok(codes.includes("LIST_WITHOUT_STATE"), "an app lost the list-without-state finding");
   assert.equal(ui.accepted.length, 0, "an app's findings were accepted against the framework's baseline");
   assert.equal(ui.exitCode, 1, "an app's off-scale spacing did not fail the run");
+});
+
+// A token file may group both themes under one object (`const CUBAN = { light, dark }`).
+// The contrast rules measure the light page, so the light block is what they must
+// read - not whichever block happens to be written last.
+await check("a grouped palette is read as its light theme", async() => {
+  const file = path.join(scratch, "themes.js");
+  fs.writeFileSync(
+    file,
+    "const CUBAN = {\n  light: { accent: '#8A5A10' },\n  dark: { accent: '#F0A94A' }\n};\n",
+    "utf8",
+  );
+  const tokens = appPalette(file);
+  assert.equal(tokens.accent, "#8A5A10", `the dark block won: ${tokens.accent}`);
+  fs.rmSync(file, { force: true });
 });
 
 console.log(

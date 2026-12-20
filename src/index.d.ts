@@ -31,6 +31,8 @@ declare module 'flet-box' {
     onUnmount(fn: (widget: WidgetFactoryInstance) => void): void;
     /** Fire mount callbacks immediately when the widget is already connected. */
     triggerMount(): WidgetFactoryInstance;
+    /** Animate the widget out and unmount it; idempotent (later calls share the promise). */
+    exit(options?: { direction?: "up" | "down" | "left" | "right"; distance?: number; duration?: number; fade?: boolean; remove?: boolean }): Promise<WidgetFactoryInstance>;
     /** Release the widget's resources and remove it from the lifecycle registry. */
     _cleanup(): void;
   }
@@ -66,6 +68,8 @@ declare module 'flet-box' {
     bottom?: Size;
     left?: Size;
     inset?: Size;
+    /** Stable identity of the widget, written as `data-key`. */
+    key?: string;
     /** Logical spelling of `left`. */
     start?: Size;
     /** Logical spelling of `right`. */
@@ -109,6 +113,10 @@ declare module 'flet-box' {
     borderLeft?: string;
     borderRight?: string;
     cursor?: string;
+    // The registry routes it as plain style on every widget (a decorative
+    // overlay must not eat the pointer); without this line
+    // `Container({ pointerEvents: "none" })` was a false type error.
+    pointerEvents?: 'auto' | 'none' | 'all' | 'visible' | 'painted' | 'fill' | 'stroke' | string;
     // The engine routes `display` untouched; `Stack` sets it internally and an
     // app that overrides it is doing something the type must not forbid.
     display?: string;
@@ -137,6 +145,9 @@ declare module 'flet-box' {
     paddingRight?: Size;
     paddingBottom?: Size;
     paddingLeft?: Size;
+    /** Logical paddings: they follow the element's `dir`. */
+    paddingStart?: Size;
+    paddingEnd?: Size;
     pt?: Size;
     pr?: Size;
     pb?: Size;
@@ -148,6 +159,9 @@ declare module 'flet-box' {
     marginRight?: Size;
     marginBottom?: Size;
     marginLeft?: Size;
+    /** Logical margins: they follow the element's `dir`. */
+    marginStart?: Size;
+    marginEnd?: Size;
     mt?: Size;
     mr?: Size;
     mb?: Size;
@@ -258,6 +272,10 @@ declare module 'flet-box' {
     // so a correct `onPress: (checked: boolean) => ...` was underlined.
     onPress?: (event?: Event) => void;
     onClick?: (event?: Event) => void;
+    /** Fires once when a press is held down (pointer or touch). */
+    onLongPress?: (event?: Event) => void;
+    /** How long a press must be held, in ms. Default 500. */
+    longPressDelay?: number;
     /** Pointer enters the widget (the engine routes it to `mouseenter`). */
     onHover?: (event?: Event) => void;
     /** Pointer leaves the widget (the engine routes it to `mouseleave`). */
@@ -282,6 +300,13 @@ declare module 'flet-box' {
     whiteSpace?: 'normal' | 'nowrap' | 'pre' | 'pre-wrap' | 'pre-line' | string;
     id?: string;
     className?: string;
+    /** Explicit style escape hatch: inline styles under their flat-prop names,
+     *  plus `--custom` properties. Prefer flat props when one exists. */
+    css?: Record<string, string | number>;
+    /** Milliseconds (or a CSS time) that every later style change of this widget eases over. */
+    animate?: number | string;
+    /** Curve for `animate`: a framework easing name (`easeOut`) or any CSS timing function. */
+    animateCurve?: string;
     ref?: (widget: Widget) => void;
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */
@@ -323,6 +348,27 @@ declare module 'flet-box' {
     key: string,
     callback: (newValue: T, oldValue: T) => void
   ): () => void;
+
+  export interface Store<S extends Record<string, any> = Record<string, any>> {
+    /** The whole current state (a copy of the live object). */
+    get(): S;
+    /** One key's current value. */
+    get<K extends keyof S>(key: K): S[K];
+    set<K extends keyof S>(key: K, value: S[K]): void;
+    patch(values: Partial<S>): void;
+    reset(): void;
+    subscribe(callback: (state: S, previous: S) => void): () => void;
+    /** A live value for one key: pass it into a widget prop and the engine
+     *  binds that widget to the store's state key. */
+    value<K extends keyof S>(key: K): S[K];
+    /** Writes a pending (debounced) change now. */
+    flush(): void;
+  }
+  export function createStore<S extends Record<string, any>>(
+    key: string,
+    defaults?: S,
+    options?: { persist?: boolean; wait?: number }
+  ): Store<S>;
 
   // =========================================================================
   // Frontend services
@@ -366,6 +412,10 @@ declare module 'flet-box' {
   export function formatErrorReport(extra?: { note?: string; app?: string }): string;
   /** Installs the default error-report modal (createWidget already calls it). */
   export function ensureErrorReporter(options?: { githubRepo?: string | (() => string); frameworkRepo?: string | (() => string); appName?: string; appVersion?: string }): void;
+  /** Queues a short message: one SnackBar at a time, the rest waits. Returns how many are pending. */
+  export function toast(message: string, options?: { duration?: number; type?: "normal" | "success" | "error" | "warning" | "info"; action?: string; onAction?: () => void; onClose?: () => void }): number;
+  /** Drops the queue and hides the visible message. */
+  export function clearToasts(): void;
 
   export function saveSession<T>(key: string, value: T): boolean;
   export function getSession<T>(key: string): T | null;
@@ -382,7 +432,17 @@ declare module 'flet-box' {
   export function getSessionItemCount(): number;
   export function isSessionAvailable(): boolean;
 
-  export function saveData<T>(key: string, value: T): boolean;
+  export function saveData<T>(key: string, value: T, options?: { ttl?: number }): boolean;
+  export function subscribeStorage(
+    listener: (key: string | null, newValue: any, oldValue: any) => void
+  ): () => void;
+  export class StorageError extends Error {
+    constructor(message: string, code: "QUOTA_EXCEEDED" | "UNAVAILABLE", cause?: any);
+    code: "QUOTA_EXCEEDED" | "UNAVAILABLE";
+    cause?: any;
+  }
+  export function isQuotaError(error: any): boolean;
+  export function getLastStorageError(): StorageError | null;
   export function getData<T>(key: string): T | null;
   export function getDataSync<T>(key: string): T | null;
   export function updateData<T>(key: string, value: T): boolean;
@@ -402,6 +462,8 @@ declare module 'flet-box' {
     headers?: Record<string, string>;
     params?: Record<string, string | number | boolean | null | undefined>;
     timeout?: number;
+    /** Shape of the response; by default it follows the server's content type. */
+    responseType?: "json" | "text" | "blob" | "arrayBuffer" | "arraybuffer";
   }
 
   export function httpRequest<T = any>(
@@ -414,6 +476,9 @@ declare module 'flet-box' {
   export function httpPut<T = any>(url: string, options?: HttpRequestOptions): Promise<T>;
   export function httpPatch<T = any>(url: string, options?: HttpRequestOptions): Promise<T>;
   export function httpDelete<T = any>(url: string, options?: HttpRequestOptions): Promise<T>;
+  export function addInterceptor(
+    interceptor: (url: string, config: RequestInit) => { url?: string; config?: RequestInit } | void
+  ): () => void;
 
   // =========================================================================
   // Service namespaces
@@ -454,7 +519,28 @@ declare module 'flet-box' {
     isSessionAvailable: typeof isSessionAvailable;
   };
 
+  export interface NamespacedStorage {
+    namespace: string;
+    saveData: typeof saveData;
+    getData: typeof getData;
+    getDataSync: typeof getDataSync;
+    updateData: typeof updateData;
+    deleteData: typeof deleteData;
+    clearAllData: typeof clearAllData;
+    hasData: typeof hasData;
+    getAllKeys: typeof getAllKeys;
+    getAllData: typeof getAllData;
+    getStorageSize: typeof getStorageSize;
+    deleteDataByPrefix: typeof deleteDataByPrefix;
+    deleteDataBySuffix: typeof deleteDataBySuffix;
+    getItemCount: typeof getItemCount;
+    isStorageAvailable: typeof isStorageAvailable;
+  }
+
+  export function createStorage(options?: { namespace?: string; ttl?: number }): NamespacedStorage;
+
   export const Storage: {
+    subscribeStorage: typeof subscribeStorage;
     saveData: typeof saveData;
     getData: typeof getData;
     getDataSync: typeof getDataSync;
@@ -549,6 +635,8 @@ declare module 'flet-box' {
     crossAxisCount?: number;
     onEndReached?: () => void;
     onEndReachedThreshold?: number;
+    /** Fired with the virtual window ({ start, end }) every time it moves. */
+    onVisibleRangeChange?: (range: { start: number; end: number }) => void;
     onRefresh?: (done: () => void) => void;
     ListHeaderComponent?: (() => Widget) | Widget;
     ListFooterComponent?: (() => Widget) | Widget;
@@ -561,6 +649,7 @@ declare module 'flet-box' {
     data: any[];
     refreshing: boolean;
     updateData(newData: any[]): void;
+    getVisibleRange(): { start: number; end: number };
     scrollToIndex(index: number, animated?: boolean): void;
     scrollToStart(animated?: boolean): void;
     scrollToEnd(animated?: boolean): void;
@@ -663,6 +752,12 @@ declare module 'flet-box' {
     iconPosition?: 'left' | 'right' | 'top' | 'bottom';
     padding?: Padding;
     margin?: Margin;
+    /** A press in flight: a ring turns, the button is not pressable, `aria-busy` is set. */
+    loading?: boolean;
+    /** With a destination the button is a real `<a>`: a disabled or loading link loses its href. */
+    href?: string;
+    target?: string;
+    rel?: string;
   }
   export function Button(props: ButtonProps): FletWidget;
 
@@ -686,6 +781,8 @@ declare module 'flet-box' {
     circular?: boolean;
     downloadable?: boolean;
     downloadFileName?: string;
+    /** Layer shown when there is no usable source. Passing one makes the root a wrapper around the image. */
+    fallback?: Widget;
     onLoad?: (widget: Widget) => void;
     onError?: (widget: Widget) => void;
     onPress?: (event?: Event) => void;
@@ -754,6 +851,294 @@ declare module 'flet-box' {
   }
   export function Avatar(props: AvatarProps): FletWidget & {
     updateContent(newProps: Partial<AvatarProps>): void;
+  };
+
+  export interface AvatarGroupProps extends CommonProps {
+    /** Names, Avatar prop objects, or already-built elements, in order. */
+    avatars?: Array<string | AvatarProps | Widget>;
+    /** How many are drawn before the "+N" tail. */
+    max?: number;
+    /** Diameter of every circle, in framework units. */
+    size?: number;
+    /** How much each circle covers the previous one. */
+    overlap?: number;
+    /** Plate of the "+N" circle. */
+    extraColor?: Color;
+    /** Makes the "+N" circle pressable. */
+    onExtraPress?: () => void;
+    ariaLabel?: string;
+  }
+  export function AvatarGroup(props?: AvatarGroupProps): FletWidget;
+
+  export interface TimelineItem {
+    title?: string;
+    time?: string;
+    description?: string;
+    /** Highlight the dot with `activeColor`. */
+    active?: boolean;
+    /** Dot colour for this item (overrides the idle one). */
+    color?: string;
+  }
+  export interface TimelineProps extends CommonProps {
+    items?: TimelineItem[];
+    /** Dot diameter, in framework units. */
+    dotSize?: number;
+    lineColor?: Color;
+    activeColor?: Color;
+  }
+  export function Timeline(props?: TimelineProps): FletWidget;
+
+  export interface BreadcrumbProps extends CommonProps {
+    /** The trail, root first: `{ label, onPress }` per item. */
+    items?: Array<{ label: string; onPress?: () => void }>;
+    /** Material icon drawn between items. */
+    separator?: string;
+    /** Visible items before the middle folds into an ellipsis (0 = all). */
+    maxItems?: number;
+    ariaLabel?: string;
+  }
+  export function Breadcrumb(props?: BreadcrumbProps): FletWidget;
+
+  export interface AlertProps extends CommonProps {
+    type?: "info" | "success" | "warning" | "error";
+    title?: string | null;
+    message?: string | Widget | null;
+    /** Usually a small Button, after the copy. */
+    action?: Widget | null;
+    icon?: string;
+    dismissible?: boolean;
+    onDismiss?: () => void;
+  }
+  export function Alert(props?: AlertProps): FletWidget;
+
+  export interface NumberInputProps extends CommonProps {
+    value?: number;
+    min?: number;
+    max?: number;
+    /** Increment of a stepper press; its precision is the value's precision. */
+    step?: number;
+    onChange?: (value: number) => void;
+    disabled?: boolean;
+    ariaLabel?: string;
+  }
+  export function NumberInput(props?: NumberInputProps): FletWidget & {
+    getValue(): number;
+    setValue(next: number): void;
+  };
+
+  export interface MarqueeProps extends CommonProps {
+    /** What scrolls; it is duplicated, so keep it presentational. */
+    child?: Widget;
+    /** Pixels per second. */
+    speed?: number;
+    direction?: "left" | "right";
+    /** Space between the two copies, in framework units. */
+    gap?: number;
+    pauseOnHover?: boolean;
+  }
+  export function Marquee(props?: MarqueeProps): FletWidget;
+
+  export interface SwipeToDismissProps extends CommonProps {
+    child?: Widget;
+    /** Called after the row left the DOM. */
+    onDismiss?: () => void;
+    direction?: "right" | "left" | "both";
+    /** Share of the width that commits the swipe. */
+    threshold?: number;
+    /** Widget revealed under the row while it moves. */
+    background?: Widget | null;
+  }
+  export function SwipeToDismiss(props?: SwipeToDismissProps): FletWidget;
+
+  export interface ContextMenuItem {
+    label: string;
+    icon?: string;
+    onPress?: () => void;
+    disabled?: boolean;
+    /** Paint the item in the readable danger ink. */
+    danger?: boolean;
+  }
+  export interface ContextMenuProps extends CommonProps {
+    /** The area that opens the menu. */
+    child?: Widget;
+    items?: ContextMenuItem[];
+    /** Minimum panel width, in framework units. */
+    width?: number;
+  }
+  export function ContextMenu(props?: ContextMenuProps): FletWidget & {
+    open(x: number, y: number): void;
+    close(): void;
+  };
+
+  export interface PopoverProps extends CommonProps {
+    /** The trigger; make it focusable (a Button) for the keyboard. */
+    child?: Widget;
+    content?: Widget;
+    placement?: "top" | "bottom" | "left" | "right";
+    width?: number | string;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+  }
+  export function Popover(props?: PopoverProps): FletWidget & {
+    open(): void;
+    close(): void;
+    toggle(): void;
+  };
+
+  export interface PageProps extends CommonProps {
+    /** Widest the content gets, in framework units. */
+    maxWidth?: number;
+    /** Page gutter on every side. */
+    padding?: number;
+    /** Space between children. */
+    gap?: number;
+    /** Center the column when the parent is wider (true by default). */
+    centered?: boolean;
+    children?: Widget[];
+  }
+  export function Page(props?: PageProps): FletWidget;
+
+  export interface ScrollRowProps extends CommonProps {
+    children?: Widget[];
+    /** Space between children, in framework units. */
+    gap?: number;
+    /** Inner gutter, in framework units. */
+    padding?: number;
+    /** Keep the native scrollbar (hidden by default). */
+    showScrollbar?: boolean;
+  }
+  export function ScrollRow(props?: ScrollRowProps): FletWidget;
+
+  export interface OTPProps extends CommonProps {
+    /** How many digits. */
+    length?: number;
+    value?: string;
+    onChange?: (code: string) => void;
+    onComplete?: (code: string) => void;
+    /** Draw dots instead of digits. */
+    mask?: boolean;
+    /** Edge of one box, in framework units. */
+    size?: number;
+    gap?: number;
+    disabled?: boolean;
+    ariaLabel?: string;
+  }
+  export function OTP(props?: OTPProps): FletWidget & {
+    getValue(): string;
+    setValue(next: string): void;
+    clear(): void;
+    focus(): void;
+  };
+
+  export interface MediaHeaderProps extends CommonProps {
+    /** Photo source. */
+    image?: string;
+    title?: string;
+    subtitle?: string;
+    /** Height in framework units. */
+    height?: number;
+    /** Widget in the top-right corner (a back button, a favourite). */
+    action?: Widget | null;
+    /** Draw the gradient under the copy (true by default). */
+    scrim?: boolean;
+  }
+  export function MediaHeader(props?: MediaHeaderProps): FletWidget;
+
+  export interface AnimatedSwitcherProps extends CommonProps {
+    /** What is shown; `update({ content })` crossfades to the new one. */
+    content?: Widget;
+    /** Total fade time in milliseconds (half out, half in). */
+    duration?: number;
+  }
+  export function AnimatedSwitcher(props?: AnimatedSwitcherProps): FletWidget & {
+    switchTo(next: Widget): Promise<void>;
+    getContent(): Widget | null;
+  };
+
+  export interface SafeAreaProps extends CommonProps {
+    /** Edges to reserve: "all", one edge, or an array of them. */
+    edges?: "all" | "top" | "right" | "bottom" | "left" | Array<"top" | "right" | "bottom" | "left">;
+    /** How the inset is applied. */
+    mode?: "padding" | "margin";
+    /** Extra space on every reserved edge, in framework units. */
+    minimum?: number;
+  }
+  export function SafeArea(props?: SafeAreaProps): FletWidget;
+
+  export interface RangeSliderProps extends CommonProps {
+    min?: number;
+    max?: number;
+    /** The selected pair, `[low, high]`. */
+    value?: [number, number];
+    /** Snap increment. */
+    step?: number;
+    onChange?: (value: [number, number]) => void;
+    /** Called when a drag ends. */
+    onChangeEnd?: (value: [number, number]) => void;
+    disabled?: boolean;
+    activeColor?: Color;
+    trackColor?: Color;
+    thumbColor?: Color;
+  }
+  export function RangeSlider(props?: RangeSliderProps): FletWidget & {
+    getValue(): [number, number];
+    setValue(next: [number, number]): void;
+  };
+
+  export interface ColorPickerProps extends CommonProps {
+    /** Swatches to show; the theme roles are used when omitted. */
+    colors?: string[];
+    value?: string;
+    onChange?: (color: string) => void;
+    /** Swatches per row. */
+    columns?: number;
+    /** Edge of one swatch, in framework units. */
+    swatchSize?: number;
+    ariaLabel?: string;
+  }
+  export function ColorPicker(props?: ColorPickerProps): FletWidget & {
+    getValue(): string | null;
+    setValue(next: string): void;
+  };
+
+  export interface TextAreaProps extends CommonProps {
+    value?: string;
+    placeholder?: string;
+    /** Visible label above the box. */
+    label?: string | null;
+    /** Visible lines when empty. */
+    rows?: number;
+    /** Character limit; a counter appears when it is set. */
+    maxLength?: number;
+    onInput?: (value: string) => void;
+    onChange?: (value: string) => void;
+    disabled?: boolean;
+    readOnly?: boolean;
+    /** Grow with the content. */
+    autoResize?: boolean;
+    resize?: "none" | "both" | "horizontal" | "vertical";
+    ariaLabel?: string;
+  }
+  export function TextArea(props?: TextAreaProps): FletWidget & {
+    getValue(): string;
+    setValue(next: string): void;
+    focus(): void;
+  };
+
+  export interface TagInputProps extends CommonProps {
+    tags?: string[];
+    placeholder?: string;
+    onChange?: (tags: string[]) => void;
+    /** Ceiling for the list. */
+    maxTags?: number;
+    /** Keep a repeated tag (false by default). */
+    allowDuplicates?: boolean;
+    disabled?: boolean;
+    ariaLabel?: string;
+  }
+  export function TagInput(props?: TagInputProps): FletWidget & {
+    getValue(): string[];
+    setValue(next: string[]): void;
   };
 
   export interface CardProps extends CommonProps {
@@ -831,6 +1216,8 @@ declare module 'flet-box' {
     valueColor?: Color;
     valueSize?: number;
     readOnly?: boolean;
+    /** Inert: no Tab stop, no press, announced as disabled (a programmatic set still works). */
+    disabled?: boolean;
     gap?: number;
     iconActive?: string;
     iconInactive?: string;
@@ -858,6 +1245,10 @@ declare module 'flet-box' {
     borderRadius?: number | string;
     elevation?: number;
     gap?: number;
+    /** Inert: no press, no delete, out of the Tab order, announced as disabled. */
+    disabled?: boolean;
+    /** Chosen state of a filter chip (`aria-pressed`), painted with the accent plate. */
+    selected?: boolean;
   }
   export function Chip(props: ChipProps): FletWidget;
 
@@ -961,6 +1352,8 @@ declare module 'flet-box' {
     /** @deprecated Alias of `onPress`. */
     onChanged?: (value: number) => void;
     onChangeEnd?: (value: number) => void;
+    /** Only read by `update()`: paint the value without firing the change callback. */
+    silent?: boolean;
   }
   export function Slider(props: SliderProps): FletWidget & {
     value: number;
@@ -1032,6 +1425,25 @@ declare module 'flet-box' {
     orientation?: 'horizontal' | 'vertical';
   }
   export function Divider(props?: DividerProps): FletWidget;
+
+  export interface EmptyStateProps extends CommonProps {
+    /** Material icon name. @default "inbox" */
+    icon?: string;
+    /** Headline. @default "Nothing here" */
+    title?: string;
+    /** Supporting line under the headline. */
+    message?: string | null;
+    /** Usually a Button, placed under the copy. */
+    action?: Widget | null;
+    iconSize?: number;
+    /** Diameter of the circle behind the icon. */
+    plateSize?: number;
+    iconColor?: Color;
+    titleColor?: Color;
+    messageColor?: Color;
+  }
+  export function EmptyState(props?: EmptyStateProps): FletWidget;
+
 
   // =========================================================================
   // Formularios e interacción
@@ -1106,6 +1518,272 @@ declare module 'flet-box' {
     isSelected(): boolean;
   };
 
+  export interface RadioGroupProps extends CommonProps {
+    items?: Array<string | { value: any; label?: string; disabled?: boolean }>;
+    value?: string;
+    onChange?: (value: string, item: { value: string; label: string; disabled: boolean }) => void;
+    direction?: "row" | "column";
+    /** Accessible name of the group. */
+    label?: string;
+    disabled?: boolean;
+  }
+  export function RadioGroup(props?: RadioGroupProps): FletWidget & {
+    getValue(): string | null;
+    setValue(next: string): void;
+  };
+
+  export interface WheelPickerProps extends CommonProps {
+    items?: Array<string | { value: any; label?: string }>;
+    value?: string;
+    onChange?: (value: string, index: number, item: { value: string; label: string }) => void;
+    /** Height of one row, in framework units. */
+    itemHeight?: number;
+    /** Rows shown; the middle one is the value. */
+    visible?: number;
+    width?: number;
+    ariaLabel?: string;
+  }
+  export function WheelPicker(props?: WheelPickerProps): FletWidget & {
+    getValue(): string | null;
+    setValue(next: string, options?: { animate?: boolean }): void;
+  };
+
+  export interface AutocompleteProps extends CommonProps {
+    value?: string;
+    suggestions?: Array<string | { value: any; label?: string }>;
+    onInput?: (value: string) => void;
+    onSelect?: (value: string, option: { value: string; label: string }) => void;
+    /** Default: case-insensitive match on the label. `false` keeps suggestions as given. */
+    filter?: false | ((option: { value: string; label: string }, text: string) => boolean);
+    /** Characters needed before the list opens. */
+    minChars?: number;
+    maxSuggestions?: number;
+    placeholder?: string;
+    label?: string;
+    ariaLabel?: string;
+    disabled?: boolean;
+    iconLeft?: string;
+    clearable?: boolean;
+    width?: number;
+  }
+  export function Autocomplete(props?: AutocompleteProps): FletWidget & {
+    getValue(): string;
+    setValue(next: string): void;
+    open(): void;
+    close(): void;
+  };
+
+  export interface DatePickerProps extends CommonProps {
+    /** `YYYY-MM-DD`. */
+    value?: string;
+    onChange?: (iso: string) => void;
+    /** How the field prints the date; the value stays ISO. */
+    format?: string;
+    label?: string;
+    placeholder?: string;
+    /** Accessible name when there is no label. */
+    ariaLabel?: string;
+    disabled?: boolean;
+    clearable?: boolean;
+    iconLeft?: string;
+    /** Month and weekday names in the calendar. */
+    locale?: string;
+    firstDayOfWeek?: number;
+    /** Earliest selectable day, `YYYY-MM-DD`. */
+    min?: string;
+    /** Latest selectable day, `YYYY-MM-DD`. */
+    max?: string;
+    width?: number;
+  }
+  export function DatePicker(props?: DatePickerProps): FletWidget & {
+    getValue(): string;
+    setValue(next: string): void;
+    open(): void;
+    close(): void;
+  };
+
+  export interface TimePickerProps extends CommonProps {
+    /** `HH:MM`, 24-hour. */
+    value?: string;
+    onChange?: (value: string) => void;
+    /** `"12"` adds an AM/PM wheel. */
+    hourFormat?: "24" | "12";
+    /** Minutes between rows (5, 15...). */
+    minuteStep?: number;
+    label?: string;
+    placeholder?: string;
+    /** Accessible name when there is no label. */
+    ariaLabel?: string;
+    disabled?: boolean;
+    clearable?: boolean;
+    iconLeft?: string;
+    width?: number;
+  }
+  export function TimePicker(props?: TimePickerProps): FletWidget & {
+    getValue(): string;
+    setValue(next: string): void;
+    open(): void;
+    close(): void;
+  };
+
+  export interface CheckboxGroupProps extends CommonProps {
+    items?: Array<string | { value: any; label?: string; disabled?: boolean }>;
+    /** Checked values. */
+    value?: string[];
+    onChange?: (values: string[]) => void;
+    /** Visible name of the group (also its accessible name). */
+    label?: string;
+    direction?: "row" | "column";
+    /** Disables every option. */
+    disabled?: boolean;
+  }
+  export function CheckboxGroup(props?: CheckboxGroupProps): FletWidget & {
+    getValue(): string[];
+    setValue(next: string[]): void;
+  };
+
+  export interface MultiSelectProps extends CommonProps {
+    items?: Array<string | { value: any; label?: string; disabled?: boolean }>;
+    /** Chosen values. */
+    value?: string[];
+    onChange?: (values: string[]) => void;
+    placeholder?: string;
+    label?: string;
+    /** Accessible name when there is no label. */
+    ariaLabel?: string;
+    /** Ceiling: further options are ignored. */
+    maxSelected?: number;
+    disabled?: boolean;
+    width?: number;
+  }
+  export function MultiSelect(props?: MultiSelectProps): FletWidget & {
+    getValue(): string[];
+    setValue(next: string[]): void;
+    open(): void;
+    close(): void;
+  };
+
+  export interface TransferListProps extends CommonProps {
+    items?: Array<string | { value: any; label?: string }>;
+    /** Values on the right side. */
+    value?: string[];
+    onChange?: (values: string[]) => void;
+    /** Names of the two panes. */
+    titles?: [string, string];
+    /** Height of each pane, in framework units. */
+    height?: number;
+    disabled?: boolean;
+    /** Accessible name of the group. */
+    ariaLabel?: string;
+    width?: number;
+  }
+  export function TransferList(props?: TransferListProps): FletWidget & {
+    getValue(): string[];
+    setValue(next: string[]): void;
+  };
+
+  export interface SplitterProps extends CommonProps {
+    /** First pane (left or top). */
+    start?: Widget;
+    /** Second pane (right or bottom). */
+    end?: Widget;
+    /** Horizontal puts the panes side by side. */
+    direction?: "horizontal" | "vertical";
+    /** Percentages, normalized to 100. */
+    sizes?: [number, number];
+    /** Smallest pane, in framework units. */
+    minSize?: number;
+    /** Thickness of the divider, in framework units. */
+    handleSize?: number;
+    onChange?: (sizes: [number, number]) => void;
+  }
+  export function Splitter(props?: SplitterProps): FletWidget & {
+    getSizes(): [number, number];
+    setSizes(next: [number, number]): void;
+  };
+
+  export interface Command {
+    label: string;
+    icon?: string;
+    shortcut?: string;
+    /** Extra words the filter may match. */
+    keywords?: string;
+    disabled?: boolean;
+    onPress?: (command: Command) => void;
+  }
+  export interface CommandPaletteProps extends CommonProps {
+    commands?: Array<string | Command>;
+    /** Called after a command runs (or when one without onPress is chosen). */
+    onSelect?: (command: Command) => void;
+    onClose?: () => void;
+    placeholder?: string;
+    emptyText?: string;
+    /** Accessible name of the listbox. */
+    ariaLabel?: string;
+    maxResults?: number;
+  }
+  export function CommandPalette(props?: CommandPaletteProps): FletWidget & {
+    open(): void;
+    close(): void;
+    isOpen(): boolean;
+    getValue(): string;
+  };
+
+  export interface PullToRefreshProps extends CommonProps {
+    /** The scrollable content. */
+    child?: Widget;
+    /** Called when the pull passes the threshold; a returned promise keeps the indicator up. */
+    onRefresh?: () => void | Promise<any>;
+    /** Pull distance (after damping) that triggers it. */
+    threshold?: number;
+    /** Furthest the content follows. */
+    maxPull?: number;
+    disabled?: boolean;
+    /** Height of the scroll area; content height by default. */
+    height?: number;
+  }
+  export function PullToRefresh(props?: PullToRefreshProps): FletWidget & {
+    refresh(): void;
+    isRefreshing(): boolean;
+  };
+
+  export interface SignaturePadProps extends CommonProps {
+    /** Surface width, in framework units. */
+    width?: number;
+    /** Surface height, in framework units. */
+    height?: number;
+    penColor?: string;
+    penWidth?: number;
+    /** Surface fill; it is part of the exported PNG. */
+    backgroundColor?: string;
+    /** Called with the data URL after a stroke, and with `""` after clearing. */
+    onChange?: (value: string) => void;
+    disabled?: boolean;
+    /** Accessible name of the surface. */
+    ariaLabel?: string;
+    hint?: string;
+    clearText?: string;
+  }
+  export function SignaturePad(props?: SignaturePadProps): FletWidget & {
+    getValue(): string;
+    setValue(next: string): void;
+    clear(): void;
+    isEmpty(): boolean;
+  };
+
+  export interface HeroProps extends CommonProps {
+    /** Identity shared by the two ends (recorded as `data-hero`). */
+    tag?: string;
+    child?: Widget;
+    /** Flight time in ms; 0 cuts. */
+    duration?: number;
+    /** CSS easing of the flight. */
+    curve?: string;
+  }
+  export function Hero(props?: HeroProps): FletWidget & {
+    flyTo(target: HTMLElement, options?: { duration?: number; curve?: string }): Promise<void>;
+  };
+
   export interface SwitchProps extends Omit<CommonProps, 'onPress'> {
     value?: boolean;
     /**
@@ -1118,6 +1796,8 @@ declare module 'flet-box' {
     size?: 'small' | 'medium' | 'large';
     activeColor?: Color;
     label?: string;
+    /** Paint the label beside the track. Default `true`; `false` is a bare toggle. */
+    showLabel?: boolean;
   }
   export function Switch(props: SwitchProps): FletWidget & {
     updateValue(value: boolean): void;
@@ -1142,10 +1822,13 @@ declare module 'flet-box' {
      * `activeColor` plate and takes the tick to whichever ink reads on it.
      */
     variant?: 'outlined' | 'filled';
+    /** A third state ("some of the children are on"), announced as `aria-checked="mixed"`. */
+    indeterminate?: boolean;
   }
   export function Checkbox(props: CheckboxProps): FletWidget & {
     setChecked(checked: boolean, triggerCallback?: boolean): void;
     getChecked(): boolean;
+    setIndeterminate(indeterminate: boolean, triggerCallback?: boolean): void;
   };
 
   export type DropdownOption = { label: string; value: any; icon?: string };
@@ -1253,11 +1936,16 @@ declare module 'flet-box' {
     onClose?: () => void;
   }
   export function Modal(props: ModalProps): {
+    /** The overlay element: a builder mounts this, a host may reparent it. */
+    el: HTMLElement;
+    getElement(): HTMLElement;
     open(): void;
     close(): void;
     toggle(): void;
     destroy(): void;
     isOpen: boolean;
+    /** Generic door: `{ content, title, padding }` route to the updaters below. */
+    update(props: { content?: Widget | string; title?: string; padding?: Padding }): unknown;
     updateContent(content: Widget | string): void;
     updateTitle(title: string): void;
     updatePadding(padding: Padding): void;
@@ -1315,8 +2003,13 @@ declare module 'flet-box' {
     borderRadius?: number;
   }
   export function AlertDialog(props: AlertDialogProps): {
-    open(): void;
-    close(): void;
+    el: HTMLElement;
+    open(): unknown;
+    close(): unknown;
+    update(props: { content?: Widget | string; title?: string; padding?: Padding }): unknown;
+    setLoading(loading: boolean, loadingText?: string): unknown;
+    destroy(): void;
+    isOpen(): boolean;
     modal: ReturnType<typeof Modal>;
   };
 
@@ -1367,6 +2060,8 @@ declare module 'flet-box' {
      */
     navSideBarPosition?: 'left' | 'right';
     routes?: Record<string, any>;
+    /** An instance from createRouter(): the shell binds to it instead of the default router. */
+    router?: ReturnType<typeof createRouter>;
     basePath?: string;
     backgroundColor?: Color;
     closeDrawerOnNavigate?: boolean;
@@ -1438,6 +2133,8 @@ declare module 'flet-box' {
     close(): void;
     toggle(): void;
     destroy(): void;
+    /** Replace the header/body/footer without recreating the drawer. */
+    updateContent(next?: { header?: Widget | null; body?: Widget[] | Widget | null; footer?: Widget | null }): void;
     element: HTMLElement;
   }
   export interface DrawerProps {
@@ -1597,19 +2294,32 @@ declare module 'flet-box' {
   // =========================================================================
   // Router
   // =========================================================================
-  export function initRouter(routes: Record<string, any>, initialPath?: string, options?: { base?: string }): void;
+  export function initRouter(routes: Record<string, any>, initialPath?: string | null, options?: { base?: string; hash?: boolean; appName?: string; titles?: Record<string, string> }): void;
+  /** An independent router: its own routes, path, history, guards and listeners (the module-level exports are one default router). */
+  export function createRouter(routes: Record<string, any>, initialPath?: string | null, options?: { base?: string; hash?: boolean; appName?: string; titles?: Record<string, string> }): {
+    init(routes: Record<string, any>, path?: string | null, opts?: object): void;
+    goTo(path: string, params?: Record<string, any>, state?: Record<string, any>): void;
+    replace(path: string, params?: Record<string, any>, state?: Record<string, any>): void;
+    goBack(): void;
+    goForward(): void;
+    getCurrentPath(): string;
+    getCurrentRoute(): any;
+    isActive(path: string, exact?: boolean): boolean;
+    subscribe(callback: Function): () => void;
+    clear(): void;
+  };
   /** Register or replace a route at runtime; returns an unregister function. */
   export function registerRoute(path: string, component: any): () => void;
   /** Remove a route at runtime; true when one was actually removed. */
   export function unregisterRoute(path: string): boolean;
   /** Snapshot of all registered routes, including runtime additions. */
   export function getRoutes(): Record<string, any>;
-  export function goTo(path: string, params?: Record<string, any>): void;
+  export function goTo(path: string, params?: Record<string, any>, state?: Record<string, any>): void;
   /** Whether goBack() has an entry to return to (false on a deep link). */
   export function canGoBack(): boolean;
   export function goBack(): void;
   export function goForward(): void;
-  export function replace(path: string, params?: Record<string, any>): void;
+  export function replace(path: string, params?: Record<string, any>, state?: Record<string, any>): void;
   export function getCurrentPath(): string;
   export function getBasePath(): string;
   export function getCurrentRoute(): any;
@@ -1619,6 +2329,15 @@ declare module 'flet-box' {
   export function subscribe(callback: (route: any, params: any, query: any) => void): () => void;
   export function useParams(): Record<string, any>;
   export function useQueryParams(): Record<string, any>;
+  /** Data carried by the current history entry (`goTo(path, params, state)`). */
+  export function useRouteState(): Record<string, any>;
+  /**
+   * Guard that runs before every `goTo`/`replace`. Return `false` to cancel or
+   * a path to redirect. Returns an unsubscribe function.
+   */
+  export function beforeEach(
+    guard: (context: { to: string; from: string; params: Record<string, any>; state: Record<string, any> }) => boolean | string | void
+  ): () => void;
   export function buildUrl(pattern: string, params?: Record<string, any>, query?: Record<string, any>): string;
   export function clearRouter(): void;
 
@@ -1646,6 +2365,8 @@ declare module 'flet-box' {
     fillMode?: string;
     /** Named preset ("fadeInUp", "bounceIn", "pulse",...) expanded to steps before `animations`. */
     preset?: string;
+    /** Play the preset backwards, as an exit (the entrance is the same table). */
+    leaving?: boolean;
     /** Start paused when false; the element gains playAnimations()/pauseAnimations()/restartAnimations(). */
     autoPlay?: boolean;
     /** Fires once when the last one-shot step ends. Loops never complete. */
@@ -1656,6 +2377,30 @@ declare module 'flet-box' {
     left?: number | string;
   }
   export function AnimatedBox(props: AnimatedBoxProps): FletWidget;
+  export interface RevealProps extends CommonProps {
+    child?: Widget;
+    /** Preset played on the child when it becomes visible ("fadeInUp" by default). */
+    onEnter?: string;
+    /** Share of the wrapper that must be visible (0.2 by default). */
+    threshold?: number;
+    rootMargin?: string;
+    /** Reveal only the first time it becomes visible (true by default). */
+    once?: boolean;
+  }
+  export function Reveal(props?: RevealProps): FletWidget;
+  export interface AnimateListOptions {
+    /** Preset played on an item that just appeared. */
+    enter?: string | null;
+    /** Preset played on an item that is leaving; without it the item is removed at once. */
+    exit?: string | null;
+    /** Reorder the kept items in the DOM (true by default). */
+    move?: boolean;
+  }
+  export function animateList(
+    container: Widget,
+    items?: Widget[],
+    options?: AnimateListOptions
+  ): Promise<Widget[]>;
 
   export interface AnimatedTextProps extends CommonProps {
     child: Widget;
@@ -1686,6 +2431,12 @@ declare module 'flet-box' {
     reset(animate?: boolean): void;
   };
 
+  export interface AnimateHandle {
+    (): boolean;
+    cancel(): boolean;
+    finished: Promise<true | "cancelled">;
+    done: false | true | "cancelled";
+  }
   export function animate(
     widget: Widget,
     property: string,
@@ -1694,7 +2445,36 @@ declare module 'flet-box' {
     duration?: number,
     easing?: Easing
   ): () => boolean;
+  export function animate(
+    widget: Widget,
+    properties: Record<string, [any, any] | any | { from?: any; to: any }>,
+    options?: { duration?: number; easing?: Easing; stagger?: number; loop?: boolean }
+  ): AnimateHandle;
   export function stopAnimation(widget: Widget, property?: string): boolean;
+  export function runAnimation(
+    widget: Widget,
+    property: string,
+    from: any,
+    to: any,
+    duration: number,
+    easing?: Easing,
+    valueAt?: ((progress: number) => any) | null,
+    onDone?: ((widget: Widget, reason: "done" | "cancelled") => void) | null,
+    delayMs?: number
+  ): () => boolean;
+  export function sequence(
+    steps?: Array<
+      (() => any) | {
+        target: Widget;
+        to?: Record<string, any>;
+        properties?: Record<string, any>;
+        duration?: number;
+        easing?: Easing;
+        stagger?: number;
+        loop?: boolean;
+      }
+    >
+  ): Promise<any[]>;
   export function animateAsync(
     widget: Widget,
     property: string,
@@ -1743,6 +2523,7 @@ declare module 'flet-box' {
   export type Easing = EasingName | ((progress: number) => number);
   /** Every `EasingName`, in the order they are documented. */
   export const EASING_NAMES: EasingName[];
+  export const EASINGS: Record<string, (t: number) => number>;
   export interface SpringOptions {
     stiffness?: number;
     damping?: number;
@@ -1786,6 +2567,8 @@ declare module 'flet-box' {
     duration?: number;
     easing?: Easing;
     fade?: boolean;
+    /** Milliseconds each step after the first waits, so the fade trails the travel. */
+    stagger?: number;
   }
   export interface PopInOptions {
     from?: number;
@@ -1804,6 +2587,10 @@ declare module 'flet-box' {
   export function slideInAsync(widget: Widget, options?: SlideInOptions): Promise<Widget>;
   export function slideOut(widget: Widget, options?: SlideInOptions): () => boolean;
   export function slideOutAsync(widget: Widget, options?: SlideInOptions): Promise<Widget>;
+  export function leave(
+    widget: Widget,
+    options?: SlideInOptions & { remove?: boolean }
+  ): Promise<Widget>;
   export function popIn(widget: Widget, options?: PopInOptions): () => boolean;
   export function popInAsync(widget: Widget, options?: PopInOptions): Promise<Widget>;
   export function shake(widget: Widget, options?: ShakeOptions): () => boolean;
@@ -1826,6 +2613,11 @@ declare module 'flet-box' {
   export function motionDuration(duration: number): number;
   /** The capped delay of item `index` in an entrance. */
   export function stagger(index: number, options?: StaggerOptions): number;
+  export interface MotionTokens {
+    duration: { fast: number; base: number; slow: number };
+    easing: { standard: string; enter: string; exit: string; emphasize: string };
+  }
+  export const MOTION: MotionTokens;
 
   // =========================================================================
   // Widgets adicionales (Data, Media, Utils)
@@ -1847,6 +2639,16 @@ declare module 'flet-box' {
     /** Clicking a header sorts by that column (arrow + aria-sort); a column can opt out with `sortable: false`. */
     sortable?: boolean;
     onRowClick?: (row: any, index: number) => void;
+    /** Shows a busy row instead of the data (`aria-busy` on the table). */
+    loading?: boolean;
+    /** What the table says when it has no rows. */
+    emptyText?: string;
+    /** Adds a checkbox column (select all in the header). */
+    selectable?: boolean;
+    /** Indices of the selected rows (in the caller's order, not the sorted one). */
+    selectedRows?: number[];
+    /** Called with the whole index list after a checkbox. */
+    onSelectionChange?: (indices: number[]) => void;
     headerBgColor?: Color;
     headerTextColor?: Color;
     headerFontWeight?: string;
@@ -1864,6 +2666,9 @@ declare module 'flet-box' {
   export function DataTable(props: DataTableProps): FletWidget & {
     updateData(rows: any[]): void;
     updateColumns(columns: DataTableColumn[]): void;
+    getSelected(): number[];
+    setSelected(indices: number[]): void;
+    setLoading(loading: boolean): void;
   };
 
   export interface ChartSeries {
@@ -1931,6 +2736,12 @@ declare module 'flet-box' {
     bufferWidth?: number;
     /** Drawing-buffer height in pixels, independent of the display size. */
     bufferHeight?: number;
+    /** Opt in to a sharp buffer: the buffer is the CSS box times this (`"auto"` reads the device's ratio). */
+    pixelRatio?: number | "auto";
+    /** Follow the box with a ResizeObserver, keeping the buffer matched to it. */
+    autoResize?: boolean;
+    /** Called with every observed box (the resize itself clears the drawing). */
+    onResize?: (box: { width: number; height: number }) => void;
     ref?: (canvas: HTMLCanvasElement) => void;
   }
   /** A native `<canvas>` with the buffer/display sizing spelled out. Draw
@@ -2291,6 +3102,8 @@ declare module 'flet-box' {
     fontSize?: number;
     iconSize?: number;
     transitionDuration?: string;
+    /** Accessible name of the tree. */
+    ariaLabel?: string;
   }
   export function TreeView(props: TreeViewProps): FletWidget & {
     updateNodes(nodes: any[], selectedId?: string | null): void;
@@ -2512,6 +3325,10 @@ declare module 'flet-box' {
     loop?: boolean;
     muted?: boolean;
     poster?: string;
+    /** Accessible name of the embed (default "Video"). */
+    title?: string;
+    /** Caption tracks of a local video: a VTT src or `{ src, lang, label, default }`. Ignored by an embed, which keeps its own. */
+    captions?: string | Array<{ src: string; lang?: string; label?: string; default?: boolean }>;
     ref?: (video: HTMLVideoElement | HTMLIFrameElement) => void;
   }
   export function Video(props: VideoProps): (HTMLVideoElement | HTMLIFrameElement) & {
@@ -3064,6 +3881,9 @@ declare module 'flet-box' {
     routes?: any
   ): { destroy(): void };
 
+  /** Subscribes to the end of every app render. Returns an unsubscribe. */
+  export function onAfterRender(callback: () => void): () => void;
+
   /**
    * Mounts a single widget into `#root`, creating the container when it is
    * missing. Never clears `document.body`. Returns the root container.
@@ -3091,6 +3911,13 @@ declare module 'flet-box' {
    * `FletInput` when the element is a native input the code will drive directly —
    * otherwise an editor reads `entrada.type` as a missing property.
    */
+  /** What a widget accepts, read from the prop registry (props with semantic kinds, aliases by DOM property, content slots). */
+  export function getWidgetSchema(name: string): {
+    name: string;
+    slots: string[];
+    aliases: Record<string, string[]>;
+    props: Array<{ name: string; kind: string; unit?: string; domProp?: string; widgetScoped: boolean }>;
+  };
   export function WidgetFactory<T extends WidgetFactoryInstance = WidgetFactoryInstance>(
     tag: string | { tag?: string; [prop: string]: any },
     customProps?: Record<string, any>
@@ -3297,10 +4124,64 @@ declare module 'flet-box' {
   export const range: (start: number, end?: number, step?: number) => number[];
 
   export function delay(ms: number): Promise<void>;
+  export function clamp(value: number, low: number, high: number): number;
+  export function formatNumber(value: number, options?: { locale?: string; [option: string]: any }): string;
+  export function formatBytes(bytes: number, options?: { decimals?: number; base?: number; locale?: string }): string;
+  export function parseQuery(url: string): Record<string, string>;
+  /** Parse CSV rows (optionally keyed by the first row). */
+  export function parseCSV(text: string, options?: { delimiter?: string; header?: boolean }): string[][] | Record<string, string>[];
+  /** Write rows as CSV, quoting cells that need it. */
+  export function toCSV(rows: Array<Array<any>> | Record<string, any>[], options?: { delimiter?: string; header?: string[] | string | false }): string;
+  /** A translator over a dictionary of locales, with plural forms and {name} interpolation. */
+  /** Calls back with every intersection entry; returns the disconnect. */
+  export function observeIntersection(target: Element, callback: (entry: IntersectionObserverEntry, observer?: IntersectionObserver) => void, options?: { root?: Element | null; rootMargin?: string; threshold?: number | number[] }): () => void;
+  /** The device safe-area insets in CSS pixels (zeros where there is no notch). */
+  export function getSafeAreaInsets(): { top: number; right: number; bottom: number; left: number };
+  /** The canonical whitespace of one FletBox module (the CLI's formatter). */
+  export function formatCode(code: string): string;
+  /** True when the text is already in canonical form. */
+  export function isFormatted(code: string): boolean;
+  /** The widget call tree of a module (each call: name, line, argument text and nested calls). */
+  export function parseFletBoxModule(source: string): {
+    source: string;
+    calls: Array<{ name: string; line: number; args: string; children: any[] }>;
+  };
+  /** Prints a parsed module (or a source string) in the canonical format. */
+  export function printFletBoxModule(module: { source: string } | string): string;
+  /** Downloads content as a file (a Blob keeps its own type). Returns false outside a browser. */
+  export function downloadFile(name: string, content: string | Blob | ArrayBuffer | Uint8Array, options?: { type?: string }): boolean;
+  /** Tracks a pointer drag on one axis; the end carries distance, velocity and direction. */
+  export function trackDrag(element: HTMLElement, options?: {
+    axis?: "x" | "y";
+    onStart?: (info: { start: number; current: number; delta: number }) => void;
+    onMove?: (info: { start: number; current: number; delta: number }) => void;
+    onEnd?: (info: { start: number; current: number; delta: number; distance: number; velocity: number; direction: number }) => void;
+  }): () => void;
+  export function createI18n(messages?: Record<string, Record<string, any>>, options?: { locale?: string; fallback?: string }): {
+    t(key: string, params?: Record<string, any>): string;
+    has(key: string): boolean;
+    getLocale(): string;
+    setLocale(next: string): void;
+    setMessages(next: Record<string, Record<string, any>>): void;
+  };
+  export function buildQuery(params?: Record<string, any>): string;
+  export function useBreakpoint(): "xs" | "sm" | "md" | "lg" | "xl";
+  export function useAtLeast(name: "xs" | "sm" | "md" | "lg" | "xl" | string): boolean;
+  export function deepClone<T>(value: T): T;
+  export function deepMerge<T extends Record<string, any>>(target: T, ...sources: Array<Partial<T> | Record<string, any>>): T;
   export function withMinDelay<T>(promise: Promise<T>, minMs?: number): Promise<T>;
-  export function retry<T>(fn: () => Promise<T>, retries?: number, delayMs?: number): Promise<T>;
+  export function retry<T>(fn: () => Promise<T>, retries?: number, delayMs?: number, options?: { factor?: number; maxDelay?: number }): Promise<T>;
   export function sleep(ms: number): Promise<void>;
   export function now(): number;
+
+  export function debounce<F extends (...args: any[]) => any>(
+    fn: F,
+    wait?: number
+  ): F & { cancel: () => void; flush: () => void };
+  export function throttle<F extends (...args: any[]) => any>(
+    fn: F,
+    wait?: number
+  ): F & { cancel: () => void };
 
   export const dimensions: {
     width: number;
@@ -3496,6 +4377,12 @@ declare module 'flet-box' {
 
   /** New `Date` — the input is never mutated. A negative `n` subtracts. */
   export function addDays(date: DateInput, n: number): Date;
+  /** The first instant of the period `date` belongs to. */
+  export function startOf(date: DateInput, unit?: "year" | "month" | "week" | "day" | "hour" | "minute" | "second"): Date;
+  /** The last instant of the period `date` belongs to. */
+  export function endOf(date: DateInput, unit?: "year" | "month" | "week" | "day" | "hour" | "minute" | "second"): Date;
+  /** How long one date is after another, in the unit asked (exact quotient). */
+  export function durationBetween(from: DateInput, to: DateInput, unit?: "milliseconds" | "seconds" | "minutes" | "hours" | "days" | "weeks"): number;
   export function addHours(date: DateInput, n: number): Date;
   export function addMinutes(date: DateInput, n: number): Date;
   export function addSeconds(date: DateInput, n: number): Date;
@@ -3683,8 +4570,8 @@ declare module 'flet-box' {
   export function numericId(length?: number): string;
   export function timestampId(): string;
 
-  export function memo<T extends (...args: any[]) => any>(fn: T): T & { cache?: Map<string, ReturnType<T>> };
-  export function memoWithKey<T extends (...args: any[]) => any>(fn: T, keyFn: (...args: Parameters<T>) => string): T;
+  export function memo<T extends (...args: any[]) => any>(fn: T, options?: { maxSize?: number; ttl?: number }): T & { cache?: Map<string, ReturnType<T>> };
+  export function memoWithKey<T extends (...args: any[]) => any>(fn: T, keyFn: (...args: Parameters<T>) => string, options?: { maxSize?: number; ttl?: number }): T;
 
   // ---- Actions: one chain, one variable store ----------------------------
   export interface ActionStep {

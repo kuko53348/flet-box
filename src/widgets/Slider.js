@@ -14,6 +14,7 @@ import { markMotionLoop } from "../animations/motion.js";
  * and never to the factory's (see `composeUpdate`).
  */
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 import { TAP_MINIMUM } from "../tools/index.js";
 
 const SLIDER_PROP_KEYS = [
@@ -23,6 +24,9 @@ const SLIDER_PROP_KEYS = [
   "showValue", "valuePrefix", "valueSuffix", "showMarks", "marks",
   "striped", "animatedStripes", "stripeColor", "glow",
   "onChanged", "onPress", "onChangeEnd",
+  // `update({ value, silent: true })` moves the thumb without pretending the
+  // reader touched it (a player painting its clock must not re-seek).
+  "silent",
 ];
 
 // The fill eases for a value that changes *by itself* — a key press, `setValue`,
@@ -635,12 +639,12 @@ export const Slider = (props = {}) => {
   container.addEventListener("keydown", onKeyDown);
 
   // ---------- ResizeObserver to reposition thumb ----------
-  let resizeObserver = null;
+  // Unwatch of the shared ResizeObserver.
+  let stopWatchingResize = null;
   if (typeof ResizeObserver !== "undefined") {
-    resizeObserver = new ResizeObserver(() => {
+    stopWatchingResize = watchResize(track, () => {
       updateThumbPosition();
     });
-    resizeObserver.observe(track);
   } else {
     window.addEventListener("resize", updateThumbPosition);
   }
@@ -739,8 +743,15 @@ export const Slider = (props = {}) => {
     }
     if (needsUpdate) updateUI();
     // Only a value the caller actually set echoes back — a min/max/step patch
-    // repaints at the same value and must not fire onChange with it.
-    if (newProps.value !== undefined && currentValue !== previousValue && effectiveOnChange) {
+    // repaints at the same value and must not fire onChange with it. `silent`
+    // is the same distinction for a programmatic paint: the value moved, the
+    // reader did not.
+    if (
+      newProps.value !== undefined &&
+      newProps.silent !== true &&
+      currentValue !== previousValue &&
+      effectiveOnChange
+    ) {
       effectiveOnChange(currentValue);
     }
   };
@@ -772,7 +783,7 @@ export const Slider = (props = {}) => {
     if (thumbRaf) cancelAnimationFrame(thumbRaf);
     if (initTimer) clearTimeout(initTimer);
     if (resizeObserver) {
-      resizeObserver.disconnect();
+      stopWatchingResize();
     } else {
       window.removeEventListener("resize", updateThumbPosition);
     }

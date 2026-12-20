@@ -50,6 +50,7 @@ const app = Scaffold({
 | `navSideBarWidth` | number | `260` | Legacy width for `navSideBar`. |
 | `navSideBarPosition` | `'left'`/`'right'` | `'left'` | Legacy side for `navSideBar`. |
 | `routes` | object | — | `{ path: route }` map. Enables router mode (same as passing the map as `body`). |
+| `router` | instance | — | A `createRouter()` instance. Enables router mode bound to it instead of the default router (for embedded apps). |
 | `basePath` | string | auto | Deployment prefix the router prepends to every route, e.g. `"/flet-box-docs"`. Detected from the current URL when omitted. |
 | `backgroundColor` | Color | `colors.background` | Background of the shell. |
 | `closeDrawerOnNavigate` | boolean | `false` | When router mode navigates, close the drawer automatically. |
@@ -78,7 +79,11 @@ Scaffold({
 
 Per-route keys the shell understands: `body` (the screen), `appBar`, `bottomBar`, `fab`, `leftNavBar`, `rightNavBar` — each can be a widget or `false`. Omitted keys fall back to the top-level props, and `undefined` values inherit the shell defaults.
 
+`keepAlive: true` keeps that screen mounted after the first visit: navigating away hides it instead of tearing it down (the shell's own cleanup would otherwise drain its handlers), and coming back shows the same element, with its fields, scroll and open panels intact. It lives as long as the shell, so use it for screens whose state is expensive to rebuild, not for every route.
+
 > Router mode calls `initRouter(routes, currentUrl)` once and subscribes the shell to router changes, so the body re-renders on `goTo`/back/forward. Read the [Routing guide](../guides/router.md) for the navigation helpers.
+
+Pass `router` (an instance from `createRouter()`) instead of `routes` when the app is embedded beside another one: the shell then reads, subscribes and navigates through that instance, so the two apps never share a location. The instance is initialized by whoever created it (`createRouter(routes, path)`).
 
 ## Instance methods
 

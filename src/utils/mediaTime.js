@@ -5,16 +5,32 @@
  * Formats a duration in seconds as a `MM:SS` string.
  * Returns `"00:00"` for falsy or `NaN` values.
  * @param {number} seconds - Duration in seconds.
+ * @param {object} [options]
+ * @param {boolean} [options.pad=true] - Zero-pad the minutes (`03:07` vs `3:07`).
+ * @param {boolean} [options.hours=false] - Always show `HH:MM:SS`.
+ * @param {string} [options.empty="00:00"] - What a falsy or `NaN` value returns.
  * @returns {string} Zero-padded `"MM:SS"` string (e.g. `"03:07"`).
  * @example
- * formatMediaTime(187)  // "03:07"
- * formatMediaTime(0)    // "00:00"
+ * formatMediaTime(187)               // "03:07"
+ * formatMediaTime(187, { pad: false }) // "3:07"
+ * formatMediaTime(3723, { hours: true }) // "01:02:03"
+ * formatMediaTime(0)                 // "00:00"
  */
-export const formatMediaTime = (seconds) => {
-  if (!seconds || isNaN(seconds)) return "00:00";
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+export const formatMediaTime = (seconds, options = {}) => {
+  const { pad = true, hours = false, empty = "00:00" } = options || {};
+  if (!seconds || isNaN(seconds)) return empty;
+  const total = Math.max(0, Math.floor(Number(seconds)));
+  const secs = total % 60;
+  const two = (n) => String(n).padStart(2, "0");
+  if (hours) {
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    return `${two(hrs)}:${two(mins)}:${two(secs)}`;
+  }
+  // Without `hours` the minutes keep counting past 59, as they always did
+  // (3723 → "62:03"), so the default output does not change.
+  const mins = Math.floor(total / 60);
+  return `${pad ? two(mins) : String(mins)}:${two(secs)}`;
 };
 
 /**

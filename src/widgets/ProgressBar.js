@@ -35,7 +35,7 @@ export const ProgressBar = (props = {}) => {
   let percentage = safeMaxOf(max) > 0 ? (progressValue / safeMaxOf(max)) * 100 : 0;
   const finalBorderRadius =
     borderRadius !== undefined ? borderRadius : height / 2;
-  const isColumn = valuePosition === "top" || valuePosition === "bottom";
+  let isColumn = valuePosition === "top" || valuePosition === "bottom";
 
   // Createste fill bar
   const fill = WidgetFactory({
@@ -56,13 +56,19 @@ export const ProgressBar = (props = {}) => {
       : {}),
   });
 
+  // The stripes (background-position) and the indeterminate sweep (transform)
+  // can run at once. Writing `animation` twice kept only the last one, so an
+  // indeterminate striped bar lost its stripes; they are joined instead.
+  const fillAnimations = [];
+
   // Animated stripes
   if (animatedStripes || indeterminate) {
-    fill.style.animation = `progress-stripes ${indeterminate ? "1.5s" : "0.5s"} linear infinite`;
-    markMotionLoop(fill);
     injectKeyframes(
       "progress-stripes",
       "0% { background-position: 0 0; } 100% { background-position: 28px 0; }",
+    );
+    fillAnimations.push(
+      `progress-stripes ${indeterminate ? "1.5s" : "0.5s"} linear infinite`,
     );
   }
 
@@ -70,13 +76,17 @@ export const ProgressBar = (props = {}) => {
   if (indeterminate) {
     fill.style.width = "50%";
     fill.style.transform = "translateX(-100%)";
-    fill.style.animation = "indeterminate-progress 1.5s ease-in-out infinite";
-    markMotionLoop(fill);
     injectKeyframes(
       "indeterminate-progress",
       "0% { transform: translateX(-100%); } 50% { transform: translateX(0%); } 100% { transform: translateX(100%); }",
       "indeterminate-progress-style",
     );
+    fillAnimations.push("indeterminate-progress 1.5s ease-in-out infinite");
+  }
+
+  if (fillAnimations.length) {
+    fill.style.animation = fillAnimations.join(", ");
+    markMotionLoop(fill);
   }
 
   // Track background. In column mode `flex: 1` grows along the cross
@@ -133,8 +143,8 @@ export const ProgressBar = (props = {}) => {
   // derecha, era el último span) y el check `valueEl !== label` nunca fallaba
   // porque `label` era un string.
   let valueElRef = null;
-  if (showValue && !indeterminate) {
-    valueElRef = WidgetFactory({
+  const makeValueSpan = () =>
+    WidgetFactory({
       tag: "span",
       textContent: `${Math.round(percentage)}%`,
       fontSize: "12px",
@@ -144,6 +154,8 @@ export const ProgressBar = (props = {}) => {
       minWidth: "40px",
       textAlign: "right",
     });
+  if (showValue && !indeterminate) {
+    valueElRef = makeValueSpan();
 
     if (valuePosition === "left" || valuePosition === "top") {
       children.unshift(valueElRef);
@@ -176,6 +188,70 @@ export const ProgressBar = (props = {}) => {
     ...rest,
   });
 
+  // The live picture: every state prop (indeterminate, striped, animated
+  // stripes) repaints through here instead of staying at its construction look.
+  const STRIPES =
+    "repeating-linear-gradient(45deg, rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 10px, transparent 10px, transparent 20px)";
+  const layoutChildren = () => {
+    const list = [];
+    const leading = valuePosition === "left" || valuePosition === "top";
+    if (leading && valueElRef && !indeterminate) list.push(valueElRef);
+    if (leading && labelElRef) list.push(labelElRef);
+    list.push(track);
+    if (!leading && labelElRef) list.push(labelElRef);
+    if (!leading && valueElRef && !indeterminate) list.push(valueElRef);
+    container.replaceChildren(...list);
+  };
+  const syncFill = () => {
+    if (indeterminate) {
+      fill.style.width = "50%";
+      fill.style.transform = "translateX(-100%)";
+      fill.style.transition = "none";
+    } else {
+      fill.style.width = `${percentage}%`;
+      fill.style.transform = "";
+      fill.style.transition = "width 0.3s ease";
+    }
+    if (striped || indeterminate) {
+      fill.style.backgroundImage = STRIPES;
+      fill.style.backgroundSize = "28px 28px";
+    } else {
+      fill.style.backgroundImage = "";
+      fill.style.backgroundSize = "";
+    }
+    const animations = [];
+    if (animatedStripes || indeterminate) {
+      injectKeyframes(
+        "progress-stripes",
+        "0% { background-position: 0 0; } 100% { background-position: 28px 0; }",
+      );
+      animations.push(`progress-stripes ${indeterminate ? "1.5s" : "0.5s"} linear infinite`);
+    }
+    if (indeterminate) {
+      injectKeyframes(
+        "indeterminate-progress",
+        "0% { transform: translateX(-100%); } 50% { transform: translateX(0%); } 100% { transform: translateX(100%); }",
+        "indeterminate-progress-style",
+      );
+      animations.push("indeterminate-progress 1.5s ease-in-out infinite");
+    }
+    fill.style.animation = animations.join(", ");
+    if (animations.length) markMotionLoop(fill);
+    if (indeterminate) {
+      container.setAttribute("aria-busy", "true");
+      container.removeAttribute("aria-valuenow");
+      if (valueElRef) {
+        valueElRef.remove();
+        valueElRef = null;
+      }
+    } else {
+      container.removeAttribute("aria-busy");
+      container.setAttribute("aria-valuenow", String(progressValue));
+      if (showValue && !valueElRef) valueElRef = makeValueSpan();
+      else if (valueElRef) valueElRef.textContent = `${Math.round(percentage)}%`;
+    }
+  };
+
   // Public methods
   const updateProgress = (newValue) => {
     if (indeterminate) return;
@@ -204,7 +280,26 @@ export const ProgressBar = (props = {}) => {
 
   // `value`/`max`/`label` through update() follow the same paths as the
   // imperative setters instead of landing as junk props on the container.
-  composeUpdate(container, ["value", "max", "label", "color", "height", "width"], (next) => {
+  composeUpdate(container, ["value", "max", "label", "color", "height", "width", "indeterminate", "striped", "animatedStripes", "valuePosition"], (next) => {
+    if (next.indeterminate !== undefined) {
+      indeterminate = Boolean(next.indeterminate);
+      syncFill();
+      layoutChildren();
+    }
+    if (next.striped !== undefined) {
+      striped = Boolean(next.striped);
+      syncFill();
+    }
+    if (next.animatedStripes !== undefined) {
+      animatedStripes = Boolean(next.animatedStripes);
+      syncFill();
+    }
+    if (next.valuePosition !== undefined) {
+      valuePosition = next.valuePosition;
+      isColumn = valuePosition === "top" || valuePosition === "bottom";
+      container.style.flexDirection = isColumn ? "column" : "row";
+      layoutChildren();
+    }
     if (next.max !== undefined) {
       max = next.max;
       container.setAttribute("aria-valuemax", String(safeMaxOf(max)));

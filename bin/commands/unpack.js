@@ -29,6 +29,7 @@ import { neutralise } from "../utils/neutralise.js";
 import { membersOf, propsInterfaceFor, resolveInterfaceProps } from "../utils/dtsProps.js";
 import { STRUCTURAL_PROPS, loadApi, nearest } from "./checkApi.js";
 import { deprecationFor } from "../../src/widget-factory/deprecations.js";
+import { getWidgetSchema } from "../../src/widget-factory/schema.js";
 
 /**
  * Index of the character closing the bracket opened at `open`, or -1.
@@ -362,6 +363,11 @@ export const unpackWidget = (api, name, definitions) => {
         ? api.interfaces.get(ifaceName).props
         : new Map();
   const aliases = aliasGroups(api);
+  // The registry describes itself: the semantic kind of each prop (colour,
+  // length, text, callback…) and the content slots, for the api.json an agent
+  // builds calls from.
+  const schema = getWidgetSchema(name);
+  const semanticKinds = new Map(schema.props.map((entry) => [entry.name, entry.kind]));
   const source = file
     ? readProps(file)
     : { read: new Map(), spread: false, child: false, children: false, identifiers: new Set() };
@@ -382,6 +388,7 @@ export const unpackWidget = (api, name, definitions) => {
         ? { domProp: def.domProp, kind: def.type, unit: def.unit || null, reactive: Boolean(def.reactive) }
         : null,
       aliasOf: aliases.get(prop) || [],
+      semanticKind: semanticKinds.get(prop) ?? null,
       read: source.read.has(prop),
       default: source.read.get(prop) ?? null,
       structural: STRUCTURAL_PROPS.has(prop),
@@ -436,6 +443,7 @@ export const unpackWidget = (api, name, definitions) => {
       child: source.read.has("child") || declared.has("child") || source.child,
       children: source.read.has("children") || declared.has("children") || source.children,
     },
+    slots: schema.slots,
     gaps: { dead, invented, hidden, docOnly, codeOnly },
   };
 };

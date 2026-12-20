@@ -71,6 +71,20 @@ goTo("/users/42");
 
 The value is decoded and available as `id: "42"`.
 
+A parameter can also be the optional tail with `:name?`, and `*` takes
+whatever is left of the path:
+
+```javascript
+const routes = {
+  "/users/:id?": UsersScreen, // /users and /users/42
+  "/files/*": FilesScreen,    // /files/a/b/c
+};
+```
+
+The optional segment is simply absent from `useParams()` when it is not in the
+URL, and the catch-all's remainder is under the `"*"` key (`"a/b/c"`). Both
+only make sense as the last segment of a pattern.
+
 ## Query parameters
 
 Navigate with a query string:
@@ -198,6 +212,61 @@ The base is resolved in this order:
    matches a registered route becomes the base (`/my-app/settings` → base
    `/my-app`, route `/settings`). A root-hosted app resolves to `""` and its
    URLs are untouched.
+
+## Layout routes
+
+A route entry with `children` is a layout: its own `layout` function (or its
+`body`) wraps every child screen, receiving the child as `outlet`:
+
+```javascript
+initRouter({
+  "/app": {
+    layout: ({ outlet }) =>
+      Column({ children: [Sidebar(), outlet] }),
+    children: {
+      "/inbox": InboxScreen,   // /app/inbox
+      "/settings": SettingsScreen,
+    },
+  },
+}, "/app/inbox");
+```
+
+The map is flattened at init: each leaf is registered at its full path with
+the layout chain around it, so `goTo("/app/inbox")`, params and the active
+tab work exactly as in a flat map. Keys on the layout (`appBar: false`, for
+instance) are inherited by its children unless a child overrides them.
+
+## Hash mode
+
+A host that cannot rewrite URLs (a static server with no `404.html` fallback)
+serves only one page, so a path-based route breaks on reload. Pass
+`hash: true` and the route lives after the `#` instead:
+
+```javascript
+initRouter(routes, null, { hash: true });
+// https://host/app/#/users/42
+```
+
+Everything else is the same API: `goTo` writes `#/about`, back/forward work
+through the same history entries, and queries ride inside the hash
+(`#/users?page=2`). The pathname never moves, so the same build runs on a
+rewriting host and on a plain file server.
+
+## The document title
+
+The tab and the history entry can follow the screen instead of one fixed name:
+pass `titles` (path or pattern → title) and `appName` to `initRouter`, and
+every navigation rewrites `document.title` as `"<route title> · <appName>"`.
+
+```javascript
+initRouter(routes, path, {
+  appName: "My App",
+  titles: { "/": "Home", "/users": "Users", "/users/:id": "User" },
+});
+```
+
+A concrete path wins over its pattern (`/users/42` uses `/users/:id`), and an
+app that passes neither option keeps the title its `index.html` shipped with.
 
 Read the result with `getBasePath()` — it returns `"/my-app"` or `""`. Use it
 for anything the router does not touch, such as fetching content files, and

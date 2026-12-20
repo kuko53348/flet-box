@@ -146,23 +146,31 @@ export const onMotionModeChange = (listener) => {
  */
 const REDUCED_MOTION_RULE_ID = "fletbox-reduced-motion";
 
+/** Whether the stylesheet was already handled this session. */
+let motionStylesReady = false;
+
 /**
- * Marks an element as carrying a CSS animation, and injects — once — the media
- * rule that stops every such animation when the reader asks for reduced motion.
+ * Injects — once — the media rule that collapses motion when the reader asks
+ * for it.
  *
- * A JS check is read when the widget builds, so it cannot reach an element that
- * is already looping. The OS preference can flip mid-session, and this rule is
- * the browser answering live, with no listener to register and none to leak.
- * The JS path stays: it is what covers an app's own `setMotionMode('reduce')`,
- * which CSS cannot see.
+ * A JS check is read when the widget builds, so it cannot reach an element
+ * that is already moving. The OS preference can flip mid-session, and this
+ * rule is the browser answering live, with no listener to register and none
+ * to leak. The JS path stays: it is what covers an app's own
+ * `setMotionMode('reduce')`, which CSS cannot see.
  *
- * @param {HTMLElement} element - The element about to be given a CSS animation.
+ * Animations keep their `[data-fb-anim]` hook (the engine marks every
+ * animation it writes, and a widget writing one directly must mark it too),
+ * but transitions have no marker to hang the rule on: the transition half
+ * covers the document, with `:not([data-fb-motion-mode="full"])` as the
+ * opt-out an app that owns an "animations" switch needs. Before that, every
+ * hover/press/accordion transition kept animating under reduced motion.
+ *
  * @returns {void}
  */
-export const markMotionLoop = (element) => {
-  if (!element || typeof element.setAttribute !== "function") return;
-  element.setAttribute("data-fb-anim", "");
-  if (typeof document === "undefined") return;
+export const ensureMotionStyles = () => {
+  if (motionStylesReady || typeof document === "undefined") return;
+  motionStylesReady = true;
   if (document.getElementById(REDUCED_MOTION_RULE_ID)) return;
   const style = document.createElement("style");
   style.id = REDUCED_MOTION_RULE_ID;
@@ -172,13 +180,45 @@ export const markMotionLoop = (element) => {
     animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
   }
+  :root:not([data-fb-motion-mode="full"]) *,
+  :root:not([data-fb-motion-mode="full"]) *::before,
+  :root:not([data-fb-motion-mode="full"]) *::after {
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }
 :root[data-fb-motion-mode="reduce"] [data-fb-anim] {
   animation-duration: 0.01ms !important;
   animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
+}
+:root[data-fb-motion-mode="reduce"] *,
+:root[data-fb-motion-mode="reduce"] *::before,
+:root[data-fb-motion-mode="reduce"] *::after {
+  transition-duration: 0.01ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
 }`;
   document.head.appendChild(style);
+};
+
+/**
+ * Marks an element as carrying a CSS animation and makes sure the reduced
+ * motion rule exists.
+ *
+ * The marker is kept for the elements the framework knows about (and for any
+ * app reading `[data-fb-anim]`), but the rule no longer depends on it: it
+ * covers transitions too, and those are never marked.
+ *
+ * @param {HTMLElement} element - The element about to be given a CSS animation.
+ * @returns {void}
+ */
+export const markMotionLoop = (element) => {
+  if (element && typeof element.setAttribute === "function") {
+    element.setAttribute("data-fb-anim", "");
+  }
+  ensureMotionStyles();
 };
 
 /**
@@ -223,3 +263,32 @@ export const stagger = (index, { start = 0, step = 60, max = 8 } = {}) => {
   const safeStep = Math.max(0, Number(step) || 0);
   return safeStart + capped * safeStep;
 };
+
+/**
+ * The motion vocabulary in one place: the durations and curves a screen should
+ * reach for before choosing its own number.
+ *
+ * Every easing is a name `easings.js` knows; a CSS spelling ("ease-out") is
+ * resolved to `linear` with a warning, which is how a hand-typed curve ends up
+ * moving like a machine. Frozen so a screen cannot redefine the scale.
+ */
+export const MOTION = Object.freeze({
+  duration: Object.freeze({
+    /** The exit: leaving is a courtesy. */
+    fast: 180,
+    /** An entrance or a state change. */
+    base: 240,
+    /** A deliberate emphasis, still under the 500ms design ceiling. */
+    slow: 400,
+  }),
+  easing: Object.freeze({
+    /** The default curve for anything that is not an entrance or an exit. */
+    standard: "easeOut",
+    /** Arriving: decelerate. */
+    enter: "easeOut",
+    /** Leaving: accelerate away. */
+    exit: "easeIn",
+    /** A movement that should be noticed. */
+    emphasize: "easeInOut",
+  }),
+});

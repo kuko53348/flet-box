@@ -78,18 +78,25 @@ import {
   goBack,
   canGoBack,
   getCurrentPath,
+  getCurrentRoute,
   getCurrentRouteConfig,
   initRouter,
   clearRouter,
+  isActive,
+  createRouter,
+  replace,
   useParams,
   useQueryParams,
 } from "../src/navigations/Router.js";
 import { WidgetFactory } from "../src/widget-factory/index.js";
+import { processProps, processPropsStats } from "../src/widget-factory/processProps.js";
+import { beginRenderPass, endRenderPass } from "../src/widget-factory/reactiveValue.js";
+import { toREM } from "../src/utils/units.js";
 import { AnimatedBox } from "../src/animations/AnimatedBox.js";
 import { AnimatedText } from "../src/animations/AnimatedText.js";
 import { animate, pulse, stopAnimation } from "../src/animations/animate.js";
 import { runApp, createApp } from "../src/core/runApp.js";
-import { useState, saveState, getState } from "../src/tools/useState.js";
+import { useState, saveState, getState, setGlobalRender } from "../src/tools/useState.js";
 import { saveRam } from "../src/services/RamStore.js";
 import {
   colors, palettes, setTheme, getTheme, applySystemTheme, getColor,
@@ -98,6 +105,12 @@ import {
 import { dict } from "../src/tools/dict.js";
 import { range as toolRange, mapList as toolMapList } from "../src/tools/mapList.js";
 import { random as toolRandom } from "../src/tools/random.js";
+import { grid as toolGrid } from "../src/tools/grid.js";
+import { parseColor } from "../src/animations/color.js";
+import { spring } from "../src/animations/easings.js";
+import { httpGet } from "../src/services/http.js";
+import { clearAllData } from "../src/services/Storage.js";
+import { clearAllSession } from "../src/services/Session.js";
 import {
   registerAccent,
   setAccent,
@@ -1108,21 +1121,32 @@ async function run() {
     // anything released only from `_cleanup` leaked when a widget was removed
     // without a full app rebuild. Track listeners by handler identity.
     const sets = new Map();
-    const origAdd = window.addEventListener.bind(window);
-    const origRemove = window.removeEventListener.bind(window);
-    window.addEventListener = (type, fn, opts) => {
-      const k = `${type}|${opts === true ? "c" : "b"}`;
-      if (!sets.has(k)) sets.set(k, new Set());
-      sets.get(k).add(fn);
-      return origAdd(type, fn, opts);
+    // AppBar listens with capture on the document now, so both hosts count.
+    const patch = (host, prefix) => {
+      const origAdd = host.addEventListener.bind(host);
+      const origRemove = host.removeEventListener.bind(host);
+      host.addEventListener = (type, fn, opts) => {
+        const k = `${prefix}${type}|${opts === true ? "c" : "b"}`;
+        if (!sets.has(k)) sets.set(k, new Set());
+        sets.get(k).add(fn);
+        return origAdd(type, fn, opts);
+      };
+      host.removeEventListener = (type, fn, opts) => {
+        const k = `${prefix}${type}|${opts === true ? "c" : "b"}`;
+        if (sets.has(k)) sets.get(k).delete (fn);
+        return origRemove(type, fn, opts);
+      };
+      return () => {
+        host.addEventListener = origAdd;
+        host.removeEventListener = origRemove;
+      };
     };
-    window.removeEventListener = (type, fn, opts) => {
-      const k = `${type}|${opts === true ? "c" : "b"}`;
-      if (sets.has(k)) sets.get(k).delete (fn);
-      return origRemove(type, fn, opts);
-    };
+    const unpatchWindow = patch(window, "");
+    const unpatchDocument = patch(document, "doc:");
     const count = (type) =>
-      [...sets].filter(([k]) => k.startsWith(type + "|")).reduce((n, [, s]) => n + s.size, 0);
+      [...sets]
+        .filter(([k]) => k.replace(/^doc:/, "").startsWith(type + "|"))
+        .reduce((n, [, s]) => n + s.size, 0);
     try {
       host.replaceChildren();
       await wait(50);
@@ -1140,8 +1164,8 @@ async function run() {
       const leaked = count("scroll") + count("resize") - before;
       ok(leaked <= 0, `${leaked} window listener(s) survived the disconnect`);
     } finally {
-      window.addEventListener = origAdd;
-      window.removeEventListener = origRemove;
+      unpatchWindow();
+      unpatchDocument();
     }
   });
 
@@ -8118,6 +8142,3737 @@ async function run() {
     await wait(30);
     ok(getComputedStyle(mainIcon).fontSize === "22px", `live iconSize update missed: ${getComputedStyle(mainIcon).fontSize}`);
     fab.remove();
+  });
+
+  // ------------------------------------------------- audit batch 1 (2026-12)
+  await t("random.string(n) returns exactly n characters", () => {
+    // It sliced Math.random().toString(36), which carries ~11 chars at most:
+    // random.string(20) returned 11.
+    for (const n of [0, 1, 8, 20, 64]) {
+      const value = toolRandom.string(n);
+      ok(value.length === n, `random.string(${n}) → ${value.length} chars ("${value}")`);
+    }
+  });
+
+  await t("grid(): gap is not folded into the grid shorthand", () => {
+    const original = console.warn;
+    let warned = "";
+    console.warn = (message) => { warned = String(message); };
+    try {
+      // The shorthand is `<rows> / <columns>`: a trailing gap made the whole
+      // declaration invalid, so the browser dropped the grid entirely.
+      const value = toolGrid({ columns: 3, gap: 16 });
+      ok(value === "repeat(3, 1fr) / auto", `got "${value}"`);
+      ok(warned.includes("gap"), "passing gap must warn instead of returning invalid CSS");
+    } finally {
+      console.warn = original;
+    }
+  });
+
+  await t("parseColor: short hex alpha and rgb() percentages", () => {
+    // #f008 is 53% alpha (0x88), not 3% (8/255).
+    const short = parseColor("#f008");
+    ok(short && Math.abs(short[3] - 0.533) < 0.01, `#f008 alpha=${short && short[3]}`);
+    const pct = parseColor("rgb(50% 50% 50%)");
+    ok(
+      pct && Math.abs(pct[0] - 127.5) < 0.6 && Math.abs(pct[1] - 127.5) < 0.6,
+      `rgb(50% ...) → ${pct}`,
+    );
+    const alphaPct = parseColor("rgba(0, 0, 0, 50%)");
+    ok(alphaPct && Math.abs(alphaPct[3] - 0.5) < 0.001, `alpha 50% → ${alphaPct && alphaPct[3]}`);
+  });
+
+  await t("spring: the starting velocity keeps its sign in every damping regime", () => {
+    // The overdamped branch solved its coefficients against +v0 while the other
+    // two give +v0, so a flick with a positive velocity started backwards.
+    for (const damping of [4, 26, 90]) {
+      const { easing, duration } = spring({ stiffness: 170, damping, initialVelocity: 2 });
+      const dt = 1 / 1000;
+      const slope = (easing(dt) - easing(0)) / dt;
+      ok(slope > 0, `damping ${damping}: initial slope ${slope.toFixed(3)} should be positive`);
+      ok(Number.isFinite(duration) && duration > 0, `damping ${damping}: duration ${duration}`);
+    }
+  });
+
+  await t("http: a caller signal does not remove the timeout signal", async() => {
+    const originalFetch = window.fetch;
+    let captured = null;
+    window.fetch = (url, config) => {
+      captured = config;
+      return Promise.resolve(
+        new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
+      );
+    };
+    try {
+      const caller = new AbortController();
+      await httpGet("https://example.test/x", { signal: caller.signal });
+      ok(captured && captured.signal, "no signal reached fetch");
+      ok(captured.signal !== caller.signal, "the caller signal replaced the timeout signal");
+      caller.abort();
+      ok(captured.signal.aborted, "aborting the caller signal no longer aborts the request");
+    } finally {
+      window.fetch = originalFetch;
+    }
+  });
+
+  await t("lifecycle: a throwing onMount does not abort the rest", () => {
+    // triggerMount() runs the callbacks synchronously and the observer has not
+    // fired yet, so this reads exactly one sweep: the old forEach let the first
+    // throw skip every callback after it (and escape into the observer).
+    const el = WidgetFactory({ tag: "div" });
+    let secondRan = false;
+    el.onMount(() => { throw new Error("boom"); });
+    el.onMount(() => { secondRan = true; });
+    mount(el);
+    el.triggerMount();
+    ok(secondRan, "the second onMount callback never ran");
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 2 (2026-12)
+  await t("engine: removing one alias keeps the sibling alias's style", () => {
+    // `update({ bg: null, bgColor: "blue" })` applied blue and then cleared
+    // backgroundColor because the removed `bg` still owned that target.
+    const el = WidgetFactory({ tag: "div", bg: "red" });
+    mount(el);
+    el.update({ bg: null, bgColor: "blue" });
+    const painted = getComputedStyle(el).backgroundColor;
+    ok(painted === "rgb(0, 0, 255)", `got ${painted}, expected the surviving bgColor`);
+    el.remove();
+  });
+
+  await t("Storage: clearAllData keeps the framework's own preferences", () => {
+    const saved = localStorage.getItem("fletbox-ui");
+    localStorage.setItem("fletbox-ui", JSON.stringify({ probe: 1 }));
+    localStorage.setItem("app-probe", "1");
+    try {
+      clearAllData();
+      ok(localStorage.getItem("fletbox-ui") !== null, "the framework preference was wiped");
+      ok(localStorage.getItem("app-probe") === null, "the app data survived");
+    } finally {
+      if (saved !== null) localStorage.setItem("fletbox-ui", saved);
+      else localStorage.removeItem("fletbox-ui");
+      localStorage.removeItem("app-probe");
+    }
+  });
+
+  await t("Session: clearAllSession keeps the framework's own keys", () => {
+    const saved = sessionStorage.getItem("__fletbox_hmr_state");
+    sessionStorage.setItem("__fletbox_hmr_state", "x");
+    sessionStorage.setItem("app-probe", "1");
+    try {
+      clearAllSession();
+      ok(sessionStorage.getItem("__fletbox_hmr_state") !== null, "the HMR snapshot was wiped");
+      ok(sessionStorage.getItem("app-probe") === null, "the app data survived");
+    } finally {
+      if (saved !== null) sessionStorage.setItem("__fletbox_hmr_state", saved);
+      else sessionStorage.removeItem("__fletbox_hmr_state");
+      sessionStorage.removeItem("app-probe");
+    }
+  });
+
+  // ------------------------------------------------- audit batch 3 (2026-12)
+  await t("AnimatedBox: the start state is the first step per effect", () => {
+    // Later steps overwrote the map, so shakeX started at its last offset.
+    const child = W.Container({ width: 20, height: 20 });
+    mount(child);
+    AnimatedBox({
+      animations: [
+        { effect: "opacity", from: 0, to: 0.5, duration: 100 },
+        { effect: "opacity", from: 0.5, to: 1, duration: 100, delay: 100 },
+      ],
+      child,
+    });
+    ok(child.style.opacity === "0", `start opacity "${child.style.opacity}", expected "0"`);
+    child.remove();
+  });
+
+  await t("AnimatedBox: a reverse step lands on its end value under reduced motion", async() => {
+    const { setMotionMode, getMotionMode } = await import("../src/animations/motion.js");
+    const previous = getMotionMode();
+    setMotionMode("reduce");
+    try {
+      const child = W.Container({ width: 20, height: 20 });
+      mount(child);
+      AnimatedBox({
+        animations: [{ effect: "opacity", from: 0, to: 1, duration: 100, reverse: true }],
+        child,
+      });
+      await wait(80);
+      const painted = getComputedStyle(child).opacity;
+      ok(painted === "1", `held at opacity ${painted}: reduced motion must land on the end value`);
+      child.remove();
+    } finally {
+      setMotionMode(previous);
+    }
+  });
+
+  await t("AnimatedBox: fillMode none hands the inline start values back", async() => {
+    const child = W.Container({ width: 20, height: 20 });
+    mount(child);
+    AnimatedBox({
+      animations: [{ effect: "opacity", from: 0, to: 1, duration: 20 }],
+      fillMode: "none",
+      child,
+    });
+    ok(child.style.opacity === "0", "the start value was not written");
+    await wait(120);
+    ok(child.style.opacity === "", `inline start value survived: "${child.style.opacity}"`);
+    child.remove();
+  });
+
+  await t("AnimatedText: the stagger is capped and a step's own delay survives", () => {
+    const letters = AnimatedText({
+      child: W.Text({ text: "abcdefghijklmnopqrst", size: 12 }),
+      animations: [{ effect: "opacity", from: 0, to: 1, duration: 100, delay: 50 }],
+      delayBetween: 0.1,
+    });
+    mount(letters);
+    const animated = [...letters.querySelectorAll("*")].filter((el) => el.style && el.style.animation);
+    ok(animated.length === 20, `animated ${animated.length} letters, expected 20`);
+    // The browser serialises the shorthand's delay as "850ms" or "0.85s".
+    const delaySeconds = (el) => {
+      const text = el.style.animationDelay || "0s";
+      const value = parseFloat(text) || 0;
+      return /ms\s*$/.test(text) ? value / 1000 : value;
+    };
+    const firstDelay = delaySeconds(animated[0]);
+    ok(firstDelay >= 0.05, `first letter lost the step's own delay: ${firstDelay}s`);
+    const lastDelay = delaySeconds(animated[animated.length - 1]);
+    ok(lastDelay <= 0.86, `last letter delay ${lastDelay}s is not capped (0.05 + 8×0.1)`);
+    letters.remove();
+  });
+
+  await t("ParallaxBox: a motion-mode change resets an already displaced layer", async() => {
+    const { setMotionMode, getMotionMode } = await import("../src/animations/motion.js");
+    const { ParallaxBox } = await import("../src/animations/ParallaxBox.js");
+    const previous = getMotionMode();
+    setMotionMode("full");
+    try {
+      const box = ParallaxBox({ type: "mouse", child: W.Container({ width: 40, height: 40 }) });
+      mount(box);
+      box.setPosition(80, 80, false);
+      const inner = box.firstElementChild;
+      ok(String(inner.style.transform).includes("80"), `setup failed: ${inner.style.transform}`);
+      setMotionMode("reduce");
+      await wait(30);
+      ok(!String(inner.style.transform).includes("80"), `still displaced: ${inner.style.transform}`);
+      box.remove();
+    } finally {
+      setMotionMode(previous);
+    }
+  });
+
+  await t("motion: the reduced-motion rule covers transitions", async() => {
+    const { ensureMotionStyles } = await import("../src/animations/motion.js");
+    ensureMotionStyles();
+    const sheet = document.getElementById("fletbox-reduced-motion");
+    ok(!!sheet, "no reduced-motion stylesheet was injected");
+    ok(sheet.textContent.includes("transition-duration"), "transitions are not covered");
+  });
+
+  // ------------------------------------------------- audit batch 4 (2026-12)
+  await t("ProgressBar: indeterminate keeps its stripes animation", () => {
+    // The indeterminate block replaced the stripes animation instead of
+    // joining it: two writes to `fill.style.animation`, one survives.
+    const bar = W.ProgressBar({ indeterminate: true, striped: true, value: 10 });
+    mount(bar);
+    const animations = [bar, ...bar.querySelectorAll("*")]
+      .map((el) => (el.style && el.style.animation) || "")
+      .join(" | ");
+    ok(animations.includes("progress-stripes"), `stripes lost: ${animations}`);
+    ok(animations.includes("indeterminate-progress"), `indeterminate lost: ${animations}`);
+    bar.remove();
+  });
+
+  await t("Skeleton: a numeric duration is milliseconds, not a broken shorthand", () => {
+    // `${1500}` inside the shorthand made the whole declaration invalid.
+    const skeleton = W.Skeleton({ animation: "pulse", pulseDuration: 1500 });
+    mount(skeleton);
+    const animated = [skeleton, ...skeleton.querySelectorAll("*")].find(
+      (el) => el.style && el.style.animation,
+    );
+    ok(animated, "no element carries the animation");
+    ok(animated.style.animation.includes("1500ms"), `animation "${animated.style.animation}"`);
+    skeleton.remove();
+  });
+
+  await t("animate: zero duration never writes NaN", () => {
+    // progress = elapsed / 0 is NaN when the first timestamp equals the start
+    // time, and every write that frame was "NaN".
+    const el = W.Container({ width: 20, height: 20 });
+    mount(el);
+    const originalNow = performance.now;
+    const originalRaf = window.requestAnimationFrame;
+    const originalCancel = window.cancelAnimationFrame;
+    performance.now = () => 1000;
+    window.requestAnimationFrame = (callback) => {
+      callback(1000);
+      return 1;
+    };
+    window.cancelAnimationFrame = () => {};
+    try {
+      animate(el, "opacity", 0, 1, 0);
+    } finally {
+      performance.now = originalNow;
+      window.requestAnimationFrame = originalRaf;
+      window.cancelAnimationFrame = originalCancel;
+    }
+    ok(el.style.opacity === "1", `opacity "${el.style.opacity}" after a zero-duration animation`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 5 (2026-12)
+  await t("Modal: the close is driven by the transition, not a fixed timer", async() => {
+    // The hide used to be a 300 ms setTimeout while the duration lived in the
+    // stylesheet: change one and the overlay hides mid-animation (or late).
+    const modal = W.Modal({ title: "t", content: "c" });
+    const overlay = modal.getElement();
+    modal.open();
+    modal.close();
+    const dialog = overlay.querySelector('[role="dialog"]');
+    ok(dialog, "the dialog panel is missing");
+    dialog.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+    await wait(20);
+    ok(overlay.style.visibility === "hidden", `visibility "${overlay.style.visibility}" after the transition ended`);
+    modal.destroy();
+  });
+
+  await t("BottomSheet: the close is driven by the transition, not a fixed timer", async() => {
+    const sheet = W.BottomSheet({ content: "c", animationDuration: 40 });
+    const overlay = sheet.getElement();
+    sheet.open();
+    sheet.close();
+    overlay.firstElementChild.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+    await wait(20);
+    ok(overlay.style.visibility === "hidden", `visibility "${overlay.style.visibility}" after the transition ended`);
+    sheet.destroy();
+  });
+
+  await t("SnackBar: the removal is driven by the transition, not a fixed timer", async() => {
+    const snack = W.SnackBar({ message: "x", animationDuration: 500 });
+    const el = snack.getElement();
+    snack.show();
+    snack.close();
+    el.dispatchEvent(new TransitionEvent("transitionend", { bubbles: true }));
+    await wait(30);
+    ok(!el.isConnected, "the toast is still in the DOM after its transition ended");
+  });
+
+  await t("Carousel: the arrow keys move it", async() => {
+    const carousel = W.Carousel({ items: ["a", "b", "c"] });
+    mount(carousel);
+    // The keyboard listeners are armed on mount (the lifecycle observer is async).
+    await waitFor(() => carousel._mounted);
+    carousel.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    ok(carousel.getCurrentIndex() === 1, `index ${carousel.getCurrentIndex()} after ArrowRight`);
+    // One slide transition at a time is the widget's own lock.
+    await wait(420);
+    carousel.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+    ok(carousel.getCurrentIndex() === 0, `index ${carousel.getCurrentIndex()} after ArrowLeft`);
+    carousel.remove();
+  });
+
+  await t("Carousel: onPress is not called with an index", () => {
+    // It doubled as the index callback: a press handler received a number.
+    const seen = [];
+    const carousel = W.Carousel({ items: ["a", "b"], onPress: (value) => seen.push(value) });
+    mount(carousel);
+    carousel.next();
+    ok(seen.length === 0, `onPress called with ${JSON.stringify(seen)}`);
+    carousel.remove();
+  });
+
+  await t("Carousel: swipe past the threshold changes the slide", () => {
+    const carousel = W.Carousel({ items: ["a", "b", "c"] });
+    mount(carousel);
+    const track = carousel.firstElementChild;
+    track.dispatchEvent(new PointerEvent("pointerdown", { clientX: 140, bubbles: true }));
+    track.dispatchEvent(new PointerEvent("pointerup", { clientX: 40, bubbles: true }));
+    ok(carousel.getCurrentIndex() === 1, `index ${carousel.getCurrentIndex()} after a left swipe`);
+    carousel.remove();
+  });
+
+  await t("Carousel: autoplay respects reduced motion", async() => {
+    const { setMotionMode, getMotionMode } = await import("../src/animations/motion.js");
+    const previous = getMotionMode();
+    setMotionMode("reduce");
+    try {
+      const carousel = W.Carousel({ items: ["a", "b", "c"], autoPlay: true, interval: 10 });
+      mount(carousel);
+      await wait(120);
+      ok(carousel.getCurrentIndex() === 0, `index ${carousel.getCurrentIndex()} moved under reduced motion`);
+      carousel.remove();
+    } finally {
+      setMotionMode(previous);
+    }
+  });
+
+  await t("AnimatedBox: direction reaches the animation shorthand", () => {
+    const child = W.Container({ width: 20, height: 20 });
+    mount(child);
+    AnimatedBox({
+      animations: [{ effect: "opacity", from: 0, to: 1, duration: 100, loop: true }],
+      direction: "alternate",
+      child,
+    });
+    ok(child.style.animationDirection === "alternate", `direction "${child.style.animationDirection}"`);
+    child.remove();
+  });
+
+  await t("AnimatedBox: a step's own easing changes the generated keyframes", () => {
+    const plain = W.Container({ width: 20, height: 20 });
+    const eased = W.Container({ width: 20, height: 20 });
+    mount(plain);
+    mount(eased);
+    const step = { effect: "opacity", from: 0, to: 1, duration: 100 };
+    AnimatedBox({ animations: [step], child: plain });
+    AnimatedBox({ animations: [{ ...step, easing: "ease-in" }], child: eased });
+    ok(
+      plain.style.animation !== eased.style.animation,
+      `per-step easing produced the same animation: ${plain.style.animation}`,
+    );
+    ok(eased.style.animationTimingFunction === "linear", `rule timing ${eased.style.animationTimingFunction} should be linear when a step bakes its easing`);
+    plain.remove();
+    eased.remove();
+  });
+
+  await t("AnimatedBox: cancelAnimations() undoes the start values", () => {
+    const child = W.Container({ width: 20, height: 20 });
+    mount(child);
+    AnimatedBox({
+      animations: [{ effect: "opacity", from: 0, to: 1, duration: 1000 }],
+      child,
+    });
+    ok(child.style.opacity === "0", "the start value was not written");
+    child.cancelAnimations();
+    ok(child.style.opacity === "", `inline opacity survived the cancel: "${child.style.opacity}"`);
+    ok(
+      getComputedStyle(child).animationName === "none",
+      `computed animation "${getComputedStyle(child).animationName}"`,
+    );
+    child.remove();
+  });
+
+  // ------------------------------------------------- audit batch 6 (2026-12)
+  await t("debounce: coalesces calls and flush() runs the last one", async() => {
+    const { debounce } = await import("../src/tools/debounce.js");
+    const calls = [];
+    const fn = debounce((value) => calls.push(value), 20);
+    fn(1);
+    fn(2);
+    fn(3);
+    ok(calls.length === 0, `ran before the quiet period: ${calls}`);
+    await wait(50);
+    ok(calls.join() === "3", `calls ${calls}`);
+    fn(4);
+    fn.flush();
+    ok(calls.join() === "3,4", `flush ${calls}`);
+  });
+
+  await t("throttle: runs at once, then once with the latest arguments", async() => {
+    const { throttle } = await import("../src/tools/debounce.js");
+    const calls = [];
+    const fn = throttle((value) => calls.push(value), 30);
+    fn(1);
+    fn(2);
+    ok(calls.join() === "1", `leading edge ${calls}`);
+    await wait(60);
+    ok(calls.join() === "1,2", `trailing edge ${calls}`);
+  });
+
+  await t("createStore: persists, patches and notifies", async() => {
+    const { createStore } = await import("../src/tools/store.js");
+    localStorage.removeItem("test.store");
+    const store = createStore("test.store", { count: 0, name: "x" }, { wait: 0 });
+    let seen = null;
+    const unsubscribe = store.subscribe((next) => {
+      seen = next;
+    });
+    store.set("count", 2);
+    ok(store.get("count") === 2, `count ${store.get("count")}`);
+    ok(seen && seen.count === 2, `subscriber saw ${JSON.stringify(seen)}`);
+    store.patch({ name: "y" });
+    store.flush();
+    const saved = JSON.parse(localStorage.getItem("test.store") || "null");
+    ok(saved && saved.count === 2 && saved.name === "y", `persisted ${JSON.stringify(saved)}`);
+    unsubscribe();
+    localStorage.removeItem("test.store");
+  });
+
+  // ------------------------------------------------- audit batch 7 (2026-12)
+  await t("onLongPress: a held press fires once, a tap does not", async() => {
+    const presses = [];
+    const button = W.Button({
+      text: "hold",
+      onLongPress: (event) => presses.push(event && event.type),
+      longPressDelay: 30,
+    });
+    mount(button);
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 10, clientY: 10 }));
+    await wait(80);
+    button.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    ok(presses.length === 1, `a held press fired ${presses.length} times`);
+    button.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: 10, clientY: 10 }));
+    button.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
+    await wait(80);
+    ok(presses.length === 1, "a tap fired the long press");
+    button.remove();
+  });
+
+  await t("onAfterRender: fires after every app render and unsubscribes", async() => {
+    const { onAfterRender } = await import("../src/core/runApp.js");
+    const host = document.createElement("div");
+    host.id = "after-render-root";
+    document.body.appendChild(host);
+    let renders = 0;
+    const off = onAfterRender(() => {
+      renders++;
+    });
+    const [value, setValue] = useState("after.render", 0);
+    const app = runApp(() => W.Text({ text: `v${value()}` }), "after-render-root");
+    ok(renders === 1, `the initial render fired it ${renders} times`);
+    setValue(1);
+    await wait(80);
+    ok(renders === 2, `a state change fired it ${renders} times`);
+    off();
+    setValue(2);
+    await wait(80);
+    ok(renders === 2, "it fired after unsubscribing");
+    app.destroy();
+    host.remove();
+  });
+
+  // ------------------------------------------------- audit batch 8 (2026-12)
+  await t("Router: a query value survives the address bar", () => {
+    // goTo writes with URLSearchParams (space → "+") and the reader used
+    // decodeURIComponent, which leaves the "+": "a b" came back as "a+b".
+    const original = window.location.pathname + window.location.search;
+    const routes = { "/": () => W.Text({ text: "home" }), "/x": () => W.Text({ text: "x" }) };
+    try {
+      clearRouter();
+      initRouter(routes, "/");
+      goTo("/x", { q: "a b" });
+      // A reload: the router reads the address bar again.
+      initRouter(routes, window.location.pathname + window.location.search);
+      const q = useQueryParams().q;
+      ok(q === "a b", `query "q" read back as ${JSON.stringify(q)}`);
+    } finally {
+      clearRouter();
+      window.history.replaceState({}, "", original);
+    }
+  });
+
+  await t("Router: replace() writes the merged params into the URL", () => {
+    const original = window.location.pathname + window.location.search;
+    const routes = { "/": () => W.Text({ text: "home" }), "/x": () => W.Text({ text: "x" }) };
+    try {
+      clearRouter();
+      initRouter(routes, "/");
+      replace("/x", { tab: "2" });
+      ok(window.location.search.includes("tab=2"), `URL "${window.location.search}"`);
+    } finally {
+      clearRouter();
+      window.history.replaceState({}, "", original);
+    }
+  });
+
+  // NOTE: two router fixes have no harness guard, on purpose:
+  // - the popstate/private-stack sync: the stack is unobservable from outside,
+  //   and the harness has a residual popstate listener from another test, so a
+  //   synthetic event moves the stack twice and the assertion cannot tell the
+  //   fix from the bug (a manual probe confirmed the event reaches the router);
+  // - the Scaffold scroll reset: swapping the body clamps `scrollTop` anyway
+  //   when the new screen is short, and the guard passed with the fix reverted,
+  //   so it proved nothing.
+
+  // ------------------------------------------------- audit batch 9 (2026-12)
+  await t("engine: the canonical background names are reactive, not fallback-only", () => {
+    // bgImage had a reactive accessor while backgroundImage, the same CSS
+    // property under its canonical name, fell through the unknown-prop path:
+    // it painted once and no setter existed to repaint it.
+    const el = WidgetFactory({ tag: "div", backgroundImage: "url(x.png)" });
+    ok(el.style.backgroundImage.includes("x.png"), `backgroundImage "${el.style.backgroundImage}"`);
+    el.backgroundImage = "url(y.png)";
+    ok(
+      el.style.backgroundImage.includes("y.png"),
+      `backgroundImage "${el.style.backgroundImage}" after the setter`,
+    );
+  });
+
+  await t("engine: a boolean attribute is present or absent, never \"false\"", () => {
+    // `setAttribute("spellcheck", false)` writes spellcheck="false", and the
+    // attribute's presence is what the DOM property reads as true.
+    const on = WidgetFactory({ tag: "div", spellcheck: true });
+    ok(on.hasAttribute("spellcheck"), "spellcheck: true did not set the attribute");
+    const off = WidgetFactory({ tag: "div", spellcheck: false });
+    ok(
+      !off.hasAttribute("spellcheck"),
+      `spellcheck: false left spellcheck="${off.getAttribute("spellcheck")}"`,
+    );
+  });
+
+  // ------------------------------------------------- audit batch 10 (2026-12)
+  await t("Checkbox: indeterminate is a third state, announced as mixed", () => {
+    const box = W.Checkbox({ indeterminate: true });
+    mount(box);
+    ok(box.getAttribute("aria-checked") === "mixed", `aria-checked "${box.getAttribute("aria-checked")}"`);
+    box.update({ indeterminate: false });
+    ok(box.getAttribute("aria-checked") === "false", `after clearing: "${box.getAttribute("aria-checked")}"`);
+    box.setIndeterminate(true);
+    ok(box.getAttribute("aria-checked") === "mixed", "setIndeterminate(true) did not paint mixed");
+    box.remove();
+  });
+
+  await t("Switch: showLabel:false leaves the words out", () => {
+    const withLabel = W.Switch({ label: "Wifi" });
+    const without = W.Switch({ label: "Wifi", showLabel: false });
+    mount(withLabel);
+    mount(without);
+    ok(withLabel.textContent.includes("Wifi"), "the labelled switch lost its label");
+    ok(!without.textContent.includes("Wifi"), `showLabel:false still painted "${without.textContent}"`);
+    without.update({ showLabel: true });
+    ok(without.textContent.includes("Wifi"), "update({showLabel:true}) did not paint the label");
+    withLabel.remove();
+    without.remove();
+  });
+
+  await t("Slider: a silent update paints without echoing onChange", () => {
+    const seen = [];
+    const slider = W.Slider({ value: 10, onChanged: (value) => seen.push(value) });
+    mount(slider);
+    slider.update({ value: 60, silent: true });
+    ok(seen.length === 0, `silent update echoed ${JSON.stringify(seen)}`);
+    ok(slider.value === 60, `value ${slider.value}`);
+    slider.update({ value: 70 });
+    ok(seen.length === 1 && seen[0] === 70, `a real update echoed ${JSON.stringify(seen)}`);
+    slider.remove();
+  });
+
+  await t("Button: loading disables the press and announces busy", () => {
+    const pressed = [];
+    const button = W.Button({ text: "Save", loading: true, onPress: () => pressed.push(1) });
+    mount(button);
+    ok(button.disabled, "a loading button is still pressable");
+    ok(button.getAttribute("aria-busy") === "true", "no aria-busy");
+    ok(
+      [...button.querySelectorAll("div")].some((el) => el.style.animation.includes("button-spin")),
+      "no spinner",
+    );
+    button.click();
+    ok(pressed.length === 0, "the press went through while loading");
+    button.update({ loading: false });
+    ok(!button.disabled, "still disabled after loading ended");
+    ok(!button.hasAttribute("aria-busy"), "aria-busy survived");
+    button.remove();
+  });
+
+  await t("Drawer: updateContent replaces what it shows", () => {
+    const drawer = Drawer({ body: [W.Text({ text: "old" })] });
+    try {
+      ok(drawer.element.textContent.includes("old"), "the initial body is missing");
+      drawer.updateContent({ body: [W.Text({ text: "new" })] });
+      ok(drawer.element.textContent.includes("new"), "the new body is missing");
+      ok(!drawer.element.textContent.includes("old"), "the old body survived");
+    } finally {
+      drawer.destroy();
+    }
+  });
+
+  // ------------------------------------------------- audit batch 11 (2026-12)
+  await t("lifecycle: assigning onUnmount registers the callback", async() => {
+    // `onUnmount` is a method on the widget: `el.onUnmount = fn` replaced it,
+    // so the callback was never registered and the resources it released
+    // leaked. Assignment must mean the same as the call.
+    const el = WidgetFactory({ tag: "div" });
+    let assigned = false;
+    el.onUnmount = () => {
+      assigned = true;
+    };
+    mount(el);
+    await wait(20);
+    el.remove();
+    await wait(20);
+    ok(assigned, "the callback assigned to onUnmount never ran");
+  });
+
+  // ------------------------------------------------- audit batch 12 (2026-12)
+  await t("Router: goTo carries state that useRouteState reads back", async() => {
+    // A screen that needs "which row opened me" had no channel: apps kept it in
+    // a module singleton, which goes stale on reload. Imported dynamically so a
+    // missing export fails this guard, not the whole harness.
+    const { useRouteState } = await import("../src/navigations/Router.js");
+    const original = window.location.pathname + window.location.search;
+    try {
+      clearRouter();
+      initRouter({ "/": () => W.Text({ text: "home" }), "/x": () => W.Text({ text: "x" }) }, "/");
+      goTo("/x", {}, { from: "list" });
+      ok(useRouteState().from === "list", `state ${JSON.stringify(useRouteState())}`);
+      // Back/forward restores the entry's own state from the history entry.
+      window.dispatchEvent(
+        new PopStateEvent("popstate", { state: { path: "/", state: { from: "home" } } }),
+      );
+      ok(useRouteState().from === "home", `after popstate ${JSON.stringify(useRouteState())}`);
+    } finally {
+      clearRouter();
+      window.history.replaceState({}, "", original);
+    }
+  });
+
+  // ------------------------------------------------- audit batch 13 (2026-12)
+  await t("Router: a beforeEach guard can cancel and redirect", async() => {
+    // Auth used to be repeated inside every screen because the router had no
+    // say before a navigation happened.
+    const { beforeEach } = await import("../src/navigations/Router.js");
+    const original = window.location.pathname + window.location.search;
+    const home = () => W.Text({ text: "home" });
+    const login = () => W.Text({ text: "login" });
+    const priv = () => W.Text({ text: "private" });
+    try {
+      clearRouter();
+      initRouter({ "/": home, "/login": login, "/private": priv }, "/");
+      const off = beforeEach(({ to }) => (to === "/private" ? "/login" : true));
+      goTo("/private");
+      ok(getCurrentPath() === "/login", `redirected to ${getCurrentPath()}, expected /login`);
+      off();
+      goTo("/private");
+      ok(getCurrentPath() === "/private", `after unsubscribing: ${getCurrentPath()}`);
+    } finally {
+      clearRouter();
+      window.history.replaceState({}, "", original);
+    }
+  });
+
+  await t("Router: a route's beforeLeave can cancel leaving", async() => {
+    const original = window.location.pathname + window.location.search;
+    const home = () => W.Text({ text: "home" });
+    const editor = () => W.Text({ text: "editor" });
+    try {
+      clearRouter();
+      initRouter(
+        { "/": home, "/editor": { body: editor, beforeLeave: () => false } },
+        "/",
+      );
+      goTo("/editor");
+      goTo("/");
+      ok(getCurrentPath() === "/editor", `left to ${getCurrentPath()} despite beforeLeave`);
+    } finally {
+      clearRouter();
+      window.history.replaceState({}, "", original);
+    }
+  });
+
+  // ------------------------------------------------- audit batch 14 (2026-12)
+  await t("engine: a responsive style prop follows the breakpoint", () => {
+    // `padding: { xs: 8, md: 16 }` used to reach CSS as "[object Object]" and
+    // be dropped in silence.
+    const build = () => {
+      const el = WidgetFactory({ tag: "div", padding: { xs: 4, md: 16 } });
+      mount(el);
+      return el;
+    };
+    withWidth(400, () => {
+      const el = build();
+      ok(el.style.paddingTop === "0.25rem", `at 400px: "${el.style.paddingTop}"`);
+      el.remove();
+    });
+    withWidth(1200, () => {
+      const el = build();
+      ok(el.style.paddingTop === "1rem", `at 1200px: "${el.style.paddingTop}"`);
+      el.remove();
+    });
+  });
+
+  await t("engine: a responsive prop repaints when the breakpoint crosses", () => {
+    withWidth(400, () => {
+      const el = WidgetFactory({ tag: "div", padding: { xs: 4, md: 16 } });
+      mount(el);
+      try {
+        ok(el.style.paddingTop === "0.25rem", `before: "${el.style.paddingTop}"`);
+        withWidth(1200, () => window.dispatchEvent(new Event("resize")));
+        ok(el.style.paddingTop === "1rem", `after: "${el.style.paddingTop}"`);
+      } finally {
+        el.remove();
+      }
+    });
+  });
+
+  // ------------------------------------------------- audit batch 15 (2026-12)
+  await t("engine: the css escape hatch applies styles deliberately", () => {
+    // The engine refused the explicit `style` object while silently applying
+    // unknown keys as inline styles. `css` is the honest door: same names as
+    // flat props, custom properties included, no warning.
+    const warnings = [];
+    const original = console.warn;
+    console.warn = (...args) => warnings.push(args.join(" "));
+    let el;
+    try {
+      el = WidgetFactory({
+        tag: "div",
+        css: { letterSpacing: "0.1em", "--probe": "7px" },
+      });
+    } finally {
+      console.warn = original;
+    }
+    ok(el.style.letterSpacing === "0.1em", `letterSpacing "${el.style.letterSpacing}"`);
+    ok(el.style.getPropertyValue("--probe") === "7px", `--probe "${el.style.getPropertyValue("--probe")}"`);
+    ok(warnings.length === 0, `warned: ${warnings.join(" / ")}`);
+  });
+
+  // ------------------------------------------------- audit batch 16 (2026-12)
+  await t("AnimatedText: the word is announced once, letters are hidden", () => {
+    // Each grapheme was its own widget with no accessible name: a reader heard
+    // "H o l a" as four fragments (or nothing) instead of the word.
+    const animated = AnimatedText({
+      child: W.Text({ text: "Hola" }),
+      animations: [{ effect: "opacity", from: 0, to: 1, duration: 100 }],
+    });
+    mount(animated);
+    ok(animated.getAttribute("aria-label") === "Hola", `aria-label "${animated.getAttribute("aria-label")}"`);
+    const letters = [...animated.querySelectorAll("*")].filter(
+      (el) => el.style && el.style.animation,
+    );
+    ok(letters.length === 4, `animated letters ${letters.length}, expected 4`);
+    ok(
+      letters.every((el) => el.getAttribute("aria-hidden") === "true"),
+      "a letter is still exposed to assistive technology",
+    );
+    animated.remove();
+  });
+
+  // ------------------------------------------------- audit batch 17 (2026-12)
+  await t("animate: a custom property is animated", async() => {
+    // Animating a design token (`--progress`) is the standard way to drive
+    // many styles from one value; the write landed on a JS expando instead.
+    const el = W.Container({ width: 20, height: 20 });
+    mount(el);
+    animate(el, "--progress", 0, 1, 0);
+    // The loop runs on the real rAF: one frame is enough to land the end value.
+    await wait(50);
+    const value = el.style.getPropertyValue("--progress");
+    ok(value === "1", `--progress "${value}"`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 18 (2026-12)
+  await t("Waveform: a seek strip is operable with the keyboard", () => {
+    // It announced itself as a slider (role + aria values) but had no tab stop
+    // and no key handler: a mouse-only control claiming to be a slider.
+    const seeks = [];
+    const wf = W.Waveform({
+      peaks: [0.2, 0.5, 0.8],
+      progress: 0.5,
+      label: "Audio",
+      onSeek: (fraction) => seeks.push(fraction),
+    });
+    mount(wf);
+    ok(wf.tabIndex === 0, `tabIndex ${wf.tabIndex}, expected 0`);
+    wf.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    ok(seeks.length === 1, `onSeek calls ${seeks.length}`);
+    ok(seeks[0] > 0.5, `seeked to ${seeks[0]}, expected forward`);
+    ok(
+      wf.getAttribute("aria-valuenow") === String(Math.round(seeks[0] * 100)),
+      `aria-valuenow ${wf.getAttribute("aria-valuenow")} disagrees with ${seeks[0]}`,
+    );
+    wf.remove();
+  });
+
+  // ------------------------------------------------- audit batch 19 (2026-12)
+  await t("QRCode: the code is a named image for assistive technology", () => {
+    // A canvas is a picture with no name: a reader hears nothing at all.
+    const qr = W.QRCode({ value: "https://flet-box.dev" });
+    mount(qr);
+    ok(qr.getAttribute("role") === "img", `role "${qr.getAttribute("role")}"`);
+    ok((qr.getAttribute("aria-label") || "").length > 0, "no aria-label");
+    qr.remove();
+  });
+
+  // ------------------------------------------------- audit batch 20 (2026-12)
+  await t("Video: the embed iframe carries the caller's title", () => {
+    // Every embedded video was titled "Video": a page with three of them gave
+    // a screen reader three identical frames.
+    const video = W.Video({
+      src: "https://www.youtube.com/embed/abcdef123",
+      title: "Charla de apertura",
+    });
+    mount(video);
+    ok(
+      video.getAttribute("title") === "Charla de apertura",
+      `title "${video.getAttribute("title")}"`,
+    );
+    video.remove();
+  });
+
+  // ------------------------------------------------- audit batch 21 (2026-12)
+  await t("Image: no alt means decorative, not the file name", () => {
+    // An <img> with no alt is announced by its URL (or as a broken image):
+    // "no name given" should mean decorative, and a real alt stays.
+    const bare = W.Image({ src: "https://example.test/photo.png" });
+    const named = W.Image({ src: "https://example.test/photo.png", alt: "Una foto" });
+    mount(bare);
+    mount(named);
+    ok(bare.getAttribute("alt") === "", `bare alt "${bare.getAttribute("alt")}"`);
+    ok(named.getAttribute("alt") === "Una foto", `named alt "${named.getAttribute("alt")}"`);
+    bare.remove();
+    named.remove();
+  });
+
+  // ------------------------------------------------- audit batch 22 (2026-12)
+  await t("engine: two text props in one call warn instead of overwriting", () => {
+    // `text`, `label`, `caption`… all write textContent: the last key in
+    // object order won, silently.
+    const warnings = [];
+    const original = console.warn;
+    console.warn = (...args) => warnings.push(args.join(" "));
+    try {
+      WidgetFactory({ tag: "div", text: "a", label: "b" });
+    } finally {
+      console.warn = original;
+    }
+    ok(
+      warnings.some((w) => w.includes("text") && w.includes("label")),
+      `warned: ${warnings.join(" / ")}`,
+    );
+  });
+
+  await t("engine: child and children together warn", () => {
+    const warnings = [];
+    const original = console.warn;
+    console.warn = (...args) => warnings.push(args.join(" "));
+    let el;
+    try {
+      el = WidgetFactory({
+        tag: "div",
+        child: W.Text({ text: "one" }),
+        children: [W.Text({ text: "two" })],
+      });
+    } finally {
+      console.warn = original;
+    }
+    ok(warnings.some((w) => w.includes("child")), `warned: ${warnings.join(" / ")}`);
+    ok(el.textContent.includes("two"), `rendered "${el.textContent}"`);
+  });
+
+  // ------------------------------------------------- audit batch 23 (2026-12)
+  await t("formatMediaTime: options shape the output", async() => {
+    // Music apps rewrite it as `m:ss` because it always zero-padded, and there
+    // was no hour shape or empty placeholder at all.
+    const { formatMediaTime } = await import("../src/utils/mediaTime.js");
+    ok(formatMediaTime(187) === "03:07", `default ${formatMediaTime(187)}`);
+    ok(formatMediaTime(187, { pad: false }) === "3:07", `unpadded ${formatMediaTime(187, { pad: false })}`);
+    ok(formatMediaTime(3723, { hours: true }) === "01:02:03", `hours ${formatMediaTime(3723, { hours: true })}`);
+    ok(formatMediaTime(0, { empty: "—" }) === "—", `empty ${formatMediaTime(0, { empty: "—" })}`);
+  });
+
+  // ------------------------------------------------- audit batch 24 (2026-12)
+  await t("engine: a widget special is scoped to the widgets that declare it", () => {
+    // `animationDuration` was a global special: on any other widget it was
+    // stored and dropped, never reaching the CSS property of the same name.
+    const el = WidgetFactory({ tag: "div", animationDuration: "2s" });
+    mount(el);
+    ok(el.style.animationDuration === "2s", `animationDuration "${el.style.animationDuration}"`);
+    const sheet = W.BottomSheet({ content: "x", animationDuration: 40 });
+    ok(sheet.getElement(), "the bottom sheet lost its own animationDuration");
+    sheet.destroy();
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 25 (2026-12)
+  await t("engine: rows is an attribute on a widget that does not consume it", () => {
+    // `rows` was a global special: on a plain textarea it was stored and
+    // dropped instead of reaching the attribute.
+    const area = WidgetFactory({ tag: "textarea", rows: 4 });
+    mount(area);
+    ok(area.getAttribute("rows") === "4", `rows "${area.getAttribute("rows")}"`);
+    area.remove();
+  });
+
+  await t("engine: columns is CSS on a widget that does not consume it", () => {
+    const el = WidgetFactory({ tag: "div", columns: "2" });
+    mount(el);
+    ok(el.style.columns === "2", `columns "${el.style.columns}"`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 27 (2026-12)
+  await t("engine: direction stays the flex axis unless the widget reads it", async() => {
+    // `direction` was a plain style prop, so every widget received a
+    // `flex-direction` even when the widget meant something else by it
+    // (the parallax axis, the joined axis, the animation direction).
+    const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+    const owned = getPropDefinition("direction", { widgetName: "JoinedGroup" });
+    ok(owned && owned.type === "special", `JoinedGroup direction resolves as ${owned?.type}`);
+    const css = getPropDefinition("direction", { widgetName: "Container" });
+    ok(
+      css && css.type === "style" && css.domProp === "flexDirection",
+      `Container direction resolves as ${css?.type}/${css?.domProp}`,
+    );
+    const el = mount(WidgetFactory({ tag: "div", direction: "row" }));
+    ok(el.style.flexDirection === "row", `fallback flexDirection "${el.style.flexDirection}"`);
+    el.remove();
+    const group = mount(W.JoinedGroup({ direction: "column", children: [W.Text({ text: "a" })] }));
+    ok(group.style.flexDirection === "column", `JoinedGroup laid out "${group.style.flexDirection}"`);
+    group.remove();
+  });
+
+  await t("engine: delay is not accepted in silence outside the widgets that read it", async() => {
+    // AnimatedBox and Tooltip own `delay`. There is no CSS or HTML property of
+    // that name, so on any other widget it used to be stored and dropped: it is
+    // no longer resolved as a special there (and warns in dev).
+    const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+    const original = console.warn;
+    console.warn = () => {};
+    let owned, foreign;
+    try {
+      owned = getPropDefinition("delay", { widgetName: "Tooltip" });
+      foreign = getPropDefinition("delay", { widgetName: "Container" });
+    } finally {
+      console.warn = original;
+    }
+    ok(owned && owned.type === "special", `Tooltip delay resolves as ${owned?.type}`);
+    ok(foreign === null, `Container delay resolves as ${foreign?.type}`);
+  });
+
+  // ------------------------------------------------- audit batch 28 (2026-12)
+  await t("engine: loop is a media attribute on a widget that does not consume it", async() => {
+    // `loop` was a global special: on a plain media element it was stored and
+    // dropped instead of reaching the boolean attribute the element owns.
+    const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+    ok(getPropDefinition("loop", { widgetName: "Video" })?.type === "special", "Video lost its own loop");
+    ok(
+      getPropDefinition("loop", { widgetName: "Container" })?.type === "attribute",
+      "Container does not get the loop attribute",
+    );
+    const media = mount(WidgetFactory({ tag: "div", loop: true }));
+    ok(media.hasAttribute("loop"), `loop attribute "${media.getAttribute("loop")}"`);
+    media.remove();
+  });
+
+  // ------------------------------------------------- audit batch 29 (2026-12)
+  await t("engine: slot is AdSense's ad unit and the HTML attribute elsewhere", async() => {
+    // `slot` was a global special, so a plain element never received the
+    // attribute a shadow host's child is assigned to.
+    const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+    ok(getPropDefinition("slot", { widgetName: "AdSense" })?.type === "special", "AdSense lost its slot");
+    ok(
+      getPropDefinition("slot", { widgetName: "Container" })?.type === "attribute",
+      "Container does not get the slot attribute",
+    );
+    const el = mount(WidgetFactory({ tag: "div", slot: "main" }));
+    ok(el.getAttribute("slot") === "main", `slot attribute "${el.getAttribute("slot")}"`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 30 (2026-12)
+  await t("engine: media flags are attributes on a widget that does not consume them", async() => {
+    // `autoplay`, `controls`, `muted` and `poster` were global specials: on a
+    // plain element they were stored and dropped instead of reaching the HTML
+    // attributes that already carry those names.
+    const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+    const values = { autoplay: true, controls: true, muted: true, poster: "cover.png" };
+    for (const [prop, value] of Object.entries(values)) {
+      ok(getPropDefinition(prop, { widgetName: "Video" })?.type === "special", `Video lost its own ${prop}`);
+      ok(
+        getPropDefinition(prop, { widgetName: "Container" })?.type === "attribute",
+        `Container does not get the ${prop} attribute`,
+      );
+      const el = mount(WidgetFactory({ tag: "div", [prop]: value }));
+      ok(el.hasAttribute(prop), `${prop} attribute "${el.getAttribute(prop)}"`);
+      el.remove();
+    }
+  });
+
+  // ------------------------------------------------- audit batch 31 (2026-12)
+  await t("engine: content is CSS on a widget that does not consume it", async() => {
+    // `content` was a global special: it is the CSS property of that name, and
+    // only the overlays (plus Markdown's text alias) read it as their own.
+    const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+    ok(getPropDefinition("content", { widgetName: "Modal" })?.type === "special", "Modal lost its own content");
+    ok(
+      getPropDefinition("content", { widgetName: "Container" })?.type === "style",
+      "Container does not get the CSS content",
+    );
+    const el = mount(WidgetFactory({ tag: "div", content: '"hello"' }));
+    ok(el.style.content === '"hello"', `content "${el.style.content}"`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 32 (2026-12)
+  await t("engine: action is the form attribute on a widget that does not consume it", async() => {
+    // `action` was a global special for SnackBar's action button: on a form it
+    // never reached the HTML attribute of the same name.
+    const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+    ok(getPropDefinition("action", { widgetName: "SnackBar" })?.type === "special", "SnackBar lost its action");
+    ok(
+      getPropDefinition("action", { widgetName: "Container" })?.type === "attribute",
+      "Container does not get the action attribute",
+    );
+    const el = mount(WidgetFactory({ tag: "form", action: "/save" }));
+    ok(el.getAttribute("action") === "/save", `action attribute "${el.getAttribute("action")}"`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 33 (2026-12)
+  await t("engine: a prop rebound to another state key releases the old binding", () => {
+    // `registerWidget` only ever added (key → widget → prop): after
+    // `update({ text: second })` the first key kept patching the widget and
+    // overwrote what the second had just applied.
+    const [first, setFirst] = useState("rebind-a", "A");
+    const [second, setSecond] = useState("rebind-b", "B");
+    const el = mount(WidgetFactory({ text: first }));
+    ok(el.textContent === "A", `initial "${el.textContent}"`);
+    el.update({ text: second });
+    ok(el.textContent === "B", `rebound "${el.textContent}"`);
+    setFirst("A2");
+    ok(el.textContent === "B", `the old key overwrote the rebound prop: "${el.textContent}"`);
+    setSecond("B2");
+    ok(el.textContent === "B2", `the new key stopped updating: "${el.textContent}"`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 34 (2026-12)
+  await t("useState: a never-mounted widget releases its binding when pruned", async() => {
+    // The orphan prune dropped the widget from the lifecycle registry without
+    // running its disposers, so the reactive binding kept it alive in
+    // widgetsByKey and a later state change still patched it.
+    const [value, setValue] = useState("orphan-bind-key", "A");
+    const el = WidgetFactory({ text: value }); // built, deliberately never mounted
+    await wait(20); // one tick for the orphan prune
+    setValue("B");
+    await wait(10);
+    ok(el.textContent === "A", `a pruned orphan still received updates: "${el.textContent}"`);
+  });
+
+  // ------------------------------------------------- audit batch 35 (2026-12)
+  await t("useState: binding a prop during update() does not re-enter update()", () => {
+    // `registerWidget` pushed the current value through `widget.update`, from
+    // inside `widget.update` itself. The value still has to land in
+    // `_originalProps` (the widget specials read it raw), but not by recursion.
+    const el = mount(WidgetFactory({ text: "plain" }));
+    const [value] = useState("reentry-key", "A");
+    let depth = 0;
+    let maxDepth = 0;
+    const original = el.update;
+    el.update = (next) => {
+      depth++;
+      maxDepth = Math.max(maxDepth, depth);
+      try {
+        return original(next);
+      } finally {
+        depth--;
+      }
+    };
+    el.update({ text: value });
+    ok(maxDepth === 1, `update() re-entered itself ${maxDepth} deep`);
+    ok(el.textContent === "A", `the current value was not applied: "${el.textContent}"`);
+    ok(
+      el._originalProps.text === "A",
+      `_originalProps kept the live function (${typeof el._originalProps.text})`,
+    );
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 36 (2026-12)
+  await t("engine: an unrelated update does not revert a checked box", () => {
+    // `checked` is a boolean attribute, so every update re-applied the stored
+    // value over the DOM: a click moved the box, the next unrelated update put
+    // it back. It now adopts the DOM change the way `value` does.
+    const input = mount(WidgetFactory({ tag: "input", type: "checkbox", checked: false }));
+    input.click();
+    ok(input.checked === true, `the click did not check it: ${input.checked}`);
+    input.update({ opacity: 0.5 });
+    ok(input.checked === true, `an unrelated update reverted checked to ${input.checked}`);
+    input.remove();
+  });
+
+  // ------------------------------------------------- audit batch 37 (2026-12)
+  await t("parentable: append/insertBefore/replaceChild/remove keep _children honest", () => {
+    // Only appendChild/removeChild were overridden, so the other ways a node
+    // joins or leaves a parent left `_children` and `parent` stale.
+    const parent = mount(WidgetFactory({ tag: "div" }));
+    const a = WidgetFactory({ tag: "span", text: "a" });
+    const b = WidgetFactory({ tag: "span", text: "b" });
+    const c = WidgetFactory({ tag: "span", text: "c" });
+    parent.append(a, b);
+    ok(parent._children.length === 2, `append tracked ${parent._children.length} child(ren)`);
+    ok(a.parent === parent, "append did not set the child's parent");
+    parent.insertBefore(c, a);
+    ok(
+      parent._children[0] === c && parent._children.length === 3,
+      `insertBefore order ${parent._children.map((n) => n.textContent).join(",")}`,
+    );
+    parent.replaceChild(b, a);
+    ok(!parent._children.includes(a) && parent._children.includes(b), `replaceChild left ${parent._children.map((n) => n.textContent).join(",")}`);
+    ok(a.parent === null, "replaceChild kept the replaced child's parent");
+    b.remove();
+    ok(!parent._children.includes(b) && b.parent === null, `remove() left ${parent._children.map((n) => n.textContent).join(",")}`);
+    parent.remove();
+  });
+
+  // ------------------------------------------------- audit batch 38 (2026-12)
+  await t("runApp: a rebuild tears down portals the tree left in the body", async() => {
+    // The Modal overlay lives in document.body, outside the tree runApp tears
+    // down, so it survived every rebuild with its listeners and subscriptions
+    // and nothing in the new tree could close it.
+    const root = document.createElement("div");
+    root.id = "portal-root";
+    document.body.appendChild(root);
+    let overlay = null;
+    let bump = null;
+    const App = () => {
+      const [n, setN] = useState("portal-render", 0);
+      bump = setN;
+      if (!overlay) {
+        const modal = W.Modal({ title: "Portal", content: W.Text({ text: "x" }) });
+        overlay = modal.getElement();
+        modal.open();
+      }
+      return W.Container({ child: W.Text({ text: `n${n}` }) });
+    };
+    const app = runApp(App, "portal-root");
+    await wait(60);
+    ok(overlay && overlay.parentNode === document.body, "the modal overlay did not open in the body");
+    bump(1);
+    await wait(80);
+    ok(!overlay.parentNode, `the old overlay survived the rebuild (parent ${overlay.parentNode?.tagName})`);
+    app.destroy();
+    root.remove();
+  });
+
+  // ------------------------------------------------- audit batch 39 (2026-12)
+  await t("Scaffold: removing it releases its slots through onUnmount", async() => {
+    // Scaffold patched `_cleanup` and ran a second MutationObserver of its own.
+    // A plain removal never reached that patch (the observer watched the
+    // scaffold's subtree, not its own removal), so the slots stayed attached
+    // to the detached shell.
+    const body = W.Text({ text: "scaffold body" });
+    const el = mount(Scaffold({ body }));
+    await wait(20);
+    ok(el.contains(body), "the body was not installed");
+    el.remove();
+    await wait(40);
+    ok(!el.contains(body), "the removed scaffold kept its body slot (cleanup never ran)");
+  });
+
+  // ------------------------------------------------- audit batch 40 (2026-12)
+  await t("useState: dispatch patches only when no rebuild will discard it", async() => {
+    let renders = 0;
+    let patches = 0;
+    let setUnread = null;
+    let setMixed = null;
+    let wrapped = false;
+    const root = document.createElement("div");
+    root.id = "dispatch-root";
+    document.body.appendChild(root);
+    const App = () => {
+      renders++;
+      const [, setU] = useState("dispatch-unread", 0); // subscribed, never read
+      setUnread = setU;
+      const [mixed, setM] = useState("dispatch-mixed", 0);
+      setMixed = setM;
+      const label = W.Text({ text: mixed }); // bound (surgical)
+      if (!wrapped) {
+        const original = label.update;
+        label.update = (...args) => {
+          patches++;
+          return original(...args);
+        };
+        wrapped = true;
+      }
+      return W.Column({
+        children: [label, mixed.valueOf() > 1 ? W.Text({ text: "big" }) : null], // structural
+      });
+    };
+    const app = runApp(App, "dispatch-root");
+    await wait(80);
+
+    const before = renders;
+    setUnread(1);
+    await wait(80);
+    ok(renders === before, `an unread key re-rendered the app ${renders - before} time(s)`);
+
+    patches = 0;
+    setMixed(2);
+    ok(patches === 0, `the bound widget was patched ${patches} time(s) before the rebuild that discards it`);
+    await wait(120);
+    ok(root.textContent.includes("big"), "the structural rebuild did not happen");
+    app.destroy();
+    root.remove();
+  });
+
+  // ------------------------------------------------- audit batch 41 (2026-12)
+  await t("useState: one update per widget even with several props on one key", () => {
+    // The dispatcher looped prop by prop, so a widget binding three props to
+    // one key re-applied itself three times per change.
+    const [value, setValue] = useState("one-update-key", "red");
+    const el = mount(WidgetFactory({ bgColor: value, color: value }));
+    let updates = 0;
+    const original = el.update;
+    el.update = (...args) => {
+      updates++;
+      return original(...args);
+    };
+    setValue("blue");
+    ok(updates === 1, `the widget was updated ${updates} time(s) for two props on one key`);
+    ok(el.style.backgroundColor === "blue" && el.style.color === "blue", `props: ${el.style.backgroundColor}/${el.style.color}`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 42 (2026-12)
+  await t("engine: a text update keeps the children added by props", () => {
+    // `textContent = value` deletes every child, including the ones
+    // child/children appended, while their bookkeeping still lists them.
+    const child = W.Container({ id: "text-child" });
+    const el = mount(WidgetFactory({ text: "one", child }));
+    ok(el.contains(child), "the child was not added");
+    el.update({ text: "two" });
+    ok(el.contains(child), "the text update deleted the prop child");
+    ok(el.textContent.includes("two"), `text after update: "${el.textContent}"`);
+    ok(!el.textContent.includes("one"), `the old text survived: "${el.textContent}"`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 43 (2026-12)
+  await t("tools: clamp keeps a value inside its bounds", async() => {
+    // Reimplemented by hand in Maps and Gauge: one home, exported.
+    const { clamp } = await import("../src/tools/index.js");
+    ok(typeof clamp === "function", "clamp is not exported");
+    ok(clamp(5, 0, 10) === 5, `inside: ${clamp(5, 0, 10)}`);
+    ok(clamp(-3, 0, 10) === 0, `below: ${clamp(-3, 0, 10)}`);
+    ok(clamp(42, 0, 10) === 10, `above: ${clamp(42, 0, 10)}`);
+    ok(clamp(42, 10, 0) === 10, `reversed bounds: ${clamp(42, 10, 0)}`);
+  });
+
+  // ------------------------------------------------- audit batch 44 (2026-12)
+  await t("tools: deepClone copies plain structure and deepMerge merges it", async() => {
+    const { deepClone, deepMerge } = await import("../src/tools/index.js");
+    ok(typeof deepClone === "function", "deepClone is not exported");
+    ok(typeof deepMerge === "function", "deepMerge is not exported");
+    const onPress = () => {};
+    const source = { theme: "dark", nested: { size: 2, list: [1, { x: 2 }] }, onPress };
+    const copy = deepClone(source);
+    ok(copy !== source && copy.nested !== source.nested, "deepClone returned the same objects");
+    ok(copy.nested.list[1] !== source.nested.list[1], "deepClone left a nested object shared");
+    ok(copy.onPress === onPress, "deepClone copied a function instead of keeping it");
+    copy.nested.size = 9;
+    ok(source.nested.size === 2, "mutating the copy reached the source");
+    const merged = deepMerge({ a: 1, nested: { x: 1, y: 2 } }, { nested: { y: 3 }, b: 2 });
+    ok(merged.a === 1 && merged.b === 2 && merged.nested.y === 3, `merged ${JSON.stringify(merged)}`);
+    ok(merged.nested.x === 1, "deepMerge lost the untouched nested key");
+  });
+
+  // ------------------------------------------------- audit batch 45 (2026-12)
+  await t("tools: number and byte formatting", async() => {
+    // Intl.NumberFormat appeared nowhere in src/: every app formatted by hand.
+    const { formatNumber, formatBytes } = await import("../src/tools/index.js");
+    ok(typeof formatNumber === "function", "formatNumber is not exported");
+    ok(typeof formatBytes === "function", "formatBytes is not exported");
+    ok(
+      formatNumber(1234.5, { locale: "en-US", maximumFractionDigits: 1 }) === "1,234.5",
+      `number: ${formatNumber(1234.5, { locale: "en-US", maximumFractionDigits: 1 })}`,
+    );
+    ok(
+      formatNumber(0.25, { locale: "en-US", style: "percent" }) === "25%",
+      `percent: ${formatNumber(0.25, { locale: "en-US", style: "percent" })}`,
+    );
+    ok(formatBytes(999, { locale: "en-US" }) === "999 B", `bytes: ${formatBytes(999, { locale: "en-US" })}`);
+    ok(formatBytes(1536, { locale: "en-US" }) === "1.5 KB", `1536: ${formatBytes(1536, { locale: "en-US" })}`);
+    ok(formatBytes(1500, { base: 1000, locale: "en-US" }) === "1.5 KB", `SI: ${formatBytes(1500, { base: 1000, locale: "en-US" })}`);
+    ok(formatBytes(-1536, { locale: "en-US" }) === "-1.5 KB", `negative: ${formatBytes(-1536, { locale: "en-US" })}`);
+  });
+
+  // ------------------------------------------------- audit batch 46 (2026-12)
+  await t("tools: query parsing and building round-trip", async() => {
+    // The Router kept its own codec: parsed with decodeURIComponent, wrote with
+    // URLSearchParams. One home, exported.
+    const { parseQuery, buildQuery } = await import("../src/tools/index.js");
+    ok(typeof parseQuery === "function", "parseQuery is not exported");
+    ok(typeof buildQuery === "function", "buildQuery is not exported");
+    const parsed = parseQuery("/users?page=2&tag=a+b");
+    ok(parsed.page === "2" && parsed.tag === "a b", `parsed ${JSON.stringify(parsed)}`);
+    ok(parseQuery("?q=100%25").q === "100%", "a percent value was not decoded");
+    ok(parseQuery("?bad=%E0%A4%A").bad === "%E0%A4%A", "a malformed sequence threw or was lost");
+    ok(buildQuery({ page: 2, q: "a b" }) === "page=2&q=a+b", `built ${buildQuery({ page: 2, q: "a b" })}`);
+    ok(buildQuery({ a: 1, b: null, c: undefined }) === "a=1", "empty values were written");
+  });
+
+  // ------------------------------------------------- audit batch 47 (2026-12)
+  await t("tools: useBreakpoint/useAtLeast follow the breakpoint table", async() => {
+    // Every app hand-copied `useState(name) + onBreakpointChange(setName)` and
+    // had to find a widget to hang the unsubscribe on.
+    const { useBreakpoint, useAtLeast } = await import("../src/tools/index.js");
+    const { currentBreakpoint, atLeast } = await import("../src/tools/breakpoints.js");
+    ok(typeof useBreakpoint === "function", "useBreakpoint is not exported");
+    ok(typeof useAtLeast === "function", "useAtLeast is not exported");
+    ok(useBreakpoint() === currentBreakpoint(), `useBreakpoint ${useBreakpoint()} vs ${currentBreakpoint()}`);
+    ok(useAtLeast("xs") === true, "useAtLeast(xs) must be true");
+    ok(useAtLeast("md") === atLeast("md"), `useAtLeast(md) ${useAtLeast("md")} vs ${atLeast("md")}`);
+
+    // Cross a step for real: the shared listener must update the hook's value.
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
+      window.dispatchEvent(new Event("resize"));
+      ok(useAtLeast("md") === false, `after shrinking, useAtLeast(md) is ${useAtLeast("md")}`);
+      ok(useBreakpoint() === "xs", `after shrinking, useBreakpoint is ${useBreakpoint()}`);
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
+  // ------------------------------------------------- audit batch 48 (2026-12)
+  await t("http: raw bodies pass through and responseType picks the shape", async() => {
+    // Every body was JSON.stringify'd (a FormData became "{}") and the request
+    // always claimed application/json; the response was only ever sniffed.
+    const { httpRequest } = await import("../src/services/http.js");
+    const originalFetch = window.fetch;
+    let seen = null;
+    window.fetch = async(url, config) => {
+      seen = config;
+      return new Response(JSON.stringify({ ok: true }), {
+        headers: { "content-type": "application/json" },
+      });
+    };
+    try {
+      const form = new FormData();
+      form.append("name", "Ada");
+      await httpRequest("POST", "/submit", { body: form });
+      ok(seen.body === form, "FormData was serialized instead of sent");
+      ok(!("Content-Type" in seen.headers), `FormData got a Content-Type: ${seen.headers["Content-Type"]}`);
+
+      const blob = new Blob(["hi"], { type: "text/plain" });
+      await httpRequest("POST", "/upload", { body: blob });
+      ok(seen.body === blob, "Blob was serialized instead of sent");
+
+      await httpRequest("POST", "/json", { body: { a: 1 } });
+      ok(seen.body === '{"a":1}', `a plain object became ${seen.body}`);
+      ok(seen.headers["Content-Type"] === "application/json", "a JSON body lost its content type");
+    } finally {
+      window.fetch = originalFetch;
+    }
+
+    window.fetch = async() =>
+      new Response(JSON.stringify({ a: 1 }), { headers: { "content-type": "text/plain" } });
+    try {
+      const asJson = await httpRequest("GET", "/x", { responseType: "json" });
+      ok(asJson.a === 1, `responseType json read ${JSON.stringify(asJson)}`);
+      const asText = await httpRequest("GET", "/x", { responseType: "text" });
+      ok(asText === '{"a":1}', `responseType text read ${asText}`);
+      const asBlob = await httpRequest("GET", "/x", { responseType: "blob" });
+      ok(asBlob instanceof Blob, "responseType blob did not read a Blob");
+    } finally {
+      window.fetch = originalFetch;
+    }
+  });
+
+  // ------------------------------------------------- audit batch 49 (2026-12)
+  await t("tools: retry backs off exponentially and caps the wait", async() => {
+    const { retry } = await import("../src/tools/index.js");
+    ok((await retry(async() => "ok")) === "ok", "a first-attempt success was not returned");
+
+    const stamps = [];
+    const started = Date.now();
+    await retry(
+      () => {
+        stamps.push(Date.now() - started);
+        throw new Error("nope");
+      },
+      2,
+      30,
+      { factor: 2 },
+    ).catch(() => {});
+    ok(stamps.length === 3, `attempted ${stamps.length} time(s)`);
+    ok(stamps[2] - stamps[1] >= 55, `no backoff between attempts: ${stamps.join(",")}`);
+
+    const capped = [];
+    const startedCap = Date.now();
+    await retry(
+      () => {
+        capped.push(Date.now() - startedCap);
+        throw new Error("nope");
+      },
+      2,
+      40,
+      { factor: 4, maxDelay: 50 },
+    ).catch(() => {});
+    ok(capped[2] - capped[1] < 120, `maxDelay not respected: ${capped.join(",")}`);
+  });
+
+  // ------------------------------------------------- audit batch 50 (2026-12)
+  await t("tools: memo honors maxSize and ttl without changing its defaults", async() => {
+    const { memo } = await import("../src/tools/index.js");
+    let calls = 0;
+    const bounded = memo(
+      (n) => {
+        calls++;
+        return n * 2;
+      },
+      { maxSize: 2 },
+    );
+    bounded(1);
+    bounded(2);
+    bounded(3);
+    ok(bounded.cache.size === 2, `cache grew to ${bounded.cache.size}`);
+    bounded(1); // the oldest entry was dropped, so this must recompute
+    ok(calls === 4, `an evicted entry was reused (calls ${calls})`);
+
+    let expCalls = 0;
+    const expiring = memo(
+      (n) => {
+        expCalls++;
+        return n + 1;
+      },
+      { ttl: 20 },
+    );
+    expiring(1);
+    await wait(40);
+    ok(expiring(1) === 2 && expCalls === 2, `an expired entry was reused (calls ${expCalls})`);
+
+    const unbounded = memo((n) => n);
+    for (let i = 0; i < 5; i++) unbounded(i);
+    ok(unbounded.cache.size === 5, `the default cache capped at ${unbounded.cache.size}`);
+  });
+
+  // ------------------------------------------------- audit batch 51 (2026-12)
+  await t("Storage: a ttl expires the value on the next read", async() => {
+    const { saveData, getData, hasData } = await import("../src/services/Storage.js");
+    saveData("ttl-probe", { kept: true }, { ttl: 25 });
+    ok(getData("ttl-probe")?.kept === true, "the value was not readable before it expired");
+    await wait(50);
+    ok(getData("ttl-probe") === null, `an expired value was returned: ${JSON.stringify(getData("ttl-probe"))}`);
+    ok(localStorage.getItem("ttl-probe") === null, "the expired entry stayed in localStorage");
+    ok(hasData("ttl-probe") === false, "hasData kept an expired key");
+    saveData("ttl-plain", 1);
+    ok(getData("ttl-plain") === 1, "a value saved without ttl did not round-trip");
+    localStorage.removeItem("ttl-plain");
+  });
+
+  // ------------------------------------------------- audit batch 52 (2026-12)
+  await t("Storage: a created store keeps its own namespace", async() => {
+    // Every app on an origin wrote the same flat keys; a namespace lets one
+    // project clear and list only its own.
+    const { createStorage } = await import("../src/services/Storage.js");
+    ok(typeof createStorage === "function", "createStorage is not exported");
+    const a = createStorage({ namespace: "guard-a" });
+    const b = createStorage({ namespace: "guard-b" });
+    a.saveData("item", 1);
+    b.saveData("item", 2);
+    ok(a.getData("item") === 1 && b.getData("item") === 2, `a=${a.getData("item")} b=${b.getData("item")}`);
+    ok(a.getAllKeys().join(",") === "item", `a keys: ${a.getAllKeys().join(",")}`);
+    ok(localStorage.getItem("guard-a::item") === "1", "the key is not prefixed");
+    a.clearAllData();
+    ok(a.hasData("item") === false, "clearAllData kept the namespaced key");
+    ok(b.getData("item") === 2, "clearAllData reached another namespace");
+    b.clearAllData();
+
+    const expiring = createStorage({ namespace: "guard-c", ttl: 20 });
+    expiring.saveData("short", 1);
+    await wait(40);
+    ok(expiring.getData("short") === null, "the namespace ttl was not applied");
+    expiring.clearAllData();
+  });
+
+  // ------------------------------------------------- audit batch 53 (2026-12)
+  await t("Storage: changes notify subscribers and unsubscribe stops them", async() => {
+    // Writes went to localStorage and nowhere else: a screen had to poll to
+    // learn that another part of the app had saved something.
+    const { saveData, deleteData, subscribeStorage } = await import("../src/services/Storage.js");
+    ok(typeof subscribeStorage === "function", "subscribeStorage is not exported");
+    const seen = [];
+    const off = subscribeStorage((key, next, prev) => seen.push([key, next, prev]));
+    saveData("sub-probe", 1);
+    saveData("sub-probe", 2);
+    deleteData("sub-probe");
+    off();
+    saveData("sub-probe", 3);
+    deleteData("sub-probe");
+    ok(seen.length === 3, `notified ${seen.length} time(s): ${JSON.stringify(seen)}`);
+    ok(seen[0][1] === 1 && seen[0][2] === null, `first ${JSON.stringify(seen[0])}`);
+    ok(seen[1][1] === 2 && seen[1][2] === 1, `second ${JSON.stringify(seen[1])}`);
+    ok(seen[2][1] === null && seen[2][2] === 2, `delete ${JSON.stringify(seen[2])}`);
+  });
+
+  // ------------------------------------------------- audit batch 54 (2026-12)
+  await t("Storage: a full quota is reported by name, not swallowed", async() => {
+    // A failed write only returned false: the app could not tell a full
+    // storage from a blocked one, and the reason stayed in the console.
+    const { saveData, getLastStorageError, isQuotaError, StorageError } = await import(
+      "../src/services/Storage.js"
+    );
+    ok(typeof isQuotaError === "function", "isQuotaError is not exported");
+    ok(isQuotaError(new DOMException("full", "QuotaExceededError")), "a DOMException quota was not recognised");
+    ok(!isQuotaError(new Error("nope")), "a plain error was called a quota error");
+
+    const originalError = console.error;
+    console.error = () => {};
+    let result;
+    try {
+      localStorage.setItem = () => {
+        throw new DOMException("full", "QuotaExceededError");
+      };
+      result = saveData("quota-probe", 1);
+    } finally {
+      delete localStorage.setItem;
+      console.error = originalError;
+    }
+    ok(result === false, "saveData claimed success on a full quota");
+    const failure = getLastStorageError();
+    ok(
+      failure instanceof StorageError && failure.code === "QUOTA_EXCEEDED",
+      `last error ${failure?.name}/${failure?.code}`,
+    );
+  });
+
+  // ------------------------------------------------- audit batch 55 (2026-12)
+  await t("http: an interceptor can rewrite the request and unsubscribe", async() => {
+    // There was no seam between building the request and sending it: an auth
+    // header or a base path was edited into every call site.
+    const { httpRequest, addInterceptor } = await import("../src/services/http.js");
+    ok(typeof addInterceptor === "function", "addInterceptor is not exported");
+    const originalFetch = window.fetch;
+    const seen = [];
+    window.fetch = async(url, config) => {
+      seen.push([url, config.headers["X-Token"]]);
+      return new Response("{}", { headers: { "content-type": "application/json" } });
+    };
+    const off = addInterceptor((url, config) => ({
+      url: `${url}?v=2`,
+      config: { ...config, headers: { ...config.headers, "X-Token": "abc" } },
+    }));
+    try {
+      await httpRequest("GET", "https://example.test/data");
+      ok(seen.length === 1 && seen[0][0].endsWith("?v=2"), `url ${seen[0]?.[0]}`);
+      ok(seen[0][1] === "abc", `header ${seen[0]?.[1]}`);
+      off();
+      await httpRequest("GET", "https://example.test/data");
+      ok(
+        seen[1][0] === "https://example.test/data" && seen[1][1] === undefined,
+        "the interceptor survived unsubscribe",
+      );
+    } finally {
+      window.fetch = originalFetch;
+      off();
+    }
+  });
+
+  // ------------------------------------------------- audit batch 56 (2026-12)
+  await t("animate: the multi-property handle cancels and reports its outcome", async() => {
+    // One property per call: a card entrance was three loops with three cancel
+    // functions and no way to await the group.
+    const { animate } = await import("../src/animations/animate.js");
+    const el = mount(W.Container({ width: 40, height: 40 }));
+    const handle = animate(el, { opacity: [0, 1], scale: [0.5, 1] }, { duration: 120 });
+    ok(typeof handle === "function" && typeof handle.cancel === "function", "no animation handle");
+    ok(handle.done === false, `done starts as ${handle.done}`);
+    await handle.finished;
+    ok(handle.done === true, `done after finishing is ${handle.done}`);
+    ok(el.style.opacity === "1", `opacity ${el.style.opacity}`);
+
+    const cancelled = animate(el, { opacity: [1, 0] }, { duration: 500 });
+    cancelled.cancel();
+    ok(cancelled.done === "cancelled", `done after cancel is ${cancelled.done}`);
+    await cancelled.finished;
+
+    // A staggered entry that never started must still settle on cancel, or the
+    // finished promise hangs forever.
+    const staggered = animate(el, { opacity: [0, 1], scale: [0.5, 1] }, { duration: 60, stagger: 50 });
+    staggered.cancel();
+    ok(staggered.done === "cancelled", `staggered done after cancel is ${staggered.done}`);
+    await staggered.finished;
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 57 (2026-12)
+  await t("animate: a sequence chains its steps and stops when one is cancelled", async() => {
+    // Multi-property animate made one gesture awaitable; a chain of gestures
+    // still had to be nested by hand.
+    const { sequence, stopAnimation } = await import("../src/animations/animate.js");
+    ok(typeof sequence === "function", "sequence is not exported");
+    const el = mount(W.Container({ width: 40, height: 40 }));
+    const order = [];
+    const outcomes = await sequence([
+      async() => {
+        order.push("first");
+      },
+      { target: el, to: { opacity: [0, 1] }, duration: 40 },
+      async() => {
+        order.push("last");
+      },
+    ]);
+    ok(order.join(",") === "first,last", `order ${order.join(",")}`);
+    ok(outcomes.length === 3 && outcomes[1] === true, `outcomes ${JSON.stringify(outcomes)}`);
+    ok(el.style.opacity === "1", `opacity ${el.style.opacity}`);
+
+    // A step stopped from outside ends the chain instead of running the next one.
+    order.length = 0;
+    const pending = sequence([
+      { target: el, to: { opacity: [1, 0] }, duration: 500 },
+      async() => {
+        order.push("after");
+      },
+    ]);
+    await wait(30);
+    stopAnimation(el, "opacity");
+    const stopped = await pending;
+    ok(order.length === 0, `a cancelled step continued: ${order.join(",")}`);
+    ok(stopped[0] === "cancelled", `cancelled outcome ${JSON.stringify(stopped)}`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 58 (2026-12)
+  await t("leave: animates out, unmounts, and exit is idempotent", async() => {
+    // The exit existed as slideOutAsync, which leaves the element in the DOM:
+    // every caller re-wrote the same await-then-remove, and a double call
+    // could remove twice.
+    const { leave } = await import("../src/animations/transitions.js");
+    ok(typeof leave === "function", "leave is not exported");
+    const el = mount(W.Container({ width: 20, height: 20 }));
+    await leave(el, { duration: 30 });
+    ok(el.parentNode === null, "leave did not unmount the widget");
+
+    const other = mount(W.Container({ width: 20, height: 20 }));
+    ok(typeof other.exit === "function", "exit is not installed on a widget");
+    const first = other.exit({ duration: 30 });
+    const second = other.exit({ duration: 30 });
+    ok(first === second, "exit started a second animation");
+    await first;
+    ok(other.parentNode === null, "exit did not unmount the widget");
+  });
+
+  // ------------------------------------------------- audit batch 59 (2026-12)
+  await t("motion: MOTION tokens are ordered, real easings and frozen", async() => {
+    // Every screen picked its own 200/300/250 and wrote CSS easing names the
+    // engine does not know ("ease-out"), which resolve to linear with a warning.
+    const motion = await import("../src/animations/motion.js");
+    const { MOTION } = motion;
+    ok(MOTION && MOTION.duration && MOTION.easing, "MOTION is not exported");
+    ok(
+      MOTION.duration.fast < MOTION.duration.base && MOTION.duration.base < MOTION.duration.slow,
+      `durations are not ordered: ${JSON.stringify(MOTION.duration)}`,
+    );
+    ok(MOTION.duration.slow <= 500, `the slow token is past the 500ms ceiling: ${MOTION.duration.slow}`);
+    const { EASING_NAMES } = await import("../src/animations/easings.js");
+    for (const [role, name] of Object.entries(MOTION.easing)) {
+      ok(EASING_NAMES.includes(name), `MOTION.easing.${role} = "${name}" is not a framework easing`);
+    }
+    ok(Object.isFrozen(MOTION) && Object.isFrozen(MOTION.duration), "MOTION can be mutated");
+    const pkg = await import("../src/index.js");
+    ok(pkg.MOTION === MOTION, "MOTION is not exported from the package");
+  });
+
+  // ------------------------------------------------- audit batch 60 (2026-12)
+  await t("animate: a step delay holds the write, cancels, and staggers slideIn", async() => {
+    const { runAnimation } = await import("../src/animations/animate.js");
+    const { slideIn } = await import("../src/animations/transitions.js");
+    const el = mount(W.Container({ width: 20, height: 20 }));
+    el.style.opacity = "1";
+    let reason = null;
+    const cancel = runAnimation(
+      el,
+      "opacity",
+      1,
+      0,
+      40,
+      "linear",
+      null,
+      (_, why) => {
+        reason = why;
+      },
+      150,
+    );
+    await wait(60);
+    ok(el.style.opacity === "1", `the delayed step wrote early: ${el.style.opacity}`);
+    cancel();
+    ok(reason === "cancelled", `cancelling during the delay reported ${reason}`);
+
+    // slideIn's fade is the second step: with stagger it must not start with
+    // the travel.
+    el.style.opacity = "1";
+    slideIn(el, { duration: 100, stagger: 150, distance: 10 });
+    await wait(60);
+    ok(el.style.opacity === "1", `the fade was not staggered: ${el.style.opacity}`);
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 61 (2026-12)
+  await t("AnimatedBox: an exit preset mirrors the entrance", () => {
+    // The preset table only described entrances, so the exit of a gesture had
+    // to be written by hand (and `zoomOut` was another entrance).
+    const child = W.Container({ width: 20, height: 20 });
+    mount(child);
+    AnimatedBox({ preset: "fadeInUp", leaving: true, child });
+    ok(child.style.opacity === "1", `an exit preset started at opacity ${child.style.opacity}`);
+    child.remove();
+
+    const enter = W.Container({ width: 20, height: 20 });
+    mount(enter);
+    AnimatedBox({ preset: "fadeInUp", child: enter });
+    ok(enter.style.opacity === "0", `the entrance started at opacity ${enter.style.opacity}`);
+    enter.remove();
+  });
+
+  // ------------------------------------------------- audit batch 62 (2026-12)
+  await t("motion: EASINGS and runAnimation are part of the package", async() => {
+    // Both existed inside the animations module only: an app that needed a raw
+    // curve or the loop behind a helper had to reimplement it.
+    const pkg = await import("../src/index.js");
+    ok(typeof pkg.EASINGS === "object" && typeof pkg.EASINGS.easeOut === "function", "EASINGS is not exported");
+    ok(typeof pkg.runAnimation === "function", "runAnimation is not exported");
+    const { EASING_NAMES, resolveEasing } = await import("../src/animations/easings.js");
+    ok(EASING_NAMES.every((name) => typeof pkg.EASINGS[name] === "function"), "EASINGS is missing a named curve");
+    ok(
+      resolveEasing("easeOut")(0.5) === pkg.EASINGS.easeOut(0.5),
+      "EASINGS is a different table from the one resolveEasing uses",
+    );
+  });
+
+  // ------------------------------------------------- audit batch 63 (2026-12)
+  await t("Reveal: intersecting plays the entrance once and unmount disconnects", async() => {
+    // Scroll reveal did not exist: IntersectionObserver appeared nowhere in
+    // src, so every section-on-scroll was written by hand in each app.
+    const { setMotionMode, getMotionMode } = await import("../src/animations/motion.js");
+    const previousMode = getMotionMode();
+    setMotionMode("full");
+    const original = window.IntersectionObserver;
+    let captured = null;
+    let disconnected = 0;
+    window.IntersectionObserver = class {
+      constructor(callback) {
+        captured = callback;
+      }
+      observe() {}
+      disconnect() {
+        disconnected++;
+      }
+    };
+    try {
+      const { Reveal } = await import("../src/animations/Reveal.js");
+      const child = W.Container({ width: 20, height: 20 });
+      const wrapper = mount(Reveal({ child, onEnter: "fadeInUp" }));
+      ok(captured, "Reveal did not observe anything");
+      ok(child.style.opacity === "", "the entrance ran before it was visible");
+      captured([{ isIntersecting: true }]);
+      ok(child.style.opacity === "0", `the entrance did not run: opacity ${child.style.opacity}`);
+      captured([{ isIntersecting: true }]);
+      ok(disconnected === 1, `a once-reveal disconnected ${disconnected} time(s)`);
+      wrapper.remove();
+      await wait(30);
+      ok(disconnected === 2, `unmount left the observer connected (${disconnected})`);
+    } finally {
+      window.IntersectionObserver = original;
+      setMotionMode(previousMode);
+    }
+  });
+
+  // ------------------------------------------------- audit batch 64 (2026-12)
+  await t("animateList: adds, exits and moves items", async() => {
+    // A list had to be animated by hand: no enter/exit and no reordering.
+    const { animateList } = await import("../src/animations/animateList.js");
+    const list = mount(W.Column({ gap: 4 }));
+    const a = W.Text({ text: "a" });
+    const b = W.Text({ text: "b" });
+    await animateList(list, [a, b], { enter: "fadeIn" });
+    ok(list.contains(a) && list.contains(b), "items were not added");
+    ok(a.style.opacity === "0", `the entrance did not run: opacity ${a.style.opacity}`);
+
+    const c = W.Text({ text: "c" });
+    const settling = animateList(list, [b, c], { enter: "fadeIn", exit: "fadeIn" });
+    ok(list.contains(c), "the new item was not added");
+    ok(list.children[0] === b, `the kept item was not moved: ${Array.from(list.children).map((n) => n.textContent).join(",")}`);
+    await settling;
+    ok(!list.contains(a), "the exited item stayed in the list");
+    list.remove();
+  });
+
+  // ------------------------------------------------- audit batch 65 (2026-12)
+  await t("engine: the animate prop transitions a prop change", () => {
+    // A prop change was a jump: there was no implicit animation and no way to
+    // say "this widget eases between its values".
+    const el = mount(WidgetFactory({ width: 40, animate: 120, animateCurve: "easeOut" }));
+    ok(el.style.transition.includes("120ms"), `transition "${el.style.transition}"`);
+    ok(el.style.transition.includes("ease-out"), `curve "${el.style.transition}"`);
+    el.update({ width: 80 });
+    ok(el.style.transition.includes("120ms"), "the transition was lost on update");
+    el.update({ animate: null });
+    ok(el.style.transition === "", `removing animate left "${el.style.transition}"`);
+
+    const timed = mount(WidgetFactory({ animate: "0.2s" }));
+    ok(timed.style.transition.includes("200ms"), `a CSS time was not read: "${timed.style.transition}"`);
+    timed.remove();
+
+    const plain = mount(WidgetFactory({ width: 40, transition: "opacity 1s linear" }));
+    plain.update({ width: 60 });
+    ok(
+      plain.style.transition === "opacity 1s linear",
+      `a widget's own transition was clobbered: "${plain.style.transition}"`,
+    );
+    el.remove();
+    plain.remove();
+  });
+
+  // ------------------------------------------------- audit batch 66 (2026-12)
+  await t("Scaffold: a route's transition shapes the body entrance", async() => {
+    // The body always slid up: a route could not choose its own gesture (a
+    // lateral push for a detail screen, no motion for a tab).
+    const screenA = () => W.Container({ id: "screen-a", child: W.Text({ text: "A" }) });
+    const screenB = () => W.Container({ id: "screen-b", child: W.Text({ text: "B" }) });
+    const shell = Scaffold({
+      routes: {
+        "/": { body: screenA },
+        "/b": { body: screenB, transition: "slideLeft" },
+        "/c": { body: screenB, transition: false },
+      },
+    });
+    mount(shell);
+    await wait(40);
+    const first = shell.querySelector("#screen-a");
+    ok(first && first.style.transform.includes("translateY"), `default entrance "${first?.style.transform}"`);
+
+    goTo("/b");
+    await wait(20);
+    const second = shell.querySelector("#screen-b");
+    ok(second && second.style.transform.includes("translateX"), `slideLeft entrance "${second?.style.transform}"`);
+
+    goTo("/c");
+    await wait(20);
+    const third = shell.querySelector("#screen-b");
+    ok(third && third.style.transform === "", `transition false still moved: "${third?.style.transform}"`);
+    shell.remove();
+  });
+
+  // ------------------------------------------------- audit batch 67 (2026-12)
+  await t("EmptyState: renders its content and mounts its action", () => {
+    // The empty state was a Column with a centered Text, rebuilt in every app.
+    const empty = mount(
+      W.EmptyState({ title: "Sin resultados", message: "Prueba otra búsqueda", icon: "search_off" }),
+    );
+    ok(empty.textContent.includes("Sin resultados"), `title missing: ${empty.textContent}`);
+    ok(empty.textContent.includes("Prueba otra búsqueda"), "message missing");
+    const action = W.Button({ text: "Reintentar" });
+    const withAction = mount(W.EmptyState({ title: "Error", action }));
+    ok(withAction.contains(action), "the action was not mounted");
+    empty.remove();
+    withAction.remove();
+  });
+
+  // ------------------------------------------------- audit batch 68 (2026-12)
+  await t("ButtonGroup: getValue/setValue move the selection without onChange", () => {
+    // The segmented control reimplemented this group; the missing piece was
+    // reading and moving the selection from outside.
+    const seen = [];
+    const group = mount(
+      W.ButtonGroup({
+        items: [{ value: "a", label: "A" }, { value: "b", label: "B" }],
+        value: "a",
+        onChange: (value) => seen.push(value),
+      }),
+    );
+    ok(group.getValue() === "a", `initial ${group.getValue()}`);
+    group.setValue("b");
+    ok(group.getValue() === "b", `after setValue ${group.getValue()}`);
+    ok(seen.length === 0, `setValue notified: ${seen.join(",")}`);
+    group.querySelectorAll("[role='radio']")[0].click();
+    ok(group.getValue() === "a" && seen[0] === "a", `press ${group.getValue()}/${seen[0]}`);
+    group.remove();
+  });
+
+  // ------------------------------------------------- audit batch 70 (2026-12)
+  await t("AvatarGroup: overlaps avatars and collapses the rest", () => {
+    // A stacked avatar row with a "+N" tail was assembled by hand in every app.
+    let extraPressed = 0;
+    const group = mount(
+      W.AvatarGroup({
+        avatars: ["Ana", "Luis", "Eva", "Juan", "Mia"],
+        max: 3,
+        onExtraPress: () => extraPressed++,
+      }),
+    );
+    ok(group.children.length === 4, `rendered ${group.children.length} circle(s)`);
+    ok(group.textContent.includes("+2"), `extra label missing: ${group.textContent}`);
+    const extra = group.lastElementChild;
+    extra.click();
+    ok(extraPressed === 1, `onExtraPress ran ${extraPressed} time(s)`);
+    group.remove();
+  });
+
+  // ------------------------------------------------- audit batch 71 (2026-12)
+  await t("Timeline: one row per item, connector only between rows", () => {
+    // Event tracks were assembled from Rows and Dividers in every app.
+    const timeline = mount(
+      W.Timeline({
+        items: [
+          { title: "Creado", time: "10:32", active: true },
+          { title: "Enviado", description: "En camino" },
+          { title: "Entregado" },
+        ],
+      }),
+    );
+    const rows = [...timeline.children];
+    ok(rows.length === 3, `rendered ${rows.length} row(s)`);
+    ok(
+      timeline.textContent.includes("Creado") && timeline.textContent.includes("En camino"),
+      `content: ${timeline.textContent}`,
+    );
+    ok(rows[0].firstElementChild.children.length === 2, "a middle item lost its connector");
+    ok(rows[2].firstElementChild.children.length === 1, "the last item kept a connector");
+    timeline.remove();
+  });
+
+  // ------------------------------------------------- audit batch 72 (2026-12)
+  await t("Breadcrumb: renders the trail, collapses the middle and marks the page", () => {
+    // The trail was a Row of Text and "/" separators, rebuilt per screen.
+    const trail = mount(
+      W.Breadcrumb({
+        items: [
+          { label: "Inicio", onPress: () => {} },
+          { label: "Usuarios" },
+          { label: "Listas" },
+          { label: "Ana" },
+          { label: "Perfil" },
+        ],
+        maxItems: 4,
+      }),
+    );
+    ok(
+      trail.textContent.includes("Inicio") && trail.textContent.includes("Perfil"),
+      `content: ${trail.textContent}`,
+    );
+    ok(trail.textContent.includes("…"), `no ellipsis: ${trail.textContent}`);
+    ok(!trail.textContent.includes("Listas"), "the collapsed item is still rendered");
+    const current = trail.querySelector("[aria-current='page']");
+    ok(current && current.textContent.includes("Perfil"), "the last item is not the current page");
+    ok(trail.getAttribute("aria-label"), "the nav has no accessible name");
+    trail.remove();
+  });
+
+  // ------------------------------------------------- audit batch 73 (2026-12)
+  await t("Alert: paints its content and dismisses itself", () => {
+    // AlertDialog is modal and SnackBar is transient: an inline banner was a
+    // Container with hand-picked colours in every app.
+    let dismissed = 0;
+    const alert = mount(
+      W.Alert({
+        type: "warning",
+        title: "Cuidado",
+        message: "Quedan 2 GB",
+        dismissible: true,
+        onDismiss: () => dismissed++,
+      }),
+    );
+    ok(
+      alert.textContent.includes("Cuidado") && alert.textContent.includes("Quedan 2 GB"),
+      `content: ${alert.textContent}`,
+    );
+    const close = alert.querySelector("button");
+    ok(close, "no dismiss button");
+    close.click();
+    ok(dismissed === 1, `onDismiss ran ${dismissed} time(s)`);
+    ok(alert.parentNode === null, "the alert stayed after dismissing");
+    alert.remove();
+  });
+
+  // ------------------------------------------------- audit batch 74 (2026-12)
+  await t("NumberInput: steps, clamps and reports the number", () => {
+    // A numeric field with steppers was an Input plus two IconButtons, redone
+    // in every form.
+    const seen = [];
+    const field = mount(
+      W.NumberInput({ value: 5, min: 0, max: 10, onChange: (n) => seen.push(n) }),
+    );
+    const input = field.querySelector("input");
+    ok(input && input.value === "5", `initial "${input?.value}"`);
+    const buttons = field.querySelectorAll("button");
+    ok(buttons.length === 2, `rendered ${buttons.length} button(s)`);
+    buttons[1].click(); // plus
+    ok(input.value === "6" && seen[0] === 6, `after plus "${input.value}" / ${seen[0]}`);
+    input.value = "99";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+    input.dispatchEvent(new Event("blur"));
+    ok(input.value === "10", `not clamped on commit: "${input.value}"`);
+    ok(buttons[1].disabled === true, "plus stayed enabled at max");
+    buttons[0].click(); // minus
+    ok(input.value === "9", `after minus "${input.value}"`);
+    field.remove();
+  });
+
+  // ------------------------------------------------- audit batch 75 (2026-12)
+  await t("Marquee: duplicates its track and loops in the asked direction", async() => {
+    // The ticker was a CSS keyframe pasted per app, with a duplicated child and
+    // no reduced-motion story.
+    const marquee = mount(W.Marquee({ child: W.Text({ text: "Ticker" }), speed: 100 }));
+    await wait(40);
+    const track = marquee.firstElementChild;
+    ok(track && track.children.length === 2, `copies: ${track?.children.length}`);
+    ok(track.style.animation.includes("marquee"), `animation "${track.style.animation}"`);
+    const right = mount(W.Marquee({ child: W.Text({ text: "Ticker" }), direction: "right" }));
+    await wait(40);
+    ok(
+      right.firstElementChild.style.animation.includes("marquee-right"),
+      `direction not applied: "${right.firstElementChild.style.animation}"`,
+    );
+    marquee.remove();
+    right.remove();
+  });
+
+  // ------------------------------------------------- audit batch 76 (2026-12)
+  await t("SwipeToDismiss: a swipe past the threshold dismisses, a short one snaps back", async() => {
+    // Swipe-to-dismiss with undo existed only in the Flet showcase: every app
+    // wrote its own pointer math.
+    let dismissed = 0;
+    const swipe = mount(
+      W.SwipeToDismiss({
+        width: 200,
+        child: W.Container({ width: 40, height: 40 }),
+        threshold: 0.2,
+        onDismiss: () => dismissed++,
+      }),
+    );
+    await wait(20);
+    const send = (type, x, y = 0) =>
+      swipe.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true, button: 0 }),
+      );
+    // Short swipe: back to zero, still mounted.
+    send("pointerdown", 0);
+    send("pointermove", 10);
+    send("pointerup", 10);
+    await wait(300);
+    ok(dismissed === 0 && swipe.parentNode !== null, "a short swipe dismissed it");
+    // Past the threshold: gone and reported.
+    send("pointerdown", 0);
+    send("pointermove", 80);
+    send("pointerup", 80);
+    await wait(400);
+    ok(dismissed === 1, `onDismiss ran ${dismissed} time(s)`);
+    ok(swipe.parentNode === null, "the widget stayed after a full swipe");
+  });
+
+  // ------------------------------------------------- audit batch 77 (2026-12)
+  await t("ContextMenu: opens at the pointer, runs an item and closes", () => {
+    // The desktop right-click menu of the showcase did not exist in FletBox.
+    const seen = [];
+    const menu = mount(
+      W.ContextMenu({
+        child: W.Container({ id: "menu-target", width: 120, height: 40 }),
+        items: [
+          { label: "Copiar", onPress: () => seen.push("copy") },
+          { label: "Borrar", onPress: () => seen.push("delete") },
+        ],
+      }),
+    );
+    const event = new MouseEvent("contextmenu", {
+      clientX: 40,
+      clientY: 30,
+      bubbles: true,
+      cancelable: true,
+    });
+    menu.dispatchEvent(event);
+    ok(event.defaultPrevented, "the native menu was not prevented");
+    const panel = document.querySelector("[data-fb-context-menu]");
+    ok(panel, "no panel was opened");
+    const buttons = panel.querySelectorAll("button");
+    ok(buttons.length === 2, `panel rendered ${buttons.length} item(s)`);
+    buttons[1].click();
+    ok(seen[0] === "delete", `item ran ${seen[0]}`);
+    ok(document.querySelector("[data-fb-context-menu]") === null, "the panel stayed after choosing");
+    menu.remove();
+  });
+
+  // ------------------------------------------------- audit batch 78 (2026-12)
+  await t("Popover: toggles its portal panel and closes on an outside press", () => {
+    // Tooltip is hover-only and Menu is trigger-specific: a general popover
+    // anchored to its trigger did not exist.
+    const pop = mount(
+      W.Popover({ child: W.Button({ text: "Abrir" }), content: W.Text({ text: "Detalle" }) }),
+    );
+    ok(document.querySelector("[data-fb-popover]") === null, "the panel is open at construction");
+    pop.querySelector("button").click();
+    const panel = document.querySelector("[data-fb-popover]");
+    ok(panel && panel.textContent.includes("Detalle"), "the panel did not open");
+    ok(panel.parentNode === document.body, "the panel is not a portal");
+    document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    ok(document.querySelector("[data-fb-popover]") === null, "an outside press did not close it");
+    pop.remove();
+  });
+
+  // ------------------------------------------------- audit batch 79 (2026-12)
+  await t("Page: centers its content under a max width", () => {
+    // The same `width: 100%, maxWidth: 640, alignSelf: center` was in ten
+    // widgets across eight screens.
+    const page = mount(
+      W.Page({
+        maxWidth: 400,
+        padding: 20,
+        gap: 8,
+        children: [W.Text({ text: "Uno" }), W.Text({ text: "Dos" })],
+      }),
+    );
+    ok(page.textContent.includes("Uno") && page.textContent.includes("Dos"), "content missing");
+    ok(page.style.maxWidth === "25rem", `maxWidth ${page.style.maxWidth}`);
+    ok(page.style.alignSelf === "center", "not centered");
+    ok(page.style.padding === "1.25rem", `padding ${page.style.padding}`);
+    ok(page.style.gap === "0.5rem", `gap ${page.style.gap}`);
+    page.remove();
+  });
+
+  // ------------------------------------------------- audit batch 80 (2026-12)
+  await t("ScrollRow: one horizontal scroller with a hidden scrollbar", () => {
+    // The horizontal scroller (a flex row with overflow-x and a hidden bar)
+    // was rebuilt in three apps.
+    const row = mount(
+      W.ScrollRow({
+        gap: 8,
+        padding: 4,
+        children: [W.Container({ width: 40 }), W.Container({ width: 40 })],
+      }),
+    );
+    ok(row.children.length === 2, `children ${row.children.length}`);
+    ok(row.style.display === "flex" && row.style.flexDirection === "row", "not a row");
+    ok(row.style.overflowX === "auto", `overflowX ${row.style.overflowX}`);
+    ok(row.style.overflowY === "hidden", `overflowY ${row.style.overflowY}`);
+    ok(row.style.gap === "0.5rem", `gap ${row.style.gap}`);
+    ok(row.style.padding === "0.25rem", `padding ${row.style.padding}`);
+    ok(row.style.scrollbarWidth === "none", `scrollbar ${row.style.scrollbarWidth}`);
+    const visible = mount(W.ScrollRow({ showScrollbar: true, children: [W.Text({ text: "x" })] }));
+    ok(visible.style.scrollbarWidth !== "none", "showScrollbar did not restore the bar");
+    row.remove();
+    visible.remove();
+  });
+
+  // ------------------------------------------------- audit batch 81 (2026-12)
+  await t("OTP: fills cell by cell, accepts a paste and reports completion", () => {
+    // The one-time-code field was six Inputs with hand-written focus juggling.
+    const changes = [];
+    const completed = [];
+    const otp = mount(
+      W.OTP({
+        length: 4,
+        onChange: (value) => changes.push(value),
+        onComplete: (value) => completed.push(value),
+      }),
+    );
+    const cells = otp.querySelectorAll("input");
+    ok(cells.length === 4, `rendered ${cells.length} cell(s)`);
+    cells[0].value = "1";
+    cells[0].dispatchEvent(new Event("input", { bubbles: true }));
+    ok(changes[0] === "1", `onChange got ${changes[0]}`);
+    ok(document.activeElement === cells[1], "focus did not advance");
+
+    const transfer = new DataTransfer();
+    transfer.setData("text", "9876");
+    cells[1].dispatchEvent(new ClipboardEvent("paste", { clipboardData: transfer, bubbles: true, cancelable: true }));
+    ok(otp.getValue() === "1987", `after paste "${otp.getValue()}"`);
+    ok(completed[0] === "1987", `onComplete got ${completed[0]}`);
+    otp.remove();
+  });
+
+  // ------------------------------------------------- audit batch 82 (2026-12)
+  await t("MediaHeader: paints the image, the scrim and the copy", () => {
+    // Photo + gradient + copy with per-app constants was repeated in four apps.
+    const action = W.Button({ text: "Ver" });
+    const header = mount(
+      W.MediaHeader({
+        image: "https://example.test/hero.jpg",
+        title: "Título",
+        subtitle: "Subtítulo",
+        height: 180,
+        action,
+      }),
+    );
+    ok(
+      header.textContent.includes("Título") && header.textContent.includes("Subtítulo"),
+      `copy: ${header.textContent}`,
+    );
+    ok(header.querySelector("img")?.getAttribute("src") === "https://example.test/hero.jpg", "image missing");
+    ok(header.style.height === "11.25rem", `height ${header.style.height}`);
+    ok(header.contains(action), "action missing");
+    header.remove();
+  });
+
+  // ------------------------------------------------- audit batch 83 (2026-12)
+  await t("AnimatedSwitcher: swaps its content through a fade", async() => {
+    // Replacing a screen section jumped: there was no crossfade primitive.
+    const first = W.Text({ text: "Uno" });
+    const second = W.Text({ text: "Dos" });
+    const switcher = mount(W.AnimatedSwitcher({ content: first, duration: 40 }));
+    ok(switcher.contains(first), "the first content is not shown");
+    switcher.update({ content: second });
+    await wait(150);
+    ok(!switcher.contains(first), "the old content stayed after the swap");
+    ok(switcher.contains(second), "the new content was not added");
+    ok(switcher.style.opacity === "1", `the fade did not land: ${switcher.style.opacity}`);
+    switcher.remove();
+  });
+
+  // ------------------------------------------------- audit batch 84 (2026-12)
+  await t("SafeArea: pads only the requested edges with the device insets", () => {
+    // The insets were only known to AppBar and Drawer; every full-bleed screen
+    // re-derived them.
+    const child = W.Text({ text: "safe" });
+    const area = mount(W.SafeArea({ child, edges: ["top", "bottom"], minimum: 8 }));
+    ok(area.contains(child), "the content is not mounted");
+    ok(area.style.paddingTop.includes("safe-area-inset-top"), `top "${area.style.paddingTop}"`);
+    ok(area.style.paddingBottom.includes("safe-area-inset-bottom"), `bottom "${area.style.paddingBottom}"`);
+    ok(!area.style.paddingLeft, `left was set: "${area.style.paddingLeft}"`);
+    ok(area.style.paddingTop.includes("0.5rem"), `minimum missing: ${area.style.paddingTop}`);
+    const marginArea = mount(W.SafeArea({ edges: "all", mode: "margin" }));
+    ok(marginArea.style.marginLeft.includes("safe-area-inset-left"), `margin "${marginArea.style.marginLeft}"`);
+    area.remove();
+    marginArea.remove();
+  });
+
+  // ------------------------------------------------- audit batch 85 (2026-12)
+  await t("RangeSlider: two thumbs stay ordered and report the pair", () => {
+    // RangeInput was a styled native input: no two thumbs, no live pair.
+    const changes = [];
+    const slider = mount(
+      W.RangeSlider({ min: 0, max: 100, value: [20, 80], onChange: (v) => changes.push(v) }),
+    );
+    const thumbs = slider.querySelectorAll("[role='slider']");
+    ok(thumbs.length === 2, `thumbs ${thumbs.length}`);
+    ok(thumbs[0].getAttribute("aria-valuenow") === "20", `low ${thumbs[0].getAttribute("aria-valuenow")}`);
+    ok(thumbs[1].getAttribute("aria-valuenow") === "80", `high ${thumbs[1].getAttribute("aria-valuenow")}`);
+    thumbs[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    ok(slider.getValue()[0] === 21, `after arrow ${slider.getValue()[0]}`);
+    ok(changes[0]?.[0] === 21, `onChange got ${JSON.stringify(changes[0])}`);
+    // Thumbs never cross: setting an inverted pair keeps them ordered.
+    slider.setValue([90, 10]);
+    const [low, high] = slider.getValue();
+    ok(low === 10 && high === 90, `unordered ${low},${high}`);
+    slider.remove();
+  });
+
+  // ------------------------------------------------- audit batch 86 (2026-12)
+  await t("ColorPicker: selects a swatch and reports it", () => {
+    // ThemeSystem kept its hex by hand: there was no reusable colour control.
+    const seen = [];
+    const picker = mount(
+      W.ColorPicker({
+        colors: ["#ff0000", "#00ff00"],
+        value: "#ff0000",
+        onChange: (color) => seen.push(color),
+      }),
+    );
+    const swatches = picker.querySelectorAll("[role='radio']");
+    ok(swatches.length === 2, `swatches ${swatches.length}`);
+    ok(swatches[0].getAttribute("aria-checked") === "true", "the initial swatch is not selected");
+    swatches[1].click();
+    ok(seen[0] === "#00ff00", `onChange got ${seen[0]}`);
+    ok(swatches[1].getAttribute("aria-checked") === "true", "the pressed swatch did not become selected");
+    picker.update({ value: "#ff0000" });
+    ok(picker.getValue() === "#ff0000", `update did not move the value: ${picker.getValue()}`);
+    picker.remove();
+  });
+
+  // ------------------------------------------------- audit batch 87 (2026-12)
+  await t("TextArea: reports its text, counts it and sets it", () => {
+    // A multiline field was a raw styled <textarea> in every app.
+    const typed = [];
+    const area = mount(
+      W.TextArea({ placeholder: "Notas", maxLength: 20, onChange: (value) => typed.push(value) }),
+    );
+    const field = area.querySelector("textarea");
+    ok(field, "no textarea rendered");
+    ok(field.getAttribute("placeholder") === "Notas", "placeholder missing");
+    ok(field.rows === 4, `rows ${field.rows}`);
+    field.value = "hola";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    ok(typed[0] === "hola", `onChange got ${typed[0]}`);
+    ok(area.textContent.includes("4/20"), `counter: ${area.textContent}`);
+    area.setValue("mundo");
+    ok(field.value === "mundo", `setValue "${field.value}"`);
+    ok(area.textContent.includes("5/20"), `counter after setValue: ${area.textContent}`);
+    area.remove();
+  });
+
+  // ------------------------------------------------- audit batch 88 (2026-12)
+  await t("Image: fallback shows when there is no usable source", () => {
+    // Cover art / avatar fallback layers were composed by hand in two apps;
+    // Image already owns the empty-src placeholder, so the fallback belongs here.
+    const icon = W.Icon({ name: "music_note", size: 24 });
+    const tile = mount(W.Image({ width: 80, height: 80, fallback: icon }));
+    ok(tile.contains(icon), "the fallback was not mounted");
+    const img = tile.querySelector("img");
+    ok(img, "the fallback wrapper has no image");
+    const layer = icon.parentElement;
+    ok(layer.style.display === "flex", `fallback hidden with no src: ${layer.style.display}`);
+
+    tile.update({ src: "https://example.test/a.png" });
+    img.dispatchEvent(new Event("load"));
+    ok(layer.style.display === "none", `fallback stayed after a load: ${layer.style.display}`);
+
+    img.dispatchEvent(new Event("error"));
+    ok(layer.style.display === "flex", `fallback missing after an error: ${layer.style.display}`);
+
+    const plain = W.Image({ src: "https://example.test/b.png" });
+    ok(plain.tagName === "IMG", `an image without fallback became ${plain.tagName}`);
+    tile.remove();
+  });
+
+  // ------------------------------------------------- audit batch 89 (2026-12)
+  await t("TagInput: adds a tag on Enter and removes it from its chip", () => {
+    // Tag entry (chips plus a field) was rebuilt per app; Chip already draws
+    // the removable pill, so this only owns the list and the typing.
+    const seen = [];
+    const field = mount(W.TagInput({ tags: ["uno"], onChange: (tags) => seen.push([...tags]) }));
+    ok(field.textContent.includes("uno"), `initial tag missing: ${field.textContent}`);
+    const input = field.querySelector("input");
+    input.value = "dos";
+    input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    ok(seen[0]?.join(",") === "uno,dos", `onChange got ${JSON.stringify(seen[0])}`);
+    const remove = field.querySelector('[aria-label="Remove dos"]');
+    ok(remove, "the chip has no remove control");
+    remove.click();
+    ok(seen[1]?.join(",") === "uno", `after chip remove ${JSON.stringify(seen[1])}`);
+    field.setValue(["tres"]);
+    ok(field.getValue().join(",") === "tres", `setValue ${field.getValue()}`);
+    field.remove();
+  });
+
+  // ------------------------------------------------- audit batch 90 (2026-12)
+  await t("RadioGroup: one selection, arrows move it, setValue is silent", () => {
+    // The group semantics and roving focus were re-done around a pile of Radios.
+    const seen = [];
+    const group = mount(
+      W.RadioGroup({
+        items: [{ value: "a", label: "A" }, { value: "b", label: "B" }],
+        value: "a",
+        label: "Opciones",
+        onChange: (value) => seen.push(value),
+      }),
+    );
+    ok(group.getAttribute("role") === "radiogroup", "missing radiogroup role");
+    ok(group.getAttribute("aria-label") === "Opciones", "missing accessible name");
+    const radios = group.querySelectorAll("[role='radio']");
+    ok(radios.length === 2, `radios ${radios.length}`);
+    ok(radios[0].getAttribute("aria-checked") === "true", "the initial radio is not checked");
+    radios[1].click();
+    ok(seen[0] === "b", `press reported ${seen[0]}`);
+    ok(group.querySelectorAll("[role='radio']")[1].getAttribute("aria-checked") === "true", "the pressed radio is not checked");
+
+    group.setValue("a");
+    ok(group.getValue() === "a", `setValue left ${group.getValue()}`);
+    ok(seen.length === 1, `setValue notified: ${seen.join(",")}`);
+
+    group.querySelectorAll("[role='radio']")[0].dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }),
+    );
+    ok(group.getValue() === "b" && seen[1] === "b", `arrow moved to ${group.getValue()} / ${seen[1]}`);
+    group.remove();
+  });
+
+  // ------------------------------------------------- audit batch 92 (2026-12)
+  await t("WheelPicker: snaps to one row, arrows move it, setValue is silent", () => {
+    // iOS-style wheels (the Flet showcase has one) did not exist.
+    const seen = [];
+    const wheel = mount(
+      W.WheelPicker({
+        items: ["Uno", "Dos", "Tres"],
+        value: "Dos",
+        itemHeight: 40,
+        visible: 3,
+        onChange: (value) => seen.push(value),
+      }),
+    );
+    const rows = wheel.querySelectorAll("[role='option']");
+    ok(rows.length === 3, `rows ${rows.length}`);
+    ok(wheel.getValue() === "Dos", `initial ${wheel.getValue()}`);
+    ok(rows[1].getAttribute("aria-selected") === "true", "the initial row is not selected");
+    wheel.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    ok(wheel.getValue() === "Tres" && seen[0] === "Tres", `after arrow ${wheel.getValue()} / ${seen[0]}`);
+    wheel.setValue("Uno");
+    ok(wheel.getValue() === "Uno" && seen.length === 1, `setValue ${wheel.getValue()} / ${seen.length}`);
+    wheel.remove();
+  });
+
+  // ------------------------------------------------- audit batch 93 (2026-12)
+  await t("Autocomplete: filters as you type, arrows move, Enter picks", () => {
+    // A field that suggests existed nowhere: Dropdown only selects.
+    const picked = [];
+    const box = mount(
+      W.Autocomplete({
+        suggestions: ["Manzana", "Mandarina", "Melón", "Pera"],
+        onSelect: (value) => picked.push(value),
+      }),
+    );
+    const field = box.querySelector("input");
+    ok(field, "no input");
+    ok(box.getAttribute("aria-haspopup") === null, "the wrapper is not the combobox");
+    field.value = "Man";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    const options = box.querySelectorAll("[role='option']");
+    ok(options.length === 2, `filtered ${options.length}`);
+    ok(options[0].textContent === "Manzana", `first ${options[0].textContent}`);
+    box.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    ok(options[1].getAttribute("aria-selected") === "true", "arrow did not move");
+    box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    ok(picked[0] === "Mandarina", `picked ${picked[0]}`);
+    ok(box.getValue() === "Mandarina", `value ${box.getValue()}`);
+    box.setValue("Pera");
+    ok(box.getValue() === "Pera" && picked.length === 1, `setValue ${box.getValue()} / ${picked.length}`);
+    box.remove();
+  });
+
+  // ------------------------------------------------- audit batch 94 (2026-12)
+  await t("DatePicker: the field shows the value, a day picks it, setValue is silent", () => {
+    // Calendar is inline only: no field, no popover, no silent set.
+    const seen = [];
+    const picker = mount(
+      W.DatePicker({ value: "2026-12-20", onChange: (iso) => seen.push(iso) }),
+    );
+    const field = picker.querySelector("input");
+    ok(field && field.value === "20/12/2026", `field ${field && field.value}`);
+    ok(picker.querySelector("[data-date]") === null, "the calendar is visible before opening");
+    picker.open();
+    const day = picker.querySelector("[data-date='2026-12-15']");
+    ok(day, "no day cell");
+    day.click();
+    ok(seen[0] === "2026-12-15", `picked ${seen[0]}`);
+    ok(picker.getValue() === "2026-12-15", `value ${picker.getValue()}`);
+    ok(field.value === "15/12/2026", `field after pick ${field.value}`);
+    picker.setValue("2027-01-01");
+    ok(picker.getValue() === "2027-01-01" && seen.length === 1, `setValue ${picker.getValue()} / ${seen.length}`);
+    picker.remove();
+  });
+
+  // ------------------------------------------------- audit batch 95 (2026-12)
+  await t("TimePicker: the field shows HH:MM, the wheels set it, setValue is silent", () => {
+    // WheelPicker is one column: a clock is two (or three) that agree.
+    const seen = [];
+    const picker = mount(
+      W.TimePicker({ value: "09:30", minuteStep: 15, onChange: (v) => seen.push(v) }),
+    );
+    const field = picker.querySelector("input");
+    ok(field && field.value === "09:30", `field ${field && field.value}`);
+    picker.open();
+    const wheels = picker.querySelectorAll("[role='listbox']");
+    ok(wheels.length === 2, `wheels ${wheels.length}`);
+    wheels[0].querySelectorAll("[role='option']")[10].click();
+    ok(seen[0] === "10:30", `after hour ${seen[0]}`);
+    wheels[1].querySelectorAll("[role='option']")[3].click();
+    ok(seen[1] === "10:45", `after minute ${seen[1]}`);
+    ok(picker.getValue() === "10:45", `value ${picker.getValue()}`);
+    picker.setValue("07:15");
+    ok(picker.getValue() === "07:15" && seen.length === 2, `setValue ${picker.getValue()} / ${seen.length}`);
+    picker.remove();
+  });
+
+  // ------------------------------------------------- audit batch 96 (2026-12)
+  await t("CheckboxGroup: one checkbox per item, onChange gets the whole list", () => {
+    // A pile of Checkboxes had no group contract: no array value, no one callback.
+    const seen = [];
+    const group = mount(
+      W.CheckboxGroup({ items: ["A", "B", "C"], value: ["B"], onChange: (v) => seen.push(v) }),
+    );
+    ok(group.getAttribute("role") === "group", `role ${group.getAttribute("role")}`);
+    const boxes = group.querySelectorAll("[role='checkbox']");
+    ok(boxes.length === 3, `boxes ${boxes.length}`);
+    ok(boxes[1].getAttribute("aria-checked") === "true", "initial not checked");
+    boxes[0].click();
+    ok(seen[0] && seen[0].join() === "A,B", `first ${seen[0]}`);
+    group.setValue(["C"]);
+    ok(group.getValue().join() === "C" && seen.length === 1, `setValue ${group.getValue()} / ${seen.length}`);
+    group.remove();
+  });
+
+  // ------------------------------------------------- audit batch 97 (2026-12)
+  await t("MultiSelect: chips for the chosen values, toggles report the whole list", () => {
+    // Dropdown selects one and TagInput is free text: a fixed list of many had no widget.
+    const seen = [];
+    const multi = mount(
+      W.MultiSelect({ items: ["Uno", "Dos", "Tres"], value: ["Uno"], onChange: (v) => seen.push(v) }),
+    );
+    ok(multi.textContent.includes("Uno"), "the chosen value is not shown");
+    multi.open();
+    const options = multi.querySelectorAll("[role='option']");
+    ok(options.length === 3, `options ${options.length}`);
+    ok(options[0].getAttribute("aria-selected") === "true", "initial not selected");
+    options[1].click();
+    ok(seen[0] && seen[0].join() === "Uno,Dos", `first ${seen[0]}`);
+    options[0].click();
+    ok(seen[1].join() === "Dos", `second ${seen[1]}`);
+    multi.setValue(["Tres"]);
+    ok(multi.getValue().join() === "Tres" && seen.length === 2, `setValue ${multi.getValue()} / ${seen.length}`);
+    multi.remove();
+  });
+
+  // ------------------------------------------------- audit batch 98 (2026-12)
+  await t("TransferList: moves items between panes, reports the right side", () => {
+    // A dual selector was assembled by hand in the audited apps.
+    const seen = [];
+    const list = mount(
+      W.TransferList({ items: ["A", "B", "C"], value: ["B"], onChange: (v) => seen.push(v) }),
+    );
+    const panes = () => list.querySelectorAll("[role='listbox']");
+    ok(panes().length === 2, `panes ${panes().length}`);
+    ok(panes()[0].querySelectorAll("[data-value]").length === 2, `left ${panes()[0].querySelectorAll("[data-value]").length}`);
+    ok(panes()[1].querySelectorAll("[data-value]").length === 1, `right ${panes()[1].querySelectorAll("[data-value]").length}`);
+    panes()[0].querySelector("[data-value='A']").click();
+    list.querySelector("[data-move='right']").click();
+    ok(seen[0] && seen[0].join() === "A,B", `first ${seen[0]}`);
+    panes()[1].querySelector("[data-value='B']").click();
+    list.querySelector("[data-move='left']").click();
+    ok(seen[1] && seen[1].join() === "A", `second ${seen[1]}`);
+    list.setValue(["C"]);
+    ok(list.getValue().join() === "C" && seen.length === 2, `setValue ${list.getValue()} / ${seen.length}`);
+    list.remove();
+  });
+
+  // ------------------------------------------------- audit batch 99 (2026-12)
+  await t("Splitter: the separator moves with the keyboard and setSizes is silent", () => {
+    // A draggable pane divider was assembled by hand in the audited apps.
+    const seen = [];
+    const split = mount(
+      W.Splitter({
+        start: W.Text({ text: "left" }),
+        end: W.Text({ text: "right" }),
+        sizes: [50, 50],
+        minSize: 20,
+        onChange: (sizes) => seen.push(sizes),
+      }),
+    );
+    const handle = split.querySelector("[role='separator']");
+    ok(handle, "no separator");
+    ok(handle.getAttribute("aria-valuenow") === "50", `now ${handle.getAttribute("aria-valuenow")}`);
+    handle.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    ok(seen[0] && seen[0][0] > 50, `after arrow ${seen[0]}`);
+    split.setSizes([30, 70]);
+    ok(split.getSizes()[0] === 30 && seen.length === 1, `setSizes ${split.getSizes()} / ${seen.length}`);
+    split.remove();
+  });
+
+  // ------------------------------------------------- audit batch 100 (2026-12)
+  await t("CommandPalette: filters commands, arrows move, Enter runs the active one", () => {
+    // A global action overlay had no equivalent in the framework.
+    const ran = [];
+    const palette = mount(
+      W.CommandPalette({
+        commands: [
+          { label: "Nuevo archivo", onPress: () => ran.push("new") },
+          { label: "Abrir carpeta", onPress: () => ran.push("open") },
+          { label: "Guardar", onPress: () => ran.push("save") },
+        ],
+      }),
+    );
+    palette.open();
+    const field = palette.querySelector("input");
+    ok(field, "no query field");
+    field.value = "a";
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    const rows = palette.querySelectorAll("[role='option']");
+    ok(rows.length === 3, `filtered ${rows.length}`);
+    palette.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    palette.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    ok(ran[0] === "open", `ran ${ran[0]}`);
+    ok(palette.isOpen() === false, "should close after running");
+    palette.open();
+    palette.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    ok(palette.isOpen() === false, "Escape should close");
+    palette.remove();
+  });
+
+  // ------------------------------------------------- audit batch 101 (2026-12)
+  await t("PullToRefresh: a pull past the threshold refreshes, a short one springs back", () => {
+    // Showcase pull-to-refresh; apps hand-roll it today.
+    let loads = 0;
+    const box = mount(
+      W.PullToRefresh({ onRefresh: () => { loads += 1; }, child: W.Text({ text: "lista" }) }),
+    );
+    ok(box.textContent.includes("lista"), "child missing");
+    const scroller = box.querySelector("[data-scroller]");
+    ok(scroller, "no scroller");
+    const fire = (type, y) => {
+      const event = new Event(type, { bubbles: true });
+      Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [{ clientX: 0, clientY: y }] });
+      Object.defineProperty(event, "changedTouches", { value: type === "touchend" ? [{ clientX: 0, clientY: y }] : [] });
+      scroller.dispatchEvent(event);
+    };
+    fire("touchstart", 0);
+    fire("touchmove", 40);
+    fire("touchend", 40);
+    ok(loads === 0, `short pull refreshed ${loads}`);
+    fire("touchstart", 0);
+    fire("touchmove", 120);
+    fire("touchend", 120);
+    ok(loads === 1, `long pull refreshed ${loads}`);
+    scroller.scrollTop = 100;
+    fire("touchstart", 0);
+    fire("touchmove", 120);
+    fire("touchend", 120);
+    ok(loads === 1, "a pull while scrolled should not refresh");
+    box.remove();
+  });
+
+  // ------------------------------------------------- audit batch 102 (2026-12)
+  await t("SignaturePad: starts empty, a stroke signs it, setValue and clear are silent", () => {
+    // Showcase signature pad; apps draw on Canvas by hand today.
+    const seen = [];
+    const pad = mount(
+      W.SignaturePad({ width: 300, height: 150, onChange: (v) => seen.push(v) }),
+    );
+    ok(pad.isEmpty(), "should start empty");
+    const surface = pad.querySelector("canvas");
+    ok(surface, "no canvas");
+    const rect = surface.getBoundingClientRect();
+    const fire = (type, x, y) =>
+      surface.dispatchEvent(
+        new PointerEvent(type, {
+          clientX: rect.left + x,
+          clientY: rect.top + y,
+          bubbles: true,
+          pointerId: 1,
+          pointerType: "pen",
+          isPrimary: true,
+        }),
+      );
+    fire("pointerdown", 10, 10);
+    fire("pointermove", 40, 30);
+    fire("pointerup", 40, 30);
+    ok(!pad.isEmpty(), "a stroke should make it non-empty");
+    ok(seen[0] && seen[0].startsWith("data:image/png"), `reported ${seen[0] && seen[0].slice(0, 20)}`);
+    pad.setValue("data:image/png;base64,abc");
+    ok(pad.getValue() === "data:image/png;base64,abc", `setValue ${pad.getValue()}`);
+    pad.clear();
+    ok(pad.isEmpty() && pad.getValue() === "" && seen.length === 1, `clear ${pad.getValue()} / ${seen.length}`);
+    pad.remove();
+  });
+
+  // ------------------------------------------------- audit batch 103 (2026-12)
+  await t("Hero: flies a clone from one box to the target and lands visible", async () => {
+    // Showcase hero animation; no shared-element transition existed.
+    const a = W.Hero({ tag: "cover", duration: 16, child: W.Text({ text: "A" }) });
+    const b = W.Hero({ tag: "cover", duration: 16, child: W.Text({ text: "B" }) });
+    document.body.appendChild(a);
+    document.body.appendChild(b);
+    Object.assign(a.style, { position: "fixed", left: "10px", top: "10px", width: "60px", height: "60px" });
+    Object.assign(b.style, { position: "fixed", left: "220px", top: "140px", width: "140px", height: "100px" });
+    ok(a.getAttribute("data-hero") === "cover", "tag not recorded");
+    const flight = a.flyTo(b);
+    ok(flight && typeof flight.then === "function", "flyTo should return a promise");
+    const flying = document.querySelector("[data-hero-flight]");
+    ok(flying, "no flying clone");
+    ok(a.style.visibility === "hidden" && b.style.visibility === "hidden", "both ends should hide while flying");
+    await flight;
+    ok(!flying.isConnected, "the clone should be removed");
+    ok(a.style.visibility !== "hidden" && b.style.visibility !== "hidden", "both ends should be visible again");
+    a.remove();
+    b.remove();
+  });
+
+  // ------------------------------------------------- audit batch 104 (2026-12)
+  await t("RTL: logical props follow dir, physical ones stay put", () => {
+    // The framework only had left/right: a right-to-left screen had no primitive.
+    const box = mount(
+      W.Container({ marginStart: 16, paddingEnd: 24, child: W.Text({ text: "x" }) }),
+    );
+    ok(box.style.marginInlineStart === "1rem", `marginStart ${box.style.marginInlineStart}`);
+    ok(box.style.paddingInlineEnd === "1.5rem", `paddingEnd ${box.style.paddingInlineEnd}`);
+    const ltr = getComputedStyle(box);
+    ok(ltr.marginLeft === "16px" && ltr.marginRight === "0px", `ltr ${ltr.marginLeft}/${ltr.marginRight}`);
+    box.update({ dir: "rtl" });
+    ok(box.getAttribute("dir") === "rtl", "dir not set");
+    const rtl = getComputedStyle(box);
+    ok(rtl.marginRight === "16px" && rtl.marginLeft === "0px", `rtl ${rtl.marginLeft}/${rtl.marginRight}`);
+    ok(rtl.paddingLeft === "24px" && rtl.paddingRight === "0px", `rtl padding ${rtl.paddingLeft}/${rtl.paddingRight}`);
+    // A physical prop is an exact side: it does not move with the direction.
+    box.update({ marginLeft: 4, marginStart: null });
+    ok(getComputedStyle(box).marginLeft === "4px", "physical marginLeft moved");
+    box.remove();
+  });
+
+  // ------------------------------------------------- audit batch 105 (2026-12)
+  await t("Button: href renders a real link, disabled removes it", () => {
+    // Only `disabled` existed: a navigation-styled action was a button faking it.
+    const link = mount(W.Button({ text: "Docs", href: "https://example.com" }));
+    ok(link.tagName === "A", `tag ${link.tagName}`);
+    ok(link.getAttribute("href") === "https://example.com", `href ${link.getAttribute("href")}`);
+    const blank = mount(W.Button({ text: "Fuera", href: "https://example.com", target: "_blank" }));
+    ok(blank.getAttribute("target") === "_blank", `target ${blank.getAttribute("target")}`);
+    ok(/noopener/.test(blank.getAttribute("rel") || ""), `rel ${blank.getAttribute("rel")}`);
+    const off = mount(W.Button({ text: "No", href: "/x", disabled: true }));
+    ok(!off.hasAttribute("href") && off.getAttribute("aria-disabled") === "true", "a disabled link still navigates");
+    link.remove();
+    blank.remove();
+    off.remove();
+  });
+
+  // ------------------------------------------------- audit batch 106 (2026-12)
+  await t("TreeView: tree roles, aria-expanded and arrow-key navigation", () => {
+    // Plain divs: no role, no Tab stop, no keyboard.
+    const seen = [];
+    const tree = mount(
+      W.TreeView({
+        nodes: [
+          { id: "a", label: "A", children: [{ id: "a1", label: "A1" }] },
+          { id: "b", label: "B" },
+        ],
+        onSelect: (node) => seen.push(node.id),
+      }),
+    );
+    ok(tree.getAttribute("role") === "tree", `role ${tree.getAttribute("role")}`);
+    const first = tree.querySelector("[role='treeitem']");
+    ok(first, "no treeitem");
+    ok(first.getAttribute("aria-expanded") === "false", `expanded ${first.getAttribute("aria-expanded")}`);
+    ok(first.getAttribute("aria-level") === "1", `level ${first.getAttribute("aria-level")}`);
+    ok(first.getAttribute("tabindex") === "0", "the first row should be the Tab stop");
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    let rows = tree.querySelectorAll("[role='treeitem']");
+    ok(rows[1].getAttribute("tabindex") === "0", "ArrowDown did not move the Tab stop");
+    ok(document.activeElement === rows[1], "ArrowDown did not move focus");
+    rows[1].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    tree.querySelector("[role='treeitem']").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+    ok(tree.querySelector("[role='treeitem']").getAttribute("aria-expanded") === "true", "ArrowRight did not expand");
+    rows = tree.querySelectorAll("[role='treeitem']");
+    ok(rows.length === 3, `visible rows ${rows.length}`);
+    rows[0].dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    ok(seen[0] === "a", `selected ${seen[0]}`);
+    tree.remove();
+  });
+
+  // ------------------------------------------------- audit batch 107 (2026-12)
+  await t("Carousel: slides are labelled groups, dots and arrows are named controls", () => {
+    // The region was named but its slides, dots and arrows were anonymous.
+    const carousel = mount(
+      W.Carousel({
+        items: [W.Text({ text: "uno" }), W.Text({ text: "dos" })],
+        showArrows: true,
+        showDots: true,
+      }),
+    );
+    const slides = carousel.querySelectorAll("[aria-roledescription='slide']");
+    ok(slides.length === 2, `slides ${slides.length}`);
+    ok(slides[0].getAttribute("role") === "group", "slide is not a group");
+    ok(slides[0].getAttribute("aria-label") === "1 de 2", `label ${slides[0].getAttribute("aria-label")}`);
+    const dots = carousel.querySelectorAll("[aria-label^='Ir a la diapositiva']");
+    ok(dots.length === 2, `dots ${dots.length}`);
+    ok(dots[0].getAttribute("aria-current") === "true", "active dot has no aria-current");
+    const arrows = carousel.querySelectorAll("[aria-label='Diapositiva anterior'], [aria-label='Siguiente diapositiva']");
+    ok(arrows.length === 2, `arrows ${arrows.length}`);
+    carousel.next();
+    const moved = carousel.querySelectorAll("[aria-label^='Ir a la diapositiva']");
+    ok(moved[1].getAttribute("aria-current") === "true" && !moved[0].hasAttribute("aria-current"), "the dot did not follow");
+    carousel.remove();
+  });
+
+  // ------------------------------------------------- audit batch 108 (2026-12)
+  await t("DataTable: empty, loading and selection states", () => {
+    // The table had no state for "nothing yet" and no way to pick rows.
+    const empty = mount(W.DataTable({ columns: ["a", "b"], rows: [] }));
+    ok(empty.textContent.includes("Sin datos"), "no empty state");
+    const loading = mount(W.DataTable({ columns: ["a", "b"], rows: [], loading: true }));
+    ok(loading.querySelector("table").getAttribute("aria-busy") === "true", "no aria-busy while loading");
+    const seen = [];
+    const selectable = mount(
+      W.DataTable({
+        columns: ["a"],
+        rows: [{ a: 1 }, { a: 2 }],
+        selectable: true,
+        onSelectionChange: (indices) => seen.push(indices),
+      }),
+    );
+    const boxes = selectable.querySelectorAll("[role='checkbox']");
+    ok(boxes.length === 3, `boxes ${boxes.length}`);
+    boxes[1].click();
+    ok(seen[0] && seen[0].join() === "0", `first ${seen[0]}`);
+    selectable.setSelected([1]);
+    ok(selectable.getSelected().join() === "1" && seen.length === 1, `setSelected ${selectable.getSelected()} / ${seen.length}`);
+    empty.remove();
+    loading.remove();
+    selectable.remove();
+  });
+
+  // ------------------------------------------------- audit batch 109 (2026-12)
+  await t("Chip: selected reads as pressed and disabled is inert", () => {
+    // A filter chip had no chosen state and a chip could never be off.
+    const pressed = [];
+    const chip = mount(W.Chip({ label: "Filtro", onPress: () => pressed.push(1), selected: true }));
+    ok(chip.getAttribute("aria-pressed") === "true", `pressed ${chip.getAttribute("aria-pressed")}`);
+    const plain = mount(W.Chip({ label: "Etiqueta" }));
+    ok(plain.getAttribute("aria-pressed") === null, `plain ${plain.getAttribute("aria-pressed")}`);
+    const off = mount(W.Chip({ label: "No", onPress: () => pressed.push(2), disabled: true }));
+    ok(off.getAttribute("aria-disabled") === "true", "no aria-disabled");
+    off.click();
+    ok(pressed.length === 0, "a disabled chip still pressed");
+    chip.click();
+    ok(pressed[0] === 1, "the enabled chip did not press");
+    chip.remove();
+    plain.remove();
+    off.remove();
+  });
+
+  await t("Rating: disabled is announced and takes no keyboard or press", () => {
+    // readOnly is focusable and only refuses the change; disabled must be inert.
+    const seen = [];
+    const rating = mount(W.Rating({ value: 2, disabled: true, onChange: (v) => seen.push(v) }));
+    const group = rating.querySelector("[role='radiogroup']");
+    ok(group, "no radiogroup");
+    ok(group.getAttribute("aria-disabled") === "true", "no aria-disabled");
+    const stops = rating.querySelectorAll("[tabindex='0']");
+    ok(stops.length === 0, `still ${stops.length} Tab stop(s)`);
+    const star = rating.querySelectorAll("[role='radio']")[3];
+    star.click();
+    ok(seen.length === 0, "a disabled star still changed the score");
+    rating.remove();
+  });
+
+  // ------------------------------------------------- audit batch 110 (2026-12)
+  await t("Video: captions become a real track with its language", () => {
+    // A video element with no track has no captions at all.
+    const video = mount(
+      W.Video({
+        src: "movie.mp4",
+        captions: [{ src: "subs.es.vtt", lang: "es", label: "Español", default: true }],
+      }),
+    );
+    const track = video.querySelector("track");
+    ok(track, "no track");
+    ok(track.getAttribute("kind") === "captions", `kind ${track.getAttribute("kind")}`);
+    ok(track.getAttribute("srclang") === "es", `lang ${track.getAttribute("srclang")}`);
+    ok(track.getAttribute("label") === "Español", `label ${track.getAttribute("label")}`);
+    ok(track.hasAttribute("default"), "not the default track");
+    video.remove();
+  });
+
+  // ------------------------------------------------- audit batch 111 (2026-12)
+  await t("Canvas: pixelRatio sharpens the buffer, a resize is reported", async () => {
+    // The buffer was the CSS size: blurry on every phone, and stale on resize.
+    const sharp = mount(W.Canvas({ width: 100, height: 50, pixelRatio: 2 }));
+    const rect = sharp.getBoundingClientRect();
+    ok(sharp.width === Math.round(rect.width * 2), `buffer ${sharp.width} vs css ${rect.width}`);
+    ok(sharp.height === Math.round(rect.height * 2), `buffer height ${sharp.height} vs css ${rect.height}`);
+    const seen = [];
+    const watched = mount(
+      W.Canvas({ width: 100, height: 50, autoResize: true, onResize: (box) => seen.push(box) }),
+    );
+    await wait(80);
+    ok(seen.length >= 1, "the first box was not reported");
+    watched.style.width = "160px";
+    await wait(120);
+    ok(seen[seen.length - 1].width === 160, `after resize ${seen[seen.length - 1] && seen[seen.length - 1].width}`);
+    ok(watched.width === 160, `buffer after resize ${watched.width}`);
+    sharp.remove();
+    watched.remove();
+  });
+
+  // ------------------------------------------------- audit batch 112 (2026-12)
+  await t("Overlays: one controller shape with its element", () => {
+    // Each overlay handed back its own object: open/close here, something else
+    // there, and no element a builder could mount.
+    const dialog = W.AlertDialog({ title: "Hola", message: "Cuerpo" });
+    ok(dialog.el && dialog.el.tagName, "AlertDialog exposes no el");
+    ok(
+      typeof dialog.open === "function" &&
+        typeof dialog.close === "function" &&
+        typeof dialog.update === "function" &&
+        typeof dialog.setLoading === "function" &&
+        typeof dialog.destroy === "function",
+      "the controller shape is incomplete",
+    );
+    dialog.open();
+    ok(dialog.el.isConnected, "open did not mount the overlay");
+    dialog.update({ content: W.Text({ text: "Nuevo" }) });
+    ok(dialog.el.textContent.includes("Nuevo"), `update ${dialog.el.textContent.slice(0, 40)}`);
+    dialog.setLoading(true);
+    ok(dialog.el.textContent.includes("Loading"), "no loading state");
+    dialog.destroy();
+    ok(!dialog.el.isConnected, "destroy did not remove the overlay");
+  });
+
+  // ------------------------------------------------- audit batch 113 (2026-12)
+  await t("update(): Button follows size and gradient, CircularBar repaints color, stroke and size", () => {
+    // These props were construction-only: update() left junk attributes.
+    const large = W.Button({ text: "x", size: "large" });
+    const btn = mount(W.Button({ text: "Go" }));
+    const before = btn.style.minHeight;
+    btn.update({ size: "large" });
+    ok(
+      btn.style.minHeight === large.style.minHeight && btn.style.minHeight !== before,
+      `size ${btn.style.minHeight} vs ${large.style.minHeight} (was ${before})`,
+    );
+    btn.update({ gradient: "linear-gradient(90deg, red, blue)" });
+    ok(/linear-gradient/.test(btn.style.backgroundImage), `gradient ${btn.style.backgroundImage}`);
+    btn.update({ gradient: null });
+    ok(!/linear-gradient/.test(btn.style.backgroundImage), `gradient not removed ${btn.style.backgroundImage}`);
+
+    const ring = mount(W.CircularBar({ value: 100, size: 100, animate: false }));
+    const canvas = ring.querySelector("canvas");
+    ok(canvas, "no canvas");
+    const painted = canvas.toDataURL();
+    ring.update({ color: "rgb(255, 0, 0)" });
+    ok(canvas.toDataURL() !== painted, "color did not repaint");
+    const red = canvas.toDataURL();
+    ring.update({ strokeWidth: 24 });
+    ok(canvas.toDataURL() !== red, "strokeWidth did not repaint");
+    const big = W.CircularBar({ size: 160 });
+    ring.update({ size: 160 });
+    ok(ring.style.width === big.style.width, `size ${ring.style.width} vs ${big.style.width}`);
+    btn.remove();
+    ring.remove();
+  });
+
+  // ------------------------------------------------- audit batch 114 (2026-12)
+  await t("ProgressBar: indeterminate, striped and valuePosition apply live", () => {
+    // These three were construction-only: update() left the old picture.
+    const bar = mount(W.ProgressBar({ value: 40, max: 100 }));
+    const track = bar.querySelector("div div");
+    const fill = track.firstElementChild;
+    ok(!bar.hasAttribute("aria-busy"), "busy at start");
+    bar.update({ indeterminate: true });
+    ok(bar.getAttribute("aria-busy") === "true", "no aria-busy after indeterminate");
+    ok(!bar.hasAttribute("aria-valuenow"), "indeterminate still announces a number");
+    ok(fill.style.width === "50%", `indeterminate width ${fill.style.width}`);
+    bar.update({ indeterminate: false });
+    ok(bar.getAttribute("aria-valuenow") === "40", `back ${bar.getAttribute("aria-valuenow")}`);
+    ok(fill.style.width === "40%", `width back ${fill.style.width}`);
+    bar.update({ striped: true });
+    ok(/linear-gradient/.test(fill.style.backgroundImage), `striped ${fill.style.backgroundImage}`);
+    bar.update({ striped: false });
+    ok(!/linear-gradient/.test(fill.style.backgroundImage), `striped not removed ${fill.style.backgroundImage}`);
+    bar.update({ valuePosition: "top" });
+    ok(bar.style.flexDirection === "column", `direction ${bar.style.flexDirection}`);
+    ok(bar.lastElementChild === track, "the track did not move to the bottom");
+    bar.update({ valuePosition: "right" });
+    ok(bar.style.flexDirection === "row" && bar.firstElementChild === track, "the track did not return");
+    bar.remove();
+  });
+
+  // ------------------------------------------------- audit batch 115 (2026-12)
+  await t("CodeViewer: font size, padding and max height apply live", () => {
+    // They were construction-only: update() left the old typography and box.
+    const viewer = mount(
+      W.CodeViewer({ code: "const a = 1;", fontSize: 12, padding: 12, maxHeight: 200 }),
+    );
+    viewer.update({ fontSize: 20, padding: 16, maxHeight: 120 });
+    const all = [...viewer.querySelectorAll("*")];
+    ok(all.some((el) => el.style.fontSize === toREM(20)), "fontSize not applied");
+    ok(all.some((el) => el.style.padding === toREM(16)), "padding not applied");
+    ok(all.some((el) => el.style.maxHeight === toREM(120)), "maxHeight not applied");
+    viewer.remove();
+  });
+
+  // ------------------------------------------------- audit batch 116 (2026-12)
+  await t("ThemeToggle: size and label apply live", () => {
+    // Both were construction-only: update() landed as junk props.
+    const toggle = mount(W.ThemeToggle({ size: 40, label: "Dark mode" }));
+    toggle.update({ size: 56, label: "Tema" });
+    ok(toggle.style.width === toREM(56) && toggle.style.height === toREM(56), `size ${toggle.style.width}`);
+    ok(toggle.getAttribute("aria-label") === "Tema", `label ${toggle.getAttribute("aria-label")}`);
+    const icon = [...toggle.querySelectorAll("*")].find((el) => el.style.fontSize);
+    ok(icon && icon.style.fontSize === toREM(28), `icon ${icon && icon.style.fontSize}`);
+    toggle.remove();
+  });
+
+  await t("ThemeSystem: labels apply live", () => {
+    // The label table was read once, at construction.
+    const system = mount(W.ThemeSystem({ labels: { brightness: "Brillo" } }));
+    ok(system.textContent.includes("Brillo"), "custom label missing");
+    system.update({ labels: { brightness: "Luminosidad" } });
+    ok(system.textContent.includes("Luminosidad"), "label did not update");
+    system.remove();
+  });
+
+  // ------------------------------------------------- audit batch 117 (2026-12)
+  await t("SettingsScreen: app version, language and icon pack apply live", () => {
+    // The screen was built once: update() landed as junk props on the root.
+    const screen = mount(
+      W.SettingsScreen({
+        appVersion: "1.0.0",
+        languages: [{ id: "es", label: "Español" }, { id: "en", label: "English" }],
+        language: "es",
+        iconPacks: [{ id: "filled", label: "Filled" }, { id: "outlined", label: "Outlined" }],
+        iconPack: "filled",
+      }),
+    );
+    ok(screen.textContent.includes("1.0.0"), "version missing");
+    ok(screen.textContent.includes("Español"), "language missing");
+    screen.update({ appVersion: "2.0.0", language: "en", iconPack: "outlined" });
+    ok(screen.textContent.includes("2.0.0") && !screen.textContent.includes("1.0.0"), "version did not update");
+    ok(screen.textContent.includes("English"), "language did not update");
+    ok(screen.textContent.includes("Outlined"), "icon pack did not update");
+    screen.remove();
+  });
+
+  // ------------------------------------------------- audit batch 118 (2026-12)
+  await t("ButtonGroup and JoinedGroup share one radius scale", () => {
+    // The same 32/16 pair was written twice: a change in one left the other off.
+    const firstRadius = (root) => {
+      const all = [root, ...root.querySelectorAll("*")];
+      const found = all.find((el) => el.style && el.style.borderRadius);
+      return found ? found.style.borderRadius : "";
+    };
+    const buttons = mount(W.ButtonGroup({ items: [{ value: "a" }, { value: "b" }] }));
+    const joined = mount(
+      W.JoinedGroup({ children: [W.Text({ text: "A" }), W.Text({ text: "B" })] }),
+    );
+    const fromButtons = firstRadius(buttons);
+    const fromJoined = firstRadius(joined);
+    const corners = fromButtons.split(" ");
+    ok(corners.length === 4 && corners[0] === corners[3], `button group outer ${fromButtons}`);
+    ok(fromButtons === fromJoined, `button ${fromButtons} vs joined ${fromJoined}`);
+    buttons.remove();
+    joined.remove();
+  });
+
+  // ------------------------------------------------- audit batch 119 (2026-12)
+  await t("AppBar: hideOnScroll follows the container that scrolls, not just the window", () => {
+    // Scaffold scrolls its body container, so window.scrollY stayed 0 and the
+    // bar never hid in the normal shell.
+    const bar = mount(AppBar({ title: "T", hideOnScroll: true, scrollThreshold: 50 }));
+    const scroller = WidgetFactory({
+      tag: "div",
+      overflowY: "auto",
+      height: 100,
+      child: WidgetFactory({ tag: "div", height: 1000 }),
+    });
+    document.body.appendChild(scroller);
+    scroller.scrollTop = 120;
+    scroller.dispatchEvent(new Event("scroll"));
+    ok(bar.style.transform === "translateY(-100%)", `transform ${bar.style.transform}`);
+    scroller.scrollTop = 40;
+    scroller.dispatchEvent(new Event("scroll"));
+    ok(/translateY\(0(px)?\)/.test(bar.style.transform), `back ${bar.style.transform}`);
+    scroller.remove();
+    bar.remove();
+  });
+
+  // ------------------------------------------------- audit batch 120 (2026-12)
+  await t("router: a tab keeps its section active on a nested path", () => {
+    // Prefix matching was exact equality in the bars, and a bare startsWith in
+    // the helper: /user matched /users and / claimed every path.
+    const blank = () => W.Text({ text: "x" });
+    initRouter({ "/": blank, "/users": blank, "/users/:id": blank }, "/users/42");
+    ok(isActive("/users", false) === true, "the section tab is not active on its detail");
+    ok(isActive("/user", false) === false, "a prefix without a segment boundary matched");
+    ok(isActive("/", false) === false, "the root tab claimed every path");
+    ok(isActive("/users/42", false) === true, "the exact path is not active");
+    clearRouter();
+  });
+
+  // ------------------------------------------------- audit batch 121 (2026-12)
+  await t("router: a route declares its document title", () => {
+    // The address bar and the tab had one name for every screen.
+    const blank = () => W.Text({ text: "x" });
+    const before = document.title;
+    initRouter(
+      { "/": blank, "/users": blank, "/users/:id": blank },
+      "/users/42",
+      { appName: "App", titles: { "/": "Inicio", "/users": "Usuarios", "/users/:id": "Usuario" } },
+    );
+    ok(document.title === "Usuario · App", `initial ${document.title}`);
+    goTo("/users");
+    ok(document.title === "Usuarios · App", `section ${document.title}`);
+    goTo("/");
+    ok(document.title === "Inicio · App", `root ${document.title}`);
+    clearRouter();
+    document.title = before;
+  });
+
+  // ------------------------------------------------- audit batch 122 (2026-12)
+  await t("Scaffold: a route change focuses and announces the screen, and back restores the scroll", () => {
+    // The body scroller survived the swap but nothing moved focus, said the new
+    // screen's name, or remembered where the reader was.
+    const tall = (label) => () =>
+      W.Column({
+        children: [W.Text({ text: label }), WidgetFactory({ tag: "div", height: 2000, flexShrink: 0 })],
+      });
+    const routes = { "/": tall("home"), "/about": tall("about") };
+    initRouter(routes, "/");
+    const shell = mount(Scaffold({ routes }));
+    const scroller = shell.querySelector("[data-scaffold-body]");
+    ok(scroller, "no body scroller");
+    scroller.scrollTop = 300;
+    ok(scroller.scrollTop === 300, `could not scroll first: ${scroller.scrollTop} of ${scroller.scrollHeight}`);
+    goTo("/about");
+    ok(scroller.scrollTop === 0, `new screen at ${scroller.scrollTop}`);
+    ok(document.activeElement === scroller, "focus did not move to the screen");
+    const status = shell.querySelector("[role='status']");
+    ok(status && status.textContent.trim().length > 0, "nothing announced");
+    goTo("/");
+    ok(scroller.scrollTop === 300, `back restored ${scroller.scrollTop}`);
+    shell.remove();
+    clearRouter();
+  });
+
+  // ------------------------------------------------- audit batch 123 (2026-12)
+  await t("Scaffold: a keepAlive route stays mounted and keeps its element", () => {
+    // Apps kept state in globals because Scaffold rebuilt every screen.
+    let built = 0;
+    const inbox = () => {
+      built += 1;
+      return W.Text({ text: `inbox ${built}` });
+    };
+    const routes = {
+      "/": () => W.Text({ text: "home" }),
+      "/inbox": { body: inbox, keepAlive: true },
+      "/plain": () => W.Text({ text: "plain" }),
+    };
+    initRouter(routes, "/");
+    const shell = mount(Scaffold({ routes }));
+    const body = () => shell.querySelector("[data-scaffold-body]");
+    goTo("/inbox");
+    const kept = [...body().children].find((el) => el.textContent === "inbox 1");
+    ok(kept, "inbox did not render");
+    goTo("/plain");
+    ok(kept.isConnected, "the kept screen was detached");
+    ok(kept.style.display === "none", `kept still visible: ${kept.style.display}`);
+    goTo("/inbox");
+    ok(built === 1, `rebuilt ${built} time(s)`);
+    ok(kept.isConnected && kept.style.display !== "none", "the kept screen is not visible again");
+    shell.remove();
+    clearRouter();
+  });
+
+  // ------------------------------------------------- audit batch 124 (2026-12)
+  await t("router: hash mode reads and writes the hash, not the path", () => {
+    // Hosts without rewrites needed a hand-made 404.html today.
+    const blank = () => W.Text({ text: "x" });
+    const pathBefore = window.location.pathname;
+    window.history.replaceState(null, "", "#/users");
+    initRouter({ "/": blank, "/users": blank, "/about": blank }, null, { hash: true });
+    ok(getCurrentPath() === "/users", `initial ${getCurrentPath()}`);
+    goTo("/about");
+    ok(window.location.hash === "#/about", `hash ${window.location.hash}`);
+    ok(window.location.pathname === pathBefore, `the path moved to ${window.location.pathname}`);
+    clearRouter();
+    window.history.replaceState(null, "", pathBefore);
+    ok(getCurrentPath() === "/", `after clear ${getCurrentPath()}`);
+  });
+
+  // ------------------------------------------------- audit batch 125 (2026-12)
+  await t("router: patterns match a catch-all and an optional tail", () => {
+    // extractParams needed equal segment counts: no "*", no ":id?".
+    const blank = () => W.Text({ text: "x" });
+    initRouter({ "/": blank, "/files/*": blank, "/users/:id?": blank }, "/files/a/b");
+    ok(getCurrentRoute() !== undefined, "the catch-all did not match");
+    ok(useParams()["*"] === "a/b", `rest ${useParams()["*"]}`);
+    goTo("/users");
+    ok(getCurrentRoute() !== undefined, "the optional tail did not match without it");
+    goTo("/users/42");
+    ok(useParams().id === "42", `id ${useParams().id}`);
+    clearRouter();
+  });
+
+  // ------------------------------------------------- audit batch 126 (2026-12)
+  await t("router: two instances keep their own path and listeners", () => {
+    // Every function read the same module-level state: two embedded apps
+    // shared one router.
+    const blank = (name) => () => W.Text({ text: name });
+    const pathBefore = window.location.pathname;
+    const a = createRouter({ "/": blank("a"), "/x": blank("ax") }, "/");
+    const b = createRouter({ "/": blank("b"), "/y": blank("by") }, "/");
+    let heardA = 0;
+    let heardB = 0;
+    a.subscribe(() => { heardA += 1; });
+    b.subscribe(() => { heardB += 1; });
+    a.goTo("/x");
+    ok(a.getCurrentPath() === "/x", `a ${a.getCurrentPath()}`);
+    ok(b.getCurrentPath() === "/", `b moved too: ${b.getCurrentPath()}`);
+    b.goTo("/y");
+    ok(a.getCurrentPath() === "/x", `a moved too: ${a.getCurrentPath()}`);
+    ok(heardA === 1 && heardB === 1, `listeners a=${heardA} b=${heardB}`);
+    a.clear();
+    b.clear();
+    window.history.replaceState(null, "", pathBefore);
+  });
+
+  // ------------------------------------------------- audit batch 127 (2026-12)
+  await t("Scaffold: a router instance drives its own body", () => {
+    // The shell always talked to the module singleton, so an embedded app
+    // could not bring its own location.
+    const embedded = createRouter(
+      { "/": () => W.Text({ text: "emb-a" }), "/b": () => W.Text({ text: "emb-b" }) },
+      "/",
+    );
+    const shell = mount(Scaffold({ router: embedded }));
+    ok(shell.textContent.includes("emb-a"), `initial [${shell.textContent}]`);
+    embedded.goTo("/b");
+    ok(shell.textContent.includes("emb-b"), `after goTo [${shell.textContent}]`);
+    shell.remove();
+    embedded.clear();
+  });
+
+  // ------------------------------------------------- audit batch 128 (2026-12)
+  await t("router: a layout route wraps its children in an outlet", () => {
+    // A flat map only: no shared chrome around a section.
+    const seen = [];
+    const Layout = ({ outlet }) => {
+      seen.push(Boolean(outlet));
+      return W.Column({ children: [W.Text({ text: "chrome" }), outlet] });
+    };
+    initRouter(
+      { "/app": { layout: Layout, children: { "/inbox": () => W.Text({ text: "inbox" }) } } },
+      "/app/inbox",
+    );
+    ok(getCurrentPath() === "/app/inbox", `path ${getCurrentPath()}`);
+    const config = getCurrentRoute();
+    const screen = config && config.body ? config.body : config;
+    const el = typeof screen === "function" ? screen() : screen;
+    ok(el && el.textContent.includes("chrome"), `no layout: ${el && el.textContent}`);
+    ok(el && el.textContent.includes("inbox"), `no child: ${el && el.textContent}`);
+    ok(seen.length === 1 && seen[0] === true, "the layout did not receive an outlet");
+    clearRouter();
+  });
+
+  // ------------------------------------------------- audit batch 129 (2026-12)
+  await t("time: startOf, endOf and durationBetween read a date range", async () => {
+    // Date ranges were missing from the utility set: apps sliced dates by hand.
+    const { startOf, endOf, durationBetween } = await import("../src/tools/time.js");
+    ok(typeof startOf === "function", "startOf missing");
+    const d = new Date(2026, 4, 20, 13, 45, 30);
+    const monthStart = startOf(d, "month");
+    ok(monthStart.getDate() === 1 && monthStart.getHours() === 0, `month start ${monthStart}`);
+    ok(endOf(d, "month").getDate() === 31, `month end ${endOf(d, "month")}`);
+    ok(startOf(d, "day").getHours() === 0 && startOf(d, "day").getMinutes() === 0, "day start");
+    ok(startOf(d, "hour").getMinutes() === 0, "hour start");
+    const jan1 = new Date(2026, 0, 1);
+    const jan2 = new Date(2026, 0, 2);
+    ok(durationBetween(jan1, jan2, "hours") === 24, `hours ${durationBetween(jan1, jan2, "hours")}`);
+    ok(durationBetween(jan1, jan2) === 86400000, "milliseconds duration");
+  });
+
+  // ------------------------------------------------- audit batch 130 (2026-12)
+  await t("toast: a second message waits for the first", async () => {
+    // Every app wrapped SnackBar because show() cannot be replayed.
+    const { toast, clearToasts } = await import("../src/services/toast.js");
+    ok(typeof toast === "function", "toast missing");
+    // duration 0 keeps the first one up, so the queue is what is being read.
+    toast("fbt-one", { duration: 0 });
+    const pending = toast("fbt-two", { duration: 0 });
+    ok(pending === 2, `pending ${pending}`);
+    const has = (text) => document.body.textContent.includes(text);
+    ok(has("fbt-one"), "the first toast is not shown");
+    ok(!has("fbt-two"), "the second toast replaced the first");
+    clearToasts();
+    ok(toast("fbt-three", { duration: 0 }) === 1, "the queue was not cleared");
+    clearToasts();
+  });
+
+  // ------------------------------------------------- audit batch 131 (2026-12)
+  await t("csv: parseCSV and toCSV round-trip quotes, commas and newlines", async () => {
+    // There was no CSV helper: apps split lines by hand.
+    const { parseCSV, toCSV } = await import("../src/tools/csv.js");
+    const table = parseCSV('a,b\n"one, two","say ""hi"""\n');
+    ok(table.length === 2, `rows ${table.length}`);
+    ok(table[1][0] === "one, two", `cell ${table[1][0]}`);
+    ok(table[1][1] === 'say "hi"', `quoted ${table[1][1]}`);
+    const withHeader = parseCSV("name,age\nAda,36\n", { header: true });
+    ok(withHeader[0].name === "Ada" && withHeader[0].age === "36", "header rows");
+    const out = toCSV([["a", "b"], ["one, two", 'say "hi"']]);
+    ok(out === 'a,b\n"one, two","say ""hi"""', `out [${out}]`);
+    ok(parseCSV(out)[1][0] === "one, two", "round trip");
+  });
+
+  // ------------------------------------------------- audit batch 132 (2026-12)
+  await t("i18n: t() reads the dictionary, picks the plural and fills params", async () => {
+    // Two apps wrote their own dictionary plus a plural parser.
+    const { createI18n } = await import("../src/tools/i18n.js");
+    const i18n = createI18n(
+      {
+        es: { hello: "Hola", files: { one: "1 archivo", other: "{count} archivos" }, nested: { deep: "Profundo" } },
+        en: { hello: "Hello", files: { one: "1 file", other: "{count} files" } },
+      },
+      { locale: "es", fallback: "en" },
+    );
+    ok(i18n.t("hello") === "Hola", `hello ${i18n.t("hello")}`);
+    ok(i18n.t("files", { count: 1 }) === "1 archivo", `one ${i18n.t("files", { count: 1 })}`);
+    ok(i18n.t("files", { count: 3 }) === "3 archivos", `other ${i18n.t("files", { count: 3 })}`);
+    ok(i18n.t("nested.deep") === "Profundo", "dot path");
+    ok(i18n.t("missing.key") === "missing.key", "a missing key should say itself");
+    i18n.setLocale("en");
+    ok(i18n.t("hello") === "Hello", `switched ${i18n.t("hello")}`);
+    i18n.setLocale("fr");
+    ok(i18n.t("hello") === "Hello", "fallback");
+    i18n.setLocale("es");
+    ok(i18n.t("files", { count: 2 }) === "2 archivos", "params");
+  });
+
+  // ------------------------------------------------- audit batch 133 (2026-12)
+  await t("tools: observeIntersection reports the element and disconnects", async () => {
+    // Every app that wanted "when it appears" wrote its own observer.
+    const { observeIntersection } = await import("../src/tools/intersection.js");
+    const target = WidgetFactory({ tag: "div", height: 20, child: W.Text({ text: "seen" }) });
+    document.body.appendChild(target);
+    const seen = [];
+    const stop = observeIntersection(target, (entry) => seen.push(entry), { threshold: 0 });
+    await wait(150);
+    ok(seen.length >= 1, "the observer never reported");
+    ok(seen[0].isIntersecting === true, "not intersecting");
+    ok(typeof seen[0].intersectionRatio === "number", "no ratio");
+    const after = seen.length;
+    stop();
+    target.style.display = "none";
+    await wait(150);
+    ok(seen.length === after, "reported after disconnect");
+    target.remove();
+  });
+
+  // ------------------------------------------------- audit batch 134 (2026-12)
+  await t("deprecations: a deprecated prop warns once at runtime", async () => {
+    // The table was read only by the CLI: an app using the old name heard nothing.
+    const { resetDeprecationWarnings } = await import("../src/widget-factory/deprecations.js");
+    ok(typeof resetDeprecationWarnings === "function", "no way to reset the once memory");
+    resetDeprecationWarnings();
+    const calls = [];
+    const original = console.warn;
+    console.warn = (...args) => calls.push(args.join(" "));
+    try {
+      W.Checkbox({ label: "a", onCheck: () => {} });
+      W.Checkbox({ label: "b", onCheck: () => {} });
+    } finally {
+      console.warn = original;
+    }
+    ok(calls.length === 1, `warned ${calls.length} time(s)`);
+    ok(/Checkbox/.test(calls[0]) && /onPress/.test(calls[0]), `warning: ${calls[0]}`);
+  });
+
+  // ------------------------------------------------- audit batch 135 (2026-12)
+  await t("engine: ensuring the document styles looks the document up once", async () => {
+    // createWidget ran the ensure*() set per widget, and two of them queried
+    // the style id every single time.
+    const original = document.getElementById;
+    let hits = 0;
+    document.getElementById = (...args) => {
+      hits += 1;
+      return original.apply(document, args);
+    };
+    try {
+      // A fresh module instance per URL: its flag starts empty even though the
+      // page already injected the style.
+      const ring = await import("../src/utils/focusRing.js?once-guard");
+      const font = await import("../src/utils/fieldFont.js?once-guard");
+      ring.ensureFocusRing();
+      ring.ensureFocusRing();
+      font.ensureFieldFont();
+      font.ensureFieldFont();
+    } finally {
+      document.getElementById = original;
+    }
+    ok(hits <= 2, `looked the document up ${hits} time(s)`);
+  });
+
+  // ------------------------------------------------- audit batch 136 (2026-12)
+  await t("schema: getWidgetSchema describes a widget's props and aliases", async () => {
+    // flet-box-UI kept the same three hand-written tables because the runtime
+    // had no way to describe itself.
+    const { getWidgetSchema } = await import("../src/widget-factory/schema.js");
+    const button = getWidgetSchema("Button");
+    ok(button.name === "Button", `name ${button.name}`);
+    ok(button.slots.includes("child") && button.slots.includes("children"), "slots");
+    const width = button.props.find((p) => p.name === "width");
+    ok(width && width.kind === "length" && width.unit === "rem", `width ${JSON.stringify(width)}`);
+    const text = button.props.find((p) => p.name === "text");
+    ok(text && text.kind === "text", `text ${JSON.stringify(text)}`);
+    const bg = button.aliases.backgroundColor;
+    ok(bg && bg.includes("bgColor") && bg.includes("bg"), `aliases ${bg}`);
+    const video = getWidgetSchema("Video");
+    ok(video.props.some((p) => p.name === "controls" && p.widgetScoped), "Video controls");
+    ok(!button.props.some((p) => p.name === "controls"), "controls leaked into Button");
+  });
+
+  // ------------------------------------------------- audit batch 139 (2026-12)
+  await t("engine: an update with the same handler keeps its listener", () => {
+    // Every update removed and re-added every listener, even when the handler
+    // set had not changed.
+    const adds = [];
+    const original = EventTarget.prototype.addEventListener;
+    EventTarget.prototype.addEventListener = function (type, fn, opts) {
+      adds.push(type);
+      return original.call(this, type, fn, opts);
+    };
+    try {
+      const handler = () => {};
+      const input = WidgetFactory({ tag: "input", widgetName: "Probe", onInput: handler });
+      document.body.appendChild(input);
+      const afterCreate = adds.length;
+      for (let i = 0; i < 5; i++) input.update({ onInput: handler });
+      ok(adds.length === afterCreate, `re-added ${adds.length - afterCreate} listener(s) for an unchanged handler`);
+      input.update({ onInput: () => {} });
+      ok(adds.length > afterCreate, "a changed handler was not re-bound");
+      input.remove();
+    } finally {
+      EventTarget.prototype.addEventListener = original;
+    }
+  });
+
+  // ------------------------------------------------- audit batch 140 (2026-12)
+  await t("engine: processProps still classifies the tricky shapes", () => {
+    // A parity guard for the allocation hoists: the classification contract
+    // (custom property, data attribute, event, shorthand fan-out, input value,
+    // text) must read the same before and after.
+    const out = processProps(
+      {
+        "--brand": "#fff",
+        "data-id": "7",
+        onClick: () => {},
+        px: 8,
+        value: "v",
+        text: "hola",
+        backgroundColor: "red",
+      },
+      "input",
+      "Probe",
+    );
+    ok(out.style["--brand"] === "#fff", "custom property");
+    ok(out.attributes["data-id"] === "7", "data attribute");
+    ok(typeof out.events.click === "function", "event");
+    ok(out.style.paddingLeft !== undefined && out.style.paddingRight !== undefined, "px fans out");
+    ok(out.special.value === "v", "input value is special");
+    ok(out.textContent === "hola", "text");
+    ok(out.style.backgroundColor === "red", "style");
+  });
+
+  // ------------------------------------------------- audit batch 142 (2026-12)
+  await t("engine: capturing scroll only inspects the boxes that overflow", async () => {
+    // getComputedStyle ran for every id'd element on every render.
+    const { captureScroll } = await import("../src/helpers/captureScroll.js");
+    const tree = WidgetFactory({ tag: "div" });
+    for (let i = 0; i < 20; i++) {
+      tree.appendChild(WidgetFactory({ tag: "div", id: `plain-${i}`, height: 10 }));
+    }
+    tree.appendChild(
+      WidgetFactory({
+        tag: "div",
+        id: "scroller",
+        overflowY: "auto",
+        height: 20,
+        child: WidgetFactory({ tag: "div", height: 100 }),
+      }),
+    );
+    document.body.appendChild(tree);
+    const original = window.getComputedStyle;
+    let looks = 0;
+    window.getComputedStyle = (...args) => {
+      looks += 1;
+      return original.apply(window, args);
+    };
+    let snapshot;
+    try {
+      snapshot = captureScroll(tree);
+    } finally {
+      window.getComputedStyle = original;
+    }
+    ok(snapshot.tops.has("scroller"), "the scrolling box was not recorded");
+    ok(!snapshot.tops.has("plain-0"), "a plain box was recorded");
+    ok(looks <= 2, `computed style read ${looks} time(s) for one scroller`);
+    tree.remove();
+  });
+
+  // ------------------------------------------------- audit batch 143 (2026-12)
+  await t("state: a structural change rebuilds in a microtask, not the next macrotask", async () => {
+    // setTimeout(0) put the rebuild behind every pending timer.
+    let painted = 0;
+    setGlobalRender(() => {
+      painted += 1;
+    });
+    const [value, setValue] = useState("micro-batch", 0);
+    // A render that consumed the key structurally is what schedules a rebuild.
+    beginRenderPass();
+    void String(value);
+    endRenderPass();
+    setValue(1);
+    ok(painted === 0, "rendered synchronously");
+    await Promise.resolve();
+    ok(painted === 1, `not rendered in a microtask (${painted})`);
+    setGlobalRender(() => {});
+  });
+
+  // ------------------------------------------------- audit batch 144 (2026-12)
+  await t("engine: widgets share one ResizeObserver", async () => {
+    // Ten widgets each built their own observer.
+    const { watchResize } = await import("../src/utils/resizeWatcher.js");
+    const made = [];
+    const original = window.ResizeObserver;
+    window.ResizeObserver = class extends original {
+      constructor(callback) {
+        super(callback);
+        made.push(this);
+      }
+    };
+    try {
+      const a = WidgetFactory({ tag: "div" });
+      const b = WidgetFactory({ tag: "div" });
+      document.body.appendChild(a);
+      document.body.appendChild(b);
+      const before = made.length;
+      const stopA = watchResize(a, () => {});
+      const afterA = made.length;
+      const stopB = watchResize(b, () => {});
+      ok(afterA - before <= 1, "one subscribe created more than one observer");
+      ok(made.length === afterA, "the second element created another observer");
+      stopA();
+      stopB();
+    } finally {
+      window.ResizeObserver = original;
+    }
+  });
+
+  // ------------------------------------------------- audit batch 149 (2026-12)
+  await t("tools: getSafeAreaInsets reports four numbers and leaves no probe", async () => {
+    // The insets were only readable from CSS.
+    const { getSafeAreaInsets } = await import("../src/tools/insets.js");
+    const before = document.body.children.length;
+    const insets = getSafeAreaInsets();
+    for (const edge of ["top", "right", "bottom", "left"]) {
+      ok(
+        typeof insets[edge] === "number" && Number.isFinite(insets[edge]) && insets[edge] >= 0,
+        `${edge}: ${insets[edge]}`,
+      );
+    }
+    ok(document.body.children.length === before, "the probe stayed in the DOM");
+  });
+
+  // ------------------------------------------------- audit batch 151 (2026-12)
+  await t("engine: a key is an identity, not a junk style", () => {
+    // An unregistered `key` warned and painted `style.key` on every list row.
+    const warns = [];
+    const original = console.warn;
+    console.warn = (...args) => warns.push(args.join(" "));
+    let el;
+    try {
+      el = WidgetFactory({ tag: "div", key: "row-1", height: 10 });
+    } finally {
+      console.warn = original;
+    }
+    ok(!warns.some((w) => /key/.test(w)), `warned: ${warns[0]}`);
+    ok(el.getAttribute("data-key") === "row-1", `data-key ${el.getAttribute("data-key")}`);
+    ok(!/key/.test(el.getAttribute("style") || ""), "key was painted as a style");
+  });
+
+  // ------------------------------------------------- audit batch 156 (2026-12)
+  await t("tools: the FletBox formatter is part of the package", async () => {
+    // It lived in bin/: an app could not format its own generated code.
+    const { formatCode, isFormatted } = await import("../src/tools/index.js");
+    ok(typeof formatCode === "function", "formatCode missing");
+    ok(typeof isFormatted === "function", "isFormatted missing");
+    const messy = "const a=1\nfunction f( ){return a}\n";
+    const clean = formatCode(messy);
+    ok(isFormatted(clean), `not canonical: ${JSON.stringify(clean)}`);
+    ok(formatCode(clean) === clean, "the formatter does not settle");
+  });
+
+  // ------------------------------------------------- audit batch 157 (2026-12)
+  await t("tools: the FletBox parser reads the call tree and the printer is canonical", async () => {
+    // Builders reimplemented the parser and the codegen by hand.
+    const { parseFletBoxModule, printFletBoxModule, formatCode } = await import("../src/tools/index.js");
+    ok(typeof parseFletBoxModule === "function", "parseFletBoxModule missing");
+    ok(typeof printFletBoxModule === "function", "printFletBoxModule missing");
+    const source =
+      'import { Column, Text } from "flet-box";\nexport const App = () => Column({ children: [Text({ text: "hi" }), Text({ text: "there" })] });\n';
+    const parsed = parseFletBoxModule(source);
+    ok(parsed.source === source, "the parse does not keep its source");
+    const names = parsed.calls.map((call) => call.name);
+    ok(names.includes("Column"), `no Column in ${names}`);
+    const column = parsed.calls.find((call) => call.name === "Column");
+    ok(column.children.filter((child) => child.name === "Text").length === 2, "nested calls missing");
+    ok(column.args.includes("children"), `args ${column.args}`);
+    ok(printFletBoxModule(parsed) === formatCode(source), "the printer is not the canonical format");
+  });
+
+  // ------------------------------------------------- audit batch 158 (2026-12)
+  await t("tools: trackDrag follows a pointer and reports distance, direction and velocity", async () => {
+    // Every sheet wrote its own mouse + touch drag.
+    const { trackDrag } = await import("../src/tools/gesture.js");
+    ok(typeof trackDrag === "function", "trackDrag missing");
+    const el = WidgetFactory({ tag: "div", width: 100, height: 100 });
+    document.body.appendChild(el);
+    const moves = [];
+    let ended = null;
+    const stop = trackDrag(el, {
+      axis: "y",
+      onMove: (info) => moves.push(info),
+      onEnd: (info) => { ended = info; },
+    });
+    const fire = (target, type, y) =>
+      target.dispatchEvent(new PointerEvent(type, { clientY: y, bubbles: true, pointerId: 1, isPrimary: true }));
+    fire(el, "pointerdown", 10);
+    fire(document, "pointermove", 60);
+    fire(document, "pointerup", 60);
+    ok(moves.length === 1, `moves ${moves.length}`);
+    ok(moves[0].delta === 50, `delta ${moves[0].delta}`);
+    ok(ended && ended.distance === 50, `ended ${ended && ended.distance}`);
+    ok(ended && Number.isFinite(ended.velocity) && ended.velocity >= 0, `velocity ${ended && ended.velocity}`);
+    ok(ended.direction === 1, `direction ${ended && ended.direction}`);
+    stop();
+    el.remove();
+  });
+
+  // ------------------------------------------------- audit batch 162 (2026-12)
+  await t("ListView: onVisibleRangeChange follows the virtual window", async () => {
+    // There was no hook at all: an app could not know what was rendered.
+    const ranges = [];
+    const list = W.ListView({
+      data: Array.from({ length: 50 }, (_, i) => i),
+      renderItem: (item) => W.Text({ text: `fila-${item}` }),
+      itemSize: 50,
+      height: 100,
+      onVisibleRangeChange: (range) => ranges.push(range),
+    });
+    mount(list);
+    await wait(50);
+    ok(ranges.length >= 1, "never reported");
+    const first = ranges[ranges.length - 1];
+    ok(first.start === 0, `start ${first.start}`);
+    ok(first.end < 50, `end ${first.end} (everything rendered)`);
+    const scroller = [...list.querySelectorAll("*")].find((el) => el.style.overflowY === "auto");
+    ok(scroller, "no scroll container");
+    scroller.scrollTop = 500;
+    scroller.dispatchEvent(new Event("scroll"));
+    await wait(80);
+    const next = ranges[ranges.length - 1];
+    ok(next.start > first.start, `start did not move (${next.start})`);
+    ok(list.getVisibleRange().start === next.start, "getVisibleRange disagrees with the last report");
+    list.remove();
+  });
+
+  // ------------------------------------------------- audit batch 163 (2026-12)
+  await t("engine: an update with unchanged values skips prop processing", () => {
+    // The DOM showed nothing, but every update reprocessed the whole merged set.
+    const el = WidgetFactory({ tag: "div", height: 10, backgroundColor: "red" });
+    const before = processPropsStats.calls;
+    el.update({ height: 10, backgroundColor: "red" });
+    ok(
+      processPropsStats.calls === before,
+      `processed ${processPropsStats.calls - before} time(s) for an unchanged update`,
+    );
+    el.update({ height: 20 });
+    ok(processPropsStats.calls > before, "a real change was skipped");
+    // The reactive setter writes the prop record first: what was applied is the
+    // only honest baseline for "nothing changed".
+    el.backgroundColor = "blue";
+    ok(el.style.backgroundColor === "blue", `setter skipped: ${el.style.backgroundColor}`);
+  });
+
+  // ------------------------------------------------- audit batch 164 (2026-12)
+  await t("tools: downloadFile builds a blob and clicks a named link", async () => {
+    // Saving what an app generated was hand-written everywhere.
+    const { downloadFile } = await import("../src/tools/file.js");
+    const created = [];
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const originalClick = HTMLAnchorElement.prototype.click;
+    let clicked = null;
+    URL.createObjectURL = (blob) => {
+      created.push(blob);
+      return "blob:test";
+    };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () {
+      clicked = { name: this.download, href: this.href };
+    };
+    try {
+      ok(downloadFile("notes.csv", "a,b", { type: "text/csv" }) === true, "not reported");
+      ok(created.length === 1 && created[0].type === "text/csv", `blob ${created[0] && created[0].type}`);
+      ok(clicked && clicked.name === "notes.csv", `click ${JSON.stringify(clicked)}`);
+      ok(/blob:test/.test(clicked.href), `href ${clicked.href}`);
+      ok(![...document.body.querySelectorAll("a")].some((a) => a.download === "notes.csv"), "the link stayed in the DOM");
+    } finally {
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+      HTMLAnchorElement.prototype.click = originalClick;
+    }
   });
 
   // ------------------------------------------------------------------ report

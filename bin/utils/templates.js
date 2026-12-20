@@ -193,6 +193,9 @@ export const homeScreenJs = () => `// screens/HomeScreen.js
 // change one to an off-scale value and 'npm run ui' reports it.
 import { Container, Column, Row, Text, Icon, Chip, colors } from 'flet-box';
 
+// A wallpaper behind this page is one layer away: src/components/Backdrop.js
+// paints any image at 5% with blur - Stack({ flex: 1, children: [page, Backdrop({ image })] }).
+
 // ========== GOOGLE ADMOB (optional — disabled by default) ==========
 // AdMob shows native ads in Android/iOS builds. To enable it:
 //   1. Install the Capacitor plugin:
@@ -4269,7 +4272,7 @@ Add screens with \`flet-box screen <Name>\` (they land in \`src/screens/\`) and
 components with \`flet-box component <Name>\`.`,
     };
     const layouts = (names) =>
-        names.map((n, i) => `│   │   ${i === names.length - 1 ? "└──" : "├──"} ${n}.js`).join("\n");
+        names.map((n, i) => `│   │       ${i === names.length - 1 ? "└──" : "├──"} ${n}.js`).join("\n");
     const screensTree = (names) =>
         names.map((n, i) => `│   │   ${i === names.length - 1 ? "└──" : "├──"} ${n}`).join("\n");
     const layoutNames = {
@@ -4301,6 +4304,7 @@ components with \`flet-box component <Name>\`.`,
         return `├── src/
 │   ├── app.js
 │   ├── components/
+│   │   ├── Backdrop.js
 │   │   └── layouts/
 ${layouts(layoutNames[key] || layoutNames.basic)}
 │   ├── screens/
@@ -4728,6 +4732,54 @@ export { PreferencesScreen } from './PreferencesScreen.js';${
 `;
 
 // Layout components
+export const backdropComponentJs = () => `// components/Backdrop.js
+// A full-bleed image behind a page, the wallpaper recipe WhatsApp and Telegram
+// use: the picture is faded to a texture and blurred, so the content on top
+// stays readable, and it never eats a tap.
+//
+//   Stack({
+//       flex: 1,
+//       children: [
+//           Page(),                                              // the content
+//           Backdrop({ image: './src/assets/wallpaper.webp' })   // the texture
+//       ]
+//   })
+//
+// Any image works: a photo, a doodle, a pattern. Tune \`opacity\` (0.02-0.08 reads
+// as texture), \`blur\`, and \`fit\`/\`position\` for the crop. Pass \`darkImage\` when
+// the artwork needs a different ink on the dark theme: the theme is read on
+// every render, so flipping it repaints the layer.
+import { Container, getTheme } from 'flet-box';
+
+export const Backdrop = ({
+    image,
+    darkImage = null,
+    opacity = 0.05,
+    blur = 8,
+    fit = 'cover',
+    position = 'center'
+}) => {
+    const src = darkImage && getTheme() === 'dark' ? darkImage : image;
+    return Container({
+        position: 'absolute',
+        top: 0,
+        right: 0,
+        bottom: 0,
+        left: 0,
+        zIndex: 0,
+        pointerEvents: 'none',
+        bgImage: src ? 'url("' + src + '")' : 'none',
+        bgSize: fit,
+        bgPosition: position,
+        bgRepeat: 'no-repeat',
+        opacity,
+        filter: 'blur(' + blur + 'px)'
+    });
+};
+
+export default Backdrop;
+`;
+
 export const appBarComponentJs = () => `// components/layouts/AppBarComponent.js
 import { AppBar, Icon, Tooltip, colors, openDrawer, toggleTheme, getTheme } from 'flet-box';
 
@@ -5674,7 +5726,7 @@ export const agentsMd = (appName, template, version) =>
     '  idempotent `onUnmount` disposer. Never monkey-patch `_cleanup`.',
     '- State is key-based: `useState("key", 0)` plus subscribers. There is no',
     '  component re-render tree to reason about.',
-    '- The package exports 135 helpers next to the widgets and they are the short',
+    '- The package exports 161 helpers next to the widgets and they are the short',
     '  form of the code you would otherwise write: `mapList` (an array, a number or',
     "  an object), `createList`, `range`, `repeat`, `sort`, `unique`, `chunk`,",
     '  `shadow`, `gradient`, `rgba`, `transform`, `transition`, `filter` (a CSS',

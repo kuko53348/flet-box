@@ -851,3 +851,88 @@ export default {
   everyHour,
   everyDay,
 };
+
+// ========== DATE RANGES ==========
+
+/**
+ * The first instant of the period `date` belongs to.
+ * @param {Date|number|string} date - Any value accepted by `new Date()`.
+ * @param {"year"|"month"|"week"|"day"|"hour"|"minute"|"second"} [unit="day"]
+ * @returns {Date} A new date (the input is never mutated).
+ */
+export const startOf = (date, unit = "day") => {
+  const d = toDate(date);
+  if (!isValidDate(d)) return d;
+  const out = new Date(d.getTime());
+  switch (unit) {
+    case "year":
+      out.setMonth(0, 1);
+      out.setHours(0, 0, 0, 0);
+      break;
+    case "month":
+      out.setDate(1);
+      out.setHours(0, 0, 0, 0);
+      break;
+    case "week":
+      out.setDate(out.getDate() - out.getDay());
+      out.setHours(0, 0, 0, 0);
+      break;
+    case "day":
+      out.setHours(0, 0, 0, 0);
+      break;
+    case "hour":
+      out.setMinutes(0, 0, 0);
+      break;
+    case "minute":
+      out.setSeconds(0, 0);
+      break;
+    default:
+      out.setMilliseconds(0);
+      break;
+  }
+  return out;
+};
+
+/**
+ * The last instant of the period `date` belongs to (the next start minus 1 ms).
+ * @param {Date|number|string} date
+ * @param {"year"|"month"|"week"|"day"|"hour"|"minute"|"second"} [unit="day"]
+ * @returns {Date}
+ */
+export const endOf = (date, unit = "day") => {
+  const out = startOf(date, unit);
+  if (!isValidDate(out)) return out;
+  switch (unit) {
+    case "year": out.setFullYear(out.getFullYear() + 1); break;
+    case "month": out.setMonth(out.getMonth() + 1); break;
+    case "week": out.setDate(out.getDate() + 7); break;
+    case "day": out.setDate(out.getDate() + 1); break;
+    case "hour": out.setHours(out.getHours() + 1); break;
+    case "minute": out.setMinutes(out.getMinutes() + 1); break;
+    default: out.setSeconds(out.getSeconds() + 1); break;
+  }
+  out.setMilliseconds(out.getMilliseconds() - 1);
+  return out;
+};
+
+/**
+ * How long one date is after another, in the unit asked.
+ * @param {Date|number|string} from
+ * @param {Date|number|string} to
+ * @param {"milliseconds"|"seconds"|"minutes"|"hours"|"days"|"weeks"} [unit="milliseconds"]
+ * @returns {number} The exact quotient (negative when `to` is earlier).
+ */
+export const durationBetween = (from, to, unit = "milliseconds") => {
+  const a = toDate(from);
+  const b = toDate(to);
+  if (!isValidDate(a) || !isValidDate(b)) return NaN;
+  const sizes = {
+    milliseconds: 1,
+    seconds: 1000,
+    minutes: 60000,
+    hours: 3600000,
+    days: 86400000,
+    weeks: 604800000,
+  };
+  return (b.getTime() - a.getTime()) / (sizes[unit] ?? 1);
+};

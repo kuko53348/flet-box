@@ -20,6 +20,37 @@ import { SHADOW_LEVELS } from "../tools/shadow.js";
 const getValue = resolveReactive;
 
 /**
+ * A time written as a number of milliseconds, `"180ms"` or `"0.2s"`.
+ *
+ * @param {*} value
+ * @returns {number} Milliseconds, or 0 when it is not a time.
+ */
+const timeMs = (value) => {
+  if (typeof value === "number") return value;
+  const text = String(value ?? "").trim();
+  const amount = parseFloat(text);
+  if (!Number.isFinite(amount)) return 0;
+  return /s$/.test(text) && !/ms$/.test(text) ? amount * 1000 : amount;
+};
+
+/**
+ * The CSS spelling of a curve the framework names in JS (`easeOut`), or the
+ * CSS the caller wrote (`cubic-bezier(...)`, `linear`).
+ *
+ * @param {string} [name]
+ * @returns {string}
+ */
+const cssTiming = (name) => {
+  const named = {
+    linear: "linear",
+    easeIn: "ease-in",
+    easeOut: "ease-out",
+    easeInOut: "ease-in-out",
+  };
+  return named[name] || String(name || "ease");
+};
+
+/**
  * HTML attributes whose mere presence means "true". Writing them through
  * `setAttribute` with a falsy value is wrong — `setAttribute("readonly", false)`
  * leaves the attribute present (`readonly="false"`) and the field stays
@@ -195,6 +226,20 @@ const applySpecial = (widget, key, value) => {
     case "bgBlur":
       applyBgBlur(widget, val);
       break;
+    case "css": {
+      // The honest escape hatch: the engine refuses a `style` object and then
+      // applies unknown keys as inline styles anyway. This is the same door,
+      // opened on purpose and without the warning.
+      if (!val || typeof val !== "object") break;
+      for (const [prop, raw] of Object.entries(val)) {
+        if (raw === undefined || raw === null) continue;
+        // A custom property is not a CSSStyleDeclaration member: only
+        // setProperty can write it.
+        if (prop.startsWith("--")) widget.style.setProperty(prop, String(raw));
+        else widget.style[prop] = raw;
+      }
+      break;
+    }
     case "visible": {
       // Hiding must not destroy the `display` the widget's own styles chose
       // (`flex` for a Row, `inline-flex` for an Input…), so the previous inline
@@ -254,6 +299,18 @@ export const assignProps = (widget, props) => {
     // ============================================================
     // 1. STYLES
     // ============================================================
+    // Implicit animation: `animate` turns every later style change of this
+    // widget into a CSS transition. It goes in before the styles, so the same
+    // batch that changes them also carries the transition. Only a transition
+    // this code wrote is ever cleared.
+    const animateMs = timeMs(props.special?.animate);
+    if (animateMs > 0) {
+      widget.style.transition = `all ${animateMs}ms ${cssTiming(props.special?.animateCurve)}`;
+      widget._fbImplicitTransition = true;
+    } else if (widget._fbImplicitTransition) {
+      widget.style.transition = "";
+      widget._fbImplicitTransition = false;
+    }
     if (props.style && Object.keys(props.style).length > 0) {
       setStyles(widget, props.style);
       // CSS gives every flex item `min-width: auto`, so it refuses to shrink
@@ -278,11 +335,15 @@ export const assignProps = (widget, props) => {
       if (widget.tagName === "INPUT" || widget.tagName === "TEXTAREA") {
         if (widget.value !== textValue) widget.value = textValue;
       } else {
-        // Only touch textContent when the text itself changed since we last
-        // applied it: merged updates re-process the same text on every call,
-        // and re-assigning it would wipe prop-children appended after it.
+        // Only touch the text this prop owns: assigning textContent would also
+        // delete the element children added by child/children, whose
+        // bookkeeping (PROP_CHILDREN, _children) cannot see the loss.
         if (widget._fbAppliedText !== textValue) {
-          widget.textContent = textValue;
+          const owned = widget._fbTextNode;
+          if (owned && owned.parentNode === widget) owned.remove();
+          const node = document.createTextNode(String(textValue));
+          widget.insertBefore(node, widget.firstChild);
+          widget._fbTextNode = node;
           widget._fbAppliedText = textValue;
         }
       }
@@ -291,19 +352,31 @@ export const assignProps = (widget, props) => {
     // ============================================================
     // 3. EVENTS
     // ============================================================
-    // Remove all previously registered listeners before adding the new ones.
+    // Remove the listeners that changed. One whose handler is the same
+    // function is already bound: tearing it down and rebuilding its guard
+    // wrapper was work with no effect (and it re-ran on every update).
+    const nextEvents =
+      props.events && typeof props.events === "object" ? props.events : {};
     if (widget._events && widget._events.length > 0) {
-      widget._events.forEach(({ event, handler }) => {
-        widget.removeEventListener(event, handler);
+      widget._events = widget._events.filter((entry) => {
+        if (entry.raw && nextEvents[entry.event] === entry.raw) return true;
+        widget.removeEventListener(entry.event, entry.handler);
+        return false;
       });
-      widget._events = [];
     }
 
-    widget.onclick = null;
+    // Same for the click, which the engine keeps as a property.
+    if (nextEvents.click !== widget._fbClickRaw) {
+      widget.onclick = null;
+      widget._fbClickRaw = undefined;
+    }
 
-    if (props.events && Object.keys(props.events).length > 0) {
-      Object.entries(props.events).forEach(([event, handler]) => {
+    if (Object.keys(nextEvents).length > 0) {
+      Object.entries(nextEvents).forEach(([event, handler]) => {
         if (typeof handler !== "function") return;
+        // Already bound by the filter above (or by the previous click).
+        if (event === "click" && widget._fbClickRaw === handler) return;
+        if (event !== "click" && widget._events.some((entry) => entry.event === event && entry.raw === handler)) return;
         // The handler is wrapped where it is attached, so a throw inside it is
         // reported with the name of the widget that owns it instead of
         // arriving as an anonymous stack.
@@ -313,9 +386,10 @@ export const assignProps = (widget, props) => {
         });
         if (event === "click") {
           widget.onclick = guarded;
+          widget._fbClickRaw = handler;
         } else {
           widget.addEventListener(event, guarded);
-          widget._events.push({ event, handler: guarded });
+          widget._events.push({ event, handler: guarded, raw: handler });
         }
       });
     }
@@ -330,10 +404,32 @@ export const assignProps = (widget, props) => {
           if (key === "className" || key === "class") {
             widget.className = finalValue;
           } else if (BOOLEAN_ATTRIBUTES.has(key)) {
-            widget[key] =
+            const next =
               typeof finalValue === "boolean"
                 ? finalValue
                 : Boolean(finalValue);
+            // A click moves `checked` in the DOM (the attribute is only its
+            // default), so re-applying the stored value on an unrelated update
+            // would silently revert the user's choice. Adopt the DOM change the
+            // way `value` does; a stored prop that really moved still wins.
+            if (
+              key === "checked" &&
+              "checked" in widget &&
+              widget._fbAppliedChecked === next &&
+              widget.checked !== next
+            ) {
+              if (widget._originalProps) widget._originalProps.checked = widget.checked;
+            } else {
+              widget[key] = next;
+              if (key === "checked") widget._fbAppliedChecked = next;
+            }
+          } else if (finalValue === false || finalValue === null || finalValue === undefined) {
+            // An attribute's presence IS its truth in HTML: writing
+            // open="false" leaves the element open. A boolean means present
+            // or absent.
+            widget.removeAttribute(key);
+          } else if (finalValue === true) {
+            widget.setAttribute(key, "");
           } else {
             widget.setAttribute(key, finalValue);
           }

@@ -40,25 +40,41 @@ export const withMinDelay = async(promise, minMs = 500) => {
  * Retries an async operation up to `retries` times with a delay between attempts.
  * Throws the last encountered error if all retries are exhausted.
  *
+ * The delay can back off: `{ factor: 2 }` doubles the wait after every attempt
+ * and `maxDelay` caps it. With no options the wait is constant, which is the
+ * behaviour callers already had.
+ *
  * @param {Function} fn - Async function to attempt.
  * @param {number} [retries=3] - Maximum number of retry attempts.
  * @param {number} [delayMs=1000] - Milliseconds to wait between retries.
+ * @param {Object} [options={}] - Backoff options.
+ * @param {number} [options.factor=1] - Multiplier applied to the wait after each failed attempt.
+ * @param {number} [options.maxDelay=Infinity] - Ceiling for the wait.
  * @returns {Promise<*>} Resolves with the function's result on success.
  * @throws {Error} Re-throws the last error when all retries are exhausted.
  *
  * @example
  * const data = await retry(() => fetchData(), 3, 1000);
+ * const slow = await retry(() => fetchData(), 4, 200, { factor: 2, maxDelay: 2000 });
  */
-export const retry = async(fn, retries = 3, delayMs = 1000) => {
+export const retry = async(fn, retries = 3, delayMs = 1000, options = {}) => {
   // Floored at zero so a negative/fractional count still reaches the exit
   // instead of recursing forever past it.
   const attempts = Math.max(0, Math.floor(Number(retries)) || 0);
-  try {
-    return await fn();
-  } catch (error) {
-    if (attempts === 0) throw error;
-    await delay(delayMs);
-    return retry(fn, attempts - 1, delayMs);
+  // A factor below 1 would shrink the wait to nothing; the default is constant.
+  const factor = Math.max(1, Number(options.factor) || 1);
+  const maxDelay = Number.isFinite(options.maxDelay)
+    ? Math.max(0, options.maxDelay)
+    : Infinity;
+  let wait = Math.max(0, Number(delayMs) || 0);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fn();
+    } catch (error) {
+      if (attempt >= attempts) throw error;
+      await delay(Math.min(wait, maxDelay));
+      wait *= factor;
+    }
   }
 };
 

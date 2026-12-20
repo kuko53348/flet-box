@@ -41,6 +41,7 @@ let drawerInstance = null;
  * @property {Function} close - Slide the drawer out of view.
  * @property {Function} toggle - Toggle between open and closed states.
  * @property {Function} destroy - Remove the drawer from the DOM and clean up all listeners.
+ * @property {Function} updateContent - Replace the header/body/footer without recreating the drawer.
  * @property {HTMLElement} element - The outer wrapper element appended to document.body.
  */
 
@@ -195,21 +196,28 @@ export const Drawer = (props = {}) => {
   // The header and footer containers intentionally only round the corners
   // that align with the panel's outer edge, so content fills flush at the
   // attachment side.
-  const contentContainer = Column({
+  // The content is rebuilt from these three, so `updateContent()` can change
+  // what the drawer shows without recreating the drawer itself (which would
+  // lose its open state, focus trap and listeners).
+  let currentHeader = header;
+  let currentBody = Array.isArray(body) ? body : [];
+  let currentFooter = footer;
+
+  const buildContent = () => Column({
     height: "100%",
     display: "flex",
     flexDirection: "column",
     children: [
-      header &&
+      currentHeader &&
         Container({
           flexShrink: 0,
           borderTopLeftRadius: position === "right" ? toREM(borderRadius) : "0",
           borderTopRightRadius: position === "left" ? toREM(borderRadius) : "0",
           overflow: "hidden",
-          child: header,
+          child: currentHeader,
         }),
 
-      body.length > 0 &&
+      currentBody.length > 0 &&
         Column({
           flex: 1,
           paddingTop: 8,
@@ -221,29 +229,49 @@ export const Drawer = (props = {}) => {
           // drawer squeezed its rows down to their own padding (a DrawerItem
           // collapsed to ~24px) instead of overflowing. Pinning the children
           // keeps them at content height so the body scrolls as intended.
-          children: body.map((child) => {
+          children: currentBody.map((child) => {
             if (child && child.style) child.style.flexShrink = "0";
             return child;
           }),
         }),
 
-      footer &&
+      currentFooter &&
         Container({
           flexShrink: 0,
           // With a body, its flex:1 already pins the footer to the bottom;
           // without one the footer would sit right under the header.
-          ...(body.length === 0 ? { marginTop: "auto" } : {}),
+          ...(currentBody.length === 0 ? { marginTop: "auto" } : {}),
           borderBottomLeftRadius:
             position === "right" ? toREM(borderRadius) : "0",
           borderBottomRightRadius:
             position === "left" ? toREM(borderRadius) : "0",
           overflow: "hidden",
-          child: footer,
+          child: currentFooter,
         }),
     ].filter(Boolean),
   });
 
+  let contentContainer = buildContent();
   drawerPanel.appendChild(contentContainer);
+
+  /**
+   * Replace what the drawer shows without recreating it. Each section is
+   * optional: pass only the one that changed.
+   *
+   * @param {{header?: HTMLElement|null, body?: HTMLElement[]|HTMLElement|null, footer?: HTMLElement|null}} [next]
+   * @returns {void}
+   */
+  const updateContent = (next = {}) => {
+    if ("header" in next) currentHeader = next.header;
+    if ("body" in next) {
+      currentBody =
+        next.body == null ? [] : Array.isArray(next.body) ? next.body : [next.body];
+    }
+    if ("footer" in next) currentFooter = next.footer;
+    const nextContent = buildContent();
+    contentContainer.replaceWith(nextContent);
+    contentContainer = nextContent;
+  };
   drawerPanel.setAttribute("role", "dialog");
   drawerPanel.setAttribute("aria-modal", "true");
   element.appendChild(overlay);
@@ -345,7 +373,7 @@ export const Drawer = (props = {}) => {
   };
   const removeResizeListener = dimensions.addListener(handleResize);
 
-  const instance = { open, close, toggle, destroy, element };
+  const instance = { open, close, toggle, destroy, updateContent, element };
   // Register as the module-level singleton so global helpers work.
   drawerInstance = instance;
   document.body.appendChild(element);

@@ -63,6 +63,88 @@ try {
     }
   }
 
+  // A bare `build` used to bundle silently: the target is the whole decision
+  // (android, ios, or the folder the web bundle goes into).
+  const bareCwd = path.join(tmp, "build-cwd");
+  fs.mkdirSync(bareCwd, { recursive: true });
+  const bare = spawnSync(process.execPath, [cli, "build"], {
+    cwd: bareCwd,
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  if (bare.status === 0) fail("flet-box build without a target succeeded");
+  if (!/needs a target/.test((bare.stderr || "") + (bare.stdout || ""))) {
+    fail("flet-box build without a target did not say what it needs");
+  }
+  const wroteBuild = fs.readdirSync(bareCwd);
+  if (wroteBuild.length) fail(`flet-box build without a target wrote: ${wroteBuild.join(", ")}`);
+
+  // `--help` after a command explains it; it used to be just an argument (a
+  // folder named `--help` for build).
+  const helpBuild = spawnSync(process.execPath, [cli, "build", "--help"], {
+    cwd: bareCwd,
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  if (helpBuild.status !== 0) fail(`flet-box build --help exited ${helpBuild.status}`);
+  if (!/flet-box/.test(helpBuild.stdout || "")) fail("flet-box build --help printed no help");
+  const wroteHelp = fs.readdirSync(bareCwd);
+  if (wroteHelp.length) fail(`flet-box build --help wrote: ${wroteHelp.join(", ")}`);
+
+  // `create .` scaffolds the current folder instead of refusing an existing one.
+  const hereCwd = path.join(tmp, "create-here");
+  fs.mkdirSync(hereCwd, { recursive: true });
+  const here = spawnSync(process.execPath, [cli, "create", ".", "--blank"], {
+    cwd: hereCwd,
+    encoding: "utf8",
+    timeout: 120000,
+  });
+  if (here.status !== 0) {
+    fail(`flet-box create . exited ${here.status}: ${((here.stdout || "") + (here.stderr || "")).split("\n").find((l) => l.trim()) || ""}`);
+  } else if (!fs.existsSync(path.join(hereCwd, "src", "app.js"))) {
+    fail("flet-box create . did not scaffold the current folder");
+  }
+
+  // `lint` and `structure` existed as command modules but not in the dispatch.
+  const lintCwd = path.join(tmp, "lint-cwd");
+  fs.mkdirSync(path.join(lintCwd, "src"), { recursive: true });
+  fs.writeFileSync(
+    path.join(lintCwd, "src", "app.js"),
+    'import { Text } from "flet-box";\nexport const App = () => Text({ text: "hi" });\n',
+  );
+  for (const name of ["lint", "structure", "syntax"]) {
+    const r = spawnSync(process.execPath, [cli, name, "--root", lintCwd], {
+      cwd: lintCwd,
+      encoding: "utf8",
+      timeout: 60000,
+    });
+    if (r.status !== 0) {
+      fail(`flet-box ${name} exited ${r.status}: ${((r.stdout || "") + (r.stderr || "")).split("\n")[0]}`);
+    }
+  }
+
+  // api.json is what an agent builds calls from: every prop needs its semantic
+  // kind (colour, length, callback…) and every widget its content slots.
+  const unpacked = spawnSync(process.execPath, [cli, "unpack", "Button", "--json"], {
+    cwd: pkg,
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  if (unpacked.status !== 0) fail(`flet-box unpack Button --json exited ${unpacked.status}`);
+  let buttonData = null;
+  try {
+    buttonData = JSON.parse(unpacked.stdout);
+  } catch {
+    fail("flet-box unpack Button --json did not print JSON");
+  }
+  if (buttonData) {
+    if (!Array.isArray(buttonData.slots) || !buttonData.slots.includes("child")) {
+      fail("unpack dropped the content slots");
+    }
+    const widthProp = (buttonData.props || []).find((entry) => entry.prop === "width");
+    if (!widthProp || !widthProp.semanticKind) fail("unpack dropped the semantic kind");
+  }
+
   // `create --help` must print the help, not scaffold a folder named `--help`:
   // that clone lands inside the project and the structure gate then reports
   // SOURCE_OUTSIDE_ROOT for every module in it — twice in the app that hit it.

@@ -35,6 +35,10 @@ export const Video = (props = {}) => {
     loop = false,
     muted = false,
     poster,
+    // The accessible name of an embed. One per video: three embeds all called
+    // "Video" are three identical frames to a screen reader.
+    title = "Video",
+    captions,
     ref,
     ...rest
   } = props;
@@ -42,6 +46,10 @@ export const Video = (props = {}) => {
   // Playback options stay live so update({src}) can rebuild the embed URL
   // — or swap the element kind — with the current settings.
   const live = { autoplay, controls, loop, muted, poster };
+  // A string is one track, an object or a list carries language and label.
+  const captionTracks = (Array.isArray(captions) ? captions : captions ? [captions] : [])
+    .map((entry) => (typeof entry === "string" ? { src: entry } : entry || null))
+    .filter((entry) => entry && entry.src);
 
   const embedId = youtubeId(src);
   let widget = WidgetFactory({
@@ -63,7 +71,7 @@ export const Video = (props = {}) => {
       "allow",
       "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture",
     );
-    widget.setAttribute("title", "Video");
+    widget.setAttribute("title", String(title));
     // An iframe has no intrinsic height; keep YouTube's 16:9 box unless
     // the caller sized it (height or an explicit aspectRatio).
     if (height === "auto" && rest.aspectRatio === undefined) {
@@ -76,6 +84,20 @@ export const Video = (props = {}) => {
     widget.muted = Boolean(muted);
     widget.autoplay = Boolean(autoplay);
     if (poster) widget.poster = poster;
+    // Captions are tracks of the video element; an embed keeps its own.
+    captionTracks.forEach((entry, index) => {
+      const track = WidgetFactory({ tag: "track" });
+      track.setAttribute("kind", "captions");
+      track.setAttribute("src", entry.src);
+      if (entry.lang) track.setAttribute("srclang", entry.lang);
+      if (entry.label) track.setAttribute("label", entry.label);
+      // One track is the default unless told otherwise; with several, only the
+      // one flagged (or the first) turns itself on.
+      if (entry.default === true || (entry.default !== false && index === 0)) {
+        track.setAttribute("default", "");
+      }
+      widget.appendChild(track);
+    });
   }
 
   const swapTo = (nextSrc) => {
@@ -89,6 +111,7 @@ export const Video = (props = {}) => {
       loop: live.loop,
       muted: live.muted,
       poster: live.poster,
+      captions,
     });
     const parent = widget.parentNode;
     const previous = widget;

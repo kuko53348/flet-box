@@ -135,6 +135,10 @@ isWeekend("2024-01-15");              // false
 dateDiff(parseDate("15/01/2024", "DD/MM/YYYY"), new Date(), "days");
 relativeTime(Date.now() - seconds(90)); // "1 minute ago"
 timeAgoLocale(Date.now() - seconds(90), "es"); // "hace 1 minuto"
+
+startOf(new Date(), "month");        // the 1st, at 00:00
+endOf(new Date(), "month");          // the last day, at 23:59:59.999
+durationBetween(jan1, jan2, "hours"); // 24
 ```
 
 Two things the helpers get right that hand-rolled `new Date(...)` chains usually

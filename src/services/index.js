@@ -32,6 +32,11 @@ export {
 } from "./Session.js";
 export {
   default as Storage,
+  createStorage,
+  subscribeStorage,
+  StorageError,
+  isQuotaError,
+  getLastStorageError,
   saveData,
   getData,
   getDataSync,
@@ -54,6 +59,7 @@ export {
   httpPatch,
   httpDelete,
   httpRequest,
+  addInterceptor,
 } from "./http.js";
 
 export {
@@ -64,3 +70,4 @@ export {
   formatErrorReport,
 } from "./errorJournal.js";
 export { ensureErrorReporter } from "./errorReporter.js";
+export { toast, clearToasts } from "./toast.js";

@@ -11,6 +11,50 @@ import { Container } from "../widgets/Container.js";
 import { setGlobalRender } from "../tools/useState.js";
 import { beginRenderPass, endRenderPass } from "../widget-factory/reactiveValue.js";
 import { renderFailure } from "../utils/errorBoundary.js";
+import { takePortals } from "./portals.js";
+import { captureScroll } from "../helpers/captureScroll.js";
+
+/**
+ * Callbacks that run after the app tree is painted.
+ *
+ * A full render replaces the whole tree synchronously, so code that measures an
+ * element, focuses a field or reads a scroll offset had no hook to wait for and
+ * settled for `requestAnimationFrame(() => setTimeout(...))` barriers. This is
+ * that hook, named.
+ * @type {Set<Function>}
+ */
+const afterRenderListeners = new Set();
+
+/**
+ * Subscribes to the end of every app render (initial and rebuilds).
+ *
+ * The callbacks run synchronously after the new tree is in the DOM and its
+ * focus/scroll are restored, so layout can be read immediately. They do not run
+ * for a surgical widget update, which does not re-render the app.
+ *
+ * @param {Function} callback - Called with no arguments after each render.
+ * @returns {Function} Unsubscribe.
+ */
+export const onAfterRender = (callback) => {
+  if (typeof callback !== "function") return () => {};
+  afterRenderListeners.add(callback);
+  return () => afterRenderListeners.delete(callback);
+};
+
+/**
+ * Runs every after-render callback. One that throws is reported and does not
+ * stop the rest: a measurement bug must not leave the next subscriber unheard.
+ * @returns {void}
+ */
+const notifyAfterRender = () => {
+  afterRenderListeners.forEach((callback) => {
+    try {
+      callback();
+    } catch (error) {
+      console.error("⚠️ [onAfterRender] callback threw:", error);
+    }
+  });
+};
 
 /**
  * Mounts a FletBox application into the DOM and manages its full lifecycle.
@@ -77,6 +121,20 @@ export const runApp = (
       }
     };
     walk(rootEl);
+  };
+
+  /**
+   * Disposes of the portals the app left in `document.body` (overlays), which
+   * the tree walk above cannot reach. Each one is torn down like a tree of its
+   * own and removed, so a rebuild cannot leave an orphaned dialog behind.
+   *
+   * @returns {void}
+   */
+  const teardownPortals = () => {
+    for (const portal of takePortals()) {
+      teardownTree(portal);
+      if (portal.parentNode) portal.parentNode.removeChild(portal);
+    }
   };
 
   /**
@@ -179,37 +237,6 @@ export const runApp = (
     }
   };
 
-  /**
-   * Records the scroll offset of every id'd scroll container in a tree, so a
-   * rebuild does not send every drawer and panel back to the top. Containers
-   * without an id cannot be matched after the rebuild and are skipped; the
-   * window scroll is recorded separately.
-   *
-   * @param {HTMLElement} treeRoot - Root of the tree about to be discarded.
-   * @returns {{ tops: Map<string, number>, windowTop: number }}
-   */
-  const captureScroll = (treeRoot) => {
-    const tops = new Map();
-    let windowTop = 0;
-    if (typeof document !== "undefined") {
-      try {
-        windowTop = document.scrollingElement?.scrollTop || 0;
-      } catch (_) {
-        windowTop = 0;
-      }
-    }
-    if (!treeRoot || typeof treeRoot.querySelectorAll !== "function") return { tops, windowTop };
-    for (const el of treeRoot.querySelectorAll("[id]")) {
-      const style = getComputedStyle(el);
-      if (
-        (style.overflowY === "auto" || style.overflowY === "scroll") &&
-        el.scrollHeight > el.clientHeight
-      ) {
-        tops.set(el.id, el.scrollTop);
-      }
-    }
-    return { tops, windowTop };
-  };
 
   /**
    * Puts every recorded scroll container back where it was in the rebuilt
@@ -271,6 +298,7 @@ export const runApp = (
       if (currentMainContainer.parentNode) currentMainContainer.remove();
       currentMainContainer = null;
     }
+    teardownPortals();
 
     // Wrap the component call in a render pass. A reactive value the component
     // reads *here* — a template literal, a conditional, a list — is a structural
@@ -323,6 +351,7 @@ export const runApp = (
 
     restoreScroll(scrollSnapshot, mainContainer);
     restoreFocus(focusSnapshot, mainContainer);
+    notifyAfterRender();
   };
 
   // Register renderApp as the global re-render callback so that setState calls
@@ -387,6 +416,7 @@ export const runApp = (
         if (currentMainContainer.parentNode) currentMainContainer.remove();
         currentMainContainer = null;
       }
+      teardownPortals();
     },
   };
 };

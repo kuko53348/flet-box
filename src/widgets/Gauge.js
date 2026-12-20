@@ -8,6 +8,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
+import { clamp } from "../tools/index.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -56,8 +57,8 @@ export const Gauge = (props = {}) => {
   let currentThickness = Number(thickness) > 0 ? Number(thickness) : 10;
   let currentLabel = label;
   let showValueState = Boolean(showValue);
-  const clamp = (next) => Math.min(Math.max(Number(next) || 0, currentMin), currentMax);
-  let currentValue = clamp(value);
+  const clampValue = (next) => clamp(Number(next) || 0, currentMin, currentMax);
+  let currentValue = clampValue(value);
 
   const root = WidgetFactory({
     tag: "div",
@@ -176,8 +177,8 @@ export const Gauge = (props = {}) => {
     if (next.thickness !== undefined) currentThickness = Number(next.thickness) > 0 ? Number(next.thickness) : 10;
     if (next.suffix !== undefined) currentSuffix = next.suffix;
     if (next.showValue !== undefined) showValueState = Boolean(next.showValue);
-    if (next.value !== undefined) currentValue = clamp(next.value);
-    else currentValue = clamp(currentValue);
+    if (next.value !== undefined) currentValue = clampValue(next.value);
+    else currentValue = clampValue(currentValue);
     if (next.label !== undefined) currentLabel = next.label;
     paint();
   });

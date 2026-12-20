@@ -16,6 +16,16 @@ This directory is the **conceptual index** of FletBox: how to build apps, set up
 - **[Accessibility](accessibility.md)** — Chapter 13 · the focus ring, the
   keyboard pass over every press, the roles and states the widgets declare, and
   the overlays that hold the keyboard.
+- **[Right-to-left](right-to-left.md)** — the `dir` attribute, the logical
+  margin and padding props, and what flips (and what does not) under `rtl`.
+- **[Theming and accent](theming.md)** — tokens and roles, light/dark, following the system, registering an accent, contrast and your own palette.
+- **[Testing](testing.md)** — the commands, the regression harness helpers, why a guard is written red first, and where each kind of test belongs.
+- **[Forms](forms.md)** — fields with their own validation, one-choice groups, submitting with a loading button, and the rules a form review keeps.
+- **[Motion](motion.md)** — the one decision to move or not, the motion scale, entrances and exits, chains and springs, and what must never animate.
+- **[Errors](errors.md)** — the boundary, the journal, the report modal, and the difference between an error and a toast.
+- **[Internationalization](i18n.md)** — `createI18n`: a dictionary per locale,
+  plural forms from `Intl.PluralRules`, `{name}` placeholders, switching
+  language and formatting numbers and dates with it.
 - **[Migrate an app to a newer FletBox](migration.md)** — Chapter 14 · what
   changed between releases, the "de X a Y" table, and the codemod that writes
   the new names for you.

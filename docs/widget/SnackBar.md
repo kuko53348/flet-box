@@ -9,7 +9,7 @@ Use SnackBar to confirm a completed action or surface a brief, non-blocking noti
 ## Quick start
 
 ```javascript
-import { SnackBar } from "flet-box";
+import { SnackBar, toast } from "flet-box";
 
 const toast = SnackBar({
   message: "Saved",
@@ -46,7 +46,7 @@ const toast = SnackBar({
 ### Everyday
 
 ```javascript
-import { SnackBar } from "flet-box";
+import { SnackBar, toast } from "flet-box";
 
 const toast = SnackBar({
   message: "Changes saved",
@@ -58,7 +58,7 @@ const toast = SnackBar({
 ### Full
 
 ```javascript
-import { SnackBar } from "flet-box";
+import { SnackBar, toast } from "flet-box";
 
 const toast = SnackBar({
   message: "Could not reach the server",
@@ -99,4 +99,4 @@ const toast = SnackBar({
 - **Next:** [Tooltip](Tooltip.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (4 of 11).
+You are reading **Chapter 4 · Feedback and overlays** (5 of 15).

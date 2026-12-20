@@ -16,9 +16,7 @@ import { Container } from "./Container.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
-
-const OUTER_RADIUS = 32;
-const SEAM_RADIUS = 16;
+import { OUTER_RADIUS, SEAM_RADIUS } from "../utils/radii.js";
 
 /**
  * A flex row (or column) whose children join into one surface.

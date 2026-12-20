@@ -9,6 +9,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { Container } from "./Container.js";
 import { Row } from "./Row.js";
@@ -156,7 +157,8 @@ export const Accordion = (props = {}) => {
   let titleBar = null;
   let titleElement = null;
   let iconElement = null;
-  let resizeObserver = null;
+  // Unwatch of the shared ResizeObserver.
+  let stopWatchingResize = null;
   let isAnimating = false;
   // Pending animation timer ids — cancelled in onUnmount so the callbacks never
   // fire on a widget that has already left the DOM.
@@ -440,22 +442,19 @@ export const Accordion = (props = {}) => {
    */
   const setupResizeObserver = () => {
     if (!contentInner || !currentAnimate) return;
-    if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => {
-        if (isExpanded && contentWrapper && !isAnimating) {
-          const newHeight = getContentHeight() + "px";
-          // Only adjust when the height is a fixed pixel value (not "auto")
-          if (
-            contentWrapper.style.height !== "auto" &&
-            contentWrapper.style.height !== newHeight
-          ) {
-            setHeight(newHeight);
-            scheduleAutoHeight();
-          }
+    stopWatchingResize = watchResize(contentInner, () => {
+      if (isExpanded && contentWrapper && !isAnimating) {
+        const newHeight = getContentHeight() + "px";
+        // Only adjust when the height is a fixed pixel value (not "auto")
+        if (
+          contentWrapper.style.height !== "auto" &&
+          contentWrapper.style.height !== newHeight
+        ) {
+          setHeight(newHeight);
+          scheduleAutoHeight();
         }
-      });
-      resizeObserver.observe(contentInner);
-    }
+      }
+    });
   };
 
   // ========== WIDGET CONSTRUCTION ==========
@@ -688,7 +687,7 @@ export const Accordion = (props = {}) => {
       settleHeightTimer = null;
     }
     isAnimating = false;
-    if (resizeObserver) resizeObserver.disconnect();
+    if (stopWatchingResize) stopWatchingResize();
     if (contentWrapper && contentWrapper._cleanup) contentWrapper._cleanup();
   });
 

@@ -112,6 +112,30 @@ export const Waveform = (props = {}) => {
       root.setAttribute("aria-valuemin", "0");
       root.setAttribute("aria-valuemax", "100");
       root.setAttribute("aria-valuenow", String(Math.round(current.progress * 100)));
+      // A slider is a keyboard control. The role and the aria values alone
+      // describe a widget nobody can operate without a mouse: no tab stop, no
+      // keys.
+      const step = 0.05;
+      root.tabIndex = 0;
+      root.addEventListener("keydown", (event) => {
+        const next =
+          event.key === "ArrowLeft" || event.key === "ArrowDown"
+            ? Math.max(0, current.progress - step)
+            : event.key === "ArrowRight" || event.key === "ArrowUp"
+              ? Math.min(1, current.progress + step)
+              : event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? 1
+                  : null;
+        if (next === null) return;
+        event.preventDefault();
+        current.progress = next;
+        paintProgress();
+        // The announced number must be the one being painted.
+        root.setAttribute("aria-valuenow", String(Math.round(next * 100)));
+        onSeek(next);
+      });
     }
   }
 

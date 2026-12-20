@@ -64,7 +64,12 @@ export const Image = (props = {}) => {
   // `fit` is now a proper style prop in translateProps (→ object-fit), so it
   // flows through the factory like any other CSS property. Only `circular`
   // needs special handling — it maps to borderRadius 50%.
-  const { circular, downloadable, downloadFileName, ...rest } = inputProps;
+  const { circular, downloadable, downloadFileName, fallback, ...rest } = inputProps;
+
+  // An <img> with no alt is announced by its URL (or as a broken image). No
+  // name given means decorative, which is exactly what alt="" says; a real
+  // alt (in `rest`) is left alone.
+  if (rest.alt === undefined) rest.alt = "";
 
   // Both download props are `special`: nothing routes them, so the factory
   // never sees them and cannot re-apply or re-subscribe them. They are read
@@ -106,7 +111,7 @@ export const Image = (props = {}) => {
     // (explicit background props in `rest` still win, and a later `src`
     // paints over it). `minHeight` keeps the glyph visible when the caller
     // sized only the width: a 0-height <img> would clip it away.
-    ...(emptySrc
+    ...(emptySrc && fallback === undefined
       ? {
           bgImage: PLACEHOLDER_BG,
           bgRepeat: "no-repeat",
@@ -158,7 +163,55 @@ export const Image = (props = {}) => {
     registerWidget(stateKey, img, propName);
   }
 
-  return img;
+  // No fallback asked for: the image stays the element it always was.
+  if (fallback === undefined || fallback === null) return img;
+
+  // A fallback is a layer over the image, and an <img> has no children: the
+  // public root becomes a wrapper only for the callers that asked for one.
+  const host = WidgetFactory({
+    tag: "div",
+    widgetName: "Image",
+    position: "relative",
+    display: "inline-flex",
+    maxWidth: "100%",
+  });
+  const layer = WidgetFactory({
+    tag: "div",
+    position: "absolute",
+    inset: 0,
+    display: "none",
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    // The image keeps its own click (download) underneath.
+    pointerEvents: "none",
+    child: fallback,
+  });
+
+  const paintFallback = () => {
+    const src = img.getAttribute("src");
+    const broken = img.dataset.fbBroken === "1" || !src || src === TRANSPARENT_PIXEL;
+    layer.style.display = broken ? "flex" : "none";
+  };
+  img.addEventListener("error", () => {
+    img.dataset.fbBroken = "1";
+    paintFallback();
+  });
+  img.addEventListener("load", () => {
+    delete img.dataset.fbBroken;
+    paintFallback();
+  });
+
+  host.appendChild(img);
+  host.appendChild(layer);
+  // The wrapper is the public root now, so an update meant for the image has
+  // to reach it. composeUpdate forwards the image props without overwriting
+  // the factory's own update.
+  composeUpdate(host, ["src", "alt", "fit", "width", "height"], (next) => {
+    img.update(next);
+  });
+  paintFallback();
+  return host;
 };
 
 export default Image;

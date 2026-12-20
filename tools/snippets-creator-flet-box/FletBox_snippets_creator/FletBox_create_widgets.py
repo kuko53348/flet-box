@@ -67,6 +67,7 @@ only_controls = {
     disabled: false,
     child: Text({ text: "Complex Container" })
 })''',
+'Container.rtl': 'Container({ dir: "rtl", paddingStart: 16, paddingEnd: 8, marginStart: 12, marginEnd: 4, child: Text({ text: "Hola" }) })',
 
 'Row.basic': 'Row({ children: [Text({ text: "A" }), Text({ text: "B" })] })',
 'Row.normal': '''Row({
@@ -183,7 +184,7 @@ Column({
 })''',
 
 'Button.basic': 'Button({ text: "Click" })',
-'Button.normal': 'Button({ text: "Submit", variant: "filled", onPress: () => console.log("submit") })',
+'Button.normal': 'Button({ text: "Submit", variant: "filled", onPress: () => console.log("submit"), onLongPress: () => console.log("hold"), longPressDelay: 500 })',
 'Button.full': '''Button({
     text: "Download",
     variant: "outlined",
@@ -202,6 +203,7 @@ Column({
     onHover: (hover) => console.log(hover),
     id: "download-btn"
 })''',
+'Button.link': 'Button({ text: "Read the docs", variant: "text", iconRight: "open_in_new", href: "https://example.com/docs", target: "_blank" })',
 
 'Icon.basic': 'Icon({ name: "star" })',
 'Icon.normal': 'Icon({ name: "favorite", size: 32, color: colors.danger })',
@@ -225,6 +227,7 @@ Column({
 })''',
 
 'Image.basic': 'Image({ src: "photo.jpg" })',
+'Image.fallback': 'Image({ width: 80, height: 80, fallback: Icon({ name: "music_note", size: 24 }) })',
 'Image.normal': 'Image({ src: "avatar.png", width: 100, height: 100, fit: "cover", borderRadius: 50 })',
 'Image.full': '''Image({
     src: "https://example.com/large.jpg",
@@ -248,6 +251,9 @@ Column({
 })''',
 
 'Avatar.basic': 'Avatar({ name: "User" })',
+'AvatarGroup.basic': 'AvatarGroup({ avatars: ["Ana", "Luis", "Eva"] })',
+'AvatarGroup.normal': 'AvatarGroup({ avatars: ["Ana", "Luis", "Eva", "Juan", "Mia"], max: 3 })',
+'AvatarGroup.full': 'AvatarGroup({ avatars: [{ name: "Ana Torres", bgColor: colors.primary }, { name: "Luis Paz", online: true }, "Eva Ruiz", "Juan Soto"], max: 3, size: 44, overlap: 10, ariaLabel: "Equipo del proyecto", onExtraPress: () => console.log("ver todos") })',
 'Avatar.normal': 'Avatar({ src: "profile.jpg", size: 48, shape: "circle" })',
 'Avatar.full': '''Avatar({
     name: "John Doe",
@@ -263,6 +269,18 @@ Column({
 })''',
 
 'Card.basic': 'Card({ child: Text({ text: "Card content" }) })',
+'Page.basic': 'Page({ children: [Text({ text: "Ajustes" })] })',
+'SafeArea.basic': 'SafeArea({ child: Text({ text: "Contenido a salvo" }) })',
+'SafeArea.normal': 'SafeArea({ edges: ["top", "bottom"], minimum: 8, child: Column({ children: [Text({ text: "Uno" }), Text({ text: "Dos" })] }) })',
+'SafeArea.full': 'SafeArea({ edges: "all", mode: "margin", minimum: 12, bgColor: colors.surface, child: Text({ text: "Panel flotante" }) })',
+'MediaHeader.basic': 'MediaHeader({ image: "cover.jpg", title: "After Hours" })',
+'MediaHeader.normal': 'MediaHeader({ image: "cover.jpg", title: "After Hours", subtitle: "The Weeknd · 2020", height: 200 })',
+'MediaHeader.full': 'MediaHeader({ image: "cover.jpg", title: "After Hours", subtitle: "The Weeknd · 2020", height: 260, action: Button({ icon: "favorite_border", onPress: () => console.log("like") }) })',
+'ScrollRow.basic': 'ScrollRow({ children: [Chip({ label: "Todo" }), Chip({ label: "Música" }), Chip({ label: "Vídeo" })] })',
+'ScrollRow.normal': 'ScrollRow({ gap: 12, padding: 16, children: cards })',
+'ScrollRow.full': 'ScrollRow({ gap: 16, padding: 16, showScrollbar: true, children: [Card({ width: 200, child: Text({ text: "Uno" }) }), Card({ width: 200, child: Text({ text: "Dos" }) }), Card({ width: 200, child: Text({ text: "Tres" }) })] })',
+'Page.normal': 'Page({ maxWidth: 560, gap: 16, children: [Text({ text: "Perfil" }), Text({ text: "Ana Torres" })] })',
+'Page.full': 'Page({ maxWidth: 720, padding: 24, gap: 24, children: [Text({ text: "Pedidos", size: 24, weight: 700 }), Card({ padding: 16, child: Text({ text: "Pedido #42" }) }), Card({ padding: 16, child: Text({ text: "Pedido #43" }) })] })',
 'Card.normal': 'Card({ elevation: 2, padding: 16, child: Text({ text: "Card title", weight: "bold" }) })',
 'Card.full': '''Card({
     width: 320,
@@ -282,7 +300,19 @@ Column({
 })''',
 
 'Input.basic': 'Input({ placeholder: "Enter text" })',
+'OTP.basic': 'OTP({ length: 6 })',
+'OTP.normal': 'OTP({ length: 4, onComplete: (value) => console.log("code", value) })',
+'OTP.full': 'OTP({ length: 6, mask: true, size: 48, gap: 12, ariaLabel: "Código enviado por SMS", onChange: (value) => console.log("so far", value), onComplete: (value) => console.log("submit", value) })',
+'NumberInput.basic': 'NumberInput({ value: 1, min: 1, max: 10 })',
+'NumberInput.normal': 'NumberInput({ value: 2, min: 0, max: 99, step: 1, onChange: (value) => console.log("qty", value) })',
+'NumberInput.full': 'const price = NumberInput({ value: 9.5, min: 0, max: 100, step: 0.5, ariaLabel: "Precio", onChange: (value) => console.log("price", value) });\nprice.setValue(12);',
 'Input.normal': 'Input({ label: "Email", value: email, onChange: setEmail, validation: "email" })',
+'TextArea.basic': 'TextArea({ placeholder: "Escribe una nota" })',
+'TagInput.basic': 'TagInput({ tags: ["diseño", "frontend"] })',
+'TagInput.normal': 'TagInput({ tags: ["JS"], placeholder: "Añadir habilidad", maxTags: 5, onChange: (tags) => console.log(tags) })',
+'TagInput.full': 'TagInput({ tags: ["ana@example.com"], placeholder: "Correo del destinatario", allowDuplicates: false, ariaLabel: "Destinatarios", onChange: (tags) => console.log("to", tags) })',
+'TextArea.normal': 'TextArea({ label: "Notas", maxLength: 280, onChange: (value) => console.log(value.length) })',
+'TextArea.full': 'TextArea({ label: "Descripción", value: "Un borrador", rows: 6, maxLength: 500, autoResize: true, resize: "none", onInput: (value) => console.log("typing", value) })',
 'Input.full': '''Input({
     type: "text",
     value: username,
@@ -334,6 +364,18 @@ Column({
 
 'Dropdown.basic': 'Dropdown({ options: ["Option 1", "Option 2"] })',
 'Dropdown.normal': 'Dropdown({ options: [{ label: "Home", value: "home" }], value: selected, onChange: setSelected })',
+'Autocomplete.basic': 'Autocomplete({ suggestions: ["Manzana", "Mandarina", "Pera"] })',
+'Autocomplete.normal': 'Autocomplete({ placeholder: "Ciudad", suggestions: ["Madrid", "Málaga", "Sevilla"], onSelect: (value) => console.log(value) })',
+'Autocomplete.full': 'const articles = [{ id: "a1", title: "Guía" }, { id: "a2", title: "API" }];\nconst search = Autocomplete({ label: "Buscar artículo", ariaLabel: "Artículo", suggestions: articles.map((a) => ({ value: a.id, label: a.title })), maxSuggestions: 5, onInput: (text) => console.log("buscar", text), onSelect: (id) => console.log("abrir", id) });',
+'DatePicker.basic': 'DatePicker({ onChange: (iso) => console.log(iso) })',
+'DatePicker.normal': 'DatePicker({ label: "Fecha de nacimiento", max: today(), onChange: (iso) => console.log(iso) })',
+'DatePicker.full': 'const booking = DatePicker({ value: "2026-12-20", label: "Reserva", ariaLabel: "Día de la reserva", format: "DD/MM/YYYY", locale: "es-ES", min: today(), max: addDays(today(), 90), clearable: false, onChange: (iso) => console.log("reserva", iso) });',
+'TimePicker.basic': 'TimePicker({ onChange: (value) => console.log(value) })',
+'TimePicker.normal': 'TimePicker({ label: "Recordatorio", value: "09:30", minuteStep: 15, onChange: (value) => console.log(value) })',
+'TimePicker.full': 'const opening = TimePicker({ value: "18:00", label: "Apertura", ariaLabel: "Hora de apertura", hourFormat: "12", minuteStep: 5, clearable: false, onChange: (value) => console.log("abre", value) });',
+'WheelPicker.basic': 'WheelPicker({ items: ["Ene", "Feb", "Mar"] })',
+'WheelPicker.normal': 'WheelPicker({ items: ["S", "M", "L", "XL"], value: "M", onChange: (value) => console.log(value) })',
+'WheelPicker.full': 'const hour = WheelPicker({ items: Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0")), value: "09", visible: 5, itemHeight: 44, width: 120, ariaLabel: "Hora", onChange: (value, index) => console.log(value, index) });',
 'Dropdown.full': '''Dropdown({
     options: [
         { label: "Active", value: "active", icon: "check_circle" },
@@ -370,6 +412,9 @@ Column({
 })''',
 
 'Slider.basic': 'Slider({ value: 50 })',
+'RangeSlider.basic': 'RangeSlider({ min: 0, max: 100, value: [20, 80] })',
+'RangeSlider.normal': 'RangeSlider({ min: 0, max: 500, step: 10, value: [100, 300], onChange: ([low, high]) => console.log(low, high) })',
+'RangeSlider.full': 'RangeSlider({ min: 0, max: 1000, step: 50, value: [200, 800], activeColor: colors.primary, trackColor: colors.border, onChange: ([low, high]) => console.log("live", low, high), onChangeEnd: ([low, high]) => console.log("query", low, high) })',
 'Slider.normal': 'Slider({ value: volume, min: 0, max: 100, onChange: setVolume })',
 'Slider.full': '''Slider({
     value: 75,
@@ -412,6 +457,33 @@ Column({
 'Checkbox.filled': 'Checkbox({ checked: true, variant: "filled", activeColor: colors.primary, label: "Solid plate" })',
 
 'Radio.basic': 'Radio({})',
+'RadioGroup.basic': 'RadioGroup({ items: ["Sí", "No"], value: "Sí" })',
+'RadioGroup.normal': 'RadioGroup({ items: [{ value: "a", label: "Opción A" }, { value: "b", label: "Opción B" }], value: "a", onChange: (value) => console.log(value) })',
+'RadioGroup.full': 'const choice = RadioGroup({ items: [{ value: "std", label: "Estándar" }, { value: "exp", label: "Express", }, { value: "off", label: "No disponible", disabled: true }], value: "std", direction: "row", label: "Envío", onChange: (value, item) => console.log(value, item) });\nchoice.setValue("exp");',
+'CheckboxGroup.basic': 'CheckboxGroup({ items: ["Pan", "Queso", "Tomate"] })',
+'CheckboxGroup.normal': 'CheckboxGroup({ label: "Extras", items: ["Pan", "Queso", "Tomate"], value: ["Queso"], onChange: (values) => console.log(values) })',
+'CheckboxGroup.full': 'const permissions = CheckboxGroup({ label: "Permisos", direction: "row", items: [{ value: "read", label: "Leer" }, { value: "write", label: "Escribir" }, { value: "admin", label: "Administrar", disabled: true }], value: ["read"], onChange: (values) => console.log(values) });',
+'MultiSelect.basic': 'MultiSelect({ items: ["Manzana", "Pera", "Uva"] })',
+'MultiSelect.normal': 'MultiSelect({ label: "Etiquetas", items: ["Urgente", "Factura", "Cliente"], value: ["Factura"], onChange: (values) => console.log(values) })',
+'MultiSelect.full': 'const roles = MultiSelect({ label: "Roles", ariaLabel: "Roles del usuario", items: [{ value: "read", label: "Leer" }, { value: "write", label: "Escribir" }, { value: "admin", label: "Administrar", disabled: true }], value: ["read"], maxSelected: 2, onChange: (values) => console.log(values) });',
+'TransferList.basic': 'TransferList({ items: ["Nombre", "Email", "Teléfono"] })',
+'TransferList.normal': 'TransferList({ items: ["Nombre", "Email", "Teléfono", "Ciudad"], value: ["Email"], onChange: (values) => console.log(values) })',
+'TransferList.full': 'const permissions = TransferList({ titles: ["Permisos", "Asignados"], ariaLabel: "Permisos del usuario", items: [{ value: "read", label: "Leer" }, { value: "write", label: "Escribir" }, { value: "admin", label: "Administrar" }], value: ["read"], height: 200, onChange: (values) => console.log(values) });',
+'Splitter.basic': 'Splitter({ start: Text({ text: "Editor" }), end: Text({ text: "Vista previa" }) })',
+'Splitter.normal': 'Splitter({ sizes: [70, 30], minSize: 120, start: CodeViewer({ code }), end: Text({ text: "Resultado" }), onChange: (sizes) => console.log(sizes) })',
+'Splitter.full': 'const layout = Splitter({ direction: "vertical", sizes: [60, 40], minSize: 96, handleSize: 12, start: MediaHeader({ image, title: "Vídeo" }), end: ScrollRow({ children: comments }), onChange: ([top, bottom]) => console.log(top, bottom) });',
+'CommandPalette.basic': 'const palette = CommandPalette({ commands: ["Nuevo archivo", "Abrir carpeta", "Guardar"] });\npalette.open();',
+'CommandPalette.normal': 'const palette = CommandPalette({ commands: [{ label: "Ir a inicio", icon: "home", shortcut: "G H", onPress: () => console.log("/") }, { label: "Nuevo proyecto", icon: "add", onPress: () => console.log("crear") }], onSelect: (command) => console.log(command.label) });',
+'CommandPalette.full': 'const palette = CommandPalette({ ariaLabel: "Acciones", placeholder: "Buscar una acción…", maxResults: 8, commands: actions.map((a) => ({ label: a.title, icon: a.icon, keywords: a.aliases.join(" "), shortcut: a.keys, disabled: !a.allowed, onPress: a.run })), onClose: () => console.log("cerrada") });',
+'PullToRefresh.basic': 'PullToRefresh({ onRefresh: () => console.log("recargar"), child: ListView({ children: posts }) })',
+'PullToRefresh.normal': 'const fetchInbox = () => Promise.resolve([]);\nconst inbox = PullToRefresh({ threshold: 64, onRefresh: async () => { const fresh = await fetchInbox(); console.log(fresh); }, child: list });',
+'PullToRefresh.full': 'const loadOlder = () => Promise.resolve();\nconst chat = PullToRefresh({ height: 480, maxPull: 120, onRefresh: () => loadOlder(), child: ListView({ children: messages }) });',
+'SignaturePad.basic': 'SignaturePad({ onChange: (value) => console.log(value.length) })',
+'SignaturePad.normal': 'SignaturePad({ width: 360, height: 180, penWidth: 3, onChange: (value) => console.log(value.length) })',
+'SignaturePad.full': 'const consent = SignaturePad({ ariaLabel: "Firma de consentimiento", hint: "Firma dentro del recuadro", clearText: "Borrar", backgroundColor: colors.card, onChange: (value) => console.log(value.length) });',
+'Hero.basic': 'const cover = Hero({ tag: "cover", child: Image({ src: poster, width: 80 }) });',
+'Hero.normal': 'const card = Hero({ tag: "post-" + post.id, child: Image({ src: post.cover }) });\n// en la pantalla de detalle, el mismo tag:\nconst header = Hero({ tag: "post-" + post.id, child: Image({ src: post.cover, width: 320 }) });',
+'Hero.full': 'const thumb = Hero({ tag: "photo-" + photo.id, duration: 260, curve: "cubic-bezier(.2,0,0,1)", child: Image({ src: photo.small, borderRadius: 12 }) });',
 'Radio.normal': 'Radio({ selected: option === "a", onSelect: () => console.log("a"), label: "Option A" })',
 'Radio.full': '''Radio({
     selected: paymentMethod === "card",
@@ -437,6 +509,7 @@ Column({
 
 'Rating.basic': 'Rating({ value: 3 })',
 'Rating.normal': 'Rating({ value: rating, max: 5, onChange: setRating, showValue: true })',
+'Rating.disabled': 'Rating({ value: 3, disabled: true })',
 'Rating.full': '''Rating({
     value: 4.5,
     max: 5,
@@ -508,7 +581,11 @@ Column({
 })''',
 
 'AlertDialog.basic': 'AlertDialog({ title: "Alert", message: "Something happened" })',
+'Alert.basic': 'Alert({ message: "Guardado como borrador." })',
+'Alert.normal': 'Alert({ type: "warning", title: "Cuidado", message: "Quedan 2 GB de espacio." })',
+'Alert.full': 'Alert({ type: "error", title: "No se pudo enviar", message: "Revisa tu conexión e inténtalo de nuevo.", action: Button({ text: "Reintentar", onPress: () => console.log("retry") }), dismissible: true, onDismiss: () => console.log("dismissed") })',
 'AlertDialog.normal': 'AlertDialog({ title: "Delete?", message: "Are you sure?", onConfirm: deleteItem })',
+'AlertDialog.controller': 'const alert = AlertDialog({ title: \"Delete file?\", message: \"Undone?\" });\nalert.open();\nalert.update({ content: Text({ text: \"Nuevo cuerpo\" }) });\nalert.setLoading(true, \"Guardando…\");\nalert.destroy();',
 'AlertDialog.full': '''AlertDialog({
     title: "Confirm deletion",
     message: "This action cannot be undone.",
@@ -571,6 +648,50 @@ Column({
         { text: "Delete", icon: "delete", danger: true, onPress: () => console.log("delete") }
     ]
 })''',
+'ContextMenu.basic': '''ContextMenu({
+    child: Text({ text: "Click derecho aquí" }),
+    items: [{ label: "Copiar" }, { label: "Pegar" }]
+})''',
+'ContextMenu.normal': '''ContextMenu({
+    child: Card({ padding: 16, child: Text({ text: "Pedido #42" }) }),
+    items: [
+        { label: "Abrir", icon: "open_in_new", onPress: () => console.log("open") },
+        { label: "Archivar", icon: "archive", onPress: () => console.log("archive") }
+    ]
+})''',
+'ContextMenu.full': '''const row = ContextMenu({
+    child: ListTile({ title: "Informe.pdf", subtitle: "2.4 MB" }),
+    width: 240,
+    items: [
+        { label: "Descargar", icon: "download", onPress: () => console.log("download") },
+        { label: "Renombrar", icon: "edit", onPress: () => console.log("rename") },
+        { label: "Eliminar", icon: "delete", danger: true, onPress: () => console.log("delete") }
+    ]
+});
+row.open(120, 80);''',
+'Popover.basic': '''Popover({
+    child: Button({ text: "Filtros" }),
+    content: Text({ text: "Nada que filtrar todavía." })
+})''',
+'Popover.normal': '''Popover({
+    child: Button({ text: "Perfil" }),
+    placement: "bottom",
+    content: Column({ gap: 8, children: [Text({ text: "Ana Torres" }), Button({ text: "Salir" })] })
+})''',
+'Popover.full': '''const pop = Popover({
+    child: Icon({ name: "tune", size: 24, onPress: () => pop.toggle() }),
+    placement: "right",
+    width: 260,
+    onOpenChange: (open) => console.log("open", open),
+    content: Column({
+        gap: 12,
+        children: [
+            Text({ text: "Filtros", weight: 600 }),
+            Checkbox({ label: "Solo activos" }),
+            Button({ text: "Aplicar", onPress: () => pop.close() })
+        ]
+    })
+});''',
 'Menu.normal': '''Menu({
     label: "Project actions",
     items: [
@@ -790,7 +911,10 @@ Column({
 'Router.destroyDrawer': 'destroyDrawer()',
 
 'ListView.basic': 'ListView({ data: ["A", "B"], renderItem: (item) => Text({ text: item }) })',
-'ListView.normal': 'const users = [{ name: "Ada" }, { name: "Linus" }];\nListView({ data: users, renderItem: (user) => ListTile({ title: user.name }), itemSize: 70 })',
+'SwipeToDismiss.basic': 'SwipeToDismiss({ child: ListTile({ title: "Mensaje 1" }) })',
+'SwipeToDismiss.normal': 'SwipeToDismiss({ child: ListTile({ title: "Descarga", subtitle: "video.mp4" }), onDismiss: () => console.log("discarded") })',
+'SwipeToDismiss.full': 'SwipeToDismiss({ width: 320, direction: "right", threshold: 0.3, background: Container({ padding: 16, bgColor: colors.danger, child: Icon({ name: "delete", color: colors.onPrimary }) }), onDismiss: () => SnackBar({ message: "Descartado", action: "Deshacer" }), child: ListTile({ title: "Pedido #42", subtitle: "En preparación" }) })',
+'ListView.normal': 'const users = [{ name: "Ada" }, { name: "Linus" }];\nListView({ data: users, renderItem: (user) => ListTile({ title: user.name }), itemSize: 70, onVisibleRangeChange: (range) => console.log(range) })',
 'ListView.full': '''const products = [{ name: "Keyboard" }, { name: "Mouse" }];
 const isLoading = false;
 const hasMore = true;
@@ -848,6 +972,7 @@ GridView({
 
 'DataTable.basic': 'DataTable({ columns: ["Name", "Age"], rows: [{ Name: "John", Age: 30 }] })',
 'DataTable.normal': 'const users = [{ id: 1, name: "Ada" }, { id: 2, name: "Linus" }];\nDataTable({ columns: [{ key: "id", label: "ID" }, { key: "name", label: "Name" }], rows: users, onRowClick: (row) => console.log(row) })',
+'DataTable.states': 'DataTable({ columns: ["Name", "Role"], rows: [], loading: false, emptyText: "Todavía no hay usuarios", selectable: true, selectedRows: [], onSelectionChange: (indices) => console.log(indices) })',
 'DataTable.full': '''const userList = [{ id: 1, name: "Ada", status: "open" }];
 
 DataTable({
@@ -878,6 +1003,7 @@ DataTable({
 
 'Canvas.basic': 'Canvas({ width: 300, height: 150 })',
 'Canvas.normal': 'Canvas({ width: "100%", height: 180, bufferWidth: 600, bufferHeight: 360 })',
+'Canvas.sharp': 'Canvas({ width: 320, height: 180, pixelRatio: "auto", autoResize: true, onResize: (box) => console.log(box) })',
 'Canvas.full': '''Canvas({
     width: "100%",
     height: 200,
@@ -1042,6 +1168,7 @@ map.setFollowUser(true);''',
 
 'Video.basic': 'Video({ src: "video.mp4" })',
 'Video.normal': 'Video({ src: "https://example.com/movie.mp4", controls: true, autoplay: false, width: "100%", height: 360 })',
+'Video.captions': 'Video({ src: "movie.mp4", controls: true, captions: [{ src: "subs.es.vtt", lang: "es", label: "Español", default: true }, { src: "subs.en.vtt", lang: "en", label: "English" }] })',
 'Video.full': '''Video({
     src: "https://example.com/stream.m3u8",
     width: "100%",
@@ -1103,6 +1230,12 @@ map.setFollowUser(true);''',
 })''',
 
 'AnimatedBox.basic': 'AnimatedBox({ animations: [{ effect: "scale", from: 1, to: 1.2 }], child: Text({ text: "Animate" }) })',
+'AnimatedSwitcher.basic': 'AnimatedSwitcher({ content: Text({ text: "3 resultados" }) })',
+'AnimatedSwitcher.normal': 'const switcher = AnimatedSwitcher({ duration: 260, content: Text({ text: "Cargando…" }) });\nswitcher.switchTo(Text({ text: "Listo" }));',
+'AnimatedSwitcher.full': 'const panel = AnimatedSwitcher({ content: Card({ padding: 16, child: Text({ text: "Día" }) }) });\nconst pick = (name) => panel.switchTo(Card({ padding: 16, child: Text({ text: name }) }));',
+'Marquee.basic': 'Marquee({ child: Text({ text: "Envío gratis a partir de 30 €" }) })',
+'Marquee.normal': 'Marquee({ child: Text({ text: "Song name — Artist" }), speed: 40 })',
+'Marquee.full': 'Marquee({ child: Row({ gap: 8, children: [Icon({ name: "bolt", size: 16 }), Text({ text: "Oferta del día" })] }), speed: 80, direction: "right", gap: 32, pauseOnHover: true })',
 'AnimatedBox.normal': 'AnimatedBox({ animations: [{ effect: "opacity", from: 0, to: 1, duration: 500 }], child: Card({ child: Text({ text: "Fade in" }) }) })',
 'AnimatedBox.full': '''AnimatedBox({
     animations: [
@@ -1267,6 +1400,9 @@ map.setFollowUser(true);''',
 })''',
 
 'Stepper.basic': 'Stepper({ steps: [{ label: "Step 1", content: Text({ text: "Content" }) }] })',
+'Breadcrumb.basic': 'Breadcrumb({ items: [{ label: "Inicio" }, { label: "Productos" }] })',
+'Breadcrumb.normal': 'Breadcrumb({ items: [{ label: "Inicio", onPress: () => goTo("/") }, { label: "Usuarios", onPress: () => goTo("/users") }, { label: "Ana" }] })',
+'Breadcrumb.full': 'Breadcrumb({ items: [{ label: "Inicio", onPress: () => goTo("/") }, { label: "Usuarios", onPress: () => goTo("/users") }, { label: "Listas", onPress: () => goTo("/users/lists") }, { label: "Ana", onPress: () => goTo("/users/ana") }, { label: "Perfil" }], maxItems: 4, separator: "chevron_right", ariaLabel: "Estás en" })',
 'Stepper.normal': '''Stepper({
     steps: [{ label: "Info", content: Text({ text: "Info" }) }, { label: "Confirm", content: Text({ text: "Confirm" }) }],
     activeStep: 0,
@@ -1296,6 +1432,9 @@ map.setFollowUser(true);''',
 })''',
 
 'ThemePicker.basic': 'ThemePicker({})',
+'ColorPicker.basic': 'ColorPicker({ colors: ["#6366f1", "#10b981", "#f59e0b", "#ef4444"] })',
+'ColorPicker.normal': 'ColorPicker({ colors: ["#6366f1", "#10b981", "#f59e0b"], value: "#10b981", onChange: (color) => console.log(color) })',
+'ColorPicker.full': 'ColorPicker({ columns: 4, swatchSize: 44, ariaLabel: "Color de acento", onChange: (color) => console.log("accent", color) })',
 'ThemePicker.normal': 'ThemePicker({ size: 48, showLabels: true, onChange: (id) => console.log("accent:", id) })',
 'SettingsScreen.sidebar': '''SettingsScreen({
     sidebarPinned: true,
@@ -1448,9 +1587,14 @@ map.setFollowUser(true);''',
 'Divider.basic': 'Divider()',
 'Divider.normal': 'Divider({ margin: 16, thickness: 1, color: colors.border })',
 'Divider.full': 'Divider({ orientation: "horizontal", thickness: 2, margin: { top: 8, bottom: 8 }, color: "#e2e8f0", opacity: 0.8 })',
+'EmptyState.basic': 'EmptyState({ title: "No hay resultados" })',
+'EmptyState.normal': 'EmptyState({ icon: "search_off", title: "No hay resultados", message: "Prueba con otra búsqueda." })',
+'EmptyState.full': 'EmptyState({ icon: "inbox", title: "Nada por aquí", message: "Cuando llegue un pedido aparecerá en esta lista.", action: Button({ text: "Recargar", onPress: () => console.log("reload") }) })',
 
 'Chip.basic': 'Chip({ label: "Tag" })',
 'Chip.normal': 'Chip({ label: "React", icon: "star", onDelete: () => console.log("remove") })',
+'Chip.selected': 'Chip({ label: "Filtro", onPress: () => console.log("toggle"), selected: true })',
+'Chip.disabled': 'Chip({ label: "No disponible", onPress: () => console.log("no"), disabled: true })',
 'Chip.full': '''Chip({
     label: "FletBox",
     icon: "rocket_launch",
@@ -1531,6 +1675,9 @@ console.log("code block");
 })''',
 
 'ListTile.basic': 'ListTile({ title: "Home", subtitle: "Go to home" })',
+'Timeline.basic': 'Timeline({ items: [{ title: "Pedido creado" }, { title: "Enviado" }, { title: "Entregado" }] })',
+'Timeline.normal': 'Timeline({ items: [{ title: "Pedido creado", time: "10:32", active: true }, { title: "Enviado", description: "En camino" }, { title: "Entregado" }] })',
+'Timeline.full': 'Timeline({ items: [{ title: "Pago confirmado", time: "10:30", color: colors.success }, { title: "Preparando", time: "10:35", active: true }, { title: "En reparto", time: "11:02", description: "Llega hoy antes de las 18:00" }], dotSize: 14, lineColor: colors.divider, activeColor: colors.primary })',
 'ListTile.normal': 'ListTile({ leftItem: Icon({ name: "mail" }), title: "Inbox", subtitle: "3 new messages", rightItem: Icon({ name: "chevron_right" }), onPress: () => console.log("inbox") })',
 'ListTile.full': '''ListTile({
     leftItem: Avatar({ name: "JD" }),

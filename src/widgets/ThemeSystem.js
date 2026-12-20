@@ -14,6 +14,7 @@
  * selection without being asked.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 import { Container } from "./Container.js";
 import { Row } from "./Row.js";
 import { Column } from "./Column.js";
@@ -56,7 +57,8 @@ import { ButtonGroup } from "./ButtonGroup.js";
  * @returns {HTMLElement} The panel root.
  */
 export const ThemeSystem = (props = {}) => {
-  const { onChange, labels = {}, ...rest } = props;
+  let { onChange, labels = {}, ...rest } = props;
+  let changeHandler = onChange;
   const L = {
     brightness: "Brightness",
     both: "Both",
@@ -85,7 +87,7 @@ export const ThemeSystem = (props = {}) => {
 
   const notify = () => {
     render();
-    if (typeof onChange === "function") onChange();
+    if (typeof changeHandler === "function") changeHandler();
   };
 
   const row = ({ icon, label, value = "", valueIcon = "", onPress = null, children = [] }) =>
@@ -350,6 +352,14 @@ export const ThemeSystem = (props = {}) => {
   }
 
   render();
+  composeUpdate(root, ["labels", "onChange"], (next) => {
+    if (next.labels !== undefined) {
+      Object.assign(L, next.labels);
+      render();
+    }
+    if (next.onChange !== undefined) changeHandler = next.onChange;
+  });
+
   return root;
 };
 

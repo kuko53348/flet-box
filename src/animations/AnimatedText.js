@@ -10,6 +10,29 @@
 import { Container } from "../widgets/Container.js";
 import { AnimatedBox } from "./AnimatedBox.js";
 import { Text } from "../widgets/Text.js";
+import { stagger } from "./motion.js";
+
+/**
+ * A step delay as milliseconds. `AnimatedBox` reads a number as ms and a unit
+ * string by its suffix, but this module has to add two delays together, which
+ * needs one unit first.
+ *
+ * @param {number|string|undefined} value
+ * @param {number} fallback
+ * @returns {number}
+ */
+const toMs = (value, fallback = 0) => {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && value >= 0 ? value : fallback;
+  }
+  if (typeof value !== "string") return fallback;
+  const text = value.trim();
+  const parsed = parseFloat(text);
+  if (!Number.isFinite(parsed) || parsed < 0) return fallback;
+  if (/ms\s*$/i.test(text)) return parsed;
+  if (/s\s*$/i.test(text)) return parsed * 1000;
+  return parsed;
+};
 
 /**
  * Splits text into user-perceived characters. `split("")` cuts by UTF-16 code
@@ -41,7 +64,8 @@ const splitGraphemes = (text) => {
  *   (no per-character delay). When `false`, each character is delayed by `delayBetween` seconds
  *   multiplied by its index.
  * @param {number}          [props.delayBetween=0.1] - Seconds between consecutive character animations
- *   (only used when `sameTime` is `false`).
+ *   (only used when `sameTime` is `false`). The stagger caps at 8 characters, so a
+ *   long paragraph cannot become a multi-second wait.
  * @param {"row"|"column"}  [props.orientation="row"] - Flex direction for the character container.
  *   `"row"` lays characters horizontally (normal reading order);
  *   `"column"` stacks them vertically.
@@ -73,6 +97,9 @@ export const AnimatedText = ({
     flexDirection: orientation === "row" ? "row" : "column",
     flexWrap: orientation === "row" ? "wrap" : "nowrap",
     alignItems: orientation === "row" ? "center" : "flex-start",
+    // The word is announced once. The letters are decoration for the eye: a
+    // reader that walks them hears "H o l a" as four fragments.
+    "aria-label": originalText,
   });
 
   const letters = splitGraphemes(originalText);
@@ -85,18 +112,24 @@ export const AnimatedText = ({
         display: "inline-block",
         width: orientation === "row" ? "0.3em" : "100%",
         height: orientation === "column" ? "0.3em" : "auto",
+        "aria-hidden": "true",
       });
       container.appendChild(space);
       return;
     }
 
-    // Compute per-character delay based on position (0 when sameTime is true)
-    const baseDelay = sameTime ? 0 : index * delayBetween;
+    // Per-character delay, capped like every other stagger: 20 letters at
+    // 0.1s is a two-second entrance. `delayBetween` is in seconds (the
+    // documented unit, kept for compatibility); AnimatedBox reads ms.
+    const baseDelay = sameTime
+      ? 0
+      : stagger(index, { step: (Number(delayBetween) || 0) * 1000, max: 8 });
 
-    // Copy all animation descriptors, overriding delay with the per-character value
+    // A step's own delay is part of its timing: add it to the letter's delay
+    // instead of overwriting it.
     const letterAnimations = animations.map((anim) => ({
       ...anim,
-      delay: `${baseDelay}s`,
+      delay: toMs(anim.delay, 0) + baseDelay,
     }));
 
     // Createste a new Text widget for this single character, inheriting all original
@@ -106,6 +139,9 @@ export const AnimatedText = ({
       text: letter,
       children: undefined,
     });
+
+    // The container's aria-label carries the word; a letter is not a word.
+    letterWidget.setAttribute("aria-hidden", "true");
 
     // Match the flex layout of the container
     letterWidget.style.display =

@@ -9,6 +9,7 @@ import { readableInk } from "../utils/readableInk.js";
 
 import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { afterTransition } from "../helpers/afterTransition.js";
 
 /**
  * SnackBar - Temporary notification
@@ -121,7 +122,8 @@ export function SnackBar(options = {}) {
   });
 
   let timeoutId = null;
-  let removeTimer = null;
+  // Pending removal after the exit transition; the event decides when it runs.
+  let cancelRemove = null;
   let rafId = null;
   // `close()` must fire `onClose` exactly once per showing and must win any
   // race against the pending `show()` frame, otherwise closing a toast right
@@ -132,9 +134,9 @@ export function SnackBar(options = {}) {
 
   const show = () => {
     closed = false;
-    if (removeTimer !== null) {
-      clearTimeout(removeTimer);
-      removeTimer = null;
+    if (cancelRemove !== null) {
+      cancelRemove();
+      cancelRemove = null;
     }
     if (rafId !== null) cancelAnimationFrame(rafId);
     if (!snackbar.parentNode) document.body.appendChild(snackbar);
@@ -172,12 +174,12 @@ export function SnackBar(options = {}) {
       position === "bottom"
         ? `translateY(calc(100% + ${toREM(margin)}))`
         : `translateY(calc(-100% - ${toREM(margin)}))`;
-    removeTimer = setTimeout(() => {
-      removeTimer = null;
+    cancelRemove = afterTransition(snackbar, () => {
+      cancelRemove = null;
       if (snackbar.parentNode) snackbar.parentNode.removeChild(snackbar);
       if (announcer.parentNode) announcer.parentNode.removeChild(announcer);
       if (onClose) onClose();
-    }, animationDuration);
+    });
   };
 
   // Message
@@ -281,7 +283,7 @@ export function SnackBar(options = {}) {
   // for a toast that was already gone, and the announcer outlived the bar.
   snackbar.onUnmount(() => {
     if (timeoutId) { clearTimeout(timeoutId); timeoutId = null; }
-    if (removeTimer) { clearTimeout(removeTimer); removeTimer = null; }
+    if (cancelRemove) { cancelRemove(); cancelRemove = null; }
     if (rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
     closed = true;
     if (announcer.parentNode) announcer.parentNode.removeChild(announcer);

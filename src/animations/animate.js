@@ -21,7 +21,7 @@
 
 import { toREM } from "../utils/units.js";
 import { isColor, mixColor } from "./color.js";
-import { motionDuration } from "./motion.js";
+import { motionDuration, prefersReducedMotion } from "./motion.js";
 import { resolveEasing, spring as springCurve } from "./easings.js";
 
 // ========== INTERPOLATION HELPERS ==========
@@ -183,6 +183,14 @@ const formatTransformValue = (property, value) => {
  * @returns {number|string} The current value, or the property's neutral value.
  */
 const readAnimatedValue = (widget, property) => {
+  // A custom property is not a CSSStyleDeclaration member: it is read and
+  // written through get/setProperty.
+  if (typeof property === "string" && property.startsWith("--")) {
+    const inline = widget?.style?.getPropertyValue?.(property);
+    if (inline) return inline;
+    const computed = readComputedStyle(widget, property);
+    return computed !== undefined ? computed : 0;
+  }
   if (TRANSFORM_FUNCTIONS[property]) {
     const stored = transformParts.get(widget)?.get(property);
     if (stored !== undefined) return stored;
@@ -219,7 +227,10 @@ const readAnimatedValue = (widget, property) => {
 const readComputedStyle = (widget, property) => {
   if (typeof getComputedStyle !== "function") return undefined;
   if (!(widget instanceof Element)) return undefined;
-  const value = getComputedStyle(widget)[property];
+  const computed = getComputedStyle(widget);
+  const value = property.startsWith("--")
+    ? computed.getPropertyValue(property)
+    : computed[property];
   return value === "" || value === undefined ? undefined : value;
 };
 
@@ -258,6 +269,12 @@ const UNITLESS_STYLE_PROPS = new Set([
  */
 const writeAnimatedValue = (widget, property, value) => {
   if (!widget) return;
+  // A custom property has no property slot on the style object: assigning it
+  // created a JS expando and nothing painted.
+  if (typeof property === "string" && property.startsWith("--")) {
+    widget.style?.setProperty(property, String(value));
+    return;
+  }
   if (TRANSFORM_FUNCTIONS[property]) {
     if (!widget.style) return;
     writeTransformPart(widget, property, value);
@@ -348,8 +365,11 @@ export const stopAnimation = (widget, property) => {
  * @param {(progress: number) => number|string} [valueAt] - Custom value curve,
  *   receiving eased progress in `[0, 1]`. Used by `pulse` and the named
  *   transitions to keep a multi-phase gesture inside a single cancelable loop.
- * @param {(widget: HTMLElement|object) => void} [onDone] - Called when the loop
- *   ends — also when it is cancelled or replaced, so awaiting code never hangs.
+ * @param {(widget: HTMLElement|object, reason: "done"|"cancelled") => void} [onDone] - Called when
+ *   the loop ends: `"done"` when it ran to the end, `"cancelled"` when it was stopped or replaced,
+ *   so awaiting code never hangs and a group can tell the two apart.
+ * @param {number} [delayMs=0] - Milliseconds to hold before the first write; the
+ *   loop is registered (and cancelable) from the start.
  * @returns {() => boolean} Cancel function; true when it stopped a live loop.
  */
 export const runAnimation = (
@@ -361,6 +381,7 @@ export const runAnimation = (
   easing,
   valueAt,
   onDone,
+  delayMs = 0,
 ) => {
   // A negative duration makes elapsed/duration increasingly negative, so progress
   // never reaches 1 and the loop re-arms forever (and `animateAsync` never
@@ -369,6 +390,9 @@ export const runAnimation = (
   // Reduced motion goes through the same door: one frame that writes the end
   // value, so the state still lands and an `await` still resolves.
   const safeDuration = motionDuration(duration);
+  // The delay collapses with the duration under reduced motion: the state
+  // lands at once instead of after a wait the reader did not ask to see.
+  const safeDelay = prefersReducedMotion() ? 0 : Math.max(0, Number(delayMs) || 0);
   const startValue = from !== undefined ? from : readAnimatedValue(widget, property);
 
   // Replace the loop already animating this property instead of racing it.
@@ -377,17 +401,17 @@ export const runAnimation = (
   const startTime = performance.now();
   const state = { raf: 0, running: true, cancel: null };
 
-  const finish = () => {
+  const finish = (reason = "done") => {
     if (!state.running) return;
     state.running = false;
     unregisterLoop(widget, property, state);
-    if (onDone) onDone(widget);
+    if (onDone) onDone(widget, reason);
   };
 
   state.cancel = () => {
     if (!state.running) return false;
     cancelAnimationFrame(state.raf);
-    finish();
+    finish("cancelled");
     return true;
   };
 
@@ -395,10 +419,21 @@ export const runAnimation = (
 
   const step = (currentTime) => {
     if (!state.running) return;
-    const progress = Math.max(
-      0,
-      Math.min(1, (currentTime - startTime) / safeDuration),
-    );
+    const elapsed = currentTime - startTime;
+    // A delayed loop is alive but silent: it keeps its registry slot (a newer
+    // animation on the property replaces it) and its cancel works.
+    if (elapsed < safeDelay) {
+      state.raf = requestAnimationFrame(step);
+      return;
+    }
+    // A zero duration is one frame that writes the end value. Dividing by it
+    // gave NaN when the first timestamp equalled the start time, and every
+    // write that frame was "NaN" (dropped by the browser, so nothing moved
+    // and nothing warned).
+    const progress =
+      safeDuration > 0
+        ? Math.max(0, Math.min(1, (elapsed - safeDelay) / safeDuration))
+        : 1;
     const easedProgress = getEasing(easing, progress);
     const currentValue = valueAt
       ? valueAt(easedProgress)
@@ -415,6 +450,96 @@ export const runAnimation = (
 
   state.raf = requestAnimationFrame(step);
   return state.cancel;
+};
+
+/**
+ * One property of a multi-property animation: `[from, to]`, a target value, or
+ * `{ from, to }`.
+ *
+ * @param {*} spec
+ * @returns {{ from: (number|string|undefined), to: (number|string) }}
+ */
+const animationSpec = (spec) => {
+  if (Array.isArray(spec)) return { from: spec[0], to: spec[1] };
+  if (spec && typeof spec === "object") return { from: spec.from, to: spec.to };
+  return { from: undefined, to: spec };
+};
+
+/**
+ * Animates several properties of one widget as one handle.
+ *
+ * The handle is callable, so it keeps the old contract of `animate`'s return
+ * value (calling it cancels), and carries `cancel()`, a `finished` promise and
+ * a `done` outcome: `false` while running, `true` when every loop completed,
+ * `"cancelled"` when the handle stopped them. A `loop` never completes, so its
+ * handle only finishes on cancel.
+ *
+ * @param {HTMLElement|object} widget
+ * @param {Object<string, *>} properties - Property → `[from, to]`, target or `{ from, to }`.
+ * @param {{ duration?: number, easing?: string|Function, stagger?: number, loop?: boolean }} [options]
+ * @returns {Function & { cancel: () => boolean, finished: Promise<true|"cancelled">, done: false|true|"cancelled" }}
+ */
+const animateMany = (widget, properties, options = {}) => {
+  const { duration = 300, easing = "linear", stagger = 0, loop = false } = options;
+  const entries = Object.entries(properties || {});
+  let pending = entries.length;
+  let cancelled = false;
+  let resolveFinished;
+  const finished = new Promise((resolve) => {
+    resolveFinished = resolve;
+  });
+  const cancels = [];
+  const timers = [];
+
+  const handle = () => handle.cancel();
+  handle.done = false;
+  handle.finished = finished;
+
+  const settle = () => {
+    pending--;
+    if (pending > 0) return;
+    handle.done = cancelled ? "cancelled" : true;
+    resolveFinished(handle.done);
+  };
+
+  if (entries.length === 0) {
+    handle.done = true;
+    resolveFinished(true);
+    handle.cancel = () => false;
+    return handle;
+  }
+
+  handle.cancel = () => {
+    if (pending > 0) cancelled = true;
+    timers.forEach((timer) => clearTimeout(timer));
+    let stopped = false;
+    entries.forEach((_, index) => {
+      if (!cancels[index]) {
+        // A staggered entry that never started: its timer is gone and nothing
+        // else would ever settle it, so the finished promise would hang.
+        cancels[index] = () => false;
+        settle();
+      } else if (cancels[index]()) {
+        stopped = true;
+      }
+    });
+    return stopped;
+  };
+
+  entries.forEach(([property, spec], index) => {
+    const { from, to } = animationSpec(spec);
+    const run = () => {
+      cancels[index] = runAnimation(widget, property, from, to, duration, easing, null, (_, reason) => {
+        if (reason !== "done") cancelled = true;
+        if (loop && !cancelled) run();
+        else settle();
+      });
+    };
+    if (stagger > 0 && index > 0) timers.push(setTimeout(run, stagger * index));
+    else run();
+  });
+
+  return handle;
 };
 
 // ========== FIRE AND FORGET (No Promise) ==========
@@ -443,7 +568,48 @@ export const animate = (
   to,
   duration = 300,
   easing = "linear",
-) => runAnimation(widget, property, from, to, duration, easing, null);
+) => {
+  // Multi-property form: animate(widget, { opacity: [0, 1], scale: [0.5, 1] },
+  // { duration: 240 }). The third argument is the options object there.
+  if (property && typeof property === "object") {
+    return animateMany(widget, property, from && typeof from === "object" ? from : {});
+  }
+  return runAnimation(widget, property, from, to, duration, easing, null);
+};
+
+/**
+ * Runs animation steps one after another.
+ *
+ * A step is either a function (awaited; its result lands in the outcomes) or
+ * `{ target, to, duration, easing, stagger, loop }`, where `to` is the
+ * multi-property map of {@link animate}. The outcomes are each step's result,
+ * and a step that is cancelled (`"cancelled"`) ends the chain: the next one
+ * does not run on an element someone already stopped.
+ *
+ * @param {Array<Function|{ target: *, to?: Object, properties?: Object, duration?: number, easing?: string|Function, stagger?: number, loop?: boolean }>} [steps=[]]
+ * @returns {Promise<Array<*>>} One outcome per step that ran.
+ */
+export const sequence = async(steps = []) => {
+  const outcomes = [];
+  for (const step of steps) {
+    if (!step) continue;
+    if (typeof step === "function") {
+      outcomes.push(await step());
+      continue;
+    }
+    if (!step.target) continue;
+    const handle = animate(step.target, step.properties || step.to || {}, {
+      duration: step.duration,
+      easing: step.easing,
+      stagger: step.stagger,
+      loop: step.loop,
+    });
+    const outcome = await handle.finished;
+    outcomes.push(outcome);
+    if (outcome === "cancelled") break;
+  }
+  return outcomes;
+};
 
 // ========== ASYNC ANIMATION (Returns Promise) ==========
 

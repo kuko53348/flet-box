@@ -311,6 +311,11 @@ for (const page of pages) {
       // widget never needs to mention it.
       continue;
     }
+    // A scoped special resolves to its fallback on every widget that does not
+    // declare it (`getPropDefinition`), so the engine still routes it there:
+    // `Container.direction` is the flex axis even though only JoinedGroup,
+    // ParallaxBox and AnimatedBox own the special meaning.
+    if (Array.isArray(def.widgets) && def.fallback && !def.widgets.includes(name)) continue;
     if (ENGINE_HANDLED.has(prop) || isReadIn(reach, prop)) continue;
     findings.DEAD.push({
       prop,

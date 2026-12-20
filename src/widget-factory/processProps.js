@@ -2,6 +2,10 @@
 import { getPropDefinition, ATTRIBUTE_DOM_SET, PASSTHROUGH_PREFIXES, CUSTOM_PROPERTY_PREFIX } from "./translateProps.js";
 import { toREM } from "./remTool.js"; // Centralized REM conversion utility
 import { resolveReactive } from "./reactiveValue.js";
+import { pick } from "../tools/breakpoints.js";
+
+// Hoisted: these were rebuilt on every prop of every widget.
+const FIELD_TAGS = new Set(["input", "textarea", "select"]);
 
 /**
  * Processes raw props and classifies them into:
@@ -17,17 +21,30 @@ import { resolveReactive } from "./reactiveValue.js";
  *   used only to produce readable warnings. Falls back to the capitalized tag.
  * @returns {{ style: Object, events: Object, attributes: Object, textContent: *, special: Object }}
  */
+/**
+ * How many times a prop set has been processed. The perf guard reads it: a
+ * no-op update must not add a call (it is not part of the public API).
+ */
+export const processPropsStats = { calls: 0 };
+
 export const processProps = (props, tag = "div", widgetName = null) => {
+  processPropsStats.calls += 1;
   const style = {};
   const events = {};
   const attributes = {};
   const special = {};
   let textContent = null;
+  // Which prop wrote it: several text props share one `textContent`.
+  let textSource = null;
 
   // Derive widget name from tag (e.g., 'div' → 'Div', 'span' → 'Span')
   const name = widgetName || tag.charAt(0).toUpperCase() + tag.slice(1);
 
-  for (const [key, rawValue] of Object.entries(props)) {
+  // A for-in over the own keys, not Object.entries: entries builds one array
+  // per prop (and one for the pairs) on every single widget.
+  for (const key in props) {
+    if (!Object.prototype.hasOwnProperty.call(props, key)) continue;
+    const rawValue = props[key];
     if (rawValue === undefined || rawValue === null) continue;
     // Resolve the reactive-prop protocol once, here. A live value must be READ
     // now so `width: count` yields a number (and gets its px/rem unit), and a
@@ -60,12 +77,22 @@ export const processProps = (props, tag = "div", widgetName = null) => {
     if (def) {
       switch (def.type) {
         case "style": {
+          // A plain object on a style prop is a responsive value:
+          // `{ xs: 8, md: 16 }` resolves against the current breakpoint (and is
+          // re-resolved on every repaint, so a crossing repaints it). It used
+          // to reach CSS as "[object Object]" and be dropped in silence.
+          const responsive =
+            value && typeof value === "object" && !Array.isArray(value);
           // Shorthands may fan out to several CSS props (e.g. `px` →
           // paddingLeft + paddingRight). Everything else writes to its domProp.
-          const cssValue = applyUnit(def, value);
+          const cssValue = applyUnit(def, responsive ? pick(value) : value);
           if (cssValue === undefined) break;
-          const targets = def.targets || [def.domProp];
-          for (const target of targets) style[target] = cssValue;
+          // No targets array allocated for the common single-target prop.
+          if (def.targets) {
+            for (const target of def.targets) style[target] = cssValue;
+          } else {
+            style[def.domProp] = cssValue;
+          }
           break;
         }
         case "attribute":
@@ -77,12 +104,17 @@ export const processProps = (props, tag = "div", widgetName = null) => {
         case "text":
           // 'value' on input-like elements must be handled as a special prop,
           // not as text content, to avoid conflicting with the DOM's own value.
-          if (
-            key === "value" &&
-            ["input", "textarea", "select"].includes(tag)
-          ) {
+          if (key === "value" && FIELD_TAGS.has(tag)) {
             special[def.domProp] = value;
           } else {
+            // `text`, `label`, `caption`, `description`, `message`… all write
+            // textContent: the last key in object order used to win silently.
+            if (textSource !== null && textSource !== key) {
+              console.warn(
+                `⚠️ [${name}] "${key}" overwrites the text already set by "${textSource}".`,
+              );
+            }
+            textSource = key;
             textContent = value;
           }
           break;

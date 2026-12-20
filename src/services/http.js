@@ -275,8 +275,115 @@
  * }
  */
 
+/**
+ * One signal that aborts when either input does.
+ *
+ * A caller's own `signal` used to overwrite the timeout signal through the
+ * trailing `...rest`, so passing a cancel handle silently removed the timeout
+ * (a hung request stayed hung forever). Both now apply.
+ *
+ * @param {AbortSignal|undefined} caller
+ * @param {AbortSignal|undefined} timeout
+ * @returns {AbortSignal|undefined}
+ */
+const linkSignals = (caller, timeout) => {
+  if (!caller) return timeout;
+  if (!timeout) return caller;
+  if (typeof AbortSignal.any === "function") return AbortSignal.any([caller, timeout]);
+  // Older runtimes: a controller that follows whichever signal fires first.
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  for (const signal of [caller, timeout]) {
+    if (signal.aborted) {
+      controller.abort();
+      break;
+    }
+    signal.addEventListener("abort", abort, { once: true });
+  }
+  return controller.signal;
+};
+
+/**
+ * Bodies the browser must send as they are: JSON is only the shape of a plain
+ * object. A FormData that gets stringified becomes "{}" and loses its multipart
+ * boundary, and a Blob has to keep its own type.
+ *
+ * @param {*} body
+ * @returns {boolean}
+ */
+const isBinaryBody = (body) =>
+  (typeof FormData !== "undefined" && body instanceof FormData) ||
+  (typeof Blob !== "undefined" && body instanceof Blob) ||
+  (typeof URLSearchParams !== "undefined" && body instanceof URLSearchParams) ||
+  (typeof ArrayBuffer !== "undefined" &&
+    (body instanceof ArrayBuffer || ArrayBuffer.isView(body)));
+
+/**
+ * Reads the response in the shape the caller asked for, falling back to the
+ * content type the server sent.
+ *
+ * @param {Response} response
+ * @param {"json" | "text" | "blob" | "arrayBuffer" | "arraybuffer" | undefined} responseType
+ * @returns {Promise<*>}
+ */
+const readResponse = (response, responseType) => {
+  switch (responseType) {
+    case "blob":
+      return response.blob();
+    case "arrayBuffer":
+    case "arraybuffer":
+      return response.arrayBuffer();
+    case "text":
+      return response.text();
+    case "json":
+      return response.json();
+    default: {
+      const contentType = response.headers.get("content-type");
+      return contentType?.includes("application/json")
+        ? response.json()
+        : response.text();
+    }
+  }
+};
+
+/**
+ * Request interceptors, run in registration order just before `fetch`.
+ * @type {Set<Function>}
+ */
+const requestInterceptors = new Set();
+
+/**
+ * Registers a request interceptor: it receives the final URL and the fetch
+ * config and may return `{ url, config }` to rewrite them (an auth header, a
+ * base path, logging). One interceptor that throws is reported and skipped.
+ *
+ * @param {(url: string, config: Object) => ({ url?: string, config?: Object } | void)} interceptor
+ * @returns {Function} Unregister.
+ */
+export const addInterceptor = (interceptor) => {
+  if (typeof interceptor !== "function") return () => {};
+  requestInterceptors.add(interceptor);
+  return () => requestInterceptors.delete(interceptor);
+};
+
+const applyInterceptors = (url, config) => {
+  const next = { url, config };
+  for (const interceptor of [...requestInterceptors]) {
+    try {
+      const result = interceptor(next.url, next.config);
+      if (result && typeof result === "object") {
+        if (typeof result.url === "string" && result.url) next.url = result.url;
+        if (result.config) next.config = result.config;
+      }
+    } catch (error) {
+      console.error("HTTP interceptor failed:", error);
+    }
+  }
+  return next;
+};
+
 async function httpRequest(method, url, options = {}) {
-  const { body, headers = {}, params = {}, timeout = 30000, ...rest } = options;
+  const { body, headers = {}, params = {}, timeout = 30000, signal, responseType, ...rest } = options;
 
   const queryString = new URLSearchParams(
     Object.entries(params).filter(([, value]) => value !== null && value !== undefined),
@@ -284,30 +391,29 @@ async function httpRequest(method, url, options = {}) {
   const separator = url.includes("?") ? "&" : "?";
   const finalUrl = queryString ? `${url}${separator}${queryString}` : url;
 
+  const binary = body !== undefined && isBinaryBody(body);
   const config = {
     method: method.toUpperCase(),
     headers: {
-      "Content-Type": "application/json",
+      // A FormData needs the browser's own multipart boundary, and a Blob its
+      // type: claiming JSON there corrupted the request.
+      ...(binary ? {} : { "Content-Type": "application/json" }),
       ...headers,
     },
-    signal: AbortSignal.timeout(timeout),
+    signal: linkSignals(signal, AbortSignal.timeout(timeout)),
     ...rest,
   };
 
   if (body !== undefined) {
-    config.body = typeof body === "string" ? body : JSON.stringify(body);
+    config.body = typeof body === "string" || binary ? body : JSON.stringify(body);
   }
 
-  try {
-    const response = await fetch(finalUrl, config);
+  const request = applyInterceptors(finalUrl, config);
 
-    let data;
-    const contentType = response.headers.get("content-type");
-    if (contentType?.includes("application/json")) {
-      data = await response.json();
-    } else {
-      data = await response.text();
-    }
+  try {
+    const response = await fetch(request.url, request.config);
+
+    const data = await readResponse(response, responseType);
 
     if (!response.ok) {
       const error = new Error(

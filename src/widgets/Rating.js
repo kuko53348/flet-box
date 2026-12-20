@@ -18,6 +18,7 @@ export const Rating = (props = {}) => {
     onChange,
     onPress,
     readOnly = false,
+    disabled = false,
     size = 20,
     activeColor: propActiveColor,
     inactiveColor: propInactiveColor,
@@ -34,6 +35,9 @@ export const Rating = (props = {}) => {
 
   let changeHandler = onChange;
   let pressHandler = onPress;
+  let isDisabled = Boolean(disabled);
+  /** readOnly shows a score; disabled is a control that refuses. Neither reacts. */
+  const inert = () => readOnly || isDisabled;
 
   // Colors from theme
   //
@@ -97,7 +101,7 @@ export const Rating = (props = {}) => {
     // The announced state and the roving stop follow the drawn stars, so a score
     // set from the keyboard, from a pointer or by `rating.value = 3` is heard the
     // same way.
-    if (!readOnly) {
+    if (!inert()) {
       const selected = Math.round(currentValue);
       for (let i = 0; i < max; i++) {
         const wrapper = starWrappers[i];
@@ -105,6 +109,8 @@ export const Rating = (props = {}) => {
         wrapper.setAttribute("aria-checked", String(selected === i + 1));
         wrapper.tabIndex = tabIndexFor(i);
       }
+    } else {
+      for (const wrapper of starWrappers) wrapper.tabIndex = -1;
     }
     if (starsContainer) starsContainer.setAttribute("aria-label", groupLabel());
   };
@@ -174,15 +180,18 @@ export const Rating = (props = {}) => {
    * walk five times through one control.
    */
   const tabIndexFor = (i) =>
-    i === (currentValue > 0 ? Math.min(Math.round(currentValue), max) - 1 : 0)
-      ? 0
-      : -1;
+    inert()
+      ? -1
+      : i === (currentValue > 0 ? Math.min(Math.round(currentValue), max) - 1 : 0)
+        ? 0
+        : -1;
 
   /**
    * Pick star `i + 1`. With `allowHalf`, pressing the star that is already the
    * whole score turns it into the half between it and the last one.
    */
   const pickStar = (i) => {
+    if (inert()) return;
     let newValue = i + 1;
     if (allowHalf && currentValue === newValue) newValue -= 0.5;
     setValue(newValue);
@@ -190,6 +199,7 @@ export const Rating = (props = {}) => {
 
   /** Move the keyboard and the score to star `index`. */
   const focusStar = (index) => {
+    if (inert()) return;
     const clamped = Math.min(Math.max(index, 0), max - 1);
     starWrappers[clamped]?.focus();
     setValue(clamped + 1);
@@ -208,13 +218,13 @@ export const Rating = (props = {}) => {
         display: "inline-flex",
         alignItems: "center",
         justifyContent: "center",
-        cursor: readOnly ? "default" : "pointer",
+        cursor: inert() ? "default" : "pointer",
         transition: "transform 0.1s ease",
         child: icon,
         // A star is picked with a thumb, so the cell — not the glyph — is the
         // target: 20 units of star inside a 40-unit box. A read-only rating shows a
         // score instead of a control, so it keeps its compact 4-unit gutter.
-        ...(readOnly
+        ...(inert()
           ? { padding: 4 }
           : { minWidth: TAP_MINIMUM, minHeight: TAP_MINIMUM }),
         // A score shown as filled stars is the only place that state lives: the
@@ -261,7 +271,7 @@ export const Rating = (props = {}) => {
       starIcons.push(icon);
       starWrappers.push(wrapper);
 
-      if (!readOnly) {
+      if (!inert()) {
         // ----- MOUSE EVENTS -----
         wrapper.addEventListener("mouseenter", (e) => {
           if (touchActive) return; // avoid conflict with touch
@@ -339,6 +349,8 @@ export const Rating = (props = {}) => {
     // so it is a picture of a number rather than a group of radios.
     role: readOnly ? "img" : "radiogroup",
     "aria-label": groupLabel(),
+    "aria-disabled": isDisabled ? "true" : undefined,
+    opacity: isDisabled ? 0.5 : 1,
   });
 
   // Ensure initial state
@@ -391,7 +403,7 @@ export const Rating = (props = {}) => {
   // owned here too: update({max}) used to set a junk attribute and keep the
   // old five stars, and a replaced onChange never fired.
   const RATING_PROP_KEYS = [
-    "value", "max", "readOnly", "size", "activeColor", "inactiveColor",
+    "value", "max", "readOnly", "disabled", "size", "activeColor", "inactiveColor",
     "iconActive", "iconInactive", "iconHalf", "allowHalf", "showValue",
     "valueColor", "valueSize", "onChange", "onPress",
   ];
@@ -406,6 +418,12 @@ export const Rating = (props = {}) => {
     }
     if (next.readOnly !== undefined) {
       readOnly = Boolean(next.readOnly);
+      restar = true;
+    }
+    if (next.disabled !== undefined) {
+      isDisabled = Boolean(next.disabled);
+      starsContainer.setAttribute("aria-disabled", String(isDisabled));
+      starsContainer.style.opacity = isDisabled ? "0.5" : "1";
       restar = true;
     }
     if (next.size !== undefined) size = next.size;

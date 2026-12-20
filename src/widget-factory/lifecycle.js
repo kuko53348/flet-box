@@ -14,6 +14,8 @@
  * - `_debugRegistrySize()` – internal diagnostic helper (not part of public API).
  */
 
+import { leave } from "../animations/transitions.js";
+
 const registeredWidgets = new Set();
 let globalObserver = null;
 
@@ -50,7 +52,8 @@ const stopObserverIfIdle = () => {
  * - A widget that was created but never mounted and is still disconnected
  *   (`_orphanScheduled`) is removed from the registry after one tick without
  *   clearing its handlers, allowing a late `appendChild` to re-mount it via
- *   `reregister`.
+ *   `reregister`. Its disposers run there (fired, not drained) so a widget that
+ *   never mounts cannot keep a reactive binding alive forever.
  *
  * @returns {void}
  */
@@ -95,6 +98,17 @@ const checkWidget = (widget) => {
         widget._orphanScheduled = false;
         if (!widget._mounted && !widget.isConnected) {
           registeredWidgets.delete (widget);
+          // A widget that never mounted never gets onUnmount, and the
+          // disposers it registered at construction (the reactive bindings
+          // among them) would keep it retained forever. Fired but not
+          // drained, exactly like the disconnect path above: a late
+          // appendChild → reregister still mounts it, and every disposer is
+          // idempotent by contract.
+          widget._unmountFns.forEach((fn) => {
+            try {
+              fn(widget);
+            } catch (_) {}
+          });
           stopObserverIfIdle();
         }
       }, 0);
@@ -178,8 +192,25 @@ export const addLifecycle = (widget) => {
   widget._unmountFns = [];
   widget._mounted = false;
 
-  widget.onMount = (fn) => typeof fn === "function" && widget._mountFns.push(fn);
-  widget.onUnmount = (fn) => typeof fn === "function" && widget._unmountFns.push(fn);
+  const registerMount = (fn) =>
+    typeof fn === "function" && widget._mountFns.push(fn);
+  const registerUnmount = (fn) =>
+    typeof fn === "function" && widget._unmountFns.push(fn);
+
+  // Both are called as methods AND assigned as properties (`el.onUnmount =
+  // fn`). A plain method made the assignment *replace* it, so the callback was
+  // never registered and whatever it was meant to release leaked. The accessor
+  // makes the two spellings mean the same thing.
+  for (const [name, register] of [
+    ["onMount", registerMount],
+    ["onUnmount", registerUnmount],
+  ]) {
+    Object.defineProperty(widget, name, {
+      configurable: true,
+      get: () => register,
+      set: register,
+    });
+  }
 
   /**
    * Synchronously fires mount callbacks when the widget is already in the DOM.
@@ -189,10 +220,30 @@ export const addLifecycle = (widget) => {
    *
    * @returns {HTMLElement} The widget itself (for chaining).
    */
+  /**
+   * Animates the widget out and unmounts it. Idempotent: the first call starts
+   * the exit and every later call returns the same promise.
+   *
+   * @param {object} [options] - See `leave`.
+   * @returns {Promise<HTMLElement>}
+   */
+  widget.exit = (options) => {
+    if (!widget._fbExit) widget._fbExit = leave(widget, options);
+    return widget._fbExit;
+  };
+
   widget.triggerMount = () => {
     if (!widget._mounted && widget.isConnected) {
       widget._mounted = true;
-      widget._mountFns.forEach((fn) => fn(widget));
+      widget._mountFns.forEach((fn) => {
+        // One throwing mount callback must not abort the rest of the sweep:
+        // the observer callback is shared by every widget in the document.
+        try {
+          fn(widget);
+        } catch (error) {
+          console.error("⚠️ [lifecycle] onMount callback threw:", error);
+        }
+      });
     }
     return widget;
   };

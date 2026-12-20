@@ -57,6 +57,7 @@ const tree = TreeView({
 | `fontSize` | `number` | Size of the font. |
 | `iconSize` | `number` | Size of the field icons. |
 | `transitionDuration` | `string` | Duration for the transition, in milliseconds. |
+| `ariaLabel` | `string` | Label for the aria. |
 
 ### Common props
 
@@ -74,6 +75,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `z` | `number` | Alias of `zIndex`. |
 | `end` | `Size` | Logical alias of `right`, used by the stack placement shorthands. |
 | `start` | `Size` | Logical alias of `left`, used by the stack placement shorthands. |
+| `key` | `string` | The `key` value for the widget. |
 | `inset` | `Size` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
 | `left` | `Size` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
 | `bottom` | `Size` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |
@@ -97,6 +99,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `borderLeft` | `string` | The left edge of the border alone, for a widget whose rim differs per side. |
 | `borderRight` | `string` | The right edge of the border alone, for a widget whose rim differs per side. |
 | `cursor` | `string` | CSS `cursor` value: what the pointer becomes over the widget (`pointer`, `grab`, `not-allowed`). |
+| `pointerEvents` | `'auto' \| 'none' \| 'all' \| 'visible' \| 'painted' \| 'fill' \| 'stroke' \| string` | The `pointerEvents` value for the widget. |
 | `display` | `string` | CSS `display` value for the container. |
 | `boxSizing` | `'border-box' \| 'content-box'` | Which box `width` and `height` measure: `border-box` keeps the size you asked for and pushes padding inward. |
 | `flexDirection` | `'row' \| 'column' \| 'row-reverse' \| 'column-reverse'` | Main axis of a flex container: `row` places children side by side, `column` stacks them. |
@@ -113,6 +116,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `paddingRight` | `Size` | Space inside the widget, on the right edge only. |
 | `paddingBottom` | `Size` | Space inside the widget, on the bottom edge only. |
 | `paddingLeft` | `Size` | Space inside the widget, on the left edge only. |
+| `paddingStart` | `Size` | The `paddingStart` value for the widget. |
+| `paddingEnd` | `Size` | The `paddingEnd` value for the widget. |
 | `pt` | `Size` | Alias of `paddingTop`. |
 | `pr` | `Size` | Alias of `paddingRight`. |
 | `pb` | `Size` | Alias of `paddingBottom`. |
@@ -122,6 +127,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `marginRight` | `Size` | Space outside the widget, on the right edge only. |
 | `marginBottom` | `Size` | Space outside the widget, on the bottom edge only. |
 | `marginLeft` | `Size` | Space outside the widget, on the left edge only. |
+| `marginStart` | `Size` | The `marginStart` value for the widget. |
+| `marginEnd` | `Size` | The `marginEnd` value for the widget. |
 | `mt` | `Size` | Alias of `marginTop`. |
 | `mr` | `Size` | Alias of `marginRight`. |
 | `mb` | `Size` | Alias of `marginBottom`. |
@@ -205,6 +212,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
 | `onClick` | `(event?: Event) => void` | Callback fired when the widget is clicked. Alias: `onPress`. |
+| `onLongPress` | `(event?: Event) => void` | Event handler for the `onLongPress` event. |
+| `longPressDelay` | `number` | Delay before the long press, in milliseconds. |
 | `onHover` | `(event?: Event) => void` | Event handler for the `onHover` event. |
 | `onHoverEnd` | `(event?: Event) => void` | Event handler for the `onHoverEnd` event. |
 | `onclick` | `(event?: Event) => void` | Lowercase alias of `onClick`, kept because the shipped templates and the HTML habit write it. |
@@ -217,6 +226,9 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `whiteSpace` | `'normal' \| 'nowrap' \| 'pre' \| 'pre-wrap' \| 'pre-line' \| string` | The `whiteSpace` value for the widget. |
 | `id` | `string` | DOM `id` for the rendered element. |
 | `className` | `string` | CSS class names applied to the rendered element. |
+| `css` | `Record<string, string \| number>` | The `css` value for the widget. |
+| `animate` | `number \| string` | The `animate` value for the widget. |
+| `animateCurve` | `string` | The `animateCurve` value for the widget. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -286,8 +298,8 @@ const tree = TreeView({
 
 ## Accessibility
 
-- Expose meaningful label text and do not rely only on icons to describe a node.
-- Keep onSelect behavior predictable so keyboard users understand what activation does.
+- The container is a named `tree`, every row is a `treeitem` with its `aria-level`, parents carry `aria-expanded`, and the selection is `aria-selected`.
+- One Tab stop reaches the tree; ArrowDown/Up walk the visible rows, ArrowRight expands (or enters the first child), ArrowLeft collapses (or goes to the parent), Home/End jump, and Enter/Space select the row.
 
 ## Behavior
 
@@ -308,4 +320,4 @@ const tree = TreeView({
 - **Next:** [Carousel](Carousel.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 5 · Navigation and flows** (5 of 7).
+You are reading **Chapter 5 · Navigation and flows** (6 of 8).

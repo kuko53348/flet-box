@@ -90,6 +90,13 @@
       "})"
     ]
   },
+  "FletBox widgets Container.rtl": {
+    "prefix": "Container.rtl",
+    "description": "Make a FletBox widgets Container.rtl widget",
+    "body": [
+      "Container({ dir: \"rtl\", paddingStart: 16, paddingEnd: 8, marginStart: 12, marginEnd: 4, child: Text({ text: \"Hola\" }) })"
+    ]
+  },
   "FletBox widgets Row.basic": {
     "prefix": "Row.basic",
     "description": "Make a FletBox widgets Row.basic widget",
@@ -283,7 +290,7 @@
     "prefix": "Button.normal",
     "description": "Make a FletBox widgets Button.normal widget",
     "body": [
-      "Button({ text: \"Submit\", variant: \"filled\", onPress: () => console.log(\"submit\") })"
+      "Button({ text: \"Submit\", variant: \"filled\", onPress: () => console.log(\"submit\"), onLongPress: () => console.log(\"hold\"), longPressDelay: 500 })"
     ]
   },
   "FletBox widgets Button.full": {
@@ -308,6 +315,13 @@
       "    onHover: (hover) => console.log(hover),",
       "    id: \"download-btn\"",
       "})"
+    ]
+  },
+  "FletBox widgets Button.link": {
+    "prefix": "Button.link",
+    "description": "Make a FletBox widgets Button.link widget",
+    "body": [
+      "Button({ text: \"Read the docs\", variant: \"text\", iconRight: \"open_in_new\", href: \"https://example.com/docs\", target: \"_blank\" })"
     ]
   },
   "FletBox widgets Icon.basic": {
@@ -353,6 +367,13 @@
     "description": "Make a FletBox widgets Image.basic widget",
     "body": [
       "Image({ src: \"photo.jpg\" })"
+    ]
+  },
+  "FletBox widgets Image.fallback": {
+    "prefix": "Image.fallback",
+    "description": "Make a FletBox widgets Image.fallback widget",
+    "body": [
+      "Image({ width: 80, height: 80, fallback: Icon({ name: \"music_note\", size: 24 }) })"
     ]
   },
   "FletBox widgets Image.normal": {
@@ -401,6 +422,27 @@
       "Avatar({ name: \"User\" })"
     ]
   },
+  "FletBox widgets AvatarGroup.basic": {
+    "prefix": "AvatarGroup.basic",
+    "description": "Make a FletBox widgets AvatarGroup.basic widget",
+    "body": [
+      "AvatarGroup({ avatars: [\"Ana\", \"Luis\", \"Eva\"] })"
+    ]
+  },
+  "FletBox widgets AvatarGroup.normal": {
+    "prefix": "AvatarGroup.normal",
+    "description": "Make a FletBox widgets AvatarGroup.normal widget",
+    "body": [
+      "AvatarGroup({ avatars: [\"Ana\", \"Luis\", \"Eva\", \"Juan\", \"Mia\"], max: 3 })"
+    ]
+  },
+  "FletBox widgets AvatarGroup.full": {
+    "prefix": "AvatarGroup.full",
+    "description": "Make a FletBox widgets AvatarGroup.full widget",
+    "body": [
+      "AvatarGroup({ avatars: [{ name: \"Ana Torres\", bgColor: colors.primary }, { name: \"Luis Paz\", online: true }, \"Eva Ruiz\", \"Juan Soto\"], max: 3, size: 44, overlap: 10, ariaLabel: \"Equipo del proyecto\", onExtraPress: () => console.log(\"ver todos\") })"
+    ]
+  },
   "FletBox widgets Avatar.normal": {
     "prefix": "Avatar.normal",
     "description": "Make a FletBox widgets Avatar.normal widget",
@@ -431,6 +473,90 @@
     "description": "Make a FletBox widgets Card.basic widget",
     "body": [
       "Card({ child: Text({ text: \"Card content\" }) })"
+    ]
+  },
+  "FletBox widgets Page.basic": {
+    "prefix": "Page.basic",
+    "description": "Make a FletBox widgets Page.basic widget",
+    "body": [
+      "Page({ children: [Text({ text: \"Ajustes\" })] })"
+    ]
+  },
+  "FletBox widgets SafeArea.basic": {
+    "prefix": "SafeArea.basic",
+    "description": "Make a FletBox widgets SafeArea.basic widget",
+    "body": [
+      "SafeArea({ child: Text({ text: \"Contenido a salvo\" }) })"
+    ]
+  },
+  "FletBox widgets SafeArea.normal": {
+    "prefix": "SafeArea.normal",
+    "description": "Make a FletBox widgets SafeArea.normal widget",
+    "body": [
+      "SafeArea({ edges: [\"top\", \"bottom\"], minimum: 8, child: Column({ children: [Text({ text: \"Uno\" }), Text({ text: \"Dos\" })] }) })"
+    ]
+  },
+  "FletBox widgets SafeArea.full": {
+    "prefix": "SafeArea.full",
+    "description": "Make a FletBox widgets SafeArea.full widget",
+    "body": [
+      "SafeArea({ edges: \"all\", mode: \"margin\", minimum: 12, bgColor: colors.surface, child: Text({ text: \"Panel flotante\" }) })"
+    ]
+  },
+  "FletBox widgets MediaHeader.basic": {
+    "prefix": "MediaHeader.basic",
+    "description": "Make a FletBox widgets MediaHeader.basic widget",
+    "body": [
+      "MediaHeader({ image: \"cover.jpg\", title: \"After Hours\" })"
+    ]
+  },
+  "FletBox widgets MediaHeader.normal": {
+    "prefix": "MediaHeader.normal",
+    "description": "Make a FletBox widgets MediaHeader.normal widget",
+    "body": [
+      "MediaHeader({ image: \"cover.jpg\", title: \"After Hours\", subtitle: \"The Weeknd \u00b7 2020\", height: 200 })"
+    ]
+  },
+  "FletBox widgets MediaHeader.full": {
+    "prefix": "MediaHeader.full",
+    "description": "Make a FletBox widgets MediaHeader.full widget",
+    "body": [
+      "MediaHeader({ image: \"cover.jpg\", title: \"After Hours\", subtitle: \"The Weeknd \u00b7 2020\", height: 260, action: Button({ icon: \"favorite_border\", onPress: () => console.log(\"like\") }) })"
+    ]
+  },
+  "FletBox widgets ScrollRow.basic": {
+    "prefix": "ScrollRow.basic",
+    "description": "Make a FletBox widgets ScrollRow.basic widget",
+    "body": [
+      "ScrollRow({ children: [Chip({ label: \"Todo\" }), Chip({ label: \"M\u00fasica\" }), Chip({ label: \"V\u00eddeo\" })] })"
+    ]
+  },
+  "FletBox widgets ScrollRow.normal": {
+    "prefix": "ScrollRow.normal",
+    "description": "Make a FletBox widgets ScrollRow.normal widget",
+    "body": [
+      "ScrollRow({ gap: 12, padding: 16, children: cards })"
+    ]
+  },
+  "FletBox widgets ScrollRow.full": {
+    "prefix": "ScrollRow.full",
+    "description": "Make a FletBox widgets ScrollRow.full widget",
+    "body": [
+      "ScrollRow({ gap: 16, padding: 16, showScrollbar: true, children: [Card({ width: 200, child: Text({ text: \"Uno\" }) }), Card({ width: 200, child: Text({ text: \"Dos\" }) }), Card({ width: 200, child: Text({ text: \"Tres\" }) })] })"
+    ]
+  },
+  "FletBox widgets Page.normal": {
+    "prefix": "Page.normal",
+    "description": "Make a FletBox widgets Page.normal widget",
+    "body": [
+      "Page({ maxWidth: 560, gap: 16, children: [Text({ text: \"Perfil\" }), Text({ text: \"Ana Torres\" })] })"
+    ]
+  },
+  "FletBox widgets Page.full": {
+    "prefix": "Page.full",
+    "description": "Make a FletBox widgets Page.full widget",
+    "body": [
+      "Page({ maxWidth: 720, padding: 24, gap: 24, children: [Text({ text: \"Pedidos\", size: 24, weight: 700 }), Card({ padding: 16, child: Text({ text: \"Pedido #42\" }) }), Card({ padding: 16, child: Text({ text: \"Pedido #43\" }) })] })"
     ]
   },
   "FletBox widgets Card.normal": {
@@ -469,11 +595,96 @@
       "Input({ placeholder: \"Enter text\" })"
     ]
   },
+  "FletBox widgets OTP.basic": {
+    "prefix": "OTP.basic",
+    "description": "Make a FletBox widgets OTP.basic widget",
+    "body": [
+      "OTP({ length: 6 })"
+    ]
+  },
+  "FletBox widgets OTP.normal": {
+    "prefix": "OTP.normal",
+    "description": "Make a FletBox widgets OTP.normal widget",
+    "body": [
+      "OTP({ length: 4, onComplete: (value) => console.log(\"code\", value) })"
+    ]
+  },
+  "FletBox widgets OTP.full": {
+    "prefix": "OTP.full",
+    "description": "Make a FletBox widgets OTP.full widget",
+    "body": [
+      "OTP({ length: 6, mask: true, size: 48, gap: 12, ariaLabel: \"C\u00f3digo enviado por SMS\", onChange: (value) => console.log(\"so far\", value), onComplete: (value) => console.log(\"submit\", value) })"
+    ]
+  },
+  "FletBox widgets NumberInput.basic": {
+    "prefix": "NumberInput.basic",
+    "description": "Make a FletBox widgets NumberInput.basic widget",
+    "body": [
+      "NumberInput({ value: 1, min: 1, max: 10 })"
+    ]
+  },
+  "FletBox widgets NumberInput.normal": {
+    "prefix": "NumberInput.normal",
+    "description": "Make a FletBox widgets NumberInput.normal widget",
+    "body": [
+      "NumberInput({ value: 2, min: 0, max: 99, step: 1, onChange: (value) => console.log(\"qty\", value) })"
+    ]
+  },
+  "FletBox widgets NumberInput.full": {
+    "prefix": "NumberInput.full",
+    "description": "Make a FletBox widgets NumberInput.full widget",
+    "body": [
+      "const price = NumberInput({ value: 9.5, min: 0, max: 100, step: 0.5, ariaLabel: \"Precio\", onChange: (value) => console.log(\"price\", value) });",
+      "price.setValue(12);"
+    ]
+  },
   "FletBox widgets Input.normal": {
     "prefix": "Input.normal",
     "description": "Make a FletBox widgets Input.normal widget",
     "body": [
       "Input({ label: \"Email\", value: email, onChange: setEmail, validation: \"email\" })"
+    ]
+  },
+  "FletBox widgets TextArea.basic": {
+    "prefix": "TextArea.basic",
+    "description": "Make a FletBox widgets TextArea.basic widget",
+    "body": [
+      "TextArea({ placeholder: \"Escribe una nota\" })"
+    ]
+  },
+  "FletBox widgets TagInput.basic": {
+    "prefix": "TagInput.basic",
+    "description": "Make a FletBox widgets TagInput.basic widget",
+    "body": [
+      "TagInput({ tags: [\"dise\u00f1o\", \"frontend\"] })"
+    ]
+  },
+  "FletBox widgets TagInput.normal": {
+    "prefix": "TagInput.normal",
+    "description": "Make a FletBox widgets TagInput.normal widget",
+    "body": [
+      "TagInput({ tags: [\"JS\"], placeholder: \"A\u00f1adir habilidad\", maxTags: 5, onChange: (tags) => console.log(tags) })"
+    ]
+  },
+  "FletBox widgets TagInput.full": {
+    "prefix": "TagInput.full",
+    "description": "Make a FletBox widgets TagInput.full widget",
+    "body": [
+      "TagInput({ tags: [\"ana@example.com\"], placeholder: \"Correo del destinatario\", allowDuplicates: false, ariaLabel: \"Destinatarios\", onChange: (tags) => console.log(\"to\", tags) })"
+    ]
+  },
+  "FletBox widgets TextArea.normal": {
+    "prefix": "TextArea.normal",
+    "description": "Make a FletBox widgets TextArea.normal widget",
+    "body": [
+      "TextArea({ label: \"Notas\", maxLength: 280, onChange: (value) => console.log(value.length) })"
+    ]
+  },
+  "FletBox widgets TextArea.full": {
+    "prefix": "TextArea.full",
+    "description": "Make a FletBox widgets TextArea.full widget",
+    "body": [
+      "TextArea({ label: \"Descripci\u00f3n\", value: \"Un borrador\", rows: 6, maxLength: 500, autoResize: true, resize: \"none\", onInput: (value) => console.log(\"typing\", value) })"
     ]
   },
   "FletBox widgets Input.full": {
@@ -561,6 +772,91 @@
       "Dropdown({ options: [{ label: \"Home\", value: \"home\" }], value: selected, onChange: setSelected })"
     ]
   },
+  "FletBox widgets Autocomplete.basic": {
+    "prefix": "Autocomplete.basic",
+    "description": "Make a FletBox widgets Autocomplete.basic widget",
+    "body": [
+      "Autocomplete({ suggestions: [\"Manzana\", \"Mandarina\", \"Pera\"] })"
+    ]
+  },
+  "FletBox widgets Autocomplete.normal": {
+    "prefix": "Autocomplete.normal",
+    "description": "Make a FletBox widgets Autocomplete.normal widget",
+    "body": [
+      "Autocomplete({ placeholder: \"Ciudad\", suggestions: [\"Madrid\", \"M\u00e1laga\", \"Sevilla\"], onSelect: (value) => console.log(value) })"
+    ]
+  },
+  "FletBox widgets Autocomplete.full": {
+    "prefix": "Autocomplete.full",
+    "description": "Make a FletBox widgets Autocomplete.full widget",
+    "body": [
+      "const articles = [{ id: \"a1\", title: \"Gu\u00eda\" }, { id: \"a2\", title: \"API\" }];",
+      "const search = Autocomplete({ label: \"Buscar art\u00edculo\", ariaLabel: \"Art\u00edculo\", suggestions: articles.map((a) => ({ value: a.id, label: a.title })), maxSuggestions: 5, onInput: (text) => console.log(\"buscar\", text), onSelect: (id) => console.log(\"abrir\", id) });"
+    ]
+  },
+  "FletBox widgets DatePicker.basic": {
+    "prefix": "DatePicker.basic",
+    "description": "Make a FletBox widgets DatePicker.basic widget",
+    "body": [
+      "DatePicker({ onChange: (iso) => console.log(iso) })"
+    ]
+  },
+  "FletBox widgets DatePicker.normal": {
+    "prefix": "DatePicker.normal",
+    "description": "Make a FletBox widgets DatePicker.normal widget",
+    "body": [
+      "DatePicker({ label: \"Fecha de nacimiento\", max: today(), onChange: (iso) => console.log(iso) })"
+    ]
+  },
+  "FletBox widgets DatePicker.full": {
+    "prefix": "DatePicker.full",
+    "description": "Make a FletBox widgets DatePicker.full widget",
+    "body": [
+      "const booking = DatePicker({ value: \"2026-12-20\", label: \"Reserva\", ariaLabel: \"D\u00eda de la reserva\", format: \"DD/MM/YYYY\", locale: \"es-ES\", min: today(), max: addDays(today(), 90), clearable: false, onChange: (iso) => console.log(\"reserva\", iso) });"
+    ]
+  },
+  "FletBox widgets TimePicker.basic": {
+    "prefix": "TimePicker.basic",
+    "description": "Make a FletBox widgets TimePicker.basic widget",
+    "body": [
+      "TimePicker({ onChange: (value) => console.log(value) })"
+    ]
+  },
+  "FletBox widgets TimePicker.normal": {
+    "prefix": "TimePicker.normal",
+    "description": "Make a FletBox widgets TimePicker.normal widget",
+    "body": [
+      "TimePicker({ label: \"Recordatorio\", value: \"09:30\", minuteStep: 15, onChange: (value) => console.log(value) })"
+    ]
+  },
+  "FletBox widgets TimePicker.full": {
+    "prefix": "TimePicker.full",
+    "description": "Make a FletBox widgets TimePicker.full widget",
+    "body": [
+      "const opening = TimePicker({ value: \"18:00\", label: \"Apertura\", ariaLabel: \"Hora de apertura\", hourFormat: \"12\", minuteStep: 5, clearable: false, onChange: (value) => console.log(\"abre\", value) });"
+    ]
+  },
+  "FletBox widgets WheelPicker.basic": {
+    "prefix": "WheelPicker.basic",
+    "description": "Make a FletBox widgets WheelPicker.basic widget",
+    "body": [
+      "WheelPicker({ items: [\"Ene\", \"Feb\", \"Mar\"] })"
+    ]
+  },
+  "FletBox widgets WheelPicker.normal": {
+    "prefix": "WheelPicker.normal",
+    "description": "Make a FletBox widgets WheelPicker.normal widget",
+    "body": [
+      "WheelPicker({ items: [\"S\", \"M\", \"L\", \"XL\"], value: \"M\", onChange: (value) => console.log(value) })"
+    ]
+  },
+  "FletBox widgets WheelPicker.full": {
+    "prefix": "WheelPicker.full",
+    "description": "Make a FletBox widgets WheelPicker.full widget",
+    "body": [
+      "const hour = WheelPicker({ items: Array.from({ length: 24 }, (_, i) => String(i).padStart(2, \"0\")), value: \"09\", visible: 5, itemHeight: 44, width: 120, ariaLabel: \"Hora\", onChange: (value, index) => console.log(value, index) });"
+    ]
+  },
   "FletBox widgets Dropdown.full": {
     "prefix": "Dropdown.full",
     "description": "Make a FletBox widgets Dropdown.full widget",
@@ -623,6 +919,27 @@
     "description": "Make a FletBox widgets Slider.basic widget",
     "body": [
       "Slider({ value: 50 })"
+    ]
+  },
+  "FletBox widgets RangeSlider.basic": {
+    "prefix": "RangeSlider.basic",
+    "description": "Make a FletBox widgets RangeSlider.basic widget",
+    "body": [
+      "RangeSlider({ min: 0, max: 100, value: [20, 80] })"
+    ]
+  },
+  "FletBox widgets RangeSlider.normal": {
+    "prefix": "RangeSlider.normal",
+    "description": "Make a FletBox widgets RangeSlider.normal widget",
+    "body": [
+      "RangeSlider({ min: 0, max: 500, step: 10, value: [100, 300], onChange: ([low, high]) => console.log(low, high) })"
+    ]
+  },
+  "FletBox widgets RangeSlider.full": {
+    "prefix": "RangeSlider.full",
+    "description": "Make a FletBox widgets RangeSlider.full widget",
+    "body": [
+      "RangeSlider({ min: 0, max: 1000, step: 50, value: [200, 800], activeColor: colors.primary, trackColor: colors.border, onChange: ([low, high]) => console.log(\"live\", low, high), onChangeEnd: ([low, high]) => console.log(\"query\", low, high) })"
     ]
   },
   "FletBox widgets Slider.normal": {
@@ -706,6 +1023,201 @@
       "Radio({})"
     ]
   },
+  "FletBox widgets RadioGroup.basic": {
+    "prefix": "RadioGroup.basic",
+    "description": "Make a FletBox widgets RadioGroup.basic widget",
+    "body": [
+      "RadioGroup({ items: [\"S\u00ed\", \"No\"], value: \"S\u00ed\" })"
+    ]
+  },
+  "FletBox widgets RadioGroup.normal": {
+    "prefix": "RadioGroup.normal",
+    "description": "Make a FletBox widgets RadioGroup.normal widget",
+    "body": [
+      "RadioGroup({ items: [{ value: \"a\", label: \"Opci\u00f3n A\" }, { value: \"b\", label: \"Opci\u00f3n B\" }], value: \"a\", onChange: (value) => console.log(value) })"
+    ]
+  },
+  "FletBox widgets RadioGroup.full": {
+    "prefix": "RadioGroup.full",
+    "description": "Make a FletBox widgets RadioGroup.full widget",
+    "body": [
+      "const choice = RadioGroup({ items: [{ value: \"std\", label: \"Est\u00e1ndar\" }, { value: \"exp\", label: \"Express\", }, { value: \"off\", label: \"No disponible\", disabled: true }], value: \"std\", direction: \"row\", label: \"Env\u00edo\", onChange: (value, item) => console.log(value, item) });",
+      "choice.setValue(\"exp\");"
+    ]
+  },
+  "FletBox widgets CheckboxGroup.basic": {
+    "prefix": "CheckboxGroup.basic",
+    "description": "Make a FletBox widgets CheckboxGroup.basic widget",
+    "body": [
+      "CheckboxGroup({ items: [\"Pan\", \"Queso\", \"Tomate\"] })"
+    ]
+  },
+  "FletBox widgets CheckboxGroup.normal": {
+    "prefix": "CheckboxGroup.normal",
+    "description": "Make a FletBox widgets CheckboxGroup.normal widget",
+    "body": [
+      "CheckboxGroup({ label: \"Extras\", items: [\"Pan\", \"Queso\", \"Tomate\"], value: [\"Queso\"], onChange: (values) => console.log(values) })"
+    ]
+  },
+  "FletBox widgets CheckboxGroup.full": {
+    "prefix": "CheckboxGroup.full",
+    "description": "Make a FletBox widgets CheckboxGroup.full widget",
+    "body": [
+      "const permissions = CheckboxGroup({ label: \"Permisos\", direction: \"row\", items: [{ value: \"read\", label: \"Leer\" }, { value: \"write\", label: \"Escribir\" }, { value: \"admin\", label: \"Administrar\", disabled: true }], value: [\"read\"], onChange: (values) => console.log(values) });"
+    ]
+  },
+  "FletBox widgets MultiSelect.basic": {
+    "prefix": "MultiSelect.basic",
+    "description": "Make a FletBox widgets MultiSelect.basic widget",
+    "body": [
+      "MultiSelect({ items: [\"Manzana\", \"Pera\", \"Uva\"] })"
+    ]
+  },
+  "FletBox widgets MultiSelect.normal": {
+    "prefix": "MultiSelect.normal",
+    "description": "Make a FletBox widgets MultiSelect.normal widget",
+    "body": [
+      "MultiSelect({ label: \"Etiquetas\", items: [\"Urgente\", \"Factura\", \"Cliente\"], value: [\"Factura\"], onChange: (values) => console.log(values) })"
+    ]
+  },
+  "FletBox widgets MultiSelect.full": {
+    "prefix": "MultiSelect.full",
+    "description": "Make a FletBox widgets MultiSelect.full widget",
+    "body": [
+      "const roles = MultiSelect({ label: \"Roles\", ariaLabel: \"Roles del usuario\", items: [{ value: \"read\", label: \"Leer\" }, { value: \"write\", label: \"Escribir\" }, { value: \"admin\", label: \"Administrar\", disabled: true }], value: [\"read\"], maxSelected: 2, onChange: (values) => console.log(values) });"
+    ]
+  },
+  "FletBox widgets TransferList.basic": {
+    "prefix": "TransferList.basic",
+    "description": "Make a FletBox widgets TransferList.basic widget",
+    "body": [
+      "TransferList({ items: [\"Nombre\", \"Email\", \"Tel\u00e9fono\"] })"
+    ]
+  },
+  "FletBox widgets TransferList.normal": {
+    "prefix": "TransferList.normal",
+    "description": "Make a FletBox widgets TransferList.normal widget",
+    "body": [
+      "TransferList({ items: [\"Nombre\", \"Email\", \"Tel\u00e9fono\", \"Ciudad\"], value: [\"Email\"], onChange: (values) => console.log(values) })"
+    ]
+  },
+  "FletBox widgets TransferList.full": {
+    "prefix": "TransferList.full",
+    "description": "Make a FletBox widgets TransferList.full widget",
+    "body": [
+      "const permissions = TransferList({ titles: [\"Permisos\", \"Asignados\"], ariaLabel: \"Permisos del usuario\", items: [{ value: \"read\", label: \"Leer\" }, { value: \"write\", label: \"Escribir\" }, { value: \"admin\", label: \"Administrar\" }], value: [\"read\"], height: 200, onChange: (values) => console.log(values) });"
+    ]
+  },
+  "FletBox widgets Splitter.basic": {
+    "prefix": "Splitter.basic",
+    "description": "Make a FletBox widgets Splitter.basic widget",
+    "body": [
+      "Splitter({ start: Text({ text: \"Editor\" }), end: Text({ text: \"Vista previa\" }) })"
+    ]
+  },
+  "FletBox widgets Splitter.normal": {
+    "prefix": "Splitter.normal",
+    "description": "Make a FletBox widgets Splitter.normal widget",
+    "body": [
+      "Splitter({ sizes: [70, 30], minSize: 120, start: CodeViewer({ code }), end: Text({ text: \"Resultado\" }), onChange: (sizes) => console.log(sizes) })"
+    ]
+  },
+  "FletBox widgets Splitter.full": {
+    "prefix": "Splitter.full",
+    "description": "Make a FletBox widgets Splitter.full widget",
+    "body": [
+      "const layout = Splitter({ direction: \"vertical\", sizes: [60, 40], minSize: 96, handleSize: 12, start: MediaHeader({ image, title: \"V\u00eddeo\" }), end: ScrollRow({ children: comments }), onChange: ([top, bottom]) => console.log(top, bottom) });"
+    ]
+  },
+  "FletBox widgets CommandPalette.basic": {
+    "prefix": "CommandPalette.basic",
+    "description": "Make a FletBox widgets CommandPalette.basic widget",
+    "body": [
+      "const palette = CommandPalette({ commands: [\"Nuevo archivo\", \"Abrir carpeta\", \"Guardar\"] });",
+      "palette.open();"
+    ]
+  },
+  "FletBox widgets CommandPalette.normal": {
+    "prefix": "CommandPalette.normal",
+    "description": "Make a FletBox widgets CommandPalette.normal widget",
+    "body": [
+      "const palette = CommandPalette({ commands: [{ label: \"Ir a inicio\", icon: \"home\", shortcut: \"G H\", onPress: () => console.log(\"/\") }, { label: \"Nuevo proyecto\", icon: \"add\", onPress: () => console.log(\"crear\") }], onSelect: (command) => console.log(command.label) });"
+    ]
+  },
+  "FletBox widgets CommandPalette.full": {
+    "prefix": "CommandPalette.full",
+    "description": "Make a FletBox widgets CommandPalette.full widget",
+    "body": [
+      "const palette = CommandPalette({ ariaLabel: \"Acciones\", placeholder: \"Buscar una acci\u00f3n\u2026\", maxResults: 8, commands: actions.map((a) => ({ label: a.title, icon: a.icon, keywords: a.aliases.join(\" \"), shortcut: a.keys, disabled: !a.allowed, onPress: a.run })), onClose: () => console.log(\"cerrada\") });"
+    ]
+  },
+  "FletBox widgets PullToRefresh.basic": {
+    "prefix": "PullToRefresh.basic",
+    "description": "Make a FletBox widgets PullToRefresh.basic widget",
+    "body": [
+      "PullToRefresh({ onRefresh: () => console.log(\"recargar\"), child: ListView({ children: posts }) })"
+    ]
+  },
+  "FletBox widgets PullToRefresh.normal": {
+    "prefix": "PullToRefresh.normal",
+    "description": "Make a FletBox widgets PullToRefresh.normal widget",
+    "body": [
+      "const fetchInbox = () => Promise.resolve([]);",
+      "const inbox = PullToRefresh({ threshold: 64, onRefresh: async () => { const fresh = await fetchInbox(); console.log(fresh); }, child: list });"
+    ]
+  },
+  "FletBox widgets PullToRefresh.full": {
+    "prefix": "PullToRefresh.full",
+    "description": "Make a FletBox widgets PullToRefresh.full widget",
+    "body": [
+      "const loadOlder = () => Promise.resolve();",
+      "const chat = PullToRefresh({ height: 480, maxPull: 120, onRefresh: () => loadOlder(), child: ListView({ children: messages }) });"
+    ]
+  },
+  "FletBox widgets SignaturePad.basic": {
+    "prefix": "SignaturePad.basic",
+    "description": "Make a FletBox widgets SignaturePad.basic widget",
+    "body": [
+      "SignaturePad({ onChange: (value) => console.log(value.length) })"
+    ]
+  },
+  "FletBox widgets SignaturePad.normal": {
+    "prefix": "SignaturePad.normal",
+    "description": "Make a FletBox widgets SignaturePad.normal widget",
+    "body": [
+      "SignaturePad({ width: 360, height: 180, penWidth: 3, onChange: (value) => console.log(value.length) })"
+    ]
+  },
+  "FletBox widgets SignaturePad.full": {
+    "prefix": "SignaturePad.full",
+    "description": "Make a FletBox widgets SignaturePad.full widget",
+    "body": [
+      "const consent = SignaturePad({ ariaLabel: \"Firma de consentimiento\", hint: \"Firma dentro del recuadro\", clearText: \"Borrar\", backgroundColor: colors.card, onChange: (value) => console.log(value.length) });"
+    ]
+  },
+  "FletBox widgets Hero.basic": {
+    "prefix": "Hero.basic",
+    "description": "Make a FletBox widgets Hero.basic widget",
+    "body": [
+      "const cover = Hero({ tag: \"cover\", child: Image({ src: poster, width: 80 }) });"
+    ]
+  },
+  "FletBox widgets Hero.normal": {
+    "prefix": "Hero.normal",
+    "description": "Make a FletBox widgets Hero.normal widget",
+    "body": [
+      "const card = Hero({ tag: \"post-\" + post.id, child: Image({ src: post.cover }) });",
+      "// en la pantalla de detalle, el mismo tag:",
+      "const header = Hero({ tag: \"post-\" + post.id, child: Image({ src: post.cover, width: 320 }) });"
+    ]
+  },
+  "FletBox widgets Hero.full": {
+    "prefix": "Hero.full",
+    "description": "Make a FletBox widgets Hero.full widget",
+    "body": [
+      "const thumb = Hero({ tag: \"photo-\" + photo.id, duration: 260, curve: \"cubic-bezier(.2,0,0,1)\", child: Image({ src: photo.small, borderRadius: 12 }) });"
+    ]
+  },
   "FletBox widgets Radio.normal": {
     "prefix": "Radio.normal",
     "description": "Make a FletBox widgets Radio.normal widget",
@@ -769,6 +1281,13 @@
     "description": "Make a FletBox widgets Rating.normal widget",
     "body": [
       "Rating({ value: rating, max: 5, onChange: setRating, showValue: true })"
+    ]
+  },
+  "FletBox widgets Rating.disabled": {
+    "prefix": "Rating.disabled",
+    "description": "Make a FletBox widgets Rating.disabled widget",
+    "body": [
+      "Rating({ value: 3, disabled: true })"
     ]
   },
   "FletBox widgets Rating.full": {
@@ -887,11 +1406,43 @@
       "AlertDialog({ title: \"Alert\", message: \"Something happened\" })"
     ]
   },
+  "FletBox widgets Alert.basic": {
+    "prefix": "Alert.basic",
+    "description": "Make a FletBox widgets Alert.basic widget",
+    "body": [
+      "Alert({ message: \"Guardado como borrador.\" })"
+    ]
+  },
+  "FletBox widgets Alert.normal": {
+    "prefix": "Alert.normal",
+    "description": "Make a FletBox widgets Alert.normal widget",
+    "body": [
+      "Alert({ type: \"warning\", title: \"Cuidado\", message: \"Quedan 2 GB de espacio.\" })"
+    ]
+  },
+  "FletBox widgets Alert.full": {
+    "prefix": "Alert.full",
+    "description": "Make a FletBox widgets Alert.full widget",
+    "body": [
+      "Alert({ type: \"error\", title: \"No se pudo enviar\", message: \"Revisa tu conexi\u00f3n e int\u00e9ntalo de nuevo.\", action: Button({ text: \"Reintentar\", onPress: () => console.log(\"retry\") }), dismissible: true, onDismiss: () => console.log(\"dismissed\") })"
+    ]
+  },
   "FletBox widgets AlertDialog.normal": {
     "prefix": "AlertDialog.normal",
     "description": "Make a FletBox widgets AlertDialog.normal widget",
     "body": [
       "AlertDialog({ title: \"Delete?\", message: \"Are you sure?\", onConfirm: deleteItem })"
+    ]
+  },
+  "FletBox widgets AlertDialog.controller": {
+    "prefix": "AlertDialog.controller",
+    "description": "Make a FletBox widgets AlertDialog.controller widget",
+    "body": [
+      "const alert = AlertDialog({ title: \"Delete file?\", message: \"Undone?\" });",
+      "alert.open();",
+      "alert.update({ content: Text({ text: \"Nuevo cuerpo\" }) });",
+      "alert.setLoading(true, \"Guardando\u2026\");",
+      "alert.destroy();"
     ]
   },
   "FletBox widgets AlertDialog.full": {
@@ -999,6 +1550,86 @@
       "        { text: \"Delete\", icon: \"delete\", danger: true, onPress: () => console.log(\"delete\") }",
       "    ]",
       "})"
+    ]
+  },
+  "FletBox widgets ContextMenu.basic": {
+    "prefix": "ContextMenu.basic",
+    "description": "Make a FletBox widgets ContextMenu.basic widget",
+    "body": [
+      "ContextMenu({",
+      "    child: Text({ text: \"Click derecho aqu\u00ed\" }),",
+      "    items: [{ label: \"Copiar\" }, { label: \"Pegar\" }]",
+      "})"
+    ]
+  },
+  "FletBox widgets ContextMenu.normal": {
+    "prefix": "ContextMenu.normal",
+    "description": "Make a FletBox widgets ContextMenu.normal widget",
+    "body": [
+      "ContextMenu({",
+      "    child: Card({ padding: 16, child: Text({ text: \"Pedido #42\" }) }),",
+      "    items: [",
+      "        { label: \"Abrir\", icon: \"open_in_new\", onPress: () => console.log(\"open\") },",
+      "        { label: \"Archivar\", icon: \"archive\", onPress: () => console.log(\"archive\") }",
+      "    ]",
+      "})"
+    ]
+  },
+  "FletBox widgets ContextMenu.full": {
+    "prefix": "ContextMenu.full",
+    "description": "Make a FletBox widgets ContextMenu.full widget",
+    "body": [
+      "const row = ContextMenu({",
+      "    child: ListTile({ title: \"Informe.pdf\", subtitle: \"2.4 MB\" }),",
+      "    width: 240,",
+      "    items: [",
+      "        { label: \"Descargar\", icon: \"download\", onPress: () => console.log(\"download\") },",
+      "        { label: \"Renombrar\", icon: \"edit\", onPress: () => console.log(\"rename\") },",
+      "        { label: \"Eliminar\", icon: \"delete\", danger: true, onPress: () => console.log(\"delete\") }",
+      "    ]",
+      "});",
+      "row.open(120, 80);"
+    ]
+  },
+  "FletBox widgets Popover.basic": {
+    "prefix": "Popover.basic",
+    "description": "Make a FletBox widgets Popover.basic widget",
+    "body": [
+      "Popover({",
+      "    child: Button({ text: \"Filtros\" }),",
+      "    content: Text({ text: \"Nada que filtrar todav\u00eda.\" })",
+      "})"
+    ]
+  },
+  "FletBox widgets Popover.normal": {
+    "prefix": "Popover.normal",
+    "description": "Make a FletBox widgets Popover.normal widget",
+    "body": [
+      "Popover({",
+      "    child: Button({ text: \"Perfil\" }),",
+      "    placement: \"bottom\",",
+      "    content: Column({ gap: 8, children: [Text({ text: \"Ana Torres\" }), Button({ text: \"Salir\" })] })",
+      "})"
+    ]
+  },
+  "FletBox widgets Popover.full": {
+    "prefix": "Popover.full",
+    "description": "Make a FletBox widgets Popover.full widget",
+    "body": [
+      "const pop = Popover({",
+      "    child: Icon({ name: \"tune\", size: 24, onPress: () => pop.toggle() }),",
+      "    placement: \"right\",",
+      "    width: 260,",
+      "    onOpenChange: (open) => console.log(\"open\", open),",
+      "    content: Column({",
+      "        gap: 12,",
+      "        children: [",
+      "            Text({ text: \"Filtros\", weight: 600 }),",
+      "            Checkbox({ label: \"Solo activos\" }),",
+      "            Button({ text: \"Aplicar\", onPress: () => pop.close() })",
+      "        ]",
+      "    })",
+      "});"
     ]
   },
   "FletBox widgets Menu.normal": {
@@ -1492,12 +2123,33 @@
       "ListView({ data: [\"A\", \"B\"], renderItem: (item) => Text({ text: item }) })"
     ]
   },
+  "FletBox widgets SwipeToDismiss.basic": {
+    "prefix": "SwipeToDismiss.basic",
+    "description": "Make a FletBox widgets SwipeToDismiss.basic widget",
+    "body": [
+      "SwipeToDismiss({ child: ListTile({ title: \"Mensaje 1\" }) })"
+    ]
+  },
+  "FletBox widgets SwipeToDismiss.normal": {
+    "prefix": "SwipeToDismiss.normal",
+    "description": "Make a FletBox widgets SwipeToDismiss.normal widget",
+    "body": [
+      "SwipeToDismiss({ child: ListTile({ title: \"Descarga\", subtitle: \"video.mp4\" }), onDismiss: () => console.log(\"discarded\") })"
+    ]
+  },
+  "FletBox widgets SwipeToDismiss.full": {
+    "prefix": "SwipeToDismiss.full",
+    "description": "Make a FletBox widgets SwipeToDismiss.full widget",
+    "body": [
+      "SwipeToDismiss({ width: 320, direction: \"right\", threshold: 0.3, background: Container({ padding: 16, bgColor: colors.danger, child: Icon({ name: \"delete\", color: colors.onPrimary }) }), onDismiss: () => SnackBar({ message: \"Descartado\", action: \"Deshacer\" }), child: ListTile({ title: \"Pedido #42\", subtitle: \"En preparaci\u00f3n\" }) })"
+    ]
+  },
   "FletBox widgets ListView.normal": {
     "prefix": "ListView.normal",
     "description": "Make a FletBox widgets ListView.normal widget",
     "body": [
       "const users = [{ name: \"Ada\" }, { name: \"Linus\" }];",
-      "ListView({ data: users, renderItem: (user) => ListTile({ title: user.name }), itemSize: 70 })"
+      "ListView({ data: users, renderItem: (user) => ListTile({ title: user.name }), itemSize: 70, onVisibleRangeChange: (range) => console.log(range) })"
     ]
   },
   "FletBox widgets ListView.full": {
@@ -1628,6 +2280,13 @@
       "DataTable({ columns: [{ key: \"id\", label: \"ID\" }, { key: \"name\", label: \"Name\" }], rows: users, onRowClick: (row) => console.log(row) })"
     ]
   },
+  "FletBox widgets DataTable.states": {
+    "prefix": "DataTable.states",
+    "description": "Make a FletBox widgets DataTable.states widget",
+    "body": [
+      "DataTable({ columns: [\"Name\", \"Role\"], rows: [], loading: false, emptyText: \"Todav\u00eda no hay usuarios\", selectable: true, selectedRows: [], onSelectionChange: (indices) => console.log(indices) })"
+    ]
+  },
   "FletBox widgets DataTable.full": {
     "prefix": "DataTable.full",
     "description": "Make a FletBox widgets DataTable.full widget",
@@ -1673,6 +2332,13 @@
     "description": "Make a FletBox widgets Canvas.normal widget",
     "body": [
       "Canvas({ width: \"100%\", height: 180, bufferWidth: 600, bufferHeight: 360 })"
+    ]
+  },
+  "FletBox widgets Canvas.sharp": {
+    "prefix": "Canvas.sharp",
+    "description": "Make a FletBox widgets Canvas.sharp widget",
+    "body": [
+      "Canvas({ width: 320, height: 180, pixelRatio: \"auto\", autoResize: true, onResize: (box) => console.log(box) })"
     ]
   },
   "FletBox widgets Canvas.full": {
@@ -1942,6 +2608,13 @@
       "Video({ src: \"https://example.com/movie.mp4\", controls: true, autoplay: false, width: \"100%\", height: 360 })"
     ]
   },
+  "FletBox widgets Video.captions": {
+    "prefix": "Video.captions",
+    "description": "Make a FletBox widgets Video.captions widget",
+    "body": [
+      "Video({ src: \"movie.mp4\", controls: true, captions: [{ src: \"subs.es.vtt\", lang: \"es\", label: \"Espa\u00f1ol\", default: true }, { src: \"subs.en.vtt\", lang: \"en\", label: \"English\" }] })"
+    ]
+  },
   "FletBox widgets Video.full": {
     "prefix": "Video.full",
     "description": "Make a FletBox widgets Video.full widget",
@@ -2046,6 +2719,50 @@
     "description": "Make a FletBox widgets AnimatedBox.basic widget",
     "body": [
       "AnimatedBox({ animations: [{ effect: \"scale\", from: 1, to: 1.2 }], child: Text({ text: \"Animate\" }) })"
+    ]
+  },
+  "FletBox widgets AnimatedSwitcher.basic": {
+    "prefix": "AnimatedSwitcher.basic",
+    "description": "Make a FletBox widgets AnimatedSwitcher.basic widget",
+    "body": [
+      "AnimatedSwitcher({ content: Text({ text: \"3 resultados\" }) })"
+    ]
+  },
+  "FletBox widgets AnimatedSwitcher.normal": {
+    "prefix": "AnimatedSwitcher.normal",
+    "description": "Make a FletBox widgets AnimatedSwitcher.normal widget",
+    "body": [
+      "const switcher = AnimatedSwitcher({ duration: 260, content: Text({ text: \"Cargando\u2026\" }) });",
+      "switcher.switchTo(Text({ text: \"Listo\" }));"
+    ]
+  },
+  "FletBox widgets AnimatedSwitcher.full": {
+    "prefix": "AnimatedSwitcher.full",
+    "description": "Make a FletBox widgets AnimatedSwitcher.full widget",
+    "body": [
+      "const panel = AnimatedSwitcher({ content: Card({ padding: 16, child: Text({ text: \"D\u00eda\" }) }) });",
+      "const pick = (name) => panel.switchTo(Card({ padding: 16, child: Text({ text: name }) }));"
+    ]
+  },
+  "FletBox widgets Marquee.basic": {
+    "prefix": "Marquee.basic",
+    "description": "Make a FletBox widgets Marquee.basic widget",
+    "body": [
+      "Marquee({ child: Text({ text: \"Env\u00edo gratis a partir de 30 \u20ac\" }) })"
+    ]
+  },
+  "FletBox widgets Marquee.normal": {
+    "prefix": "Marquee.normal",
+    "description": "Make a FletBox widgets Marquee.normal widget",
+    "body": [
+      "Marquee({ child: Text({ text: \"Song name \u2014 Artist\" }), speed: 40 })"
+    ]
+  },
+  "FletBox widgets Marquee.full": {
+    "prefix": "Marquee.full",
+    "description": "Make a FletBox widgets Marquee.full widget",
+    "body": [
+      "Marquee({ child: Row({ gap: 8, children: [Icon({ name: \"bolt\", size: 16 }), Text({ text: \"Oferta del d\u00eda\" })] }), speed: 80, direction: \"right\", gap: 32, pauseOnHover: true })"
     ]
   },
   "FletBox widgets AnimatedBox.normal": {
@@ -2422,6 +3139,27 @@
       "Stepper({ steps: [{ label: \"Step 1\", content: Text({ text: \"Content\" }) }] })"
     ]
   },
+  "FletBox widgets Breadcrumb.basic": {
+    "prefix": "Breadcrumb.basic",
+    "description": "Make a FletBox widgets Breadcrumb.basic widget",
+    "body": [
+      "Breadcrumb({ items: [{ label: \"Inicio\" }, { label: \"Productos\" }] })"
+    ]
+  },
+  "FletBox widgets Breadcrumb.normal": {
+    "prefix": "Breadcrumb.normal",
+    "description": "Make a FletBox widgets Breadcrumb.normal widget",
+    "body": [
+      "Breadcrumb({ items: [{ label: \"Inicio\", onPress: () => goTo(\"/\") }, { label: \"Usuarios\", onPress: () => goTo(\"/users\") }, { label: \"Ana\" }] })"
+    ]
+  },
+  "FletBox widgets Breadcrumb.full": {
+    "prefix": "Breadcrumb.full",
+    "description": "Make a FletBox widgets Breadcrumb.full widget",
+    "body": [
+      "Breadcrumb({ items: [{ label: \"Inicio\", onPress: () => goTo(\"/\") }, { label: \"Usuarios\", onPress: () => goTo(\"/users\") }, { label: \"Listas\", onPress: () => goTo(\"/users/lists\") }, { label: \"Ana\", onPress: () => goTo(\"/users/ana\") }, { label: \"Perfil\" }], maxItems: 4, separator: \"chevron_right\", ariaLabel: \"Est\u00e1s en\" })"
+    ]
+  },
   "FletBox widgets Stepper.normal": {
     "prefix": "Stepper.normal",
     "description": "Make a FletBox widgets Stepper.normal widget",
@@ -2466,6 +3204,27 @@
     "description": "Make a FletBox widgets ThemePicker.basic widget",
     "body": [
       "ThemePicker({})"
+    ]
+  },
+  "FletBox widgets ColorPicker.basic": {
+    "prefix": "ColorPicker.basic",
+    "description": "Make a FletBox widgets ColorPicker.basic widget",
+    "body": [
+      "ColorPicker({ colors: [\"#6366f1\", \"#10b981\", \"#f59e0b\", \"#ef4444\"] })"
+    ]
+  },
+  "FletBox widgets ColorPicker.normal": {
+    "prefix": "ColorPicker.normal",
+    "description": "Make a FletBox widgets ColorPicker.normal widget",
+    "body": [
+      "ColorPicker({ colors: [\"#6366f1\", \"#10b981\", \"#f59e0b\"], value: \"#10b981\", onChange: (color) => console.log(color) })"
+    ]
+  },
+  "FletBox widgets ColorPicker.full": {
+    "prefix": "ColorPicker.full",
+    "description": "Make a FletBox widgets ColorPicker.full widget",
+    "body": [
+      "ColorPicker({ columns: 4, swatchSize: 44, ariaLabel: \"Color de acento\", onChange: (color) => console.log(\"accent\", color) })"
     ]
   },
   "FletBox widgets ThemePicker.normal": {
@@ -2741,6 +3500,27 @@
       "Divider({ orientation: \"horizontal\", thickness: 2, margin: { top: 8, bottom: 8 }, color: \"#e2e8f0\", opacity: 0.8 })"
     ]
   },
+  "FletBox widgets EmptyState.basic": {
+    "prefix": "EmptyState.basic",
+    "description": "Make a FletBox widgets EmptyState.basic widget",
+    "body": [
+      "EmptyState({ title: \"No hay resultados\" })"
+    ]
+  },
+  "FletBox widgets EmptyState.normal": {
+    "prefix": "EmptyState.normal",
+    "description": "Make a FletBox widgets EmptyState.normal widget",
+    "body": [
+      "EmptyState({ icon: \"search_off\", title: \"No hay resultados\", message: \"Prueba con otra b\u00fasqueda.\" })"
+    ]
+  },
+  "FletBox widgets EmptyState.full": {
+    "prefix": "EmptyState.full",
+    "description": "Make a FletBox widgets EmptyState.full widget",
+    "body": [
+      "EmptyState({ icon: \"inbox\", title: \"Nada por aqu\u00ed\", message: \"Cuando llegue un pedido aparecer\u00e1 en esta lista.\", action: Button({ text: \"Recargar\", onPress: () => console.log(\"reload\") }) })"
+    ]
+  },
   "FletBox widgets Chip.basic": {
     "prefix": "Chip.basic",
     "description": "Make a FletBox widgets Chip.basic widget",
@@ -2753,6 +3533,20 @@
     "description": "Make a FletBox widgets Chip.normal widget",
     "body": [
       "Chip({ label: \"React\", icon: \"star\", onDelete: () => console.log(\"remove\") })"
+    ]
+  },
+  "FletBox widgets Chip.selected": {
+    "prefix": "Chip.selected",
+    "description": "Make a FletBox widgets Chip.selected widget",
+    "body": [
+      "Chip({ label: \"Filtro\", onPress: () => console.log(\"toggle\"), selected: true })"
+    ]
+  },
+  "FletBox widgets Chip.disabled": {
+    "prefix": "Chip.disabled",
+    "description": "Make a FletBox widgets Chip.disabled widget",
+    "body": [
+      "Chip({ label: \"No disponible\", onPress: () => console.log(\"no\"), disabled: true })"
     ]
   },
   "FletBox widgets Chip.full": {
@@ -2916,6 +3710,27 @@
     "description": "Make a FletBox widgets ListTile.basic widget",
     "body": [
       "ListTile({ title: \"Home\", subtitle: \"Go to home\" })"
+    ]
+  },
+  "FletBox widgets Timeline.basic": {
+    "prefix": "Timeline.basic",
+    "description": "Make a FletBox widgets Timeline.basic widget",
+    "body": [
+      "Timeline({ items: [{ title: \"Pedido creado\" }, { title: \"Enviado\" }, { title: \"Entregado\" }] })"
+    ]
+  },
+  "FletBox widgets Timeline.normal": {
+    "prefix": "Timeline.normal",
+    "description": "Make a FletBox widgets Timeline.normal widget",
+    "body": [
+      "Timeline({ items: [{ title: \"Pedido creado\", time: \"10:32\", active: true }, { title: \"Enviado\", description: \"En camino\" }, { title: \"Entregado\" }] })"
+    ]
+  },
+  "FletBox widgets Timeline.full": {
+    "prefix": "Timeline.full",
+    "description": "Make a FletBox widgets Timeline.full widget",
+    "body": [
+      "Timeline({ items: [{ title: \"Pago confirmado\", time: \"10:30\", color: colors.success }, { title: \"Preparando\", time: \"10:35\", active: true }, { title: \"En reparto\", time: \"11:02\", description: \"Llega hoy antes de las 18:00\" }], dotSize: 14, lineColor: colors.divider, activeColor: colors.primary })"
     ]
   },
   "FletBox widgets ListTile.normal": {

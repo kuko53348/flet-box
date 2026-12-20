@@ -53,8 +53,8 @@ const combine = (cancels) => () =>
  */
 const play = (widget, steps) =>
   combine(
-    steps.map(({ property, from, to, duration, easing, valueAt }) =>
-      runAnimation(widget, property, from, to, duration, easing, valueAt ?? null),
+    steps.map(({ property, from, to, duration, easing, valueAt, delay }) =>
+      runAnimation(widget, property, from, to, duration, easing, valueAt ?? null, null, delay ?? 0),
     ),
   );
 
@@ -69,7 +69,7 @@ const play = (widget, steps) =>
 const playAsync = (widget, steps) =>
   Promise.all(
     steps.map(
-      ({ property, from, to, duration, easing, valueAt }) =>
+      ({ property, from, to, duration, easing, valueAt, delay }) =>
         new Promise((resolve) =>
           runAnimation(
             widget,
@@ -80,6 +80,7 @@ const playAsync = (widget, steps) =>
             easing,
             valueAt ?? null,
             resolve,
+            delay ?? 0,
           ),
         ),
     ),
@@ -119,6 +120,8 @@ const axisFor = (direction) => {
  * @param {number} [options.duration=240]
  * @param {string|((t: number) => number)} [options.easing="easeOut"]
  * @param {boolean} [options.fade=true]
+ * @param {number} [options.stagger=0] - Milliseconds each step after the first
+ *   waits, so the fade trails the travel instead of landing with it.
  * @param {boolean} [options.leaving=false] - The exit mirrors the entrance.
  * @returns {GestureStep[]}
  */
@@ -128,6 +131,7 @@ const slideSteps = ({
   duration = 240,
   easing = "easeOut",
   fade = true,
+  stagger = 0,
   leaving = false,
 }) => {
   const { property, sign } = axisFor(direction);
@@ -144,6 +148,8 @@ const slideSteps = ({
       easing,
     });
   }
+  const stepGap = Math.max(0, Number(stagger) || 0);
+  if (stepGap) steps.forEach((step, index) => { step.delay = index * stepGap; });
   return steps;
 };
 
@@ -199,6 +205,8 @@ const shakeSteps = ({
  * @param {string|((t: number) => number)} [options.easing="easeOut"] - Curve name
  *   or curve. An entrance decelerates — `easeIn` reads as a screen that is late.
  * @param {boolean} [options.fade=true] - Also animate `opacity` from 0.
+ * @param {number} [options.stagger=0] - Milliseconds each step after the first
+ *   waits, so the fade trails the travel.
  * @returns {() => boolean} Cancel function for both loops.
  */
 export const slideIn = (widget, options = {}) =>
@@ -325,3 +333,28 @@ export const slideOut = (widget, options = {}) =>
  */
 export const slideOutAsync = (widget, options = {}) =>
   playAsync(widget, slideSteps({ direction: "down", ...options, leaving: true }));
+
+/**
+ * Plays the exit and then unmounts the widget.
+ *
+ * `slideOutAsync` deliberately leaves the element in the DOM; every caller
+ * wrote the same await-then-remove. `remove: false` keeps it, for a host that
+ * wants to swap the content itself.
+ *
+ * @param {HTMLElement|object} widget - The target widget or DOM element.
+ * @param {object} [options] - See {@link slideOut}; `remove` (default true)
+ *   decides whether the node is detached at the end.
+ * @returns {Promise<HTMLElement|object>} Resolves with `widget` after the exit.
+ */
+export const leave = async(widget, options = {}) => {
+  if (!widget) return widget;
+  const { remove = true, ...animation } = options;
+  try {
+    await slideOutAsync(widget, animation);
+  } finally {
+    // A cancelled or replaced exit still unmounts: the caller asked for the
+    // element to go away, not for a best-effort animation.
+    if (remove && widget.parentNode) widget.parentNode.removeChild(widget);
+  }
+  return widget;
+};

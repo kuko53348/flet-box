@@ -13,7 +13,8 @@ const widgetsByKey = new Map();
 
 // Global render function (set by runApp)
 let globalRender = null;
-let renderTimeout = null;
+// A rebuild already queued for this turn: one per batch of changes.
+let renderPending = false;
 
 /**
  * Sets the global render function used to trigger re-renders when state changes.
@@ -33,10 +34,15 @@ export const setGlobalRender = (renderFn) => {
  * @returns {void}
  */
 const triggerRender = () => {
-  if (renderTimeout) clearTimeout(renderTimeout);
-  renderTimeout = setTimeout(() => {
+  // A microtask, not setTimeout(0): the rebuild runs as soon as the current
+  // code finishes instead of behind every pending timer, and several changes
+  // in the same turn still coalesce into one.
+  if (renderPending) return;
+  renderPending = true;
+  queueMicrotask(() => {
+    renderPending = false;
     if (globalRender) globalRender();
-  }, 0);
+  });
 };
 
 let ramDispatcherReady = false;
@@ -65,27 +71,58 @@ const ensureRamDispatcher = () => {
     // A key nobody ever passed to `useState` has no listeners: ignore it.
     if (!callbacks) return;
 
-    // 1. Surgical update: patch only the widgets bound to this key.
-    const bound = widgetsByKey.get(changedKey);
-    let handled = 0;
-    if (bound) {
-      bound.forEach((propNames, widget) => {
-        if (!widget || typeof widget.update !== "function") return;
-        propNames.forEach((propName) => {
-          widget.update({ [propName]: newValue });
-          handled++;
+    // 1. Surgical update: patch only the widgets bound to this key. Skipped
+    // when the last render read the key structurally: that read schedules a
+    // full rebuild which recreates every widget from the new value, so the
+    // patches would be thrown away a tick later.
+    const willRebuild = isStructuralRead(changedKey) && Boolean(globalRender);
+    if (!willRebuild) {
+      const bound = widgetsByKey.get(changedKey);
+      if (bound) {
+        bound.forEach((propNames, widget) => {
+          if (!widget || typeof widget.update !== "function") return;
+          // One update for every prop this widget binds to the key: three
+          // props on one key used to re-apply the whole widget three times.
+          const changed = {};
+          propNames.forEach((propName) => {
+            changed[propName] = newValue;
+          });
+          widget.update(changed);
         });
-      });
+      }
     }
 
     // 2. Notify the manual subscribers.
     callbacks.forEach((callback) => callback(newValue, oldValue));
 
-    // 3. Re-render the app when nothing was bound, or when the last render pass
-    // also read this key structurally (a template literal, a conditional, a
-    // list): the surgical patch above cannot change what the component computes.
-    if (handled === 0 || isStructuralRead(changedKey)) triggerRender();
+    // 3. A structural read is the only reason left to re-render. With no
+    // binding and no structural read the change has no visible consumer: the
+    // old `handled === 0` clause re-ran the whole app for nothing.
+    if (willRebuild) triggerRender();
   });
+};
+
+/**
+ * Drops one binding from the store: `key → widget → propName`.
+ *
+ * Idempotent, because the same release runs from two places: the rebinding
+ * path (a prop moved to another key) and the widget's own `onUnmount`.
+ *
+ * @param {string} key - The state key the binding was created for.
+ * @param {Object} widget - The widget the prop was bound to.
+ * @param {string} propName - The prop that received the key's value.
+ * @returns {void}
+ */
+const releaseBinding = (key, widget, propName) => {
+  const perWidget = widgetsByKey.get(key);
+  const props = perWidget && perWidget.get(widget);
+  if (props) {
+    props.delete (propName);
+    if (props.size === 0) perWidget.delete (widget);
+    if (perWidget.size === 0) widgetsByKey.delete (key);
+  }
+  const bound = widget._reactiveBindings;
+  if (bound && bound.get(propName) === key) bound.delete(propName);
 };
 
 /**
@@ -98,6 +135,16 @@ const ensureRamDispatcher = () => {
  * @returns {void}
  */
 export const registerWidget = (key, widget, propName) => {
+  // One prop has one binding: a prop rebound to another key releases the old
+  // one first, or the old key keeps patching the widget and overwrites the
+  // value the new key just applied.
+  const bound =
+    widget._reactiveBindings || (widget._reactiveBindings = new Map());
+  const previousKey = bound.get(propName);
+  if (previousKey !== undefined && previousKey !== key) {
+    releaseBinding(previousKey, widget, propName);
+  }
+
   // Two levels — key -> widget -> prop names — so looking a widget up is O(1).
   // A flat Set with a linear scan made registering N widgets on the same key
   // O(N^2): 1,600 widgets on one key cost ~44 ms.
@@ -115,29 +162,33 @@ export const registerWidget = (key, widget, propName) => {
   // The dedupe comes FIRST: pushing the current value on every re-registration
   // nested a second update and overwrote the live reactive function stored in
   // `_originalProps` with a plain value, silently unbinding the prop.
-  if (propNames.has(propName)) return;
+  if (propNames.has(propName)) {
+    bound.set(propName, key);
+    return;
+  }
   propNames.add(propName);
+  bound.set(propName, key);
 
   // Push the current value straight away when the widget can already take it.
   // (During construction `update` does not exist yet — the value has just been
   // applied by the factory, so there is nothing to push.)
   const currentValue = getRam(key);
   if (currentValue !== undefined && widget && widget.update) {
-    widget.update({ [propName]: currentValue });
+    if (widget._updateDepth) {
+      // Already inside update(): the outer pass applied this value, and
+      // calling update() again would re-enter it. Writing it plainly into
+      // `_originalProps` keeps the widget specials that read it raw happy.
+      if (widget._originalProps) widget._originalProps[propName] = currentValue;
+    } else {
+      widget.update({ [propName]: currentValue });
+    }
   }
 
   // Release the binding through `onUnmount`, which the framework fires on BOTH
   // teardown paths. Patching `_cleanup` (the previous approach) leaked: the
   // lifecycle observer never calls `_cleanup`, so a widget removed without a full
   // app rebuild stayed registered forever and kept receiving updates.
-  const release = () => {
-    const perWidget = widgetsByKey.get(key);
-    const props = perWidget && perWidget.get(widget);
-    if (!props) return;
-    props.delete (propName);
-    if (props.size === 0) perWidget.delete (widget);
-    if (perWidget.size === 0) widgetsByKey.delete (key);
-  };
+  const release = () => releaseBinding(key, widget, propName);
 
   // The factory installs lifecycle hooks before it binds reactive props, so a
   // widget reaching this point always owns `onUnmount`.

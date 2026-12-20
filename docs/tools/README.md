@@ -71,6 +71,7 @@ Helpers for shaping collections and generating data.
 
 - `useState(key, initial, widget?, propName?)` — reactive state that re-renders widgets.
 - `useWatchState(key, callback)` — subscribe to state changes; returns an unsubscribe function.
+- `createStore(key, defaults?, options?)` — a persistent key/value store with `get`/`set`/`patch`/`subscribe`/`value`/`flush`, saved to `Storage` with a debounced write.
 - `memo(fn)`, `memoWithKey(fn, keyFn)`, `clearMemo(memoizedFn)` — cache expensive results.
 - `ref(...)` — hold a live reference to a widget and update it.
 - See [Reactivity in FletBox](reactivity.md) for the full catalogue of update mechanisms.
@@ -78,6 +79,7 @@ Helpers for shaping collections and generating data.
 ## Async, ids & logging
 
 - `delay(ms)` — async sleep; `withMinDelay(promise, ms)` — enforce a minimum delay; `retry(call, retries, delayMs)` — retry an async call.
+- `debounce(fn, wait)` / `throttle(fn, wait)` — coalesce rapid calls; both expose `cancel()` (and `debounce` also `flush()`).
 - `uuid()`, `shortId()`, `numericId()`, `timestampId()` — id generators.
 - `print(...)` — a small logging helper.
 

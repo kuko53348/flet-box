@@ -12,10 +12,13 @@ import { Column } from "./Column.js";
 import { Row } from "./Row.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
+import { afterTransition } from "../helpers/afterTransition.js";
+import { registerPortal } from "../core/portals.js";
 
 // ========== INTERNAL COMPONENTS ==========
 
 import { toREM } from "../utils/units.js";
+import { markMotionLoop } from "../animations/motion.js";
 
 // Plain-string modal content is wrapped in Text here, not by the caller. The
 // marker lets the theme subscription repaint those nodes too.
@@ -346,8 +349,10 @@ export const Modal = (props = {}) => {
 
   let isOpen = false;
   let overlay = null;
-  // Pending "hide after the close animation" timer, so it can be cancelled.
-  let closeTimer = null;
+  // Pending "hide after the close animation", so it can be cancelled. The
+  // close transition decides when it runs; a hardcoded 300 ms went stale the
+  // moment the panel's duration changed.
+  let cancelHide = null;
   let modalBody = null;
   // What `trapFocus` hands back while the dialog is open: a keyboard user must
   // not be able to Tab out behind the scrim, and focus must return to the button
@@ -371,13 +376,16 @@ export const Modal = (props = {}) => {
       modalBody.style.opacity = "0";
     }
     if (overlay) overlay.style.opacity = "0";
-    // Keep the id: `handleOpen` clears it, otherwise a reopen within 300 ms gets
-    // a stale timer that hides an OPEN modal, leaving it invisible and unusable.
-    if (closeTimer) clearTimeout(closeTimer);
-    closeTimer = setTimeout(() => {
-      closeTimer = null;
-      if (overlay) overlay.style.visibility = "hidden";
-    }, 300);
+    // Keep the handle: `handleOpen` cancels it, otherwise a reopen within the
+    // animation window gets a stale hide that leaves an OPEN modal invisible.
+    if (cancelHide) cancelHide();
+    const hideTarget = modalBody || overlay;
+    cancelHide = hideTarget
+      ? afterTransition(hideTarget, () => {
+        cancelHide = null;
+        if (overlay) overlay.style.visibility = "hidden";
+      })
+      : null;
     if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
     releaseFocusScope();
     if (onClose) onClose();
@@ -387,9 +395,9 @@ export const Modal = (props = {}) => {
     if (isOpen) return;
     isOpen = true;
     // Cancel any pending hide from a close that is still animating out.
-    if (closeTimer) {
-      clearTimeout(closeTimer);
-      closeTimer = null;
+    if (cancelHide) {
+      cancelHide();
+      cancelHide = null;
     }
     if (overlay) {
       overlay.style.visibility = "visible";
@@ -497,6 +505,10 @@ export const Modal = (props = {}) => {
 
   overlay.appendChild(modalBody);
   document.body.appendChild(overlay);
+  // A body child is outside the tree runApp tears down. Register it so a
+  // rebuild disposes of this dialog instead of leaving it open with its
+  // listeners and theme subscription alive and no way to close it.
+  const unregisterPortal = registerPortal(overlay);
 
   // The dialog shell is built once, so its own surface, border, header and
   // footer used to keep the palette that was active when it was created — the
@@ -543,9 +555,10 @@ export const Modal = (props = {}) => {
   // host). `_cleanup` is not called on that path, so release the document
   // listener and any pending animation timer through the lifecycle hook too.
   overlay.onUnmount(() => {
-    if (closeTimer) {
-      clearTimeout(closeTimer);
-      closeTimer = null;
+    unregisterPortal();
+    if (cancelHide) {
+      cancelHide();
+      cancelHide = null;
     }
     removeFromStack();
     if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
@@ -559,16 +572,26 @@ export const Modal = (props = {}) => {
   let currentContent = content;
 
   const instance = {
+    // The one controller shape of every overlay: the element itself, plus
+    // open/close/update/setLoading/destroy. A builder mounts `el`; a host that
+    // frames the app reparents it instead of document.body.
+    el: overlay,
+    getElement: () => overlay,
     open: handleOpen,
     close: handleClose,
-    // The scrim root itself: hosts that frame the app (the Studio phone
-    // preview) reparent it into their frame instead of document.body.
-    getElement: () => overlay,
+    // The generic door to the specific updaters below.
+    update: (props = {}) => {
+      if (props.content !== undefined) instance.updateContent(props.content);
+      if (props.title !== undefined) instance.updateTitle(props.title);
+      if (props.padding !== undefined) instance.updatePadding(props.padding);
+      return instance;
+    },
     toggle: () => (isOpen ? handleClose() : handleOpen()),
     destroy: () => {
-      // The pending hide timer must die with the instance, not fire into
-      // the detached overlay 300 ms later.
-      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      // The pending hide must die with the instance, not fire into the
+      // detached overlay later.
+      unregisterPortal();
+      if (cancelHide) { cancelHide(); cancelHide = null; }
       removeFromStack();
       if (overlay && overlay.parentNode)
         overlay.parentNode.removeChild(overlay);
@@ -663,15 +686,17 @@ export const Modal = (props = {}) => {
             alignItems: "center",
             gap: 12,
             children: [
-              WidgetFactory({
-                tag: "div",
-                width: 32,
-                height: 32,
-                border: `2px solid ${colors.border}`,
-                borderTop: `2px solid ${colors.primary}`,
-                borderRadius: "50%",
-                animation: "modal-spin 0.8s linear infinite",
-              }),
+              markMotionLoop(
+                WidgetFactory({
+                  tag: "div",
+                  width: 32,
+                  height: 32,
+                  border: `2px solid ${colors.border}`,
+                  borderTop: `2px solid ${colors.primary}`,
+                  borderRadius: "50%",
+                  animation: "modal-spin 0.8s linear infinite",
+                }),
+              ),
               Text({
                 text: loadingText,
                 size: 14,

@@ -4,7 +4,7 @@ import { Row } from "../widgets/Row.js";
 import { Text } from "../widgets/Text.js";
 import { Icon } from "../widgets/Icon.js";
 import { colors } from "../utils/themes.js";
-import { goTo, subscribe, getCurrentPath } from "./Router.js";
+import { goTo, subscribe, getCurrentPath, isActive as isRouteActive } from "./Router.js";
 import { closeDrawer } from "./Drawer.js";
 
 /**
@@ -129,9 +129,11 @@ export const DrawerItem = (props = {}) => {
    * actually changes to avoid unnecessary DOM writes.
    */
   const checkActive = () => {
-    const currentPath = getCurrentPath();
-    const shouldBeSelected =
-      route === currentPath || (route === "/" && currentPath === "");
+    // The shared rule: a section stays active on its detail pages, and "/"
+    // (handled inside isRouteActive) only on the root.
+    // An item with no route is an action, not a page: it never claims the
+    // current one.
+    const shouldBeSelected = route ? isRouteActive(route, false) : false;
     if (shouldBeSelected !== isSelected) {
       isSelected = shouldBeSelected;
       updateUI();

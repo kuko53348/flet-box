@@ -57,11 +57,15 @@ export const Chip = (props = {}) => {
     gap = 4,
     size = 12,
     elevation = 0,
+    disabled = false,
+    selected = false,
     ...rest
   } = props;
 
   let pressHandler = onPress;
   let deleteHandler = onDelete;
+  let isDisabled = Boolean(disabled);
+  let isSelected = Boolean(selected);
   let chipBg = bgColor;
   let chipBgAlt = backgroundColor;
   let currentTextColor = textColor;
@@ -92,6 +96,14 @@ export const Chip = (props = {}) => {
   let pillColor, txtColor, brdColor;
   const deriveColors = () => {
     const plate = chipBg || chipBgAlt;
+    // A chosen filter chip reads as pressed: the accent becomes its plate,
+    // whatever variant it started as.
+    if (isSelected && !isDisabled) {
+      pillColor = plate || color;
+      txtColor = currentTextColor || (plate ? readableInk(plate, colors.text) : colors.onPrimary);
+      brdColor = "transparent";
+      return;
+    }
     if (variant === "outlined") {
       pillColor = "transparent";
       txtColor = currentTextColor || color;
@@ -150,6 +162,7 @@ export const Chip = (props = {}) => {
       cursor: "pointer",
       onclick: (e) => {
         e.stopPropagation();
+        if (isDisabled) return;
         deleteHandler?. ();
       },
     });
@@ -184,16 +197,47 @@ export const Chip = (props = {}) => {
     alignItems: "center",
     justifyContent: "center",
     ...(onPress || onDelete ? { minHeight: TAP_MINIMUM } : {}),
-    cursor: onPress ? "pointer" : "default",
+    cursor: isDisabled ? "not-allowed" : onPress ? "pointer" : "default",
+    opacity: isDisabled ? 0.5 : 1,
     transition: "all 0.2s ease",
     child: chipContent,
-    onclick: onPress,
+    // One stable handler that decides at press time: a chip disabled later is
+    // inert without rewriting onclick behind the engine's back.
+    onclick: onPress
+      ? (event) => {
+          if (isDisabled) return;
+          if (typeof pressHandler === "function") pressHandler(event);
+        }
+      : null,
     ...rest,
   });
+
+  /** The chosen/disabled state on the root: ARIA, Tab stop and cursor. */
+  const syncState = () => {
+    chip.style.cursor = isDisabled ? "not-allowed" : pressHandler ? "pointer" : "default";
+    chip.style.opacity = isDisabled ? "0.5" : "1";
+    if (isDisabled) {
+      chip.setAttribute("aria-disabled", "true");
+      chip.setAttribute("tabindex", "-1");
+      chip.removeAttribute("aria-pressed");
+    } else {
+      chip.removeAttribute("aria-disabled");
+      if (pressHandler) {
+        chip.setAttribute("aria-pressed", isSelected ? "true" : "false");
+        chip.setAttribute("tabindex", "0");
+      } else {
+        chip.removeAttribute("aria-pressed");
+        chip.removeAttribute("tabindex");
+      }
+    }
+    if (closeIconEl) closeIconEl.style.cursor = isDisabled ? "not-allowed" : "pointer";
+  };
+  syncState();
 
   // Hover effects that respect the chip's visual variant
   if (onPress) {
     chip.addEventListener("mouseenter", () => {
+      if (isDisabled) return;
       if (variant === "filled") {
         // Slightly dim the chip to signal interactivity
         chip.style.opacity = "0.85";
@@ -203,6 +247,7 @@ export const Chip = (props = {}) => {
       }
     });
     chip.addEventListener("mouseleave", () => {
+      if (isDisabled) return;
       if (variant === "filled") {
         chip.style.opacity = "1";
       } else if (chipContent) {
@@ -226,7 +271,7 @@ export const Chip = (props = {}) => {
   };
   composeUpdate(
     chip,
-    ["label", "icon", "onPress", "onDelete", "variant", "color", "bgColor", "backgroundColor", "textColor", "borderColor", "size"],
+    ["label", "icon", "onPress", "onDelete", "variant", "color", "bgColor", "backgroundColor", "textColor", "borderColor", "size", "disabled", "selected"],
     (next) => {
       if (next.label !== undefined) {
         labelText.textContent = next.label == null ? "" : String(next.label);
@@ -252,7 +297,12 @@ export const Chip = (props = {}) => {
       }
       if (next.onPress !== undefined) {
         pressHandler = next.onPress;
-        chip.onclick = pressHandler || null;
+        chip.onclick = pressHandler
+          ? (event) => {
+              if (isDisabled) return;
+              pressHandler(event);
+            }
+          : null;
         if (chip._originalProps) chip._originalProps.onclick = chip.onclick;
         chip.style.cursor = pressHandler ? "pointer" : "default";
         // Same pass Button runs: a live handler swap goes through the
@@ -281,6 +331,10 @@ export const Chip = (props = {}) => {
       if (next.textColor !== undefined) { currentTextColor = next.textColor; recolor = true; }
       if (next.borderColor !== undefined) { currentBorderColor = next.borderColor; recolor = true; }
       if (recolor) applyChipColors();
+      if (next.disabled !== undefined) { isDisabled = Boolean(next.disabled); recolor = true; }
+      if (next.selected !== undefined) { isSelected = Boolean(next.selected); recolor = true; }
+      if (recolor) applyChipColors();
+      syncState();
       if (next.size !== undefined) {
         size = next.size;
         labelText.update({ size: size });

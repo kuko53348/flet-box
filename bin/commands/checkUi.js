@@ -107,6 +107,7 @@ export const WARN_CODES = new Set([
   "GENERIC_ACTION_LABEL",
   "CONFIRM_ORDER",
   "UNCONSTRAINED_FORM_WIDTH",
+  "MOTION_WITHOUT_REDUCED",
 ]);
 
 export const INFO_CODES = new Set([
@@ -151,6 +152,7 @@ export const CODE_RULE = {
   CENTERED_BODY_TEXT: "08",
   GENERIC_ACTION_LABEL: "14",
   CONFIRM_ORDER: "14",
+  MOTION_WITHOUT_REDUCED: "11",
   UNCONSTRAINED_FORM_WIDTH: "13",
   SMALL_PRESET: "03",
   CROWDED_FORM: "06",
@@ -213,8 +215,30 @@ export const appPalette = (file) => {
     .filter((entry) => entry.body.includes("#"))
     .sort((a, b) => rank(a.name) - rank(b.name))[0];
   if (!chosen) return {};
+  // An app may group both themes under one object
+  // (`const CUBAN = { light: {...}, dark: {...} }`). Flattening it would let the
+  // dark block's last word win and then measure it on a white page, which is how
+  // a token that reads fine in its own theme got reported as unreadable. The
+  // reading is the light block, the same convention as naming the object
+  // `lightColors`: what a bare `colors.text` paints on a light page.
+  let body = chosen.body;
+  const nested = /\b(?:light|day|default)\s*:\s*\{/.exec(body);
+  if (nested) {
+    const from = nested.index + nested[0].length - 1;
+    let depth = 0;
+    for (let i = from; i < body.length; i++) {
+      if (body[i] === "{") depth++;
+      else if (body[i] === "}") {
+        depth--;
+        if (depth === 0) {
+          body = body.slice(from, i + 1);
+          break;
+        }
+      }
+    }
+  }
   const found = {};
-  for (const match of chosen.body.matchAll(
+  for (const match of body.matchAll(
     /([A-Za-z0-9_]+)\s*:\s*(['"])#([0-9a-fA-F]{3,8})\2/g,
   )) {
     found[match[1]] = `#${match[3]}`;
@@ -1551,6 +1575,26 @@ const checkFile = (file, ctx) => {
   const tokenFile = isTokenFile(file);
   const push = (line, codeName, message, detail) =>
     findings.push(finding(ctx, line, codeName, message, detail));
+
+  // Rule 11 (motion): an endless CSS loop is motion a reader cannot stop
+  // with a click. It is fine only when the file also handles the preference:
+  // the framework marks the element (markMotionLoop) and an app branches on
+  // prefersReducedMotion() (or sets the motion mode itself).
+  const handlesReducedMotion =
+    /markMotionLoop\s*\(/.test(code) ||
+    /prefersReducedMotion\s*\(/.test(code) ||
+    /setMotionMode\s*\(/.test(code);
+  if (!handlesReducedMotion && !/animations[\\/]motion\.js$/.test(file)) {
+    code.split("\n").forEach((text, index) => {
+      if (!/animation/i.test(text) || !/infinite/.test(text)) return;
+      push(
+        index + 1,
+        "MOTION_WITHOUT_REDUCED",
+        "An endless animation runs even when the reader asked for less motion.",
+        "Mark the element with markMotionLoop (the framework's rule then turns it off), or branch on prefersReducedMotion(). A loop that never ends is the first thing that should lose to the preference.",
+      );
+    });
+  }
 
   let fieldCount = 0;
   let destructiveButtons = 0;

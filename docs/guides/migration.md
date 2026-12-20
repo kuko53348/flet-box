@@ -15,7 +15,7 @@ A rename in FletBox is always done in this order:
 
 1. The new name is declared and documented **first**.
 2. The old name keeps working, marked `@deprecated` in `src/index.d.ts`.
-3. The old name lands in `src/widget-factory/deprecations.js` — the one table the guide, the codemod and the contract test all read.
+3. The old name lands in `src/widget-factory/deprecations.js` — the one table the guide, the codemod, the contract test and the runtime all read: using the old name logs one warning per name (never one per render) that points at the new one.
 4. The old name is listed in the table below, with the version that renamed it.
 5. The old name is removed in the next **major**, and that major's section says so.
 

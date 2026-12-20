@@ -272,6 +272,38 @@ WIDGET_DOCS = {
   ],
 });''',
     },
+    "SwipeToDismiss": {
+        "summary": "A row that leaves when swiped far enough and springs back when it is not.",
+        "when": "Use it for a list row that can be discarded in place (an inbox item, a queued download); keep a visible action too for anyone who cannot swipe.",
+        "related": ["ListView", "ListTile", "DraggBox"],
+        "tips": [
+            "Put the undo in the screen: onDismiss fires after the row is gone, so a SnackBar with Deshacer is the friendly ending.",
+            "Set direction explicitly when a swipe could mean two things.",
+        ],
+        "accessibility": [
+            "A swipe is not available to everyone: pair it with a button that does the same thing.",
+        ],
+        "behavior": [
+            "A mostly vertical drag is left to the page; only the horizontal drag moves the row.",
+            "Past threshold (a share of the width) the row animates out and is removed before onDismiss; short swipes spring back.",
+            "Motion goes through the engine, so reduced motion lands the end state in one frame.",
+        ],
+        "basic": '''const row = SwipeToDismiss({
+  child: ListTile({ title: "Mensaje 1" }),
+});''',
+        "normal": '''const row = SwipeToDismiss({
+  child: ListTile({ title: "Descarga", subtitle: "video.mp4" }),
+  onDismiss: () => console.log("discarded"),
+});''',
+        "full": '''const row = SwipeToDismiss({
+  width: 320,
+  direction: "right",
+  threshold: 0.3,
+  background: Container({ padding: 16, bgColor: colors.danger, child: Icon({ name: "delete", color: colors.onPrimary }) }),
+  onDismiss: () => SnackBar({ message: "Descartado", action: "Deshacer" }),
+  child: ListTile({ title: "Pedido #42", subtitle: "En preparación" }),
+});''',
+    },
     "ListView": {
         "summary": "Virtualized scrollable list that keeps only the visible rows plus a buffer in the DOM, so large datasets stay responsive.",
         "when": "Use ListView for long or infinite feeds, search results, and chat logs where rendering every row would be wasteful.",
@@ -406,12 +438,13 @@ WIDGET_DOCS = {
             "`variant` defaults to `\"filled\"`; switch to `\"outlined\"` or `\"text\"` for secondary actions.",
             "Place icons with `icon` and `iconPosition`, or use the explicit `iconLeft`, `iconRight`, `iconTop`, `iconBottom` props.",
             "Setting `disabled` also drops the click handler, not just the styling.",
+            "With `href` the button is a real link: the browser owns Enter, middle click and \"open in a new tab\". A disabled or loading link loses its `href`.",
         ],
         "accessibility": [
             "Always pass `text` so the button has an accessible name, and use `disabled` rather than only dimming colors.",
         ],
         "behavior": [
-            "Size presets control padding, font size, and icon size; `fullWidth` stretches the button to 100%.",
+            "Size presets control padding, font size, and icon size (they apply live through update); `fullWidth` stretches the button to 100%.",
             "`onPress` receives no arguments and is wired to the native click; `elevation` picks a shadow level.",
             "The label is one line. A longer `text` is ellipsized instead of wrapped, so a fixed-height pill keeps its shape and the words never run through the rounded ends; the full string stays the accessible name. A block of copy that needs to wrap belongs in a card or a list tile, not in a button.",
         ],
@@ -424,6 +457,14 @@ WIDGET_DOCS = {
   color: "#ffffff",
   borderRadius: 8,
   onPress: () => console.log("saved"),
+});
+
+// A navigation dressed as an action: a real link under the pill.
+const docs = Button({
+  text: "Read the docs",
+  variant: "text",
+  href: "https://example.com/docs",
+  target: "_blank",
 });''',
         "full": '''const checkout = Button({
   text: "Checkout",

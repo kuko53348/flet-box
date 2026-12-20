@@ -52,6 +52,23 @@ attrs_all_placeholders_complete = {
     'withMinDelay': 'await withMinDelay(fetchData(), 800)',
     'retry': 'await retry(fetchData, 3, 1000)',
 
+    # ---------- NUMBER ----------
+    'clamp': 'clamp(120, 0, 100)',
+    'formatNumber': 'formatNumber(1234.5, { maximumFractionDigits: 1 })',
+    'formatBytes': 'formatBytes(1536)',
+
+    # ---------- OBJECT ----------
+    'deepClone': 'const settings = { theme: "dark", nested: { size: 2 } };\nconst copy = deepClone(settings);',
+    'deepMerge': 'const defaults = { theme: "light", size: 2 };\nconst next = deepMerge(defaults, { size: 3 });',
+
+    # ---------- URL ----------
+    'parseQuery': 'parseQuery("/users?page=2&tag=a+b")',
+    'buildQuery': 'buildQuery({ page: 2, q: "a b" })',
+
+    # ---------- RESPONSIVE ----------
+    'useBreakpoint': 'const size = useBreakpoint();',
+    'useAtLeast': 'const wide = useAtLeast("md");',
+
     # ---------- DEVICE ----------
     'device.isMobile': 'device.isMobile()',
     'device.isTablet': 'device.isTablet()',
@@ -177,6 +194,20 @@ attrs_all_placeholders_complete = {
     'parseDate': 'parseDate("15/01/2024", "DD/MM/YYYY")',
     'dateDiff': 'dateDiff("2024-01-01", "2024-01-15", "days")',
     'addDays': 'addDays(new Date(), 7)',
+    'parseCSV': 'parseCSV("a,b\\n1,2")',
+    'getSafeAreaInsets': 'const insets = getSafeAreaInsets();',
+    'formatCode': 'formatCode("const a=1")',
+    'isFormatted': 'isFormatted(formatCode("const a=1"))',
+    'parseFletBoxModule': 'const tree = parseFletBoxModule(source);',
+    'printFletBoxModule': 'printFletBoxModule(tree)',
+    'downloadFile': 'downloadFile("notes.csv", "a,b", { type: "text/csv" })',
+    'trackDrag': 'const stop = trackDrag(handle, { axis: "y", onEnd: (info) => console.log(info.velocity) });',
+    'observeIntersection': 'const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));',
+    'createI18n': 'const i18n = createI18n({ es: { hello: "Hola" }, en: { hello: "Hello" } }, { locale: "es" });\ni18n.t("hello")',
+    'toCSV': 'toCSV([["a", "b"], [1, 2]])',
+    'startOf': 'startOf(new Date(), "month")',
+    'endOf': 'endOf(new Date(), "month")',
+    'durationBetween': 'durationBetween(new Date(2024, 0, 1), new Date(2024, 0, 2), "hours")',
     'addHours': 'addHours(new Date(), 3)',
     'addMinutes': 'addMinutes(new Date(), 30)',
     'addSeconds': 'addSeconds(new Date(), 45)',
@@ -1095,7 +1126,11 @@ attrs_all_placeholders_complete = {
     'bgImage': "bgImage: \"url('/assets/hero.jpg')\",",
     'bgSize': 'bgSize: "cover",',
     'bgPosition': 'bgPosition: "center",',
+    'backgroundImage': "backgroundImage: \"url('/assets/hero.jpg')\",",
+    'backgroundSize': 'backgroundSize: "cover",',
+    'backgroundPosition': 'backgroundPosition: "center",',
     'bgRepeat': 'bgRepeat: "no-repeat",',
+    'css': 'css: { letterSpacing: "0.05em", "--card": "#fff" },',
 
     # ---------- TYPOGRAPHY ----------
     'fontWeight': 'fontWeight: "bold",',

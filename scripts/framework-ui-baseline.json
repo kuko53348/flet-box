@@ -1,3 +1,5 @@
 {
-  "src/utils/markdownParser.js:LIST_WITHOUT_STATE": "markdownParser.js is the Markdown renderer, not a screen: a list here is a paragraph node inside a parsed document, and the app that renders it owns its own loading, empty and failed states."
+  "src/utils/markdownParser.js:LIST_WITHOUT_STATE": "markdownParser.js is the Markdown renderer, not a screen: a list here is a paragraph node inside a parsed document, and the app that renders it owns its own loading, empty and failed states.",
+  "src/widgets/DataTable.js:UNLABELED_FIELD": "The row checkbox lives in a table cell with no room for visible words; it is named by aria-label ('Seleccionar fila N'), so the field is announced, which is what the rule protects. The select-all box beside the header does carry a visible label ('Todo').",
+  "src/widgets/DataTable.js:UNLABELED_TOGGLE": "Same row checkbox: the row is its context and aria-label names it, so there is no unlabelled toggle for a reader. A visible label per row would repeat the first column."
 }

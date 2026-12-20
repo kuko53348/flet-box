@@ -6,6 +6,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
 import { markMotionLoop } from "../animations/motion.js";
 import { toREM, getBaseFontSize } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 /**
@@ -73,6 +74,9 @@ export const ListView = (props = {}) => {
     crossAxisCount = 2,
     onEndReached,
     onEndReachedThreshold = 0.5,
+    // Fired with { start, end } every time the virtual window moves: an app
+    // can lazy-load images or prefetch the rows it is about to show.
+    onVisibleRangeChange,
     onRefresh,
     expand = true,
     ListHeaderComponent,
@@ -269,6 +273,9 @@ export const ListView = (props = {}) => {
     if (start === visibleStart && end === visibleEnd) return;
     visibleStart = start;
     visibleEnd = end;
+    if (typeof onVisibleRangeChange === "function") {
+      onVisibleRangeChange({ start, end });
+    }
 
     // Build all wrappers off-screen in a fragment to minimize layout thrashing
     const fragment = document.createDocumentFragment();
@@ -590,6 +597,8 @@ export const ListView = (props = {}) => {
   };
 
   element.updateData = updateData;
+  /** The virtual window currently rendered, as { start, end }. */
+  element.getVisibleRange = () => ({ start: visibleStart, end: visibleEnd });
 
   // Dataset/layout keys are this widget's own state. update({data}) reached
   // the `data` accessor only by accident of assignment order, and
@@ -698,7 +707,8 @@ export const ListView = (props = {}) => {
   });
 
   // ---- Lifecycle hooks ----
-  let resizeObserver = null;
+  // Unwatch of the shared ResizeObserver.
+  let stopWatchingResize = null;
 
   element.onMount(() => {
     renderHeader();
@@ -717,8 +727,7 @@ export const ListView = (props = {}) => {
     renderEmpty();
     scrollContainer.addEventListener("scroll", handleScroll);
     if (typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(handleViewportResize);
-      resizeObserver.observe(scrollContainer);
+      stopWatchingResize = watchResize(scrollContainer, handleViewportResize);
     } else {
       window.addEventListener("resize", handleViewportResize);
     }
@@ -735,7 +744,7 @@ export const ListView = (props = {}) => {
     disposed = true;
     if (scrollRaf) cancelAnimationFrame(scrollRaf);
     if (mountRaf) cancelAnimationFrame(mountRaf);
-    if (resizeObserver) resizeObserver.disconnect();
+    if (stopWatchingResize) stopWatchingResize();
     else window.removeEventListener("resize", handleViewportResize);
     scrollContainer.removeEventListener("scroll", handleScroll);
     itemCache.clear();

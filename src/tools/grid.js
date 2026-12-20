@@ -7,7 +7,7 @@ import { resolveReactive } from "../widget-factory/reactiveValue.js";
  * @returns {string} CSS grid value
  *
  * @example
- * grid({ columns: 3, gap: 16 })
+ * grid({ columns: 3, gap: 16 })   // gap warns: it is not part of the shorthand
  * // "repeat(3, 1fr) / auto"
  *
  * @example
@@ -37,24 +37,17 @@ export const grid = (input = {}) => {
   // Handle rows
   rows = trackList(rowsInput, "auto", "auto");
 
-  // Handle gap
-  const gapPart = (value) => {
-    const resolved = resolveReactive(value);
-    if (typeof resolved === "number") return Number.isFinite(resolved) ? `${resolved}px` : "0px";
-    return resolved ? String(resolved) : "0px";
-  };
-  let gap = "";
+  // `gap` is NOT part of the CSS `grid` shorthand: appending it made the whole
+  // declaration invalid and the browser dropped the grid entirely. It is still
+  // accepted (callers pass it), but it belongs on the element's `gap` prop, so
+  // say so instead of silently returning a broken value.
   if (gapInput) {
-    if (typeof gapInput === "number") {
-      gap = ` ${gapPart(gapInput)}`;
-    } else if (typeof gapInput === "object") {
-      gap = ` ${gapPart(gapInput.row)} ${gapPart(gapInput.column)}`;
-    } else {
-      gap = ` ${gapInput}`;
-    }
+    console.warn(
+      '[grid] "gap" is not part of the CSS grid shorthand. Use the widget\'s gap prop (or `gap()`) together with this template.',
+    );
   }
 
-  return `${columns} / ${rows}${gap}`;
+  return `${columns} / ${rows}`;
 };
 
 export default grid;

@@ -24,6 +24,12 @@
     "top: `${top}px`",
     "bottom: `${bottom}px`"
   ],
+  "src/widgets/Hero.js": [
+    "left: `${to.left}px`",
+    "top: `${to.top}px`",
+    "width: `${to.width}px`",
+    "height: `${to.height}px`"
+  ],
   "src/widgets/ListView.js": [
     "height: `${getTotalHeight()}px`",
     "top: `${getItemTop(i)}px`"

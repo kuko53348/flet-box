@@ -17,10 +17,12 @@
  */
 
 import { WidgetFactory } from "../widget-factory/index.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 import { colors } from "../utils/themes.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { isReactive, reactiveKeyOf, resolveReactive } from "../widget-factory/reactiveValue.js";
 import { registerWidget } from "../tools/useState.js";
+import { clamp } from "../tools/index.js";
 
 // ---------------------------------------------------------------------------
 // Projection constants and pure helpers (no DOM, no side effects)
@@ -69,8 +71,6 @@ const WHEEL_COOLDOWN = 120;
 
 /** `onMoveEnd` waits for the view to stop changing for this long. */
 const SETTLE_DELAY = 140;
-
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 /** Width of the whole world in pixels at zoom `z`. */
 const worldSizePx = (z) => TILE_SIZE * 2 ** z;
@@ -379,7 +379,8 @@ export const Maps = (inputProps = {}) => {
   let viewport = { width: 0, height: 0 };
   let frame = 0;
   let settleTimer = 0;
-  let observer = null;
+  // Unwatch of the shared ResizeObserver.
+  let stopWatchingResize = null;
   let watcherId = null;
   let userPosition = null;
   // "watch" while the background watcher owns the dot, "app" once something
@@ -1165,8 +1166,7 @@ export const Maps = (inputProps = {}) => {
     running = true;
     scheduleRender();
     if (typeof ResizeObserver !== "undefined") {
-      observer = new ResizeObserver(() => scheduleRender());
-      observer.observe(container);
+      stopWatchingResize = watchResize(container, () => scheduleRender());
     } else if (typeof window !== "undefined") {
       window.addEventListener("resize", scheduleRender);
     }
@@ -1180,7 +1180,7 @@ export const Maps = (inputProps = {}) => {
     if (frame) cancelAnimationFrame(frame);
     frame = 0;
     clearTimeout(settleTimer);
-    if (observer) observer.disconnect();
+    if (stopWatchingResize) stopWatchingResize();
     observer = null;
     if (typeof window !== "undefined") window.removeEventListener("resize", scheduleRender);
     stopLocation();

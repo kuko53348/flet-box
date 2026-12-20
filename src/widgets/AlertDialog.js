@@ -157,11 +157,32 @@ export const AlertDialog = (props = {}) => {
   // Now that modal exists, wire up the real close function
   closeModal = () => modal.close();
 
-  // Public controller API
-  const open = () => modal.open();
-  const close = () => modal.close();
+  // Public controller API: the same shape every overlay has (the element plus
+  // open/close/update/setLoading/destroy), with the Modal still reachable.
+  const controller = {
+    el: modal.el,
+    open: () => {
+      modal.open();
+      return controller;
+    },
+    close: () => {
+      modal.close();
+      return controller;
+    },
+    update: (nextProps) => {
+      modal.update(nextProps);
+      return controller;
+    },
+    setLoading: (loading, text) => {
+      modal.setLoading(loading, text);
+      return controller;
+    },
+    destroy: () => modal.destroy(),
+    isOpen: () => modal.isOpen,
+    modal,
+  };
 
-  return { open, close, modal };
+  return controller;
 };
 
 export default AlertDialog;

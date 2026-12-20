@@ -23,9 +23,9 @@ import { colors } from "../utils/themes.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { toREM } from "../utils/units.js";
 import { TAP_MINIMUM } from "../tools/scale.js";
+import { OUTER_RADIUS, SEAM_RADIUS } from "../utils/radii.js";
 
-const OUTER_RADIUS = 32;
-const SEAM_RADIUS = 16;
+
 
 /**
  * A joined row of toggle buttons with automatic corner radii.
@@ -163,6 +163,15 @@ export const ButtonGroup = (props = {}) => {
   };
   group.addEventListener("keydown", onGroupKeyDown);
   group.onUnmount(() => group.removeEventListener("keydown", onGroupKeyDown));
+
+  // The selection can be read and moved from outside without pretending a
+  // press happened: setValue never calls onChange.
+  group.getValue = () => current;
+  group.setValue = (next) => {
+    if (next === current) return;
+    current = next;
+    rebuild();
+  };
 
   composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label", "onChange"], (next) => {
     if (next.onChange !== undefined) changeHandler = next.onChange;

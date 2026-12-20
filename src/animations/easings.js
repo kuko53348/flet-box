@@ -245,8 +245,11 @@ export const spring = ({
     const root = omega0 * Math.sqrt(zeta * zeta - 1);
     const r1 = - zeta * omega0 + root;
     const r2 = - zeta * omega0 - root;
-    const c1 = (r2 - v0) / (r2 - r1);
-    const c2 = (v0 - r1) / (r2 - r1);
+    // The starting velocity must read +v0 in every regime. This closed form
+    // starts at -(c1·r1 + c2·r2), so the coefficients solve against -v0; using
+    // +v0 here flipped the sign of a flick only in the overdamped branch.
+    const c1 = (r2 + v0) / (r2 - r1);
+    const c2 = (- r1 - v0) / (r2 - r1);
     return 1 - (c1 * Math.exp(r1 * seconds) + c2 * Math.exp(r2 * seconds));
   };
 

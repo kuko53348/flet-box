@@ -63,15 +63,24 @@ html[data-fb-ios] [data-fb-field] textarea {
  *
  * @returns {void}
  */
+// The style tag is injected once per document; the flag is what keeps the
+// lookup from running on every widget creation.
+let fieldFontReady = false;
+
 export function ensureFieldFont() {
   if (typeof document === "undefined") return;
   if (runningOnIOS()) document.documentElement.setAttribute("data-fb-ios", "");
-  if (document.getElementById(STYLE_ID)) return;
+  if (fieldFontReady) return;
+  if (document.getElementById(STYLE_ID)) {
+    fieldFontReady = true;
+    return;
+  }
 
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = FIELD_FONT_RULE;
   document.head.appendChild(style);
+  fieldFontReady = true;
 }
 
 export default ensureFieldFont;

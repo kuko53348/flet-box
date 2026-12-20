@@ -5,6 +5,8 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { Checkbox } from "./Checkbox.js";
+import { Text } from "./Text.js";
 
 import { toREM } from "../utils/units.js";
 
@@ -43,6 +45,12 @@ export const DataTable = (props = {}) => {
 
     // ========== OTHER PROPS ==========
     sortable = true,
+    // States: nothing yet, still arriving, and picking rows.
+    loading = false,
+    emptyText = "Sin datos",
+    selectable = false,
+    selectedRows = [],
+    onSelectionChange,
     ...rest
   } = props;
 
@@ -73,6 +81,15 @@ export const DataTable = (props = {}) => {
 
   let columnList = normalizeColumns(columns);
   let rowList = normalizeRows(rows, columnList);
+
+  let isLoading = Boolean(loading);
+  const selectionOn = Boolean(selectable);
+  const toIndexSet = (list) =>
+    new Set((Array.isArray(list) ? list : [list]).filter((n) => Number.isInteger(n)));
+  let selectedSet = toIndexSet(selectedRows);
+  let selectHandler = onSelectionChange;
+  let rowBoxes = [];
+  let selectAllBox = null;
 
   // Header-click sorting: the columns are buttons in disguise — a table
   // whose headers do nothing forces the reader to scan unsorted rows. The
@@ -160,6 +177,25 @@ export const DataTable = (props = {}) => {
     const head = document.createElement("thead");
     const headerRow = document.createElement("tr");
     headerCells = [];
+    selectAllBox = null;
+    if (selectionOn) {
+      const th = document.createElement("th");
+      th.setAttribute("scope", "col");
+      th.style.padding = toREM(headerCellPadding);
+      th.style.borderBottom = bordered ? `2px solid ${borderColor}` : "none";
+      th.style.backgroundColor = headerBgColor;
+      selectAllBox = Checkbox({
+        label: "Todo",
+        checked: rowList.length > 0 && selectedSet.size === rowList.length,
+        onPress: (checked) => {
+          selectedSet = checked ? new Set(rowList.map((_, index) => index)) : new Set();
+          syncSelection();
+          emitSelection();
+        },
+      });
+      th.appendChild(selectAllBox);
+      headerRow.appendChild(th);
+    }
     for (const col of columnList) {
       const th = document.createElement("th");
       th.setAttribute("scope", "col");
@@ -212,8 +248,45 @@ export const DataTable = (props = {}) => {
   // otherwise the second call tries to replace an already-detached node.
   let tbody;
 
+  const emitSelection = () => {
+    if (typeof selectHandler === "function") {
+      selectHandler([...selectedSet].sort((a, b) => a - b));
+    }
+  };
+  const syncSelection = () => {
+    rowBoxes.forEach(({ index, box }) => box.setChecked(selectedSet.has(index), false));
+    if (selectAllBox) {
+      const all = rowList.length > 0 && selectedSet.size === rowList.length;
+      selectAllBox.setChecked(all, false);
+      selectAllBox.setIndeterminate(!all && selectedSet.size > 0, false);
+    }
+  };
+
   const buildBody = () => {
     const body = document.createElement("tbody");
+    rowBoxes = [];
+    const span = Math.max(1, columnList.length + (selectionOn ? 1 : 0));
+    // Loading and empty are rows of their own: a table that renders nothing
+    // looks broken, and one that keeps old rows under a spinner lies.
+    if (isLoading || rowList.length === 0) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = span;
+      td.style.padding = toREM(cellPadding);
+      td.style.textAlign = "center";
+      td.style.color = colors.textSecondary;
+      td.style.fontSize = toREM(rowFontSize);
+      const message = isLoading ? "Cargando…" : emptyText;
+      const text = Text({ text: message, size: rowFontSize, color: colors.textSecondary });
+      if (isLoading) td.setAttribute("role", "status");
+      td.appendChild(text);
+      tr.appendChild(td);
+      body.appendChild(tr);
+      if (isLoading) table.setAttribute("aria-busy", "true");
+      else table.removeAttribute("aria-busy");
+      return body;
+    }
+    table.removeAttribute("aria-busy");
     sortedRows(rowList).forEach((row, index) => {
       // `index` is the displayed (sorted) position, used for striping; the
       // click callback reports the row's index in the caller's data instead.
@@ -243,6 +316,28 @@ export const DataTable = (props = {}) => {
       if (onRowClick) {
         tr.style.cursor = "pointer";
         tr.addEventListener("click", () => onRowClick(row, originalIndex >= 0 ? originalIndex : index));
+      }
+
+      if (selectionOn) {
+        const selectTd = document.createElement("td");
+        selectTd.style.padding = toREM(cellPadding);
+        selectTd.style.borderBottom = bordered ? `${borderWidth}px solid ${borderColor}` : "none";
+        const box = Checkbox({
+          // A cell has no room for visible words: the row is the context, and
+          // the name says which row for a screen reader.
+          "aria-label": `Seleccionar fila ${(originalIndex >= 0 ? originalIndex : index) + 1}`,
+          checked: selectedSet.has(originalIndex >= 0 ? originalIndex : index),
+          onPress: (checked) => {
+            const at = originalIndex >= 0 ? originalIndex : index;
+            if (checked) selectedSet.add(at);
+            else selectedSet.delete(at);
+            syncSelection();
+            emitSelection();
+          },
+        });
+        rowBoxes.push({ index: originalIndex >= 0 ? originalIndex : index, box });
+        selectTd.appendChild(box);
+        tr.appendChild(selectTd);
       }
 
       // Cells
@@ -302,6 +397,18 @@ export const DataTable = (props = {}) => {
     tbody = newTbody;
   };
 
+  container.getSelected = () => [...selectedSet].sort((a, b) => a - b);
+  container.setSelected = (list) => {
+    selectedSet = toIndexSet(list);
+    syncSelection();
+  };
+  container.setLoading = (next) => {
+    isLoading = Boolean(next);
+    const fresh = buildBody();
+    table.replaceChild(fresh, tbody);
+    tbody = fresh;
+  };
+
   // Update table columns
   container.updateColumns = (newColumns) => {
     columnList = normalizeColumns(newColumns);
@@ -326,7 +433,7 @@ export const DataTable = (props = {}) => {
 
   // `update({rows})` / `update({columns})` route to the same rebuild paths as
   // the imperative methods instead of landing as junk styles on the root.
-  composeUpdate(container, ["rows", "columns", "onRowClick", "sortable"], (next) => {
+  composeUpdate(container, ["rows", "columns", "onRowClick", "sortable", "loading", "selectedRows"], (next) => {
     const handlerChanged = next.onRowClick !== undefined;
     if (handlerChanged) onRowClick = next.onRowClick;
     let rebuilt = false;
@@ -344,6 +451,8 @@ export const DataTable = (props = {}) => {
       container.updateData(next.rows);
       rebuilt = true;
     }
+    if (next.loading !== undefined) container.setLoading(next.loading);
+    if (next.selectedRows !== undefined) container.setSelected(next.selectedRows);
     if (handlerChanged && !rebuilt) container.updateData(rowList);
   });
 

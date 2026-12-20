@@ -186,7 +186,9 @@ export const createProject = async(projectName, rawArgs = []) => {
     projectName,
     ...rawArgs,
   ]);
-  const finalName = name || projectName;
+  let finalName = name || projectName;
+  // "create ." scaffolds the folder you are in, named after it.
+  const inPlace = finalName === "." || finalName === "./";
   if (!finalName) {
     console.error(c("red", "❌ Project name required"));
     console.log(
@@ -218,11 +220,22 @@ export const createProject = async(projectName, rawArgs = []) => {
     );
   }
 
+  if (inPlace) finalName = path.basename(process.cwd()) || "app";
   const appId = capacitorAppId(finalName);
-  const projectPath = path.join(process.cwd(), finalName);
-  if (fs.existsSync(projectPath)) {
+  const projectPath = inPlace ? process.cwd() : path.join(process.cwd(), finalName);
+  if (!inPlace && fs.existsSync(projectPath)) {
     console.error(c("red", `❌ Folder "${finalName}" already exists`));
     process.exit(1);
+  }
+  if (inPlace) {
+    // Scaffolding over files would mix the template with whatever is there.
+    const entries = fs.readdirSync(projectPath).filter((entry) => entry !== ".git");
+    if (entries.length) {
+      console.error(
+        c("red", `❌ The current folder is not empty (${entries.slice(0, 3).join(", ")}…): use an empty one`),
+      );
+      process.exit(1);
+    }
   }
 
   console.log(banner("📦 Creating project", `${finalName} · ${template}`));
@@ -407,6 +420,11 @@ export const createProject = async(projectName, rawArgs = []) => {
     }
     // Layout components (skipped for blank).
     if (template !== "blank") {
+      // The generic wallpaper layer: any image at 5% with blur, behind a page.
+      createFile(
+        path.join(projectPath, "src/components/Backdrop.js"),
+        templates.backdropComponentJs(),
+      );
       createFile(
         path.join(projectPath, "src/components/layouts/AppBarComponent.js"),
         templates.appBarComponentJs(),

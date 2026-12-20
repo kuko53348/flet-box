@@ -12,7 +12,7 @@ import { TAP_MINIMUM } from "../tools/index.js";
 import { toREM } from "../utils/units.js";
 
 export const CodeViewer = (props = {}) => {
-  const {
+  let {
 code = "",
     title,
     maxHeight = 400,
@@ -309,7 +309,26 @@ code = "",
   // `title` is a reactive prop mapped to `textContent` in the prop database, so
   // letting the factory see it would replace the header and the whole code
   // wrapper with a bare text node. Own it and update the header instead.
-  composeUpdate(container, ["title", "code"], (props) => {
+  composeUpdate(container, ["title", "code", "fontSize", "padding", "maxHeight"], (props) => {
+    if (props.fontSize !== undefined || props.padding !== undefined) {
+      if (props.fontSize !== undefined) fontSize = props.fontSize;
+      if (props.padding !== undefined) padding = props.padding;
+      // The type and the gutter live on the columns, not on the content rows.
+      for (const el of [lineNumbersColRef, codeColRef, codeWrapperRef]) {
+        if (!el) continue;
+        el.style.fontSize = toREM(fontSize);
+        el.style.padding = el === lineNumbersColRef ? `${toREM(padding)} 0` : toREM(padding);
+      }
+      if (lineNumbersColRef) {
+        for (const row of lineNumbersColRef.children) {
+          row.style.padding = `0 ${toREM(padding / 2)} 0 ${toREM(padding)}`;
+        }
+      }
+    }
+    if (props.maxHeight !== undefined) {
+      maxHeight = props.maxHeight;
+      if (scrollWrapperRef) scrollWrapperRef.style.maxHeight = toREM(maxHeight);
+    }
     if (props.title !== undefined) {
       container.updateTitle(props.title);
       // `makeReactive` rewrites the value into `_originalProps` on every setter

@@ -77,6 +77,7 @@ const stepDecimals = (step) =>
  * @returns {HTMLElement} The chart container element, augmented with `updateData` and `redraw` methods.
  */
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 
 export const Chart = (props = {}) => {
   let {
@@ -876,8 +877,7 @@ export const Chart = (props = {}) => {
 
   // A resize may flip a candle chart between fixed-width scrolling and
   // fitting, so it must go through drawWithOverflow, not bare draw().
-  const resizeObserver = new ResizeObserver(() => drawWithOverflow());
-  resizeObserver.observe(scrollContainer);
+  const stopWatchingResize = watchResize(scrollContainer, () => drawWithOverflow());
 
   // Draw-in animation: values grow from the baseline over ~450ms (ease-out)
   // the first time the chart paints and whenever its data is replaced.
@@ -1027,7 +1027,7 @@ export const Chart = (props = {}) => {
     if (drawTimeout) clearTimeout(drawTimeout);
     if (windowResizeTimeout) clearTimeout(windowResizeTimeout);
     if (initialDrawTimeout) clearTimeout(initialDrawTimeout);
-    resizeObserver?.disconnect();
+    stopWatchingResize();
     window.removeEventListener("resize", handleWindowResize);
     scrollContainer.removeEventListener("scroll", handleScroll);
   });

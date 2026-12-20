@@ -34,7 +34,9 @@ export const parseColor = (value) => {
     if (digits.length <= 4) {
       // `#rgb` and `#rgba` are the short forms of the same eight digits.
       const channel = (index) => parseInt(digits[index], 16) * 0x11;
-      const alpha = digits.length === 4 ? parseInt(digits[3], 16) / 255 : 1;
+      // The fourth short digit is an alpha nibble like any other channel:
+      // `8` means 0x88/255 (~53%), not 8/255 (~3%).
+      const alpha = digits.length === 4 ? (parseInt(digits[3], 16) * 0x11) / 255 : 1;
       return [channel(0), channel(1), channel(2), alpha];
     }
     const channel = (offset) => parseInt(digits.slice(offset, offset + 2), 16);
@@ -42,13 +44,26 @@ export const parseColor = (value) => {
     return [channel(0), channel(2), channel(4), alpha];
   }
 
+  // Each channel keeps its own optional `%`: a percentage is 0–100 of 255, and
+  // reading it as a raw 0–255 number made `rgb(50% 50% 50%)` a near-black.
   const rgb = text.match(
-    /^rgba?\(\s*([\d.]+)(?:%?)\s*[,\s]\s*([\d.]+)(?:%?)\s*[,\s]\s*([\d.]+)(?:%?)\s*(?:[,/]\s*([\d.]+)\s*%?)?\)$/i,
+    /^rgba?\(\s*([\d.]+)(%?)\s*[,\s]\s*([\d.]+)(%?)\s*[,\s]\s*([\d.]+)(%?)\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)$/i,
   );
   if (rgb) {
-    const channels = [Number(rgb[1]), Number(rgb[2]), Number(rgb[3])];
+    const channel = (value, percent) =>
+      percent ? (Number(value) * 255) / 100 : Number(value);
+    const channels = [
+      channel(rgb[1], rgb[2]),
+      channel(rgb[3], rgb[4]),
+      channel(rgb[5], rgb[6]),
+    ];
     if (channels.some((n) => !Number.isFinite(n))) return null;
-    const alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
+    const alpha =
+      rgb[7] === undefined
+        ? 1
+        : rgb[8] === "%"
+          ? Number(rgb[7]) / 100
+          : Number(rgb[7]);
     return [...channels, Number.isFinite(alpha) ? alpha : 1];
   }
 

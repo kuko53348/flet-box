@@ -6,7 +6,9 @@ import { applyEffects } from "./effects.js";
 import { makeReactive } from "./reactivity.js";
 import { processProps } from "./processProps.js";
 import { applyBgBlur, assignProps } from "./assignProps.js";
-import { getPropDefinition } from "./translateProps.js";
+import { getPropDefinition, PROP_MAP } from "./translateProps.js";
+import { warnDeprecatedProps } from "./deprecations.js";
+import { onBreakpointChange } from "../tools/breakpoints.js";
 import { stackPosition } from "./stackPosition.js";
 import { addChildren, takePropChildren } from "./addChildren.js";
 import { reactiveKeyOf } from "./reactiveValue.js";
@@ -20,21 +22,55 @@ import {
 } from "../utils/errorBoundary.js";
 
 /**
+ * The DOM targets still claimed by the props that survived an update.
+ *
+ * A prop has aliases (`bg` ≡ `bgColor`, `w` ≡ `width`), so removing one
+ * spelling while another writes the same CSS property used to clear what the
+ * survivor had just applied. The merged props are the truth about what is
+ * still there.
+ *
+ * @param {Object} props - The merged props after the update.
+ * @param {string} widgetName
+ * @returns {{style: Set<string>, attribute: Set<string>, text: boolean}}
+ */
+const claimedTargets = (props, widgetName) => {
+  const claimed = { style: new Set(), attribute: new Set(), text: false };
+  for (const key of Object.keys(props)) {
+    const def = getPropDefinition(key, { widgetName });
+    if (!def) continue;
+    if (def.type === "style") {
+      for (const target of def.targets || [def.domProp]) claimed.style.add(target);
+    } else if (def.type === "attribute") {
+      claimed.attribute.add(def.domProp);
+    } else if (def.type === "text") {
+      claimed.text = true;
+    }
+  }
+  return claimed;
+};
+
+/**
  * Clears one prop an update removed with an explicit `null`: styles and
  * attributes come off the element instead of staying stale forever (the
  * merged props no longer carry the key, so the normal apply path has
- * nothing to clear with).
+ * nothing to clear with). A target another surviving prop still writes is
+ * left alone.
  *
  * @param {HTMLElement} widget - The widget being updated.
  * @param {string} key - The removed prop name, as the caller spelled it.
+ * @param {{style: Set<string>, attribute: Set<string>, text: boolean}} claimed
+ *   - Targets the surviving props still own.
  * @returns {void}
  */
-const clearRemovedProp = (widget, key) => {
+const clearRemovedProp = (widget, key, claimed) => {
   const def = getPropDefinition(key, { widgetName: widget._widgetName });
   if (!def) return;
   if (def.type === "style") {
-    for (const target of def.targets || [def.domProp]) widget.style[target] = "";
+    for (const target of def.targets || [def.domProp]) {
+      if (!claimed.style.has(target)) widget.style[target] = "";
+    }
   } else if (def.type === "attribute") {
+    if (claimed.attribute.has(def.domProp)) return;
     try {
       widget[def.domProp] = false;
     } catch {
@@ -42,6 +78,7 @@ const clearRemovedProp = (widget, key) => {
     }
     widget.removeAttribute(def.domProp);
   } else if (def.type === "text") {
+    if (claimed.text) return;
     widget.textContent = "";
     widget._fbAppliedText = "";
   } else if (def.type === "special") {
@@ -65,6 +102,31 @@ const clearRemovedProp = (widget, key) => {
  * @param {Object} props - The props to scan.
  * @returns {void}
  */
+/**
+ * Keeps a widget's responsive style props in step with the breakpoint.
+ *
+ * `processProps` resolves `{ xs: 8, md: 16 }` against the current breakpoint on
+ * every pass, so the only missing piece is a repaint when the window crosses a
+ * step. `tools/breakpoints.js` already shares one resize listener; this
+ * subscribes to it once per widget and releases it on unmount.
+ *
+ * @param {HTMLElement} widget - The widget to watch.
+ * @returns {void}
+ */
+const watchResponsiveProps = (widget) => {
+  if (widget._fbResponsiveWatched) return;
+  const props = widget._originalProps || {};
+  const responsive = Object.keys(props).some((key) => {
+    const value = props[key];
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+    return PROP_MAP[key]?.type === "style";
+  });
+  if (!responsive) return;
+  widget._fbResponsiveWatched = true;
+  const unsubscribe = onBreakpointChange(() => widget.update({}));
+  widget.onUnmount(unsubscribe);
+};
+
 const bindReactiveProps = (widget, props) => {
   for (const [prop, value] of Object.entries(props || {})) {
     const key = reactiveKeyOf(value);
@@ -134,6 +196,10 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
   const widgetName =
     explicitName || finalTag.charAt(0).toUpperCase() + finalTag.slice(1);
 
+  // The migration table is a promise to the app, so the app hears it: once
+  // per old name, not once per render.
+  warnDeprecatedProps(widgetName, finalProps);
+
   // ============================================================
   // 2. NORMALIZE child/children IN INITIAL PROPS
   // ============================================================
@@ -142,6 +208,11 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
     finalProps.child !== undefined &&
     finalProps.children !== undefined
   ) {
+    // The documented most-common mistake: `children` wins and the `child` the
+    // caller also passed disappears without a word.
+    console.warn(
+      `⚠️ [${widgetName}] both "child" and "children" were given: children wins.`,
+    );
     delete finalProps.child;
   }
 
@@ -178,6 +249,10 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
   try {
     const initialProps = processProps(finalProps, finalTag, widgetName);
     assignProps(widget, initialProps);
+    // What the DOM actually has: the reactive setters may rewrite
+    // _originalProps before calling update, so that record cannot answer
+    // "is this value already painted?".
+    widget._appliedProps = { ...finalProps };
     bindReactiveProps(widget, finalProps);
     stackPosition(widget, finalProps);
 
@@ -189,6 +264,7 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
     }
 
     applyEffects(widget);
+    watchResponsiveProps(widget);
 
     if (finalProps.ref && typeof finalProps.ref === "function") {
       finalProps.ref(widget);
@@ -221,6 +297,9 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
     }
 
     updateDepth++;
+    // Published for the reactive binder: a prop bound from inside an update
+    // must not call update() again to push its value (see registerWidget).
+    widget._updateDepth = updateDepth;
     try {
       // A previous failure painted a placeholder. This update may be the retry
       // that fixes it, so the placeholder goes before the real content comes
@@ -237,8 +316,27 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
         if (typeof nextName === "string" && nextName) widget._widgetName = nextName;
         delete normalized.widgetName;
       }
+      // A prop renamed on update is as deprecated as one passed at creation.
+      warnDeprecatedProps(widget._widgetName, normalized);
       const hasChild = "child" in normalized;
       const hasChildren = "children" in normalized;
+
+      // Dirty-key tracking: a patch made only of primitives (or a handler)
+      // equal to what is already painted changes nothing, and reprocessing the
+      // merged set would rewrite every style for it. Objects are never
+      // skipped: one can change inside while keeping its reference.
+      const applied = widget._appliedProps || {};
+      const incomingKeys = Object.keys(normalized);
+      const isNoOp =
+        incomingKeys.length > 0 &&
+        !hasChild &&
+        !hasChildren &&
+        incomingKeys.every((key) => {
+          const value = normalized[key];
+          const simple = value === null || typeof value !== "object";
+          return simple && value === applied[key];
+        });
+      if (isNoOp) return widget;
 
       if (hasChild || hasChildren) {
         delete widget._originalProps.child;
@@ -266,7 +364,10 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
 
       const processed = processProps(merged, finalTag, widgetName);
       assignProps(widget, processed);
-      for (const key of removedKeys) clearRemovedProp(widget, key);
+      const claimed = claimedTargets(merged, widget._widgetName);
+      for (const key of removedKeys) clearRemovedProp(widget, key, claimed);
+      widget._appliedProps = { ...merged };
+      for (const key of removedKeys) delete widget._appliedProps[key];
       // Only the incoming keys can introduce a new binding; the ones present at
       // construction were registered then.
       bindReactiveProps(widget, normalized);
@@ -292,6 +393,7 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       }
 
       applyEffects(widget);
+      watchResponsiveProps(widget);
 
       if (newProps.ref && typeof newProps.ref === "function") {
         newProps.ref(widget);
@@ -307,6 +409,7 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       }
     } finally {
       updateDepth--;
+      widget._updateDepth = updateDepth;
     }
 
     return widget;

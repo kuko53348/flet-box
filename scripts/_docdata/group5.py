@@ -46,6 +46,83 @@ WIDGET_DOCS = {
   animationDuration: 180,
 });''',
     },
+    "ContextMenu": {
+        "summary": "The menu a right click opens: a floating panel of actions anchored at the pointer.",
+        "when": "Use it on a desktop-like surface (a table row, a card, a canvas) where an action belongs to the thing under the pointer rather than to the screen.",
+        "related": ["Menu", "Dropdown", "SnackBar"],
+        "tips": [
+            "Keep the list short and verb-first; the panel is a shortcut, not the only way to do it.",
+            "Use danger for the destructive item: it paints in the readable danger ink.",
+        ],
+        "accessibility": [
+            "Items are real buttons and the first one takes focus: Escape closes and Tab walks the rest. Pair the right click with a visible action for touch readers.",
+        ],
+        "behavior": [
+            "The panel is a portal in document.body, clamped inside the viewport after being measured, and registered so a rebuild disposes of it.",
+            "A click outside, Escape or choosing an item closes it; choosing runs the item after closing.",
+        ],
+        "basic": '''const row = ContextMenu({
+  child: Text({ text: "Click derecho aquí" }),
+  items: [{ label: "Copiar" }, { label: "Pegar" }],
+});''',
+        "normal": '''const card = ContextMenu({
+  child: Card({ padding: 16, child: Text({ text: "Pedido #42" }) }),
+  items: [
+    { label: "Abrir", icon: "open_in_new", onPress: () => console.log("open") },
+    { label: "Archivar", icon: "archive", onPress: () => console.log("archive") },
+  ],
+});''',
+        "full": '''const row = ContextMenu({
+  child: ListTile({ title: "Informe.pdf", subtitle: "2.4 MB" }),
+  width: 240,
+  items: [
+    { label: "Descargar", icon: "download", onPress: () => console.log("download") },
+    { label: "Renombrar", icon: "edit", onPress: () => console.log("rename") },
+    { label: "Eliminar", icon: "delete", danger: true, onPress: () => console.log("delete") },
+  ],
+});
+row.open(120, 80);''',
+    },
+    "Popover": {
+        "summary": "An anchored floating panel: the trigger stays in the page, the content opens beside it in a portal.",
+        "when": "Use it for a small piece of contextual UI with its own content (a filter form, a mini profile, a date grid) when a modal is too much and a tooltip is not interactive.",
+        "related": ["Tooltip", "Menu", "ContextMenu", "Modal"],
+        "tips": [
+            "Make the child a Button: it is the trigger, and a focusable trigger is what makes the popover reachable by keyboard.",
+            "Set width when the content is a form; a wide panel on a phone is clamped by maxWidth anyway.",
+        ],
+        "accessibility": [
+            "The panel is a non-modal dialog that takes the keyboard while open: Escape closes it and focus goes back to the trigger.",
+        ],
+        "behavior": [
+            "Clicking the trigger toggles; an outside press, a scroll or a resize closes it.",
+            "onOpenChange reports every open and close, programmatic ones included, and the trigger keeps aria-expanded in step.",
+            "The panel is registered with the app portals, so a rebuild disposes of it.",
+        ],
+        "basic": '''const pop = Popover({
+  child: Button({ text: "Filtros" }),
+  content: Text({ text: "Nada que filtrar todavía." }),
+});''',
+        "normal": '''const pop = Popover({
+  child: Button({ text: "Perfil" }),
+  placement: "bottom",
+  content: Column({ gap: 8, children: [Text({ text: "Ana Torres" }), Button({ text: "Salir" })] }),
+});''',
+        "full": '''const pop = Popover({
+  child: Icon({ name: "tune", size: 24, onPress: () => pop.toggle() }),
+  placement: "right",
+  width: 260,
+  onOpenChange: (open) => console.log("open", open),
+  content: Column({
+    gap: 12,
+    children: [
+      Text({ text: "Filtros", weight: 600 }),
+      Checkbox({ label: "Solo activos" }),
+      Button({ text: "Aplicar", onPress: () => pop.close() }),
+    ],
+  }),
+});''',
+    },
     "Menu": {
         "summary": "A trigger button that opens an anchored menu of actions. The panel is a "
                    "portal on document.body, so a row's overflow cannot clip it, and it speaks "
@@ -155,9 +232,12 @@ WIDGET_DOCS = {
             "Browsers block autoplay with sound; pair autoplay: true with muted: true for a reliable ambient loop.",
             "The ref callback receives the element extended with playVideo, pauseVideo, stop, restart, volumeUp, and muteVideo helpers.",
             "A YouTube link as src (youtube.com/watch, youtu.be, embed, live or shorts) becomes a youtube-nocookie iframe embed with a 16:9 box; poster is ignored in that mode, and changing src between a file and YouTube swaps the element kind in place.",
+            "captions takes a VTT src or a list of { src, lang, label, default }: the first track is the default unless one says otherwise. An embed keeps its own captions.",
         ],
         "accessibility": [
             "Keep controls: true so keyboard and screen-reader users can operate playback.",
+            "Give a YouTube embed a real title: it is the iframe's accessible name, and three embeds called \"Video\" are three identical frames.",
+            "Caption a clip with captions: a deaf reader gets nothing from the audio track otherwise, and a track is also what makes the transcript searchable.",
         ],
         "behavior": [
             "playVideo swallows the browser's autoplay rejection instead of throwing, so it is safe to call from a click handler.",
@@ -250,6 +330,7 @@ const trailer = Video({
             "With animate: true the sweep animates from zero and onComplete fires once it reaches the target value.",
             "Clicking the bar passes { value, max, percent } to onClick; hovering toggles the onHover boolean.",
             "When size is unset the canvas re-measures its container via ResizeObserver and releases the observer on unmount.",
+            "color, strokeWidth and size apply live: the ring repaints itself instead of keeping the construction values.",
         ],
         "basic": '''const progress = CircularBar({
   value: 72,
@@ -610,6 +691,66 @@ Edit the **props** and render.`,
   maxHeight: 480,
   overflow: "auto",
 });''',
+    },
+    "Marquee": {
+        "summary": "A looping ticker that scrolls its content sideways forever.",
+        "when": "Use it for a long label in a narrow bar (a now-playing title, a stock ticker); a paragraph belongs in a wrapping Text.",
+        "related": ["Text", "AnimatedBox", "Carousel"],
+        "tips": [
+            "Keep the child presentational and single-line: it is duplicated to close the loop.",
+            "speed is pixels per second, so the loop stays smooth whatever the content width.",
+        ],
+        "accessibility": [
+            "The duplicate is a visual copy; the engine's reduced-motion rule stops the loop for a reader who asked for no motion.",
+        ],
+        "behavior": [
+            "The track holds two copies, each followed by gap, so translating by half of it lands exactly on the second copy.",
+            "pauseOnHover stops the animation while the pointer is over the ticker.",
+        ],
+        "basic": '''const ticker = Marquee({
+  child: Text({ text: "Envío gratis a partir de 30 €" }),
+});''',
+        "normal": '''const nowPlaying = Marquee({
+  child: Text({ text: "Song name — Artist" }),
+  speed: 40,
+});''',
+        "full": '''const ticker = Marquee({
+  child: Row({ gap: 8, children: [Icon({ name: "bolt", size: 16 }), Text({ text: "Oferta del día" })] }),
+  speed: 80,
+  direction: "right",
+  gap: 32,
+  pauseOnHover: true,
+});''',
+    },
+    "AnimatedSwitcher": {
+        "summary": "One slot that crossfades to new content instead of replacing it in place.",
+        "when": "Use it when the same area shows different things (a result count, a selected tab's panel, a status) and the jump would read as a glitch.",
+        "related": ["AnimatedBox", "AnimatedText", "Tabs"],
+        "tips": [
+            "Keep both contents the same size or give the switcher a height: a crossfade does not reserve space.",
+            "Call switchTo() or update({ content }) with a built widget; the old one is removed after it faded.",
+        ],
+        "accessibility": [
+            "A fade is polite motion: the content is there at the end of it, and reduced motion lands it in one frame.",
+        ],
+        "behavior": [
+            "content is the switcher's own slot, so update({ content }) animates instead of the engine swapping children.",
+            "A second swap during the first wins: the older one stops at its next await.",
+        ],
+        "basic": '''const switcher = AnimatedSwitcher({
+  content: Text({ text: "3 resultados" }),
+});''',
+        "normal": '''const switcher = AnimatedSwitcher({
+  duration: 260,
+  content: Text({ text: "Cargando…" }),
+});
+switcher.switchTo(Text({ text: "Listo" }));''',
+        "full": '''const panel = AnimatedSwitcher({
+  content: Card({ padding: 16, child: Text({ text: "Día" }) }),
+});
+const pick = (name) => panel.switchTo(
+  Card({ padding: 16, child: Text({ text: name }) })
+);''',
     },
     "AnimatedBox": {
 "summary": "Wraps a single child and plays a sequence of CSS animations described by "

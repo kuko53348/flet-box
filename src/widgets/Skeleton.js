@@ -3,6 +3,7 @@
  * @description Loading placeholder (pulse/wave) using globally injected keyframes.
  */
 import { WidgetFactory } from "../widget-factory/index.js";
+import { markMotionLoop } from "../animations/motion.js";
 import { colors } from "../utils/themes.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
@@ -71,11 +72,21 @@ export const Skeleton = (props = {}) => {
   };
   syncDimensions();
 
+  // A duration inside the `animation` shorthand needs its unit: a bare
+  // `1500` invalidates the whole declaration and the placeholder stops
+  // animating (while still being marked as a motion loop).
+  const timeOf = (value, fallback) => {
+    if (typeof value === "number") {
+      return Number.isFinite(value) && value >= 0 ? `${value}ms` : fallback;
+    }
+    return typeof value === "string" && value.trim() ? value : fallback;
+  };
+
   // Animation styles
   const getAnimationStyle = () => {
     if (animation === "pulse") {
       return {
-        animation: `skeleton-pulse ${pulseDuration} ease-in-out infinite`,
+        animation: `skeleton-pulse ${timeOf(pulseDuration, "1.5s")} ease-in-out infinite`,
       };
     }
     if (animation === "wave") {
@@ -88,7 +99,7 @@ export const Skeleton = (props = {}) => {
         // to writing it as an inline style — but warns on every placeholder built.
         gradient: `linear-gradient(90deg, ${bgColor} 25%, ${band} 50%, ${bgColor} 75%)`,
         bgSize: "200% 100%",
-        animation: `skeleton-wave ${waveDuration} ease-in-out infinite`,
+        animation: `skeleton-wave ${timeOf(waveDuration, "1.5s")} ease-in-out infinite`,
       };
     }
     return {};
@@ -243,7 +254,12 @@ export const Skeleton = (props = {}) => {
     syncDimensions();
     container.replaceChildren();
     for (let i = 0; i < count; i++) {
-      container.appendChild(buildVariant());
+      const placeholder = buildVariant();
+      // The shimmer is an endless loop: the marker is what lets the
+      // reduced-motion rule switch it off.
+      if (placeholder.style && placeholder.style.animation) markMotionLoop(placeholder);
+      placeholder.querySelectorAll("[style*='animation']").forEach(markMotionLoop);
+      container.appendChild(placeholder);
     }
   };
   rebuild();

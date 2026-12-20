@@ -7,7 +7,7 @@ import { DraggBox } from "./DraggBox.js";
 import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
-import { PILL, TAP_MINIMUM } from "../tools/index.js";
+import { PILL, TAP_MINIMUM, shortId } from "../tools/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const TreeView = (props = {}) => {
@@ -59,6 +59,8 @@ export const TreeView = (props = {}) => {
     fontSize = 14,
     iconSize = 18,
 
+    ariaLabel = "Árbol",
+
     // Animation
     transitionDuration = "0.2s",
 
@@ -72,6 +74,10 @@ export const TreeView = (props = {}) => {
   let currentSelectedId = selectedNodeId;
   let containerRef = null;
   let isRendering = false;
+  // Roving tab stop: one Tab reaches the tree, the arrows move inside it.
+  let activeId = null;
+  let rowById = new Map();
+  const treeId = `tree-${shortId()}`;
 
   // Initialize with default expanded if needed: top-level nodes only, as
   // documented — deeper groups stay closed until the reader opens them.
@@ -92,6 +98,43 @@ export const TreeView = (props = {}) => {
     return ids;
   };
 
+  /** Rows in reading order, honouring what is expanded. */
+  const visibleRows = () => {
+    const rows = [];
+    const walk = (list, level, parentId) => {
+      for (const node of list) {
+        rows.push({ node, level, parentId });
+        if (node.children && node.children.length && expandedSet.has(node.id)) {
+          walk(node.children, level + 1, node.id);
+        }
+      }
+    };
+    walk(currentNodes, 0, null);
+    return rows;
+  };
+
+  const focusRow = (id) => {
+    activeId = id;
+    rowById.forEach((el, key) => el.setAttribute("tabindex", key === id ? "0" : "-1"));
+    rowById.get(id)?.focus();
+  };
+
+  const toggleNode = (node) => {
+    activeId = node.id;
+    if (expandedSet.has(node.id)) expandedSet.delete(node.id);
+    else expandedSet.add(node.id);
+    if (toggleHandler) toggleHandler(node.id, expandedSet.has(node.id));
+    rerender();
+  };
+
+  const selectNode = (node) => {
+    currentSelectedId = node.id;
+    activeId = node.id;
+    const selectCb = selectHandler || onPressProp;
+    if (selectCb) selectCb(node);
+    rerender();
+  };
+
   const renderNode = (node, level = 0) => {
     const hasChildren = node.children && node.children.length > 0;
     const isExpanded = expandedSet.has(node.id);
@@ -107,6 +150,12 @@ export const TreeView = (props = {}) => {
     // Node row
     const nodeRow = WidgetFactory({
       tag: "div",
+      role: "treeitem",
+      id: `${treeId}-${node.id}`,
+      "aria-level": level + 1,
+      ...(hasChildren ? { "aria-expanded": String(isExpanded) } : null),
+      ...(selectable ? { "aria-selected": String(isSelected) } : null),
+      tabIndex: node.id === activeId ? 0 : -1,
       display: "flex",
       alignItems: "center",
       gap: toREM(nodeGap),
@@ -137,10 +186,7 @@ export const TreeView = (props = {}) => {
     if (selectable) {
       nodeRow.addEventListener("click", (e) => {
         e.stopPropagation();
-        currentSelectedId = node.id;
-        const selectCb = selectHandler || onPressProp;
-        if (selectCb) selectCb(node);
-        rerender();
+        selectNode(node);
       });
     }
 
@@ -165,15 +211,11 @@ export const TreeView = (props = {}) => {
         }),
       });
 
+      // The treeitem carries the semantics; this is the mouse shortcut.
+      toggleBtn.setAttribute("aria-hidden", "true");
       toggleBtn.addEventListener("click", (e) => {
         e.stopPropagation();
-        if (expandedSet.has(node.id)) {
-          expandedSet.delete (node.id);
-        } else {
-          expandedSet.add(node.id);
-        }
-        if (toggleHandler) toggleHandler(node.id, expandedSet.has(node.id));
-        rerender();
+        toggleNode(node);
       });
 
       nodeRow.appendChild(toggleBtn);
@@ -256,6 +298,7 @@ export const TreeView = (props = {}) => {
     if (hasChildren && isExpanded) {
       const childrenContainer = WidgetFactory({
         tag: "div",
+        role: "group",
         display: "flex",
         flexDirection: "column",
         gap: toREM(childrenGap),
@@ -267,12 +310,16 @@ export const TreeView = (props = {}) => {
       nodeWrapper.appendChild(childrenContainer);
     }
 
+    rowById.set(node.id, nodeRow);
     return nodeWrapper;
   };
 
   const rerender = () => {
     if (isRendering || !containerRef) return;
     isRendering = true;
+    const hadFocus = containerRef.contains(document.activeElement);
+    if (activeId === null) activeId = currentNodes[0]?.id ?? null;
+    rowById = new Map();
 
     // Clear container
     while (containerRef.firstChild) {
@@ -292,6 +339,7 @@ export const TreeView = (props = {}) => {
     });
 
     containerRef.appendChild(wrapper);
+    if (hadFocus && activeId) rowById.get(activeId)?.focus();
     isRendering = false;
   };
 
@@ -299,6 +347,8 @@ export const TreeView = (props = {}) => {
   const container = WidgetFactory({
     tag: "div",
     widgetName: "TreeView",
+    role: "tree",
+    "aria-label": ariaLabel,
     width: "100%",
     overflow: "auto",
     ...rest,
@@ -306,6 +356,52 @@ export const TreeView = (props = {}) => {
 
   containerRef = container;
   rerender();
+
+  // One Tab stop, then the WAI-ARIA tree keys.
+  container.addEventListener("keydown", (event) => {
+    const rows = visibleRows();
+    if (!rows.length) return;
+    const at = Math.max(0, rows.findIndex((entry) => entry.node.id === activeId));
+    const entry = rows[at];
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault();
+        focusRow(rows[Math.min(rows.length - 1, at + 1)].node.id);
+        return;
+      case "ArrowUp":
+        event.preventDefault();
+        focusRow(rows[Math.max(0, at - 1)].node.id);
+        return;
+      case "Home":
+        event.preventDefault();
+        focusRow(rows[0].node.id);
+        return;
+      case "End":
+        event.preventDefault();
+        focusRow(rows[rows.length - 1].node.id);
+        return;
+      case "ArrowRight": {
+        event.preventDefault();
+        const hasChildren = entry.node.children && entry.node.children.length;
+        if (hasChildren && !expandedSet.has(entry.node.id)) toggleNode(entry.node);
+        else if (hasChildren) focusRow(entry.node.children[0].id);
+        return;
+      }
+      case "ArrowLeft":
+        event.preventDefault();
+        if (expandedSet.has(entry.node.id)) toggleNode(entry.node);
+        else if (entry.parentId) focusRow(entry.parentId);
+        return;
+      case "Enter":
+      case " ":
+        event.preventDefault();
+        if (selectable) selectNode(entry.node);
+        else if (entry.node.children && entry.node.children.length) toggleNode(entry.node);
+        return;
+      default:
+        return;
+    }
+  });
 
   // ========== PUBLIC METHODS ==========
 

@@ -73,6 +73,66 @@ const makeKeyboardPressable = (widget, listeners) => {
 };
 
 /**
+ * Answers a held press with `onLongPress`, once.
+ *
+ * A long press is not a DOM event: it is a press that stayed down. The
+ * listeners are pointer-based so one implementation covers mouse and touch,
+ * a movement past a few units cancels it (a scroll or a drag is not a press
+ * held still), and the timer is cleared on release and on the next update.
+ *
+ * @param {HTMLElement} widget - The pressable element.
+ * @param {Array<{event: string, handler: Function}>} listeners - Effect
+ *   listeners, released by the next update.
+ * @returns {void}
+ */
+const makeLongPressable = (widget, listeners) => {
+  const props = widget._originalProps || {};
+  const handler = props.onLongPress;
+  if (typeof handler !== "function") return;
+  const delay = Math.max(0, Number(props.longPressDelay) || 500);
+
+  let timer = null;
+  let origin = null;
+
+  const clear = () => {
+    if (timer !== null) clearTimeout(timer);
+    timer = null;
+    origin = null;
+  };
+
+  const onDown = (event) => {
+    // Secondary buttons are a context menu, not a long press.
+    if (typeof event.button === "number" && event.button !== 0) return;
+    clear();
+    origin = { x: Number(event.clientX) || 0, y: Number(event.clientY) || 0 };
+    timer = setTimeout(() => {
+      timer = null;
+      handler(event);
+    }, delay);
+  };
+
+  const onMove = (event) => {
+    if (!origin) return;
+    const dx = (Number(event.clientX) || 0) - origin.x;
+    const dy = (Number(event.clientY) || 0) - origin.y;
+    if (Math.hypot(dx, dy) > 10) clear();
+  };
+
+  const onUp = () => clear();
+
+  [
+    ["pointerdown", onDown],
+    ["pointermove", onMove],
+    ["pointerup", onUp],
+    ["pointercancel", onUp],
+    ["pointerleave", onUp],
+  ].forEach(([event, fn]) => {
+    widget.addEventListener(event, fn);
+    listeners.push({ event, handler: fn });
+  });
+};
+
+/**
  * Applies interactive visual effects to a widget that has a click handler.
  *
  * On every call, previously registered effect listeners are removed before new
@@ -139,12 +199,14 @@ export const applyEffects = (widget) => {
   widget._fbEffectCursor = false;
 
   const hasClick = widget.onclick && typeof widget.onclick === "function";
-  if (!hasClick) return widget;
+  const hasLongPress = typeof widget._originalProps?.onLongPress === "function";
+  if (!hasClick && !hasLongPress) return widget;
 
   // Declared here because reachability is not a transform: a widget with
   // `disableTransform` still has to be operable without a mouse.
   const listeners = [];
-  makeKeyboardPressable(widget, listeners);
+  makeLongPressable(widget, listeners);
+  if (hasClick) makeKeyboardPressable(widget, listeners);
 
   const disableTransform = widget._originalProps?.disableTransform === true;
   const pressEffect = widget._originalProps?.pressEffect === true;

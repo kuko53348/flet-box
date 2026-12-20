@@ -1,0 +1,2342 @@
+# FletBox ++
+
+> Framework improvement plan. Date: 2026-12-19.
+> Method: parallel audit of the framework's `src/` plus twelve projects that use
+> Flet-like UI (`video-touch`, `flet-box-UI`, `flet-box-widgets-exemples`,
+> `nuevoMilenio`, `bombotiki`, `musicUI`, `freePlayer`, `sabor-cubano`,
+> `servicios-gastronomicos`, `leyes-de-transito`, `box-music`, and the Flet
+> showcase's 81 example apps), then hand-verification of the most serious
+> findings. Every item cites `file:line`; anything marked ✅ was checked by hand
+> in this session (by reading the code or running it).
+>
+> Priority: **P0** correctness · **P1** leverage · **P2** surface · **P3** platform.
+> Effort: **S** (hours) · **M** (days) · **L** (weeks).
+
+---
+
+## 0. Executive summary
+
+FletBox is already a real framework: one widget engine, ~43k lines in `src/`,
+75 widgets + 8 navigation pieces, 397 exports, a rem unit contract, centralised
+accessibility and more than 35 gates in `npm test`. The architecture is right
+and this plan does not change it.
+
+What blocks the next step is not a missing widget; it is five structural debts,
+each with evidence:
+
+1. **The engine does not scope "special" props per widget.** 474 of the 735
+   prop names are `special` in one global namespace (`translateProps.js:447-1032`):
+   `Container({ animationDuration: "2s" })` does nothing and says nothing.
+2. **Reactivity does not own its bindings.** A widget rebound to another state
+   key keeps the old binding alive; an `onUnmount` assigned with `=` loses the
+   framework's cleanup; `widgetsByKey` retains widgets that never mounted.
+3. **The tree is rebuilt whole** on every structural, theme or route change
+   (`runApp.js:252-326`): hence the focus/scroll save-and-restore dance and the
+   module-global state apps keep.
+4. **Motion is half-built.** Four animation systems coexist (AnimatedBox's CSS,
+   `animate()`'s rAF, loose CSS transitions in widgets, Chart/CircularChart's own
+   rAF), with no enter→exit lifecycle, no list animation, no route transitions,
+   and a reduced-motion rule that only covers `animation-*`, never `transition`.
+5. **The authoring surface is hand-maintained.** Apps reimplement widget
+   schemas, post-render hooks, controlled values, overlays, stores and downloads
+   because the framework does not expose them. `flet-box-UI` is the proof:
+   three hand-kept tables just to know which widget accepts children.
+
+**North star:** FletBox ++ = the framework where a complete app (shell, theme,
+persistent state, motion, forms, media, mobile) is written with framework APIs
+instead of seven copies of the same thing in every project.
+
+### Implementation status
+
+- **2026-12-19 · Batch 1 (part of Phase 0):** `random.string` exact length;
+  `grid()` no longer folds gap into the shorthand (it warns); `parseColor` with
+  short hex alpha and `rgb()` percentages; `spring` keeps `initialVelocity`'s
+  sign in all three damping regimes; `httpRequest` combines the caller's
+  `signal` with the timeout; `onMount` guarded like `onUnmount`; Router resolves
+  `/404` (and `*`) in `goTo` and at boot with an explicit base.
+  Evidence: `test:browser regression` → **296 OK · 0 failures**, with 6 new
+  guards proven red before each fix. The bundle budget grew +496 B (framework)
+  / +122 B (demo) and was accepted with `check-bundle-size --write-baseline`
+  (the `scripts/bundle-budget.json` diff is the receipt). `npm test`: green.
+- **2026-12-19 · Batch 2:** removing one alias no longer clears a sibling
+  alias's style; `clearAllData`/`clearAllSession` keep the framework's own
+  storage keys. Evidence: `test:browser regression` → **299 OK · 0 failures**,
+  with the 3 new guards proven red before the fix (they reported
+  `rgba(0, 0, 0, 0)`, "the framework preference was wiped", "the HMR snapshot
+  was wiped"). Full `npm test` + bundle acceptance for this batch: green
+  (bundle accepted, +586 B framework / +392 B demo).
+- **2026-12-19 · Batch 3 (Phase 0 motion):** `AnimatedBox`'s start state is the
+  first step per effect (not the last); `reverse` steps land on the end value
+  under reduced motion; `fillMode: "none"` hands the inline start values back;
+  `AnimatedText` keeps each step's own delay, adds the letter stagger in ms and
+  caps it at 8 characters; the reduced-motion rule now covers `transition` and
+  is injected from the engine (a transition never calls `markMotionLoop`);
+  `ParallaxBox` subscribes to motion-mode changes and no longer monkey-patches
+  `_cleanup`. Evidence: motion harness **42 OK**, regression **305 OK**, the 6
+  new guards proven red before the fix; bundle accepted (+~1 KB framework).
+- **2026-12-19 · Batch 4 (Phase 0 motion/widgets):** `ProgressBar` joins its
+  stripes and indeterminate animations instead of overwriting one;
+  `Skeleton` accepts numeric durations as ms; `animate()` writes the end value
+  on one frame when the duration is zero instead of dividing by it. Evidence:
+  regression **308 OK**, the 3 new guards proven red before the fix; bundle
+  accepted. `npm test`: green.
+- **2026-12-19 · Batch 5 (Phase 0 motion, second half):** the three overlays
+  (`Modal`, `BottomSheet`, `SnackBar`) hide/remove on their own `transitionend`
+  through a shared `afterTransition` helper instead of a timer tuned to one
+  duration; `Carousel` gains swipe, arrow-key support, pause on focus, respects
+  reduced motion (transition and autoplay) and no longer hands `onPress` an
+  index; `AnimatedBox` gains `direction`, per-step `easing` (baked into the
+  keyframes, rule timing forced to linear), `cancelAnimations()` and ignores
+  bubbled `animationend` from descendants. Evidence: regression **318 OK**,
+  motion **42 OK**; the 10 new guards (plus the 3 from batch 3 on the same
+  file) proven red before the fix; bundle accepted.
+- **2026-12-19 · Batch 6 (leverage tools):** `debounce(fn, wait)` and
+  `throttle(fn, wait)` (with `cancel`/`flush`) and `createStore(key, defaults)`
+  (persistent state with `get/set/patch/reset/subscribe/value/flush`, saved with
+  a debounced `Storage` write). Declared in all three surfaces and documented.
+  Evidence: regression **321 OK**; `check-skills` needed the helper count moved
+  to 138 and the snippet library needed the three names (both fixed, both
+  gates re-run green); the full `npm test` is re-run together with batch 7.
+- **2026-12-19 · Batch 7 (engine leverage):** `onLongPress` +
+  `longPressDelay` as engine effects (pointer-based, one fire per held press,
+  cancelled by movement/release, released on update) and `onAfterRender(cb)`
+  in the core (subscribes to the end of every app render, unsubscribable,
+  isolated failures). Evidence: regression **323 OK**, both new guards proven
+  red before the fix (`a held press fired 0 times`, `onAfterRender is not a
+  function`); bundle accepted.
+- **2026-12-19 · Batch 8 (Router):** the query codec now decodes `+` as a space
+  (what `URLSearchParams` writes) and never throws on a malformed sequence;
+  `replace()` writes the merged query into the address bar; a browser Back
+  keeps the router's private history stack in sync; a route change resets the
+  Scaffold body scroll. Evidence: regression **325 OK**, the query and
+  `replace()` guards proven red before the fix (`"a+b"`, `URL ""`). The
+  popstate sync and the scroll reset carry no harness guard, on purpose: the
+  private stack is unobservable and the harness has a residual popstate
+  listener, and the scroll position is clamped by the browser when the body is
+  swapped, so a guard passed with the fix reverted. Both are documented in the
+  harness.
+- **2026-12-19 · Batch 9 (engine hygiene):** canonical `backgroundImage`/
+  `backgroundSize`/`backgroundPosition` next to their `bg*` aliases (reactive,
+  documented by the attribute snippet), and a boolean attribute is now present
+  or absent, never `spellcheck="false"`. Evidence: regression **327 OK**, both
+  guards proven red before the fix (`url("x.png")` after the setter,
+  `spellcheck="false"` left behind).
+  A wider expansion (23 CSS longhands + 20 HTML attributes) was implemented and
+  then withdrawn: `check-a11y` forbids routing `outline` (an inline value
+  outranks the focus ring), and `check-snippets` requires every routed prop to
+  appear in a teaching snippet, so adding props without real snippets fails the
+  gate. The list stays in §3.1 for a batch that brings its snippets.
+- **2026-12-19 · Batch 10 (widget polish):** `Checkbox.indeterminate` (a third
+  state, `aria-checked="mixed"`, a press resolves it to on, `setIndeterminate()`);
+  `Switch.showLabel`; `Slider` update with `silent: true` (a programmatic paint
+  no longer echoes `onChange`); `Button.loading` (spinner, `aria-busy`, press
+  disabled, live through `update`); `Drawer.updateContent()` (replace
+  header/body/footer without recreating the drawer). Types and widget docs
+  regenerated. Evidence: regression **332 OK**, all five guards proven red before
+  the fix; bundle within budget; `npm test` green.
+- **2026-12-19 · Batch 11 (lifecycle):** `onMount`/`onUnmount` are accessors, so
+  `el.onUnmount = fn` registers the callback instead of replacing the method
+  (six screens in video-touch did exactly that and leaked their subscriptions).
+  Evidence: regression **333 OK**, the guard proven red before the fix
+  (`the callback assigned to onUnmount never ran`); bundle within budget.
+- **2026-12-19 · Batch 12 (route state):** `goTo(path, params, state)` and
+  `replace(path, params, state)` carry data in the history entry, `useRouteState()`
+  reads it, `popstate` and a reload restore it, and `goBack()` restores the
+  previous entry's state. Types, barrel and the router snippet updated.
+  Evidence: regression **334 OK**; the API did not exist at HEAD
+  (`goTo(path, params = {})`, no `useRouteState`); bundle within budget.
+- **2026-12-19 · Batch 13 (navigation guards):** `beforeEach(guard)` (cancel with
+  `false`, redirect with a path, unsubscribe returned, redirect loop capped) and
+  a per-route `beforeLeave` in the route config. Guards run on `goTo`/`replace`;
+  browser Back/Forward is not guarded because the history has already moved.
+  Types, barrel and router snippet updated. Evidence: regression **336 OK**; at
+  HEAD `typeof beforeEach === "undefined"` (the guard's red state); bundle
+  within budget.
+- **2026-12-19 · Batch 14 (responsive props):** a plain object on a style prop
+  resolves by breakpoint (`{ xs: 8, md: 16 }`) and repaints when the window
+  crosses a step: one subscription per widget to the framework's shared resize
+  listener, released on unmount. It used to reach CSS as `"[object Object]"`
+  and be dropped in silence. Evidence: regression **338 OK**, both guards proven
+  red before the fix (`at 400px: ""`); bundle accepted.
+- **2026-12-19 · Batch 15 (style escape hatch):** `css: { ... }` applies inline
+  styles under their flat-prop names plus `--custom` properties, on purpose and
+  without the unknown-prop warning (`style` stays refused). Typed in
+  `CommonProps`, covered by the attribute snippet, widget docs regenerated.
+  Evidence: regression **339 OK**, the guard proven red before the fix
+  (`letterSpacing ""`); bundle accepted.
+- **2026-12-19 · Batch 16 (AnimatedText a11y):** the container carries the whole
+  text as `aria-label` and every letter (and space spacer) is `aria-hidden`, so a
+  screen reader hears the word once instead of four fragments. Evidence:
+  regression **340 OK**, the guard proven red before the fix (`aria-label
+  "null"`); bundle accepted.
+- **2026-12-19 · Batch 17 (animate custom properties):** `animate()` reads and
+  writes CSS custom properties (`--progress`) through
+  `getPropertyValue`/`setProperty` instead of a JS expando. Evidence:
+  regression **341 OK**, the guard proven red before the fix (`--progress ""`);
+  bundle accepted.
+- **2026-12-19 · Batch 18 (Waveform keyboard):** the seek strip announces
+  itself as a slider, so it now has a tab stop and answers arrows/Home/End,
+  repainting and keeping `aria-valuenow` in step with what it reports.
+  Evidence: regression **342 OK**, the guard proven red before the fix
+  (`tabIndex -1, expected 0`); bundle accepted.
+- **2026-12-19 · Batch 19 (QRCode a11y):** the canvas container is
+  `role="img"` with a default `aria-label` ("QR code"; a caller's own label
+  still wins). Evidence: regression **343 OK**, the guard proven red before the
+  fix (`role "null"`); bundle accepted.
+- **2026-12-19 · Batch 20 (Video title):** an embed takes a `title` prop as its
+  accessible name instead of every iframe being "Video". Evidence: regression
+  **344 OK**, the guard proven red before the fix (`title "Video"`); bundle
+  accepted.
+- **2026-12-19 · Batch 21 (Image alt):** an image with no `alt` is explicitly
+  decorative (`alt=""`) instead of being announced by its URL; a given `alt`
+  is untouched. Evidence: regression **345 OK**, the guard proven red before
+  the fix (`bare alt "null"`); bundle accepted.
+- **2026-12-19 · Batch 22 (silent collisions):** two text props in one call
+  (`text` + `label`) now warn before the second overwrites the first, and
+  `child` + `children` together warn before `children` wins. Evidence:
+  regression **347 OK**, both guards proven red before the fix (`warned: `),
+  and a verbose run shows no framework-internal noise from the new warnings;
+  bundle accepted.
+- **2026-12-19 · Batch 23 (media time options):** `formatMediaTime(seconds,
+  { pad, hours, empty })`; the defaults keep the old output byte for byte
+  (`pad: true`, no hours, `"00:00"`). Evidence: regression **348 OK**, the guard
+  proven red before the fix (`unpadded 03:07`); bundle accepted.
+- **2026-12-19 · Batch 24 (widget-scoped specials, first slice):** a special
+  that shadows a CSS/HTML name can declare its consumer widgets plus a fallback
+  meaning; `getPropDefinition` returns the fallback for any other widget.
+  `animationDuration` is the first one migrated (6 consumers; elsewhere it is
+  the CSS property). The ownership source is an explicit per-prop list, as
+  decided by the author. Evidence: regression **349 OK**, the guard proven red
+  before the fix (`animationDuration ""`); bundle accepted.
+- **2026-12-19 · Batch 25 (widget-scoped specials, second slice):** `rows` is
+  DataTable's row data and the HTML attribute everywhere else. Evidence:
+  regression **350 OK**, the guard proven red before the fix (`rows "null"`);
+  bundle accepted.
+- **2026-12-19 · Batch 26 (widget-scoped specials, third slice):** `columns`
+  is GridView/KanbanBoard/DataTable's layout data and the CSS multi-column
+  property everywhere else. Evidence: regression **351 OK**, the guard in the
+  five-guard red run of the reverted registry; bundle re-measured.
+- **2026-12-19 · Batch 27 (widget-scoped specials, fourth slice):** `delay` is
+  Tooltip's show delay and AnimatedBox's step delay; elsewhere it is no longer
+  a special, because no CSS or HTML property carries that name (it warns as an
+  unknown prop in dev instead of being dropped in silence). `direction` is the
+  animation direction in AnimatedBox, the travel axis in ParallaxBox and the
+  joined axis in JoinedGroup; every other widget keeps the flex axis through
+  the fallback. `check-docs-props` now resolves a scoped special's fallback
+  before calling a documented prop dead. Evidence: regression **353 OK**, both
+  guards proven red before the fix (`JoinedGroup direction resolves as style`,
+  `Container delay resolves as special`); bundle accepted (+149 B, all of it
+  `translateProps.js`); the full browser suite **1036 OK** and `npm test`
+  exit 0.
+- **2026-12-19 · Batch 28 (widget-scoped specials, fifth slice):** `loop` is
+  Audio/Video's playback flag and the boolean HTML attribute everywhere else.
+  Evidence: regression **354 OK**, the guard proven red before the fix
+  (`Container does not get the loop attribute`); bundle accepted (+81 B, all
+  of it `translateProps.js`); the full browser suite **1037 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 29 (widget-scoped specials, sixth slice):** `slot` is
+  AdSense's ad unit id and the HTML `slot` attribute everywhere else.
+  Evidence: regression **355 OK**, the guard proven red before the fix
+  (`Container does not get the slot attribute`); bundle accepted (+75 B, all
+  of it `translateProps.js`); the full browser suite **1038 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 30 (widget-scoped specials, seventh slice):**
+  `autoplay`, `controls`, `muted` and `poster` are Audio/Video's media
+  properties and the HTML attributes of the same name everywhere else.
+  Evidence: regression **356 OK**, the guard proven red before the fix
+  (`Container does not get the autoplay attribute`); bundle accepted
+  (+346 B, all of it `translateProps.js`); the full browser suite **1039 OK**
+  and `npm test` exit 0.
+- **2026-12-19 · Batch 31 (widget-scoped specials, eighth slice):** `content`
+  is BottomSheet/Markdown/Modal's own body and the CSS `content` property
+  everywhere else. Evidence: regression **357 OK**, the guard proven red
+  before the fix (`Container does not get the CSS content`); bundle accepted
+  (+112 B, all of it `translateProps.js`); the full browser suite **1040 OK**
+  and `npm test` exit 0.
+- **2026-12-19 · Batch 32 (widget-scoped specials, ninth slice):** `action`
+  is SnackBar's action button and the HTML `action` attribute everywhere
+  else. Evidence: regression **358 OK**, the guard proven red before the fix
+  (`Container does not get the action attribute`); bundle accepted (+80 B,
+  all of it `translateProps.js`); the full browser suite **1041 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 33 (state rebinding, §3.2):** `registerWidget` now keeps
+  one binding per (widget, prop): a prop rebound to another state key releases
+  the old key first, so the old key can no longer overwrite the value the new
+  one applied. The release closure moved into an idempotent `releaseBinding`
+  shared by the rebinding path and `onUnmount`. Evidence: regression **359 OK**,
+  the guard proven red before the fix (`the old key overwrote the rebound prop:
+  "A2"`); bundle accepted (+197 B, all of it `useState.js`); the full browser
+  suite **1042 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 34 (orphan prune, §3.2):** a widget that never mounted
+  now has its disposers fired when the orphan prune drops it from the
+  lifecycle registry (fired, not drained, exactly like the disconnect path),
+  so a reactive binding no longer keeps it alive in `widgetsByKey`; a late
+  `reregister` still mounts it. Evidence: regression **360 OK**, the guard
+  proven red before the fix (`a pruned orphan still received updates: "B"`);
+  bundle accepted (+45 B, all of it `lifecycle.js`); the full browser suite
+  **1043 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 35 (update re-entry, §3.2):** binding a prop from inside
+  `widget.update()` no longer calls `update()` again: `widget._updateDepth` is
+  published while an update runs, and `registerWidget` writes the current value
+  plainly into `_originalProps` instead of re-entering (the outer pass already
+  applied it; the plain write is what widget specials read raw). Evidence:
+  regression **361 OK**, the guard proven red before the fix (`update()
+  re-entered itself 2 deep`); bundle accepted (+93 B: 59 `useState.js`, 34
+  `widgetFactory.js`); the full browser suite **1044 OK** and `npm test`
+  exit 0.
+- **2026-12-19 · Batch 36 (checked adoption, §3.2):** a boolean attribute that
+  the DOM owns (`checked` on an input) is no longer re-applied over the user's
+  choice on an unrelated update: the engine adopts the DOM value into
+  `_originalProps` the way `value` already does, and writes only when the
+  stored prop really moved. Evidence: regression **362 OK**, the guard proven
+  red before the fix (`an unrelated update reverted checked to false`); bundle
+  accepted (+190 B, all of it `assignProps.js`); the full browser suite
+  **1045 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 37 (child tracking, §3.2):** `makeParentable` now
+  tracks every path a node uses to join or leave a parent, not just
+  `appendChild`/`removeChild`: `append()`, `insertBefore()` (keeping the
+  recorded position, which navigation walks by index), `replaceChild()` and
+  `child.remove()` share one `track`/`untrack` pair with the two originals.
+  Evidence: regression **363 OK**, the guard proven red before the fix
+  (`append tracked 0 child(ren)`); bundle accepted (+765 B, all of it
+  `makeParentable.js`); the full browser suite **1046 OK** and `npm test`
+  exit 0.
+- **2026-12-19 · Batch 38 (portals, §3.2):** a widget root appended outside
+  the app tree registers in `src/core/portals.js`; `runApp` disposes of every
+  registered portal (its own subtree teardown, then removal) before each
+  rebuild and on destroy. `Modal` is the first one: an open dialog no longer
+  survives the rebuild with its document listeners and theme subscription
+  alive and no reference left to close it. Evidence: regression **364 OK**,
+  the guard proven red before the fix (`the old overlay survived the rebuild
+  (parent BODY)`); bundle accepted (+205 B: 102 `portals.js`, 81 `runApp.js`,
+  19 `Modal.js`); the full browser suite **1047 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 39 (one cleanup authority, §3.2):** `Scaffold` no longer
+  patches `container._cleanup` nor runs a private `MutationObserver` over its
+  subtree: its teardown (router/theme unsubscribe, slot clearing, drawer
+  destroy) is one more `onUnmount` disposer, which is the hook the engine
+  already fires for every removed descendant
+  (`docs/guides/widget-structure.md` rules 8-9). Evidence: regression
+  **365 OK**, the guard proven red before the fix (`the removed scaffold kept
+  its body slot (cleanup never ran)`); the bundle shrank (no baseline write,
+  the ceiling stays above it); the full browser suite **1048 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 40 (dispatch cache, §3.2):** the dispatcher patches a
+  bound widget only when no rebuild is coming: a key the last render read
+  structurally schedules the full rebuild that recreates every widget from the
+  new value, so the patches were thrown away a tick later. The `handled === 0`
+  clause is gone with them: with no binding and no structural read the change
+  has no visible consumer, and it used to re-run the whole app anyway.
+  Evidence: regression **366 OK**, the guard proven red before the fix (`an
+  unread key re-rendered the app 1 time(s)`); the bundle stayed under the
+  ceiling (no baseline write); the full browser suite **1049 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 41 (one update per prop, §3.2):** the dispatcher builds
+  one change object with every prop a widget binds to the key and calls
+  `widget.update` once, instead of re-applying the whole widget once per prop.
+  Evidence: regression **367 OK**, the guard proven red before the fix (`the
+  widget was updated 2 time(s) for two props on one key`); the bundle stayed
+  under the ceiling (no baseline write); the full browser suite **1050 OK**
+  and `npm test` exit 0.
+- **2026-12-19 · Batch 42 (text + prop children, §3.2):** a text update replaces
+  only the text node the text prop owns instead of assigning `textContent`, so
+  the element children added by `child`/`children` survive and their
+  bookkeeping (`PROP_CHILDREN`, `_children`) stays true. Evidence: regression
+  **368 OK**, the guard proven red before the fix (`the text update deleted the
+  prop child`); bundle accepted (demo +134 B over its ceiling; framework raw
+  under it, 578 137 vs 578 302); the full browser suite **1051 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 43 (shared clamp, §7):** `clamp(value, low, high)` lives
+  in `src/tools/number.js`, is exported from the tools barrel and the package
+  and declared in `index.d.ts`; `Maps` and `Gauge` drop their private copies.
+  The snippet dictionary carries it, `src/data/fletboxSnippets.js` is rebuilt,
+  and the helper count the skills and the generated app quote moves 138 → 139.
+  Evidence: regression **369 OK**, the guard proven red before the fix (`clamp
+  is not exported`); bundle accepted (+46 B framework); the full browser suite
+  **1052 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 44 (deep object tools, §7):** `deepClone` (arrays and
+  plain objects recursively, cycles kept, functions and DOM nodes by reference)
+  and `deepMerge` (recursive over plain objects, arrays replaced, the target
+  never mutated) live in `src/tools/object.js`, exported from the barrel and
+  the package and declared in `index.d.ts`. Snippets rebuilt and the helper
+  count moves 139 → 141. Evidence: regression **370 OK**, the guard proven red
+  before the fix (`deepClone is not exported`); bundle accepted (+620 B
+  framework); the full browser suite **1053 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 45 (number and byte formatting, §7):** `formatNumber`
+  (Intl.NumberFormat with `locale` plus any of its options, falling back to the
+  raw number on an unknown locale/option) and `formatBytes`
+  (`decimals`, `base` 1024/1000, `locale`, sign kept) in `src/tools/number.js`,
+  exported from the barrel and the package and declared in `index.d.ts`.
+  Snippets rebuilt and the helper count moves 141 → 143. Evidence: regression
+  **371 OK**, the guard proven red before the fix (`formatNumber is not
+  exported`); bundle accepted (+510 B framework); the full browser suite
+  **1054 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 46 (URL/query helpers, §7):** `parseQuery` (the codec the
+  Router kept private: `+` as space, only the first `=` splits, malformed
+  percent sequences never throw, last value wins) and `buildQuery`
+  (URLSearchParams encoding, `null`/`undefined` skipped) live in
+  `src/tools/url.js`; the Router imports both instead of carrying its own
+  reader and writing with `URLSearchParams` inline. Exported from the barrel
+  and the package, declared in `index.d.ts`, snippets rebuilt and the helper
+  count moves 143 → 145. Evidence: regression **372 OK**, the guard proven red
+  before the fix (`parseQuery is not exported`); bundle accepted (+127 B
+  framework); the full browser suite **1055 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 47 (breakpoint hooks, §7):** `useBreakpoint()` and
+  `useAtLeast(name)` in `src/tools/useBreakpoint.js` return plain values kept
+  current by ONE shared `onBreakpointChange` listener that writes the
+  `fletbox.breakpoint` / `fletbox.atLeast.<name>` keys in RamStore. The hook has
+  no widget to hang an unsubscribe on, so the listener owns no widget and lives
+  with the page; the render-pass read marks the key structural, which is what
+  re-runs the app on a crossing. Exported from the barrel and the package,
+  declared in `index.d.ts`, snippets rebuilt and the helper count moves
+  145 → 147. Evidence: regression **373 OK**, the guard proven red before the
+  fix (`useBreakpoint is not exported`), including a real resize that flips
+  `useAtLeast("md")`; bundle accepted (+303 B framework); the full browser
+  suite **1056 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 48 (http bodies and responseType, §7):** `httpRequest`
+  sends a `FormData`, `Blob`, `URLSearchParams`, `ArrayBuffer` or typed array
+  as-is (no `JSON.stringify`, and no `Content-Type: application/json` claim:
+  the browser's multipart boundary or the Blob's own type would be lost),
+  while strings and plain objects keep the JSON behaviour. A new
+  `responseType` option (`json`/`text`/`blob`/`arrayBuffer`) reads the response
+  in the shape the caller asked for; without it the content type still decides.
+  Declared in `HttpRequestOptions`. Evidence: regression **374 OK**, the guard
+  proven red before the fix (`FormData was serialized instead of sent`); bundle
+  accepted (+442 B framework); the full browser suite **1057 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 49 (retry backoff, §7):** `retry(fn, retries, delayMs,
+  { factor, maxDelay })` grows the wait after every failed attempt and caps it;
+  the defaults (`factor: 1`, no cap) keep the old constant delay byte for byte,
+  and the recursion became a loop. Declared in `index.d.ts`. Evidence:
+  regression **375 OK**, the guard proven red before the fix (`no backoff
+  between attempts: 0,31,62`); bundle accepted (+137 B framework); the full
+  browser suite **1058 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 50 (memo bounds, §7):** `memo(fn, { maxSize, ttl })`
+  (and `memoWithKey`) evicts the oldest entry past `maxSize` and retires an
+  entry after `ttl` ms; the defaults are unbounded and never expiring, exactly
+  as before, and `memoized.cache` keeps its documented shape (the timestamp
+  lives in a parallel map). Both share one `createMemo`. Declared in
+  `index.d.ts`. Evidence: regression **376 OK**, the guard proven red before
+  the fix (`cache grew to 3`); bundle accepted (+166 B framework); the full
+  browser suite **1059 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 51 (Storage ttl, §7):** `saveData(key, value, { ttl })`
+  stores a value inside a reserved `{ __fletboxTtl, value }` envelope only when
+  a ttl is given; `getData`/`hasData`/`getAllData` drop an expired entry on read
+  (and `updateData` refuses it), while a value saved without a ttl keeps the
+  exact old format and every existing key still parses. Declared in
+  `index.d.ts`. Evidence: regression **377 OK**, the guard proven red before
+  the fix (`an expired value was returned: {"kept":true}`); bundle accepted
+  (+441 B framework); the full browser suite **1060 OK** and `npm test`
+  exit 0.
+- **2026-12-19 · Batch 52 (Storage namespace, §7):** `createStorage({ namespace,
+  ttl })` returns the Storage API scoped to a key prefix (`app::key`): its
+  `clearAllData` only clears its own keys, its listings/count/size are
+  relative, and the namespace ttl is the default for `saveData`. The flat
+  global functions are untouched, so the framework's own keys and every
+  existing app keep working; `sizeOfKeys` is now the one byte counter for both.
+  Exported from the services barrel and the package, declared in `index.d.ts`
+  (with `NamespacedStorage`), and the storage module snippet shows it.
+  Evidence: regression **378 OK**, the guard proven red before the fix
+  (`createStorage is not exported`); bundle accepted (+782 B framework); the
+  full browser suite **1061 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 53 (Storage change subscription, §7):**
+  `subscribeStorage(listener)` reports every write the module makes
+  (`saveData`, `updateData`, `deleteData`, and one call per key removed by
+  `clearAllData`) with `(key, newValue, oldValue)`, and returns the
+  unsubscribe. A throwing listener is isolated; `clearAppStorage` now returns
+  the keys it removed so a clear can report them. Exported from the services
+  barrel and the package, declared in `index.d.ts`, and shown in the storage
+  module snippet. Evidence: regression **379 OK**, the guard proven red before
+  the fix (`subscribeStorage is not exported`); bundle accepted (+367 B
+  framework); the full browser suite **1062 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 54 (named storage errors, §7):** a failed Storage write
+  now reports a `StorageError` (`name: "StorageError"`, `code`
+  `"QUOTA_EXCEEDED"` or `"UNAVAILABLE"`, the browser error as `cause`) instead
+  of only logging; `isQuotaError` recognises the Chrome/Firefox DOMException
+  and Safari's codes 22/1014, and `getLastStorageError` lets an app branch after
+  `saveData` answered `false`. Exported from the services barrel and the
+  package, declared in `index.d.ts`, and shown in the storage module snippet.
+  Evidence: regression **380 OK**, the guard proven red before the fix
+  (`isQuotaError is not exported`); bundle accepted (+436 B framework); the
+  full browser suite **1063 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 55 (http interceptors, §7):** `addInterceptor(fn)`
+  registers a request interceptor that receives the final URL and fetch config
+  and may return `{ url, config }` to rewrite them before `fetch` (auth
+  headers, a base path, logging); it returns the unregister, and one throwing
+  interceptor is reported and skipped. Exported from the services barrel and
+  the package, declared in `index.d.ts`, and shown in the http module snippet.
+  Evidence: regression **381 OK**, the guard proven red before the fix
+  (`addInterceptor is not exported`); bundle accepted (+366 B framework); the
+  full browser suite **1064 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 56 (multi-property animate, §4):** `animate(widget,
+  { opacity: [0, 1], scale: [0.5, 1] }, { duration, easing, stagger, loop })`
+  runs several property loops as one handle. The handle is callable (the old
+  cancel contract), and carries `cancel()`, `finished` (a promise) and `done`
+  (`false` while running, `true` on completion, `"cancelled"`); a staggered
+  entry that never started is settled on cancel instead of hanging the
+  promise, and a loop only finishes on cancel. The single-property signature
+  is untouched, and `AnimateHandle` is declared in `index.d.ts`. Evidence:
+  regression **382 OK** and motion **42 OK**, the guard proven red before the
+  fix (`no animation handle`); bundle accepted (+700 B framework); the full
+  browser suite **1065 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 57 (animation sequence, §4):** `sequence(steps)` awaits
+  each step in order (a function, or `{ target, to, duration, easing, stagger,
+  loop }` using the multi-property map) and returns one outcome per step that
+  ran; a step cancelled from outside ends the chain instead of running the next
+  one. `runAnimation`'s `onDone` now reports a `reason` (`"done"` or
+  `"cancelled"`), which is what lets the group handle tell a completion from an
+  external stop. Exported from the animations barrel and the package, declared
+  in `index.d.ts`, and shown in the animations module snippet. Evidence:
+  regression **383 OK** and motion **42 OK**, the guard proven red before the
+  fix (`sequence is not exported`); bundle accepted (+411 B framework); the
+  full browser suite **1066 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 58 (leave and exit, §4):** `leave(widget, options)`
+  awaits the slide-out and then unmounts the widget (also when the exit is
+  cancelled or replaced; `remove: false` keeps it), and every widget carries
+  `exit(options)`, which starts the exit once and returns the same promise on
+  every later call. `leave` is exported from the animations barrel and the
+  package, `exit` is declared on `WidgetFactoryInstance`, and the animations
+  snippet teaches `leave` instead of the hand-written await-then-remove.
+  Evidence: regression **384 OK** and motion **42 OK**, the guard proven red
+  before the fix (`leave is not exported`); bundle accepted (+205 B
+  framework); the full browser suite **1067 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 59 (motion tokens, §4):** `MOTION` in
+  `src/animations/motion.js` is the framework's motion vocabulary, frozen:
+  `duration.fast/base/slow` (180/240/400, ordered and under the 500 ms design
+  ceiling) and `easing.standard/enter/exit/emphasize`, each a name `easings.js`
+  really knows. Exported from the animations barrel and the package, declared
+  in `index.d.ts` (`MotionTokens`), and taught in the animations snippet.
+  Evidence: regression **385 OK** and motion **42 OK**, the guard proven red
+  before the fix (`MOTION is not exported`); bundle accepted (+182 B
+  framework); the full browser suite **1068 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 60 (step delay and slide stagger, §4):**
+  `runAnimation` takes a trailing `delayMs`: the loop is registered and
+  cancelable from the start but writes nothing until the delay passes, and the
+  delay collapses under reduced motion like the duration. `slideIn`/`slideOut`
+  accept `stagger`, which gives each step after the first that many extra
+  milliseconds, so the fade trails the travel. `SlideInOptions` carries it.
+  Evidence: regression **386 OK** and motion **42 OK**, the guard proven red
+  before the fix (`the delayed step wrote early: 0`); bundle accepted (+203 B
+  framework); the full browser suite **1069 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 61 (presets in both directions, §4):** `AnimatedBox`
+  accepts `leaving`, which mirrors a preset into its exit: the steps reverse,
+  `from`/`to` swap and each delay is mirrored against the gesture's total
+  length (`mirrorSteps`), so one entrance table serves both directions
+  (`zoomOut` stays an entrance for compatibility). `AnimatedBoxProps` carries
+  it and the widget docs were regenerated. Evidence: regression **387 OK**,
+  the guard proven red before the fix (`an exit preset started at opacity 0`);
+  bundle accepted (+246 B framework); the full browser suite **1070 OK** and
+  `npm test` exit 0.
+- **2026-12-19 · Batch 62 (raw motion surface, §4):** `EASINGS` (the curve
+  table `resolveEasing` reads) and `runAnimation` (the loop behind every
+  helper) are exported from the animations barrel and the package and declared
+  in `index.d.ts`, with the animations snippet showing both. That closes the
+  extra list of §4.2 (the proposed APIs `animateList`, `Reveal`, route
+  transitions and implicit animation remain). Evidence: regression **388 OK**
+  and motion **42 OK**, the guard proven red before the fix (`EASINGS is not
+  exported`); bundle accepted (+35 B framework); the full browser suite
+  **1071 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 63 (scroll reveal, §4):** `Reveal({ child, onEnter,
+  threshold, rootMargin, once })` in `src/animations/Reveal.js` wraps its
+  content and plays a preset on it the first time it intersects, then
+  disconnects; the observer is released on unmount, and with no
+  `IntersectionObserver` or under reduced motion the content is simply there.
+  Exported from the animations barrel and the package, declared in
+  `index.d.ts` (`RevealProps`), and taught in the animations snippet. `preset`
+  is now a declared AnimatedBox special too (the prop-registry gate caught the
+  internal call). Evidence: regression **389 OK** and motion **42 OK**, the
+  guard proven red before the fix (the module did not exist); bundle within
+  budget; the full browser suite **1073 OK** and `npm test` exit 0.
+- **2026-12-19 · Batch 64 (animated lists, §4):** `animateList(container,
+  items, { enter, exit, move })` reconciles a list by item identity: a new item
+  is appended and plays the `enter` preset, a gone item plays the mirrored
+  `exit` preset and is removed when it ends (at once without a preset), and
+  kept items are put back in the requested order. It resolves with the items
+  that exited. Exported from the animations barrel and the package, declared in
+  `index.d.ts` (`AnimateListOptions`), and taught in the animations snippet;
+  `leaving` joined `preset` as a declared AnimatedBox special. Evidence:
+  regression **390 OK** and motion **42 OK**, the guard proven red before the
+  fix (the module did not exist); bundle accepted (+74 B after the baseline
+  write); the full browser suite **1074 OK** and `npm test` exit 0.
+- **2026-12-19 - Batch 65 (implicit animation, §4):** `animate` (milliseconds,
+  a `"180ms"`/`"0.2s"` time) and `animateCurve` are engine props: before the
+  styles are applied, the engine writes a CSS transition for the widget, so
+  every later prop change eases instead of jumping. The curve accepts a
+  framework easing name (`easeOut` becomes `ease-out`) or any CSS timing
+  function. Removing `animate` clears only the transition the engine wrote, so
+  a widget's own transition is untouched. Declared in `CommonProps`, the prop
+  registry and the animations snippet; the 67 widget doc tables were
+  regenerated from the types. Evidence: regression **391 OK** and motion
+  **42 OK**, the guard proven red before the fix (`transition ""`); bundle
+  accepted (+566 B framework); the full browser suite **1075 OK** and
+  `npm test` exit 0.
+- **2026-12-19 - Batch 66 (route transitions, §4):** a route config may carry
+  `transition`: a `slide*`/`fade` shorthand, a `slideIn` options object, or
+  `false`/`"none"` for no entrance. `Scaffold` resolves it per route before
+  animating the new body (the default stays the short slide up), so a detail
+  screen can push sideways and a tab can land without motion. Evidence:
+  regression **392 OK** and motion **42 OK**, the guard proven red before the
+  fix (`slideLeft entrance "translateY(...)"`); bundle accepted (+327 B
+  framework); the full browser suite **1076 OK** and `npm test` exit 0.
+- **2026-12-19 - Batch 67 (first §5 widget: EmptyState):** `EmptyState({ icon,
+  title, message, action, ... })` is the centered placeholder a screen shows
+  when it has nothing: a bordered icon plate, a headline, an optional line and
+  an optional action widget. It completes the three surfaces (runtime file,
+  widgets barrel and package export, `EmptyStateProps` in `index.d.ts`), has
+  its `_docdata` page and `BOOK` entry (the generator now emits 74 widget
+  pages), its snippet entries, and the smoke/runtime harnesses pick it up.
+  Evidence: regression **393 OK**, the guard proven red before the fix
+  (`W.EmptyState is not a function`); bundle accepted (+759 B framework); the
+  full browser suite **1080 OK** and `npm test` exit 0.
+- **2026-12-19 - Batch 68 (SegmentedControl, §5):** `SegmentedControl({
+  segments, value, onChange, disabled, activeColor, variant, ariaLabel })` is a
+  single-choice row built from real buttons: the root is a `radiogroup`, each
+  segment a `radio` with `aria-checked`, a press moves the selection and calls
+  `onChange`, and `update({ value })` or `setValue()` moves it silently. It
+  exposes `getValue()`/`setValue()`, completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (75 widget pages now) and its snippet
+  entries. The framework-UI gate caught a 36px pressable and an off-scale
+  padding on the first pass; both defaults were fixed (40px height, 12px
+  padding). Evidence: regression **394 OK**, the guard proven red before the
+  fix (`W.SegmentedControl is not a function`); bundle within budget after the
+  first baseline acceptance; the full browser suite **1084 OK** and `npm test`
+  exit 0.
+- **2026-12-20 - Batch 69 (SearchBar, §5):** `SearchBar({ placeholder, value,
+  onChange, onSubmit, onClear, showClear, icon, disabled, autoFocus,
+  ariaLabel })` is the one-line search field every app rebuilt: the wrapper is
+  a `role="search"` box carrying `data-fb-field` (so the focus ring and the iOS
+  font floor outline the whole pill), the input is a `searchbox`, and the clear
+  button is labelled. Typing moves the widget's own value and calls
+  `onChange`, Enter calls `onSubmit`, and `getValue`/`setValue`/`clear`/`focus`/
+  `getInput` are exposed. It completes the three surfaces, has its `_docdata`
+  page and `BOOK` entry (76 widget pages now) and its snippet entries.
+  Evidence: regression **395 OK**, the guard proven red before the fix
+  (`W.SearchBar is not a function`); bundle accepted (+2,013 B framework); the
+  full browser suite **1088 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 70 (AvatarGroup, §5):** `AvatarGroup({ avatars, max,
+  size, overlap, extraColor, onExtraPress, ariaLabel })` stacks avatars with a
+  page-colour ring and collapses the overflow into a pressable +N circle. An
+  item may be a name, an Avatar prop object or an already-built element, and
+  the first circle sits on top. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (77 widget pages now) and its snippet
+  entries. Evidence: regression **396 OK**, the guard proven red before the
+  fix (`W.AvatarGroup is not a function`); the framework-UI gate passed on the
+  first run; bundle accepted (+1,155 B framework); the full browser suite
+  **1092 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 71 (Timeline, §5):** `Timeline({ items, dotSize,
+  lineColor, activeColor })` is the vertical event track: one dot per item
+  (its own `color`, or the active accent), a connector between rows that stops
+  at the last one, and a title/time/description column. It completes the three
+  surfaces, has its `_docdata` page and `BOOK` entry (78 widget pages now) and
+  its snippet entries. Evidence: regression **397 OK**, the guard proven red
+  before the fix (`W.Timeline is not a function`); the framework-UI gate passed
+  on the first run; bundle accepted (+1,022 B framework); the full browser
+  suite **1096 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 72 (Breadcrumb, §5):** `Breadcrumb({ items, separator,
+  maxItems, ariaLabel })` is a named `nav`: ancestors are real buttons (40-unit
+  targets, keyboard included), the last item is the page with
+  `aria-current="page"`, and a trail over `maxItems` folds its middle into an
+  ellipsis. It completes the three surfaces, has its `_docdata` page and
+  `BOOK` entry (79 widget pages now) and its snippet entries. Evidence:
+  regression **398 OK**, the guard proven red before the fix (`W.Breadcrumb is
+  not a function`); the framework-UI gate passed on the first run; bundle
+  accepted (+1,095 B framework); the full browser suite **1100 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 73 (Alert, §5):** `Alert({ type, title, message, action,
+  icon, dismissible, onDismiss })` is the inline banner: info/success/warning/
+  error each pick their background token, strong ink and role (error is
+  `alert`, the rest `status`), the message stays in the body ink, and a
+  dismissible one removes itself before calling `onDismiss`. It completes the
+  three surfaces, has its `_docdata` page and `BOOK` entry (80 widget pages
+  now) and its snippet entries. Evidence: regression **399 OK**, the guard
+  proven red before the fix (`W.Alert is not a function`); the framework-UI
+  gate passed on the first run; bundle accepted (+1,344 B framework); the full
+  browser suite **1104 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 74 (NumberInput, §5):** `NumberInput({ value, min, max,
+  step, onChange, disabled, ariaLabel })` is the numeric field with minus/plus
+  steppers: the value is clamped to the bounds and rounded to the step's
+  precision, the steppers disable at the edges, typing is not rewritten
+  mid-word (it normalizes on blur or Enter), and `getValue`/`setValue` are
+  exposed (`setValue` is silent). It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (81 widget pages now) and its snippet
+  entries. The prop contract caught `inputMode` outside the registry, so the
+  field sets the HTML attribute directly instead. Evidence: regression
+  **400 OK**, the guard proven red before the fix (`W.NumberInput is not a
+  function`); bundle accepted; the full browser suite **1108 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 75 (Marquee, §5):** `Marquee({ child, speed, direction,
+  gap, pauseOnHover })` is the looping ticker: two copies of the content, each
+  followed by the gap, so a -50% translation is seamless; the duration comes
+  from the measured width and the speed, the direction picks the keyframe, and
+  hovering pauses it. It is a `WidgetFactory` root with `widgetName`, injects
+  its keyframes through the shared `injectKeyframes`, and the engine's
+  reduced-motion rule stops the loop. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (82 widget pages now) and its snippet
+  entries. Evidence: regression **401 OK**, the guard proven red before the
+  fix (`W.Marquee is not a function`); the framework-UI gate passed on the
+  first run; bundle accepted (+1,022 B framework); the full browser suite
+  **1112 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 76 (SwipeToDismiss, §5):** `SwipeToDismiss({ child,
+  onDismiss, direction, threshold, background })` follows a horizontal pointer
+  drag (a mostly vertical one is left to the page), springs back below the
+  threshold and animates out past it, removing the row before calling
+  `onDismiss`. The motion goes through the engine (`animateAsync` with the
+  `MOTION` tokens), so reduced motion lands the end state in one frame, and the
+  pointer listeners and the loop are released on unmount. It completes the
+  three surfaces, has its `_docdata` page and `BOOK` entry (83 widget pages
+  now) and its snippet entries. Evidence: regression **402 OK**, the guard
+  proven red before the fix (`W.SwipeToDismiss is not a function`); the
+  framework-UI gate passed on the first run; bundle accepted (+1,711 B
+  framework); the full browser suite **1116 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 77 (ContextMenu, §5):** `ContextMenu({ child, items,
+  width })` opens a portal panel at the pointer on right click (the browser
+  menu is prevented), clamps it inside the viewport after measuring, and
+  exposes `open(x, y)`/`close()`. Items are real buttons with focus trapped in
+  the panel (`trapFocus`, released on close), Escape and outside clicks close
+  it, and choosing an item closes before running it. The panel registers with
+  the app portals, so a rebuild disposes of it. It completes the three
+  surfaces, has its `_docdata` page and `BOOK` entry (84 widget pages now) and
+  its snippet entries. The framework-UI gate caught a dead numeric `elevation`
+  and an off-scale gap, and the a11y gate the missing focus release; all three
+  were fixed. Evidence: regression **403 OK**, the guard proven red before the
+  fix (`W.ContextMenu is not a function`); bundle within budget; the full
+  browser suite **1120 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 78 (Popover, §5):** `Popover({ child, content, placement,
+  width, open, onOpenChange })` is the anchored floating panel: a portal in the
+  body, measured and clamped inside the viewport, opened by a trigger click or
+  `open()`, closed by `close()`/toggle, an outside press, Escape (the shared
+  focus scope is released) or a scroll/resize. It completes the three
+  surfaces, has its `_docdata` page and `BOOK` entry (85 widget pages now) and
+  its snippet entries. Evidence: regression **404 OK**, the guard proven red
+  before the fix (`W.Popover is not a function`); the framework-UI and a11y
+  gates passed; bundle accepted (+1,770 B framework); the full browser suite
+  **1124 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 79 (Page, §5):** `Page({ maxWidth, padding, gap, centered,
+  children })` is the screen frame every body hand-wrote: a flex column at
+  `width: 100%` with a readable ceiling, the page gutter and the children gap,
+  centered by `alignSelf` when the parent is wider. It completes the three
+  surfaces, has its `_docdata` page and `BOOK` entry (86 widget pages now) and
+  its snippet entries. Evidence: regression **405 OK**, the guard proven red
+  before the fix (`W.Page is not a function`); the framework-UI gate passed on
+  the first run; bundle accepted (+242 B framework); the full browser suite
+  **1128 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 80 (ScrollRow, §5):** `ScrollRow({ gap, padding,
+  showScrollbar, children })` is the horizontal strip: one non-wrapping flex
+  row that scrolls on the x axis with the vertical overflow hidden, the native
+  scrollbar hidden by default (the scroll still works by touch, wheel and
+  keyboard). It completes the three surfaces, has its `_docdata` page and
+  `BOOK` entry (87 widget pages now) and its snippet entries. Evidence:
+  regression **406 OK**, the guard proven red before the fix (`W.ScrollRow is
+  not a function`); the framework-UI gate passed on the first run; bundle
+  accepted (+275 B framework); the full browser suite **1132 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 81 (OTP, §5):** `OTP({ length, value, onChange,
+  onComplete, mask, size, gap, disabled, ariaLabel })` is the one-time-code
+  field: one box per digit, focus that advances on input and goes back on
+  Backspace/arrows, a paste that fills from the box it landed on, and
+  `getValue`/`setValue`/`clear`/`focus`. It completes the three surfaces, has
+  its `_docdata` page and `BOOK` entry (88 widget pages now) and its snippet
+  entries. Evidence: regression **407 OK**, the guard proven red before the
+  fix (`W.OTP is not a function`); the framework-UI and a11y gates passed;
+  bundle accepted (+1,959 B framework); the full browser suite **1136 OK**
+  and `npm test` exit 0.
+- **2026-12-20 - Batch 82 (MediaHeader, §5):** `MediaHeader({ image, title,
+  subtitle, height, action, scrim })` is the hero: the photo fills the root
+  (cropped, decorative `alt`), the scrim fades it into the page background so
+  the copy keeps the theme ink, the copy is pinned to the bottom and an
+  `action` floats in the top corner. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (89 widget pages now) and its snippet
+  entries. Evidence: regression **408 OK**, the guard proven red before the
+  fix (`W.MediaHeader is not a function`); the framework-UI gate caught the
+  missing `alt` and it was fixed; bundle accepted (+846 B framework); the full
+  browser suite **1140 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 83 (AnimatedSwitcher, §5):** `AnimatedSwitcher({
+  content, duration })` is one slot that fades the old content out before
+  showing the new one. `content` is reused as the switcher's own scoped
+  special (the widget joined that list), so `update({ content })` animates
+  instead of the engine swapping children; `switchTo()` and `getContent()` are
+  exposed, a second swap wins over the first, and the opacity loop is stopped
+  on unmount. It completes the three surfaces, has its `_docdata` page and
+  `BOOK` entry (90 widget pages now) and its snippet entries. Evidence:
+  regression **409 OK**, the guard proven red before the fix
+  (`W.AnimatedSwitcher is not a function`); the framework-UI and a11y gates
+  passed; bundle accepted (+546 B framework); the full browser suite
+  **1144 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 84 (SafeArea, §5):** `SafeArea({ edges, mode, minimum })`
+  reserves the device's own `env(safe-area-inset-*)` on the requested edges
+  (all by default), as padding or margin, plus a `minimum` floor in framework
+  units so a device with no inset still gets breathing room. It completes the
+  three surfaces, has its `_docdata` page and `BOOK` entry (91 widget pages
+  now) and its snippet entries. Evidence: regression **410 OK**, the guard
+  proven red before the fix (`W.SafeArea is not a function`); the
+  framework-UI and scale gates passed on the first run; bundle accepted
+  (+474 B framework); the full browser suite **1148 OK** and `npm test`
+  exit 0.
+- **2026-12-20 - Batch 85 (RangeSlider, §5):** `RangeSlider({ min, max, value,
+  step, onChange, onChangeEnd, disabled, activeColor, trackColor, thumbColor })`
+  is the two-thumb slider: the pair is the widget's own state, the thumbs clamp
+  against each other instead of crossing, a pointer drag (or a press on the
+  track) moves the nearest one, the arrows/Home/End move a focused thumb, and
+  `getValue`/`setValue` are exposed. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (92 widget pages now) and its snippet
+  entries. Evidence: regression **411 OK**, the guard proven red before the
+  fix (`W.RangeSlider is not a function`); the framework-UI and a11y gates
+  passed; bundle accepted (+3,126 B framework); the full browser suite
+  **1152 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 86 (ColorPicker, §5):** `ColorPicker({ colors, value,
+  onChange, columns, swatchSize, ariaLabel })` is the swatch grid: a
+  `radiogroup` of real buttons, one selected at a time (its ring grows and
+  takes the text ink), a press moves it and calls `onChange`, and
+  `update({ value })`/`setValue()` move it silently. The default swatches are
+  the theme roles, read live. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (93 widget pages now) and its snippet
+  entries. Evidence: regression **412 OK**, the guard proven red before the
+  fix (`W.ColorPicker is not a function`); the framework-UI and a11y gates
+  passed; bundle accepted (+1,221 B framework); the full browser suite
+  **1156 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 87 (TextArea, §5):** `TextArea({ value, placeholder,
+  label, rows, maxLength, onInput, onChange, disabled, readOnly, autoResize,
+  resize, ariaLabel })` is the multiline field: a `data-fb-field` wrapper (so
+  the focus ring outlines the whole box), an optional label and counter, the
+  native `rows`, a hard `maxLength`, optional growth with the content, and
+  `getValue`/`setValue`/`focus`. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (94 widget pages now) and its snippet
+  entries. Evidence: regression **413 OK**, the guard proven red before the
+  fix (`W.TextArea is not a function`); the framework-UI gate passed on the
+  first run; bundle accepted (+1,701 B framework); the full browser suite
+  **1160 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 88 (Image fallback + one segmented control, §5):** the
+  planned `MediaTile` was not shipped: `Image` already owns the empty-source
+  story, so it gained `fallback` (a widget layer shown when there is no usable
+  source and hidden on load, revealed again on error; the root becomes a
+  wrapper only when a fallback is passed, and `composeUpdate` forwards image
+  props to the img). The audit of the new widgets found `SegmentedControl`
+  reimplementing `ButtonGroup`: the group gained `getValue()`/`setValue()`
+  (silent) and the duplicate was removed from every surface (file, exports,
+  types, docs page, BOOK, snippets, guard). Evidence: regression **414 OK**,
+  the Image guard proven red before the fix (`the fallback was not mounted`);
+  the ButtonGroup guard is the replacement of the removed one; the full
+  browser suite **1158 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 89 (TagInput, §5):** `TagInput({ tags, placeholder,
+  onChange, maxTags, allowDuplicates, disabled, ariaLabel })` is the tag
+  field: each tag is a `Chip` (reused, with its own labelled remove control),
+  Enter or a comma adds the typed value, Backspace on the empty input removes
+  the last one, duplicates are refused by default and `maxTags` caps the list;
+  `getValue`/`setValue` are exposed (`setValue` silent). It completes the three
+  surfaces, has its `_docdata` page and `BOOK` entry (94 widget pages now) and
+  its snippet entries. Evidence: regression **415 OK**, the guard proven red
+  before the fix (`W.TagInput is not a function`); the framework-UI and a11y
+  gates passed on the first run; bundle accepted (+22 B framework); the full
+  browser suite **1162 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 90 (RadioGroup, §5):** `RadioGroup({ items, value,
+  onChange, direction, label, disabled })` composes real `Radio` widgets and
+  adds what a pile of them lacks: one named `radiogroup`, a roving tab stop and
+  arrows/Home/End that move the selection (and focus). `onChange` fires on a
+  press or a key, never on `getValue`/`setValue`. It completes the three
+  surfaces (the API-surface gate caught the missing types), has its `_docdata`
+  page and `BOOK` entry, and its snippet entries. Evidence: regression
+  **416 OK**, the guard proven red before the fix (`W.RadioGroup is not a
+  function`); the framework-UI and a11y gates passed; the full browser suite
+  **1162 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 91 (consolidation pass, §5):** auditing every new widget
+  against the existing ones for reinvention found `SearchBar` reimplementing
+  what `Input` already ships (`iconLeft`, `clearable`, `onEnter`). It was
+  removed from every surface (file, exports, types, doc page, BOOK, WIDGET_DESC,
+  snippets, guard) and `Input`'s page now teaches that composition. The rest
+  either compose (`AvatarGroup`→`Avatar`, `TagInput`→`Chip`, `RadioGroup`→
+  `Radio`, `Alert`/`EmptyState`/`MediaHeader`→`Icon`/`Text`/`Image`, `Marquee`→
+  `injectKeyframes`, `SwipeToDismiss`/`AnimatedSwitcher`→`animateAsync`,
+  `Popover`/`ContextMenu`→portal + `trapFocus`) or own a concept no widget had
+  (`TextArea` is a textarea, `RangeSlider` has two thumbs, `OTP`, `Page`,
+  `ScrollRow`, `SafeArea`, `Timeline`, `Breadcrumb`, `ColorPicker`,
+  `NumberInput`). Evidence: regression **416 OK**, the SearchBar guard removed
+  with its widget; the full browser suite **1162 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 92 (WheelPicker, §5):** `WheelPicker({ items, value,
+  onChange, itemHeight, visible, width, ariaLabel })` is the iOS-style wheel:
+  a snapping column whose middle row is the value, scrolled into place on
+  mount, moved by arrows/Home/End, and reported once it settles.
+  `getValue`/`setValue` are exposed (`setValue` silent). Rows are real
+  `option`s of a named `listbox`; two CSS properties the prop registry does
+  not carry (`scrollSnapType`, `scrollSnapAlign`) are written on the element
+  rather than routed, so the prop contract stays clean. Evidence: regression
+  **416 OK**, the guard proven red first (`W.WheelPicker is not a function`);
+  the prop-contract gate caught the four unregistered props and now reports
+  UNKNOWN=0; bundle accepted (+2.5 kB framework); the full browser suite
+  **1166 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 93 (Autocomplete, §5):** `Autocomplete({ value,
+  suggestions, onInput, onSelect, filter, minChars, maxSuggestions,
+  placeholder, label, ariaLabel, disabled, iconLeft, clearable, width })` is
+  the field that suggests: an `Input` (reused, every field feature kept) plus a
+  `listbox` filtered as you type, with arrows/Home/End moving the active
+  option, Enter picking it and Escape or Tab closing the list. Picking writes
+  the value, closes and calls `onSelect`; `getValue`/`setValue`/`open`/`close`
+  are exposed (`setValue` silent). `filter: false` hands the filtering to a
+  backend through `onInput`. The field is a `combobox` with
+  `aria-expanded`/`aria-activedescendant`; the listbox never takes focus, so
+  Tab closes it and moves on instead of being trapped. Evidence: regression
+  **417 OK**, the guard proven red first (`W.Autocomplete is not a function`);
+  the framework-UI gate caught the unlabeled default and the a11y gate the
+  Escape shape, both fixed; bundle accepted (+3.6 kB framework); the full
+  browser suite **1170 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 94 (DatePicker, §5):** `DatePicker({ value, onChange,
+  format, label, placeholder, ariaLabel, disabled, clearable, iconLeft, locale,
+  firstDayOfWeek, min, max, width })` is the date field: an `Input` (reused,
+  read-only) that opens the `Calendar` widget in a panel, prints the date with
+  `format` while the value stays ISO, and writes `YYYY-MM-DD` back on pick
+  (clear button included). Click/Enter/ArrowDown open, Escape closes,
+  `getValue`/`setValue`/`open`/`close` are exposed (`setValue` silent). The
+  panel is interactive, so it holds Tab with `trapFocus` and hands focus back
+  on close. The prop-registry gate caught that `locale`/`firstDayOfWeek` were
+  consumed by `Calendar` but absent from `ALL_PROPS`: both are now registered
+  as specials. Evidence: regression **418 OK**, the guard proven red first
+  (`W.DatePicker is not a function`); the framework-UI and a11y gates passed;
+  bundle accepted (+2.0 kB framework); the full browser suite **1174 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 95 (TimePicker, §5):** `TimePicker({ value, onChange,
+  hourFormat, minuteStep, label, placeholder, ariaLabel, disabled, clearable,
+  iconLeft, width })` is the time field: an `Input` (reused, read-only) that
+  opens two `WheelPicker`s (hours, minutes; a third AM/PM wheel with
+  `hourFormat: "12"`) agreeing on one `HH:MM` value. Every wheel move rewrites
+  the field and reports it; `setValue` snaps the minute to the step and stays
+  silent. `getValue`/`setValue`/`open`/`close` are exposed, the panel holds Tab
+  with `trapFocus`, and the value stays 24-hour whatever the display. It
+  completes the three surfaces, has its `_docdata` page and `BOOK` entry (98
+  widget pages now) and its snippet entries. Evidence: regression **419 OK**,
+  the guard proven red first (`W.TimePicker is not a function`); the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1178 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 96 (CheckboxGroup, §5):** `CheckboxGroup({ items, value,
+  onChange, label, direction, disabled })` composes real `Checkbox` widgets
+  into one named `group` with an array value: every toggle reports the whole
+  checked list (in item order, not click order), a disabled group disables
+  every option, and `getValue`/`setValue` are exposed (`setValue` silent via
+  `setChecked(v, false)`). It completes the three surfaces, has its `_docdata`
+  page and `BOOK` entry (99 widget pages now) and its snippet entries.
+  Evidence: regression **420 OK**, the guard proven red first
+  (`W.CheckboxGroup is not a function`); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1182 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 97 (MultiSelect, §5):** `MultiSelect({ items, value,
+  onChange, placeholder, label, ariaLabel, maxSelected, disabled, width })` is
+  the many-of-a-fixed-list field: chosen values are `Chip`s (each with its own
+  remove control), the panel is a `listbox` with `aria-multiselectable`, and
+  every toggle reports the whole list in item order. `maxSelected` caps it,
+  `getValue`/`setValue`/`open`/`close` are exposed (`setValue` silent), and the
+  field is a `combobox` with `aria-activedescendant` driven by
+  Enter/Space/arrows/Escape/Tab. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (100 widget pages now) and its snippet
+  entries. Evidence: regression **421 OK**, the guard proven red first
+  (`W.MultiSelect is not a function`); the framework-UI gate caught off-scale
+  spacing and the prop registry a local array named `options` read as a prop,
+  both fixed; bundle accepted; the full browser suite **1186 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 98 (TransferList, §5):** `TransferList({ items, value,
+  onChange, titles, height, disabled, ariaLabel, width })` is the dual
+  selector: two named `listbox` panes, rows are `ListTile`s (reused) that pick
+  themselves, and two outlined arrow `Button`s move the picked ones (disabled
+  until their side has a pick). `onChange` receives the right side in item
+  order; `getValue`/`setValue` are exposed (`setValue` silent, clears picks).
+  It completes the three surfaces, has its `_docdata` page and `BOOK` entry
+  (101 widget pages now) and its snippet entries. Evidence: regression
+  **422 OK**, the guard proven red first (`W.TransferList is not a function`);
+  the framework-UI gate caught a 2px gap and two competing filled buttons,
+  both fixed; bundle accepted; the full browser suite **1190 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 99 (Splitter, §5):** `Splitter({ start, end, direction,
+  sizes, minSize, handleSize, onChange })` is the resizable two-pane layout:
+  two panes sized by percentage and a real `separator` between them (Tab stop,
+  Arrow/Shift+Arrow/Home/End move it, `aria-valuenow` announces the split) that
+  also drags with the pointer (document listeners removed on release and on
+  unmount). `onChange` reports the pair after a drag or a key move;
+  `getSizes`/`setSizes` are exposed (`setSizes` silent, normalized to 100).
+  It completes the three surfaces, has its `_docdata` page and `BOOK` entry
+  (102 widget pages now) and its snippet entries. Evidence: regression
+  **423 OK**, the guard proven red first (`W.Splitter is not a function`); the
+  framework-UI, a11y, prop-registry and scale gates passed on the first run;
+  bundle accepted; the full browser suite **1194 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 100 (CommandPalette, §5):** `CommandPalette({ commands,
+  onSelect, onClose, placeholder, emptyText, ariaLabel, maxResults })` is the
+  global action overlay: a fixed backdrop with a modal `dialog` holding an
+  `Input` (reused) over a `listbox` filtered on label plus keywords, capped at
+  `maxResults`. Arrows move the active option, Enter runs it (then closes),
+  Escape closes, and a click on the backdrop closes. It holds Tab with
+  `trapFocus` and gives focus back on close; `open`/`close`/`isOpen`/`getValue`
+  are exposed. Commands are `{ label, icon, shortcut, keywords, disabled,
+  onPress }` or bare strings. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (103 widget pages now) and its snippet
+  entries. Evidence: regression **424 OK**, the guard proven red first
+  (`W.CommandPalette is not a function`); the framework-UI gate caught a 2px
+  gap and the scale gate a hand-written padding, both fixed (`toREM`), and
+  a11y/prop-registry passed; bundle accepted; the full browser suite
+  **1198 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 101 (PullToRefresh, §5):** `PullToRefresh({ child,
+  onRefresh, threshold, maxPull, disabled, height })` is the pull-to-refresh
+  container: a downward touch drag at `scrollTop 0` moves the content with
+  damping and grows an indicator ("Tira…" → "Suelta…" → "Actualizando…"),
+  releasing past `threshold` runs `onRefresh` (the indicator waits for a
+  returned promise, else half a second) and a short pull springs back. A pull
+  while scrolled or already refreshing is ignored. `refresh()` and
+  `isRefreshing()` are exposed. It completes the three surfaces, has its
+  `_docdata` page and `BOOK` entry (104 widget pages now) and its snippet
+  entries. Evidence: regression **425 OK**, the guard proven red first
+  (`W.PullToRefresh is not a function`); the framework-UI, a11y,
+  prop-registry and scale gates passed on the first run; bundle accepted; the
+  full browser suite **1202 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 102 (SignaturePad, §5):** `SignaturePad({ width,
+  height, penColor, penWidth, backgroundColor, onChange, disabled, ariaLabel,
+  hint, clearText })` draws a signature on the `Canvas` widget (reused) with
+  pointer events at the device pixel ratio, so the stroke is sharp. `getValue`
+  is the lazy PNG data URL (or the last `setValue`), `setValue`/`clear` are
+  silent, `isEmpty` tells them apart, and `onChange` fires once per finished
+  stroke and on the clear `Button`. The surface is focusable and named by
+  `ariaLabel`. It completes the three surfaces, has its `_docdata` page and
+  `BOOK` entry (105 widget pages now) and its snippet entries. Evidence:
+  regression **426 OK**, the guard proven red first
+  (`W.SignaturePad is not a function`); the framework-UI gate caught a `small`
+  preset used as a tap target and the prop registry that `Canvas` consumes
+  `bufferWidth`/`bufferHeight` without them being registered, both fixed;
+  a11y and scale passed; bundle accepted; the full browser suite
+  **1206 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 103 (Hero, §5):** `Hero({ tag, child, duration,
+  curve })` is the shared-element primitive: a wrapper tagged with `data-hero`
+  whose `flyTo(target, options)` clones it at the source rectangle, animates
+  left/top/width/height to the target rectangle, hides both ends while it
+  flies and restores them when it lands (promise). Measured geometry is
+  written as pixels by design (accepted into the scale baseline), the clone is
+  `aria-hidden`, and a reduced-motion preference turns the flight into a cut.
+  It completes the three surfaces, has its `_docdata` page and `BOOK` entry
+  (106 widget pages now) and its snippet entries. Evidence: regression
+  **427 OK**, the guard proven red first (`W.Hero is not a function`); the
+  framework-UI, a11y and prop-registry gates passed; the scale baseline
+  accepted the measured writes; bundle accepted; the full browser suite
+  **1210 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 104 (RTL, §5):** right-to-left support is the browser's
+  own direction, not a second layout engine: `dir` (already a common attribute
+  prop) flips inline flow for a subtree, and the new logical side props
+  `marginStart`, `marginEnd`, `paddingStart`, `paddingEnd` are the CSS logical
+  properties, so the same code puts the gap on the left in `ltr` and on the
+  right in `rtl`. They are declared in `ALL_PROPS` and in `CommonProps`, and
+  `docs/guides/right-to-left.md` says what flips (logical props, text
+  alignment, inline order) and what does not (physical props, and `start`/`end`
+  which are the Stack helpers). Evidence: regression **428 OK**; the guard was
+  proven red against the previous registry (`marginStart` empty) and the
+  registry gate proved clean after `start`/`end` were dropped as conflicts;
+  `Container.rtl` snippet added for prop coverage; the full browser suite
+  **1211 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 105 (Button link variant, §5.2):** `Button({ href,
+  target, rel })` now renders a real `<a>` instead of a button faking a link,
+  so Enter, middle click, "open in a new tab" and the status bar come from the
+  browser. `target` passes through and `_blank` gets `rel="noopener
+  noreferrer"` by default; a disabled or loading link loses its `href`, gains
+  `aria-disabled` and leaves the Tab order, and `update({ href })` moves the
+  destination. (`loading` already existed, so the ROADMAP row was half stale.)
+  Evidence: regression **429 OK**, the guard proven red first (`tag BUTTON`);
+  the framework-UI, a11y, prop-registry and scale gates passed; bundle
+  accepted; the full browser suite **1212 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 106 (TreeView roles and keyboard, §5.2):** the tree is no
+  longer plain divs. The container is a named `tree` (`ariaLabel`, default
+  "Árbol"), every row is a `treeitem` with `aria-level`, parents carry
+  `aria-expanded`, selection is `aria-selected`, the child list is a `group`,
+  and the mouse-only toggle glyph is `aria-hidden` (the row carries the
+  semantics). One Tab stop reaches the tree (roving `tabindex`), then
+  ArrowDown/Up walk visible rows, ArrowRight expands or enters the first
+  child, ArrowLeft collapses or goes to the parent, Home/End jump, and
+  Enter/Space select. Focus survives the rerender the tree does on every
+  change. Evidence: regression **430 OK**, the guard proven red first (no
+  `treeitem`); the a11y, framework-UI, prop-registry and scale gates passed;
+  bundle accepted; the full browser suite **1213 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 107 (Carousel ARIA and hidden-tab pause, §5.2):** the
+  carousel's chrome now has the semantics it described. Every slide is a
+  `group` with `aria-roledescription="slide"` and a "N de M" label, the track
+  is a live region only while it is not turning by itself
+  (`aria-live` off under autoplay), the arrows became engine pressables
+  (`onPress`, so role/Tab/Enter come from the engine) named "Diapositiva
+  anterior"/"Siguiente diapositiva", and the dots are named "Ir a la
+  diapositiva N" with `aria-current` following the active slide. Autoplay also
+  stops while the tab is hidden (it already paused on focus and hover, and
+  never started under reduced motion). Evidence: regression **431 OK**, the
+  guard proven red first (no slide groups); the a11y, framework-UI,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1214 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 108 (DataTable states, §5.2):** the table now has the
+  three states it lacked. `loading` renders a busy row (`role="status"`,
+  `aria-busy` on the table) instead of stale data, an empty `rows` renders
+  `emptyText` (default "Sin datos") across the columns, and `selectable` adds a
+  checkbox column: select-all in the header (visible label "Todo", with
+  indeterminate when partial) and one box per row named by `aria-label`.
+  `selectedRows` (indices in the caller's order) and `onSelectionChange`
+  control it; `getSelected`/`setSelected`/`setLoading` are exposed. Evidence:
+  regression **432 OK**, the guard proven red first (no empty state); the row
+  checkbox exception (a table cell has no room for visible words) is recorded
+  in `framework-ui-baseline.json` with its reason, and a11y, prop-registry
+  and scale passed; bundle accepted; the full browser suite **1215 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 109 (Chip selected/disabled, Rating disabled, §5.2):**
+  `Chip({ selected, disabled })` gains the two states a filter chip needs:
+  `selected` is `aria-pressed` plus the accent plate (one chip toggles instead
+  of swapping two), and `disabled` dims it, drops the Tab stop, sets
+  `aria-disabled` and makes both the press and the delete inert (one stable
+  handler decides at press time). `Rating({ disabled })` is the inert form of
+  `readOnly`: no Tab stop, no press, `aria-disabled` on the group, half opacity,
+  while `update({ value })` still paints it. Evidence: regression **434 OK**,
+  both guards proven red first (`aria-pressed` absent, no `aria-disabled`); the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1217 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 110 (Video captions, §5.2):** `Video({ captions })`
+  builds real `<track kind="captions">` children (a VTT src, or a list of
+  `{ src, lang, label, default }`): the first track is the default unless one
+  says otherwise, and an embed keeps its own. The rest of the ROADMAP row was
+  already done: `QRCode` sets a default `aria-label` ("QR code", a caller's
+  wins), `Image` defaults `alt` to "" (decorative) and `Video` titles its
+  iframe. `captions` is registered as a Video special and typed in
+  `VideoProps`. Evidence: regression **435 OK**, the guard proven red first (no
+  track); the framework-UI, a11y, prop-registry and scale gates passed; bundle
+  accepted; the full browser suite **1218 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 111 (Canvas DPR and ResizeObserver, §5.2):**
+  `Canvas({ pixelRatio, autoResize, onResize })` adds the sharp path without
+  changing the old one: without `pixelRatio` the buffer is the number the
+  caller wrote; with it the CSS box is the design size (rem for numbers) and
+  the buffer is the real pixels behind it (`"auto"` reads the device ratio),
+  measured on mount. `autoResize` keeps the buffer matched to the box through
+  a ResizeObserver (disconnected on unmount) and reports every box to
+  `onResize`, since a resize clears the drawing. The three are registered as
+  Canvas specials and typed in `CanvasProps`. Evidence: regression **436 OK**,
+  the guard proven red first (buffer 100 instead of 200, no resize report);
+  the framework-UI, a11y, prop-registry and scale gates passed; bundle
+  accepted; the full browser suite **1219 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 112 (one overlay controller, §5.2):** `Modal`'s
+  controller now has the one shape every overlay can share: `el` (the scrim
+  element a builder mounts), `getElement()`, `open`, `close`, `toggle`,
+  `update({ content, title, padding })`, `setLoading`, `destroy` and `isOpen`.
+  `AlertDialog` returns that same shape (`el`, `open`, `close`, `update`,
+  `setLoading`, `destroy`, `isOpen`) with the `Modal` still reachable as
+  `modal`, so nothing that used it breaks. Both are typed in `index.d.ts` and
+  the AlertDialog page explains the controller. Evidence: regression
+  **437 OK**, the guard proven red first (`el` undefined); the framework-UI,
+  a11y, prop-registry and scale gates passed; bundle accepted; the full
+  browser suite **1220 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 113 (update() completeness, part 1, §5.2):** `Button`
+  now applies `size` live (min height, gap, padding, label size and icon
+  size from the preset) and `gradient` live (painted as `background-image`,
+  and removed back to the variant's plate when set to null);
+  `CircularBar` now applies `color`, `strokeWidth` and `size` live (the ring
+  repaints, and a new size re-measures the canvas through the existing
+  resize path). Both keys lists gained the owned props so the factory never
+  re-applies construction values. Evidence: regression **438 OK**, the guard
+  proven red first (`size` unchanged, no gradient); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1221 OK** and `npm test` exit 0. Remaining for part 2: ProgressBar
+  (indeterminate/striped/valuePosition), CodeViewer (font/padding/maxHeight)
+  and the ThemeSystem/ThemeToggle/SettingsScreen update route.
+- **2026-12-20 - Batch 114 (update() completeness, part 2, §5.2):**
+  `ProgressBar` now applies `indeterminate`, `striped`, `animatedStripes` and
+  `valuePosition` live: one `syncFill` repaints the width/transform, the stripe
+  layer, the joined animation string and the `aria-busy`/`aria-valuenow` pair,
+  and `layoutChildren` re-orders the track, label and value span for the new
+  position (the container's `flex-direction` follows). Evidence: regression
+  **439 OK**, the guard proven red first (no `aria-busy` after the update); the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1222 OK** and `npm test` exit 0. Remaining for part
+  3: CodeViewer (font/padding/maxHeight) and the ThemeSystem/ThemeToggle/
+  SettingsScreen update route.
+- **2026-12-20 - Batch 115 (update() completeness, part 3, §5.2):**
+  `CodeViewer` now applies `fontSize`, `padding` and `maxHeight` live: the type
+  and the gutter are rewritten on the line-number column, the code column and
+  the plain wrapper (including each gutter row's own padding), and the scroll
+  wrapper's cap follows. The props destructuring became `let` so those three
+  are reassignable state. Evidence: regression **440 OK**, the guard proven red
+  first (the old 12/12/200 styles survived the update); the framework-UI,
+  a11y, prop-registry and scale gates passed; bundle accepted; the full
+  browser suite **1223 OK** and `npm test` exit 0. Remaining for part 4: the
+  ThemeSystem/ThemeToggle/SettingsScreen update route.
+- **2026-12-20 - Batch 116 (theme update route, part 4, §5.2):**
+  `ThemeToggle` owns `size` and `label` now: `update({ size })` resizes the box
+  and repaints the glyph at half of it, `update({ label })` renames the switch.
+  `ThemeSystem` owns `labels` and `onChange`: a new label table is merged into
+  the live one and the panel re-renders, and a replaced `onChange` is the one
+  called from then on (the internal `notify` reads the current handler).
+  Evidence: regression **442 OK**, both guards proven red first (size and
+  label unchanged; the label table read once); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1225 OK** and `npm test` exit 0. Remaining: `SettingsScreen` has no
+  render function to update against, so its route needs its own batch.
+- **2026-12-20 - Batch 117 (SettingsScreen update route, §5.2):** the screen's
+  body is now one `render()` that reads the current values: the props are live
+  state (`let`), the root `Column` is created once, and each render rebuilds
+  the rows into it (`root.update({ children })`) with the modals recreated
+  lazily. `composeUpdate` owns `appName`, `appVersion`, `language`, `iconPack`,
+  `onLanguage` and `onIconPack`, so `update()` repaints the About version, the
+  language row, the icon row and the callbacks the rows read at press time. The
+  callback re-renders only on a real change: the composed update also runs with
+  an empty object on the root repaint, and an unconditional render recursed.
+  Evidence: regression **443 OK**, the guard proven red first ("version did
+  not update"); the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; the full browser suite **1226 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 118 (non-breaking §5.3 pass, part 1):** the user chose
+  only the non-breaking consistencies for now. `Drawer.updateContent` was
+  already implemented and exposed (the ROADMAP row was stale), so nothing was
+  redone there. The one duplicated scale between `ButtonGroup` and
+  `JoinedGroup` (outer 32 / seam 16) now lives in `src/utils/radii.js` and
+  both import it, so they cannot drift apart. `GridView` → `ListView` was
+  considered and rejected: they are different engines (free CSS tracks vs
+  virtualized rows), so delegating would change behavior, which this pass
+  must not do. Evidence: this is a pure refactor, so its guard cannot be red
+  first; a parity guard (the first segment radius of both widgets is the same)
+  keeps them from diverging. Regression **444 OK**, the framework-UI, a11y,
+  prop-registry and scale gates passed, the bundle stayed within budget,
+  the full browser suite **1227 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 119 (AppBar hideOnScroll, §6):** the bar listened to
+  `window.scrollY`, so in the normal shell (where `Scaffold` scrolls its body
+  container) it never hid. It now listens in the capture phase on the
+  document, which hears every scroller's scroll without bubbling, and reads
+  the target's own `scrollTop` (the document falls back to
+  `scrollingElement`). The teardown removes the same listener with the same
+  options, and the existing leak guard now patches `document` as well as
+  `window`, so the moved listener is still measured. Evidence: regression
+  **445 OK**, the guard proven red first (`hideOnScroll` never hid the bar),
+  then the round trip (hide at 120, restore at 40); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1228 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 120 (active tab prefix match, §6):** `isActive(path,
+  false)` is now segment-aware instead of a bare `startsWith` (`/user` no
+  longer matches `/users`) and treats `"/"` as the root only, never a prefix
+  of every path. `BottomBar` (both its router sync and its first render) and
+  `DrawerItem` use the shared helper instead of comparing with `===`, so
+  `/users/42` keeps `/users` active; a DrawerItem without a route (an action)
+  never claims the current page. Evidence: regression **446 OK**, the guard
+  proven red first ("a prefix without a segment boundary matched"); the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1229 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 121 (per-route document title, §6):** `initRouter`
+  takes `titles` (path or pattern → title) and `appName`, and the router's
+  one `notify()` rewrites `document.title` as `"<route title> · <appName>"`
+  on every navigation (init included, since it notifies too). A concrete path
+  wins over its pattern (`/users/42` uses `/users/:id`), `clearRouter` drops
+  the table, and an app passing neither option keeps its own title. No new
+  export: the options ride the existing entry point, and the router guide
+  documents them. Evidence: regression **447 OK**, the guard proven red first
+  (`initial flet-box`); the framework-UI, a11y, prop-registry and scale gates
+  passed; bundle accepted; the full browser suite **1230 OK** and `npm test`
+  exit 0.
+- **2026-12-20 - Batch 122 (scroll restoration and screen announcement,
+  §6):** the Scaffold body keeps a per-path scroll memory: leaving a screen
+  saves its offset and arriving restores it (0 the first time), so back is a
+  return instead of a reset. On every path change the body container
+  (`tabindex="-1"`, marked `data-scaffold-body`) takes focus with
+  `preventScroll`, and a visually hidden `role="status"` live region says the
+  new screen's name (`document.title`, or the path when the title did not
+  change). Evidence: regression **448 OK**, the guard proven red first (no
+  body scroller, then `back restored 0`); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1231 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 123 (keepAlive per route, §6):** a route config may say
+  `keepAlive: true`. That screen is mounted once and then only shown or hidden
+  (`display`), because the shell's cleanup would otherwise drain a detached
+  subtree's handlers and leave a dead-looking widget; coming back shows the
+  same element with its fields, scroll and panels intact. `clearContainer`
+  now accepts a Set of kept nodes (the single-element form still works), so
+  the kept screens survive every swap. The kept screens live as long as the
+  shell (documented in `docs/widget/Scaffold.md`). Evidence: regression
+  **449 OK**, the guard proven red first ("the kept screen was detached"); the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1232 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 124 (hash mode, §6):** `initRouter(routes, path,
+  { hash: true })` keeps the route after the `#`, so a host without rewrites
+  serves every screen from one file. One `urlFor(path, search)` now builds
+  every address the router writes (the initial sync, `goTo`'s pushState and
+  `replace`'s replaceState), the initial path and query are read from the hash,
+  and the popstate handler resolves back/forward from it too. `clearRouter`
+  resets the mode, and the router guide has a "Hash mode" section. Evidence:
+  regression **450 OK**, the guard proven red first (`initial /`); the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1233 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 125 (nested route patterns, §6):** `extractParams`
+  no longer needs equal segment counts and returns `null` for a miss (an
+  empty object used to mean both "matched, no params" and "no match"). It
+  understands `*` as the last segment (the rest of the path under the `"*"`
+  key) and `:name?` as an optional tail (absent from `useParams()` when the
+  URL has no such segment). `findMatchingRoute` scans wildcard patterns too
+  and treats a matched pattern with no params as a real match. The router
+  guide documents both forms. Evidence: regression **451 OK**, the guard
+  proven red first (`rest undefined`); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1234 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 126 (embeddable router, §6):** the router's state is one
+  object (`createRouterState`) held in `routerState`, and `withState(own,
+  fn)` runs a call against an instance's own state and restores the previous
+  one (every router function is synchronous, so nesting is safe). The new
+  `createRouter(routes, path, options)` returns an independent instance
+  (`init`, `goTo`, `replace`, `goBack`, `goForward`, `getCurrentPath`,
+  `getCurrentRoute`, `isActive`, `subscribe`, `clear`), and the popstate
+  listener runs under the state of the instance that registered it. The
+  module-level exports keep working on the default router, so nothing changed
+  for an existing app. The state identifier is `routerState`, not `state`:
+  `goTo(path, params, state)` has its own `state` parameter and shadowed it.
+  It is exported from the package (navigation barrel, `index.d.ts` with
+  `initRouter`'s new options typed too) and covered by the router module
+  snippet. Evidence: regression **452 OK**, the guard proven red first (no
+  `createRouter` export; then `b moved too`), and the full suite caught the
+  shadowing before the fix; the framework-UI, a11y, prop-registry and scale
+  gates passed; bundle accepted; the full browser suite **1235 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 127 (Scaffold on a router instance, §6):** `Scaffold`
+  accepts `router` (an instance from `createRouter`). It turns router mode on
+  by itself, skips the module `initRouter` unless a `routes` map is also
+  given (then it initializes the instance), and reads, subscribes and
+  navigates through one `routerApi` adapter (the instance, or the module
+  router when none is passed). So an embedded app's shell follows its own
+  location. Types (`ScaffoldProps.router`), the Scaffold page (prop row and a
+  paragraph) document it. Evidence: regression **453 OK**, the guard proven
+  red first (`initial []`); the framework-UI, a11y, prop-registry and scale
+  gates passed; bundle accepted; the full browser suite **1236 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 128 (layout routes, §6):** a route entry with
+  `children` is a layout. `initRouter` flattens the map (`flattenRoutes` +
+  `joinPath`): every leaf is registered at its full path (`/app` + `/inbox`)
+  with a body that renders the leaf inside its layout chain, each layout
+  receiving the next as `outlet`; layout keys such as `appBar` are inherited
+  by the children unless overridden. A flat map is untouched (leaf entries
+  keep their identity, so nothing that compared them changes), and the
+  router guide has a "Layout routes" section. Evidence: regression **454
+  OK**, the guard proven red first (`path /app`); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1237 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 129 (date ranges, §7.2):** `startOf(date, unit)`,
+  `endOf(date, unit)` and `durationBetween(from, to, unit)` join the date
+  helpers (year/month/week/day/hour/minute/second; milliseconds to weeks for
+  the duration). They are exported from the tools and the package, typed in
+  `index.d.ts`, covered by snippets and shown in the utilities guide. The
+  first version of `startOf` chained month into week through switch
+  fallthrough (May 1 collapsed to Apr 26) and the guard caught it. The helper
+  count quoted in the rules skill and the app templates moved 147 → 150.
+  Evidence: regression **455 OK**, the guard proven red first
+  (`startOf missing`) through a dynamic import so the page still loaded; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1238 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 130 (toast with a queue, §7.2):** `toast(message,
+  { duration, type, action, onAction, onClose })` keeps one `SnackBar`
+  (reused) on screen and queues the rest, so a second message waits instead of
+  replacing the first (the reason every app wrapped SnackBar). It returns how
+  many messages are pending, `clearToasts()` drops the queue and hides the
+  visible one, and the service is exported from the services barrel and the
+  package, typed in `index.d.ts` and shown in the errors module snippet.
+  Evidence: regression **456 OK**, the guard proven red first (the service
+  module did not exist); the guard is deterministic (`duration: 0` keeps the
+  first up, so it reads the queue, not a timer); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1239 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 131 (CSV helpers, §7.2):** `parseCSV(text, {
+  delimiter, header })` and `toCSV(rows, { delimiter, header })` in
+  `src/tools/csv.js`: quoted cells keep the delimiter, a newline and doubled
+  quotes, a final newline adds no empty row, `header` reads/writes objects by
+  the first row, and a single-column string header is accepted. Both are
+  exported from the tools and the package, typed in `index.d.ts`, covered by
+  snippets, and the helper count moved 150 → 152 in the rules skill and the
+  templates. Evidence: regression **457 OK**, the guard proven red first (the
+  module did not exist) through a dynamic import; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1240 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 132 (i18n, §7.2):** `createI18n(messages, { locale,
+  fallback })` returns `{ t, has, getLocale, setLocale, setMessages }`: `t(key,
+  params)` reads a dot path, falls back to another locale, picks the plural
+  form with `Intl.PluralRules` (the parser apps were rewriting) using
+  `count`/`n`, interpolates `{name}` placeholders and returns the key itself
+  when it is missing, so a gap is visible instead of blank. Exported from the
+  tools and the package, typed in `index.d.ts`, covered by a snippet; the
+  helper count moved 152 → 153. Evidence: regression **458 OK**, the guard
+  proven red first (the module did not exist) through a dynamic import; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1241 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 133 (IntersectionObserver helper, §7.2):**
+  `observeIntersection(target, callback, options)` in `src/tools/intersection.js`
+  is the one way to ask "when does this appear": it hands every entry to the
+  callback, returns an idempotent disconnect, and without an
+  IntersectionObserver it calls back once as intersecting (show it, never
+  nothing). `Reveal` now reuses it instead of its own observer, so the
+  widget and the helper cannot drift. Exported from the tools and the
+  package, typed in `index.d.ts`, covered by a snippet; helper count 153 →
+  154. Evidence: regression **459 OK**, the guard proven red first (the
+  module did not exist) through a dynamic import; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1242 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 134 (deprecations at runtime, §8):** the table in
+  `src/widget-factory/deprecations.js` was read only by the CLI. It now
+  exports `warnDeprecated` (one warning per widget.prop for the life of the
+  page, naming the replacement and the release), `warnDeprecatedProps` (checks
+  a prop set) and `resetDeprecationWarnings`, and `WidgetFactory` calls it on
+  creation and on `update()`, so an old name is heard instead of silently
+  working. `Checkbox` consumes `onCheck` before the factory sees it, so it
+  warns at its own alias site with `warnDeprecatedProp`. The migration guide
+  says the table is also the runtime's. Evidence: regression **460 OK**, the
+  guard proven red first (no way to reset, then 0 warnings), with a console
+  spy proving exactly one warning for two uses; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1243 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 135 (ensure* module flags, §9.1):** every widget
+  creation runs the same five `ensure*()` document steps, and two of them
+  (`ensureFocusRing`, `ensureFieldFont`) queried the style id with
+  `getElementById` on every single widget. Both now keep a module flag once
+  the style is in the document, so the lookup happens at most once per module
+  (the iOS attribute is still re-checked, which is what the rule keys on).
+  Evidence: regression **461 OK**, the guard proven red first with fresh module
+  instances (query-string imports) counting **4** document lookups, **1** per
+  module after the fix; the framework-UI, a11y, prop-registry and scale gates
+  passed; bundle accepted; the full browser suite **1244 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 136 (widget introspection, §8):** `getWidgetSchema(name)`
+  in `src/widget-factory/schema.js` answers "what does this widget accept?"
+  from the prop registry: every engine prop plus the specials the registry
+  scopes to that widget (`controls` is Video's, not Button's), each with a
+  semantic kind (text, callback, attribute, special, color, length, style), its
+  unit and DOM property, aliases grouped by the DOM property they write, and
+  the two content slots. It is exported from the factory module and the
+  package, typed in `index.d.ts`, and shown in the custom-widget snippet.
+  Evidence: regression **462 OK**, the guard proven red first (the module did
+  not exist) through a dynamic import; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1245 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 137 (reduced-motion gate, §9.2):** no checker had a
+  motion rule. `MOTION_WITHOUT_REDUCED` (rule 11) reports an endless CSS loop
+  in a file that never honours the preference: no `markMotionLoop`,
+  `prefersReducedMotion` or `setMotionMode` call (and `motion.js` itself is
+  exempt). It is in the checker's code table, the design skill names it in
+  rule 11, and the clean-ui guide lists it. The rule found four real loops and
+  each now carries the marker: `Skeleton` (one post-pass over every animated
+  placeholder), `Marquee` (the track), `Modal` (the spinner) and `BottomBar`
+  (the neon pill). Evidence: the `check-ui-rules` contract proves it red
+  first ("an endless loop was accepted") and green after, plus the accepting
+  shape; regression **462 OK**; the framework-UI, a11y, prop-registry, scale
+  and skills gates passed; bundle accepted; the full browser suite
+  **1245 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 138 (CLI: build needs a target, §8):** `flet-box build`
+  with no argument used to call `createBundle(undefined)`, which silently
+  bundled into `www/`. The target is the whole decision, so the dispatch now
+  prints the three answers (android, ios, or the folder for the web bundle)
+  and exits 1 before touching the filesystem; the help shows the web example
+  too. Evidence: the guard lives in `scripts/check-cli-install.mjs` (it
+  already spawns the packed CLI) and was proven red first ("did not say what
+  it needs"), then green with no directory written; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1245 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 139 (listeners kept when unchanged, §9.1):** every
+  `update()` ran the events pass, which removed every listener and re-bound
+  it behind a fresh guard wrapper even when the handler set was identical.
+  `assignProps` now keeps an entry whose raw handler is the same function
+  (the `_events` record stores the raw one beside the guarded wrapper) and
+  only rebinds what changed; the click property follows the same rule
+  (`_fbClickRaw`). Evidence: regression **463 OK**, the guard proven red first
+  by counting `addEventListener` calls (five identical updates re-added five
+  listeners), and a changed handler still rebinds; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1246 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 140 (processProps allocations, §9.1):** `processProps`
+  built an `Object.entries` array (one pair array per prop), a fresh
+  `["input","textarea","select"]` array per text prop and a
+  `def.targets || [def.domProp]` array per style prop, on every widget. The
+  loop is a `for-in` over own keys, the field tags are one hoisted `Set`, and
+  a single-target style prop writes `def.domProp` directly. No behavior
+  changes. Evidence: this is a pure allocation hoist, so its guard cannot be
+  red first; a parity guard pins the classification contract (custom
+  property, data attribute, event, `px` fan-out, input `value`, text, style)
+  and stays green: regression **464 OK**; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1247 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 141 (--help after any command, §8):** `flet-box build
+  --help` used to run `build` with `--help` as its argument (a folder named
+  that), because only `create` handled it. One rule before the dispatch now
+  prints the help and returns for every command, so no command can mistake
+  `--help`/`-h` for its input. Evidence: the guard in
+  `scripts/check-cli-install.mjs` (which spawns the packed CLI) was proven red
+  first ("build --help exited 1", "printed no help"), then green with nothing
+  written to the working directory; the framework-UI, a11y, prop-registry and
+  scale gates passed; bundle accepted; the full browser suite **1247 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 142 (captureScroll, §9.1):** `captureScroll` ran
+  `getComputedStyle` for every id'd element on every render before asking
+  whether it overflowed. It now lives in `src/helpers/captureScroll.js`
+  (imported by `runApp`), reads `scrollHeight`/`clientHeight` first (one
+  layout for the whole walk, already forced by the window read) and asks for
+  the computed style only of the boxes that actually overflow. Same recorded
+  map, without the per-element style cost. Evidence: the guard counts
+  `getComputedStyle` calls over a 21-element tree and was proven red against
+  the old order (**21** reads) before the optimized one came back (**1**);
+  regression **465 OK**; the framework-UI, a11y, prop-registry and scale
+  gates passed; bundle accepted; the full browser suite **1248 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 143 (rebuild in a microtask, §9.1):** `triggerRender`
+  (in `useState`) debounced a full app rebuild with `setTimeout(0)`, which put
+  it behind every pending timer. It now queues one `queueMicrotask` per batch
+  (`renderPending`), so several changes in the same turn still coalesce into
+  one rebuild but it runs as soon as the current code finishes. Evidence:
+  regression **466 OK**, the guard proven red against the old timer
+  (`not rendered in a microtask (0)`) and green with the microtask; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1249 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 144 (shared ResizeObserver, §9.1):** ten widgets each
+  built their own `ResizeObserver`. `src/utils/resizeWatcher.js` keeps one
+  for the app: `watchResize(element, callback)` subscribes an element and
+  returns an idempotent unsubscribe that stops observing it and disconnects
+  the shared observer when the last element leaves. `Canvas` (autoResize) and
+  `CircularBar` already use it; the remaining eight sites are the rest of the
+  dedupe. Evidence: regression **467 OK**, the guard proven red first (the
+  module did not exist) by counting constructed observers (one for two
+  elements); the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; the full browser suite **1250 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 145 (every ResizeObserver migrated, §9.1):** the
+  remaining eight sites now use `watchResize` from
+  `src/utils/resizeWatcher.js` (Tabs, Scaffold's slot width, ListView, Chart,
+  Maps, Slider, CircularChart, Accordion), each teardown calling the returned
+  unwatch instead of `observer.disconnect()`. `new ResizeObserver` appears
+  once in the whole `src/`, inside the watcher. Evidence: the sharing guard
+  (which now measures "the second element creates no second observer" so it
+  holds whatever the app already watches) stays green, regression **467 OK**;
+  the framework-UI, a11y, prop-registry and scale gates passed; bundle
+  accepted; the full browser suite **1250 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 146 (richer api.json, §8):** `unpack` (the generator of
+  `.fletbox/api/api.json`) now takes its data from the runtime itself:
+  `getWidgetSchema` from `src/widget-factory/schema.js` gives every prop a
+  `semanticKind` (color, length, text, callback, attribute, special, style) and
+  every widget its `slots`, next to the engine target and aliases it already
+  reported. Regenerated the ignored api.json/api.md of this checkout (19,937
+  prop contracts). Evidence: the guard in `scripts/check-cli-install.mjs`
+  (which spawns the packed CLI) was proven red first ("unpack dropped the
+  content slots", "unpack dropped the semantic kind"), then green; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1250 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 147 (lint and structure as commands, §8):**
+  `bin/commands/checkLint.js` and `checkStructure.js` were modules nothing in
+  the CLI reached. `flet-box lint` (alias `check-lint`) and `flet-box
+  structure` (alias `check-structure`) now dispatch to them with the same
+  shape as `check-api` (their exit code becomes the process's). Evidence: the
+  guard in `scripts/check-cli-install.mjs` was proven red first (`flet-box
+  lint exited 1`, `flet-box structure exited 1` from the unknown-command
+  branch) and green after, running both against a clean temporary project with
+  `--root`; the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; the full browser suite **1250 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 148 (i18n guide, §8 docs):** the guides had no page for
+  internationalization. `docs/guides/i18n.md` documents the shipped
+  `createI18n` with only real APIs: the dictionary shape, dot-path keys, plural
+  forms from `Intl.PluralRules`, `{name}` placeholders and `count`, the
+  fallback and `has`, switching locale, storing the preference, formatting
+  numbers/dates with it, a pointer to the RTL guide, and a screen example
+  (noting that messages are read when widgets are created, so the screen is
+  rebuilt after `setLocale`). Indexed in `docs/guides/README.md`. Evidence:
+  docs-only, so no red guard applies; the framework-UI, a11y, prop-registry
+  and scale gates passed, the bundle is unchanged, the full browser suite
+  **1250 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 149 (safe-area insets as numbers, §9.2):** the insets
+  were readable from CSS only. `getSafeAreaInsets()` in `src/tools/insets.js`
+  measures a hidden probe carrying `env(safe-area-inset-*)` and returns
+  `{ top, right, bottom, left }` in CSS pixels (zeros on a device with no
+  notch), removing the probe in a `finally`. It is exported from the tools and
+  the package, typed in `index.d.ts`, covered by a snippet (helper count 154 →
+  155), and `SafeArea` keeps doing the layout side in pure CSS. Evidence:
+  regression **468 OK**, the guard proven red first (the module did not
+  exist) and asserting four finite non-negative numbers plus a body with no
+  leftover node; the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; the full browser suite **1251 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 150 (errors guide, §8 docs):** the guides had no page
+  for failures. `docs/guides/errors.md` documents the shipped machinery with
+  its real exports: the boundary that paints a `data-fb-error` placeholder and
+  removes it on the next update, the wrapped event handlers (a throw names its
+  widget), the journal (`recordError`, `getErrors`, `subscribeErrors`,
+  `clearErrors`, `formatErrorReport`), the report modal
+  (`ensureErrorReporter`, `getErrorAppInfo`, `setReportRenderer`), the
+  difference between an error and a `toast`, and the named storage errors
+  (`StorageError`, `isQuotaError`, `getLastStorageError`). Indexed in the
+  guides README. Evidence: docs-only, so no red guard applies; the
+  framework-UI, a11y, prop-registry and scale gates passed, the bundle is
+  unchanged, the full browser suite **1251 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 151 (key in the prop registry, §9.1):** `key` was
+  unregistered, so passing it to a widget warned and painted `style.key` on
+  the element (the junk-style path). It is now an attribute prop written as
+  `data-key`: a row's identity lands in the DOM where a query can find it
+  again, and nothing is painted as CSS. Typed in `CommonProps` and the prop
+  tables regenerated. Evidence: regression **469 OK**, the guard proven red
+  first (`data-key null`) and asserting no warning and no `key` in the style
+  attribute; the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; the full browser suite **1252 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 152 (motion guide, §8 docs):** `docs/guides/motion.md`
+  documents the shipped motion system with real APIs: the one decision
+  (`prefersReducedMotion`, `getMotionMode`/`setMotionMode`) and what the
+  engine does under it (transitions off, known animations to one frame, a
+  hand-written loop only when `markMotionLoop` marked it), the `MOTION` scale
+  and `EASINGS`, entrances and exits (`AnimatedBox`, `slideIn`, `leave`,
+  `shake`, `popIn`, and the mirrored `leaving` preset), multi-property
+  animations and chains (`animate`, `animateAsync`, `sequence`, springs),
+  `stagger`, `Reveal` on scroll, and what must never animate. Indexed in the
+  guides README. Evidence: docs-only, so no red guard applies; the
+  framework-UI, a11y, prop-registry and scale gates passed, the bundle is
+  unchanged, the full browser suite **1252 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 153 (forms guide, §8 docs):** `docs/guides/forms.md`
+  documents the composition the framework ships instead of a `Form` widget:
+  one field (`Input` with its validation modes, `onValidated`, `validate`,
+  `reset`, plus the `TextArea`/`NumberInput`/`TagInput` siblings), one choice
+  (`RadioGroup` one value, `CheckboxGroup` the list in item order, both
+  silent on `setValue`), submitting (validate the fields, focus the first
+  invalid, a loading button rather than a dead one), and the rules a review
+  keeps (visible labels, validate on submit and blur, error text in
+  `dangerStrong`). Indexed in the guides README. Evidence: docs-only, so no
+  red guard applies; the framework-UI, a11y, prop-registry and scale gates
+  passed, the bundle is unchanged, the full browser suite **1252 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 154 (testing guide, §8 docs):** `docs/guides/testing.md`
+  documents how this repo proves itself: the command table (`npm test`, the
+  browser suites, `npm run verify`, `flet-box lint`/`structure`, `report`,
+  `tools`), the regression harness helpers (`t`, `ok`, `mount`, `wait` and
+  removing what you mounted), why a guard is written red first (and what to do
+  for a pure refactor), where each kind of test belongs (widget behaviour in
+  the browser harness, a checker's rule in its own self-test, a generated
+  surface in the gate that compares it), and that the bundle budget and the
+  visual baseline are tests too. Indexed in the guides README. Evidence:
+  docs-only, so no red guard applies; the framework-UI, a11y, prop-registry
+  and scale gates passed, the bundle is unchanged, the full browser suite
+  **1252 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 155 (theming guide, §8 docs):** `docs/guides/theming.md`
+  documents the two decisions (brightness and accent) and the shipped APIs:
+  the token roles, `getTheme`/`setTheme`/`toggleTheme`/`subscribeTheme`,
+  following the system (`applySystemTheme`, `watchSystemTheme`,
+  `useSystemTheme`, `isSystemTheme`), the accent
+  (`registerAccent({ id, label, light, dark })` and `applyAccentPreference`
+  as a default that a stored choice wins), the picker widgets
+  (`ThemePicker`, `ThemeSystem`, `ThemeToggle`), contrast, custom palettes
+  (`registerPalette`/`applyPalette`) and the review rules (no raw hex, one
+  brand per screen, white on brand, `dangerStrong` for words). Indexed in the
+  guides README. Evidence: docs-only, so no red guard applies; the
+  framework-UI, a11y, prop-registry and scale gates passed, the bundle is
+  unchanged, the full browser suite **1252 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 156 (the formatter is package API, §8):** the FletBox
+  formatter and tokenizer lived in `bin/utils` where an app could not reach
+  them. They moved to `src/tools/jsTokenize.js` and `src/tools/jsFormat.js`
+  (one home: the CLI imports from there now, as do `check-format` and the type
+  gate's list), and `formatCode`/`isFormatted` are exported from the tools
+  and the package, typed, snippet-covered (helper count 155 → 157). The
+  parser/printer half of the ROADMAP row is still open. Evidence: regression
+  **470 OK**, the guard proven red first (`formatCode missing`) and asserting
+  the output is canonical and settles under a second pass; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1253 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 157 (parser and printer, §8):** `src/tools/fletboxModule.js`
+  turns a FletBox module into a value: `parseFletBoxModule(source)` walks the
+  shared tokenizer and returns `{ source, calls }`, where each call has its
+  `name`, `line`, argument text and the calls opened inside it as
+  `children`; `printFletBoxModule(module)` prints it back through the
+  canonical formatter (a string works too). Both are exported from the tools
+  and the package, typed, and snippet-covered (helper count 157 → 159). With
+  this the formatter row of the ROADMAP is complete. Evidence: regression
+  **471 OK**, the guard proven red first (`parseFletBoxModule missing`) and
+  asserting the nested tree, the argument text and that the printer equals
+  `formatCode`; the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; the full browser suite **1254 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 158 (drag primitive, §9.2):** `trackDrag(element,
+  { axis, onStart, onMove, onEnd })` in `src/tools/gesture.js` is the one drag
+  primitive: pointer events (mouse, touch and pen at once), move/up on the
+  document so a drag that leaves the element keeps working, a signed `delta`
+  from the start and, on release, `distance`, `velocity` (units per ms over
+  the last leg, with a floor of 1ms so a synthetic event pair cannot divide by
+  zero) and `direction`. It returns an idempotent stop. A sheet can then tell
+  a flick from a slow drag instead of writing its own mouse + touch pair.
+  Evidence: regression **472 OK**, the guard proven red first (the module did
+  not exist), then following a pointer through down/move/up and asserting the
+  deltas, the distance, a finite velocity and the direction. Adopting it in
+  `BottomSheet` (whose tests dispatch mouse/touch events) is the next batch.
+  It is exported from the tools and the package, typed and snippet-covered
+  (helper count 159 → 160); the full browser suite **1255 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 159 (BottomSheet uses the drag primitive, §9.2):**
+  `BottomSheet` drops its hand-written mouse + touch handlers for
+  `trackDrag` (one `stopDrag` in place of seven listener removals). The
+  primitive gained the legacy families so the sheet's synthetic
+  `mousedown`/`touchstart` tests stay green: a pointer gesture wins over the
+  mouse/touch events it also emits (`fromPointer`), and coordinates come from
+  `touches[0]` for touch. The release now also dismisses on a flick
+  (`velocity > 0.5`) as well as the 100-unit drag, and the old double-mouseup
+  resurrection guard is gone because the primitive releases exactly once.
+  Evidence: the sheet's existing browser guards (plain mouse move does not
+  drag; a real drag moves it by the delta) stayed green through the swap,
+  regression **472 OK**; the framework-UI, a11y, prop-registry and scale gates
+  passed; bundle accepted; the full browser suite **1255 OK** and `npm test`
+  exit 0.
+- **2026-12-20 - Batch 160 (syntax as a command, §8):** with `lint` and
+  `structure` wired (batch 147), `syntax` was the remaining orphan helper set.
+  `checkSyntax.js` now exports the command (`checkSyntax(argv)`: parse every
+  module under `--root`, print each failure with its hint, exit 1 when there
+  is one) and the CLI dispatches `flet-box syntax` (alias `check-syntax`).
+  `scanSyntax` stays the engine behind it. Evidence: the CLI guard was proven
+  red first (`flet-box syntax exited 1` from the unknown-command branch) and
+  green after, running it against a clean temporary project; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1255 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 161 (create in the current folder, §8):**
+  `flet-box create .` scaffolds the folder you are in instead of refusing an
+  existing one: the project takes the folder's own name (for the app id and
+  the manifest), the destination is the working directory, and the command
+  refuses a non-empty folder (only `.git` is ignored) rather than mixing the
+  template with what is there. The name check in the dispatcher lets `.`
+  through and `createProject` resolves it. Evidence: the CLI guard in
+  `scripts/check-cli-install.mjs` was proven red first (`create . exited 1:
+  Invalid project name`) and green after, asserting `src/app.js` exists in
+  the same folder; the framework-UI, a11y, prop-registry and scale gates
+  passed; bundle accepted; the full browser suite **1255 OK** and `npm test`
+  exit 0.
+- **2026-12-20 - Batch 162 (virtualisation hook, §9.1):** `ListView` exposed
+  nothing about its virtual window. It now takes `onVisibleRangeChange({ start,
+  end })`, fired exactly when the window moves (the same place the internal
+  `visibleStart`/`visibleEnd` change), and the element has
+  `getVisibleRange()` reading the same pair. That is what an app needs to
+  lazy-load the rows it is about to show or to release the ones it left.
+  Typed in `ListViewProps` and the return type, shown in a snippet, prop table
+  regenerated. Evidence: regression **473 OK**, the guard proven red first
+  ("never reported") and asserting the window starts at 0, does not cover all
+  50 rows, moves after scrolling, and agrees with `getVisibleRange()`; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1256 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 163 (dirty-key tracking, §9.1):** `WidgetFactory.update`
+  now keeps `_appliedProps` (written only after props are really applied, at
+  construction and after each update) and returns early when every incoming
+  key is a primitive (or a handler) already equal to it and no content prop is
+  present. Comparing against `_originalProps` was the mistake of the two
+  reverted attempts: a reactive setter rewrites that record before calling
+  update, so the skip fired on real changes. Objects are never skipped (one
+  can mutate in place), and removals (`null`) always go through.
+  `processProps` exports a call counter for the guard only. Evidence:
+  regression **474 OK**, the guard proven red first ("processed 1 time(s) for
+  an unchanged update"); the three guards that broke the earlier attempts
+  pass again (visible restores its display, the reactive background setter
+  paints, a same-value update does not reprocess); the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1257 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 164 (download a file, §7.2):** `downloadFile(name,
+  content, { type })` in `src/tools/file.js`: a Blob is taken as-is (its own
+  type wins), anything else is wrapped with the given type, the named link is
+  clicked and removed in the same call and the object URL is revoked on the
+  next tick. Returns false outside a browser. Exported from the tools and the
+  package, typed and snippet-covered (helper count 160 → 161). Evidence:
+  regression **475 OK**, the guard proven red first (the module did not
+  exist), then stubbing `createObjectURL` and the anchor's click to check the
+  blob type, the file name, the href, and that the link does not stay in the
+  DOM; the framework-UI, a11y, prop-registry and scale gates passed; bundle
+  accepted; the full browser suite **1258 OK** and `npm test` exit 0.
+---
+
+## 1. Where we are (what not to touch)
+
+- One engine: `src/widget-factory/` is the only renderer. No VDOM.
+- Zero browser runtime dependencies.
+- Units: every numeric length is rem, so the UI scales with the reader's font.
+- Tokens: three colour roles (`primary`, `secondary`, feedback) + neutrals.
+- A11y decided once in the engine (focus ring, keyboard, traps).
+- Reduced motion: one central decision in `animations/motion.js`.
+- Verification: `npm test` (35+ checkers) + browser suites + visual baseline.
+
+Every proposal below honours those six contracts. The ones that don't are in
+§10, "What we will not do".
+
+---
+
+## 2. Phase 0 · Cleanup: verified bugs, no new API (P0)
+
+Pure fixes: same API, same intended behaviour, one guard per bug in
+`tests/regression.test.js` (the repo rule: each guard fails before its fix).
+
+### 2.1 Tools and services
+
+| What | Evidence | Note |
+|---|---|---|
+| `random.string(n)` returns fewer than `n` characters | `tools/random.js:99-105` ✅ `random.string(20)` → `"m1h5qwtytgb"` (11) | `Math.random().toString(36)` is too short; build it in blocks |
+| `grid({columns, gap})` emits invalid CSS: gap is not part of the `grid` shorthand | `tools/grid.js:46-57` ✅ → `repeat(3, 1fr) / auto 16px` | Drop gap from the shorthand (or return `{ grid, gap }`); it also writes `px`, not rem |
+| `clearAllData()` wipes **the whole origin**, including the framework's preferences | `services/Storage.js:116-124` ✅ | Only remove app-owned keys (see §7.1 for namespacing) |
+| `parseColor("#f008")` reads 3% alpha instead of 53% | `animations/color.js:37` ✅ | `parseInt(...,16) * 0x11 / 255` |
+| `parseColor("rgb(50% 50% 50%)")` reads 50 instead of 128 | `animations/color.js:45-52` ✅ | The regex consumes `%` without applying it |
+| `httpRequest`: a caller `signal` removes the timeout | `services/http.js:287-295` ✅ | Combine signals (`AbortSignal.any`) |
+| `errorReporter.js` contains NUL bytes: `file` reports it as "data" | `services/errorReporter.js:111` ✅ | Escape it as `\u0000` |
+| `scanMedia()` creates object URLs and never revokes them | `tools/media.js:185-199` | `URL.revokeObjectURL` in the disposer |
+| `memo()` has no max size or TTL; `retry()` has no backoff | `tools/memo.js:39-54`, `tools/delay.js:52-63` | Add options without changing defaults |
+| `uuid()`/`shortId()` use `Math.random` | `tools/uuid.js:7-32` | Use `crypto.randomUUID()` when available |
+
+### 2.2 Router
+
+| What | Evidence | Note |
+|---|---|---|
+| `/404` never renders: `currentPath` is set to `"*"` even when only `/404` exists | `navigations/Router.js:430-435` ✅ | Pick `*` or `/404` by what exists |
+| An unknown initial URL redirects to the first route instead of the 404 | `Router.js:277-283` ✅ | Respect `*`/`/404` |
+| Query codec is asymmetric: writes with `URLSearchParams` (space → `+`) and reads with `decodeURIComponent` | `Router.js:422` vs `:90-107` ✅ | One codec; repeated keys as arrays |
+| `replace()` writes the path without the merged query | `Router.js:447-462` | Write `currentQuery` |
+| `popstate` does not sync the private `history` stack | `Router.js:312-331` | After Back, `goBack()` calls `history.back()` again |
+| `buildUrl` replaces only the first occurrence and leaves unfilled placeholders | `Router.js:587-602` | `replaceAll` + throw on a missing param |
+
+### 2.3 Engine
+
+| What | Evidence | Note |
+|---|---|---|
+| `update({ bg: null, bgColor: "blue" })` applies blue and then wipes it: the removed alias clears the shared `domProp` | `widgetFactory.js:255-269`, `assignProps.js:32-36` ✅ | Clear only when no live prop still targets it |
+| `onUnmount` is a method: assigning it with `=` loses the framework's cleanup | `widget-factory/lifecycle.js:182` ✅ | Make it non-overwritable and warn |
+| `onMount` runs without try/catch (unmount has one) | `lifecycle.js:62-65` | One throw aborts the whole sweep |
+| `disabled: "false"` disables (`Boolean("false")`) | `assignProps.js:326-336` | Normalise booleans |
+| An unknown prop warns **once per name per app**, then is applied as an inline style | `warnings.js:15`, `processProps.js:96-114` | Decide: reject or accept, consistently |
+| `warnInvalidPropType` exists, is exported, and is never called | `warnings.js:242-262` ✅ | Wire it or delete it |
+
+### 2.4 Motion
+
+| What | Evidence |
+|---|---|
+| A `reverse` step ends on `from` (it stays invisible under reduced motion) | `AnimatedBox.js:587-593` ✅ |
+| `writeStartValues` keeps only the last step per effect (`shakeX` starts at 6, not 0) | `AnimatedBox.js:501-533` |
+| `fillMode: "none"` leaves the `from` values inline forever | `AnimatedBox.js:904-908` |
+| `AnimatedText` overwrites each step's own `delay`; `delayBetween` is in seconds while everything else is ms; no stagger cap | `AnimatedText.js:94-100` |
+| `spring` with overdamping flips the sign of `initialVelocity` | `easings.js:245-250` ✅ (x'(0) = −v0; the other branches give +v0) |
+| Zero duration can write `NaN` when the first timestamp equals the start time | `animate.js:396-401` |
+| `transform` state is never cleared: it clobbers the widget's initial transform | `animate.js:134,144-154` |
+| `animate` cannot animate custom properties (`--x`) | `animate.js:266-273` |
+| `ParallaxBox` patches `_cleanup` (which the app contract forbids) and does not listen to motion-mode changes | `ParallaxBox.js:381-384`, `:107-113` |
+| `ProgressBar` indeterminate mode overwrites its stripes animation | `ProgressBar.js:60-80` |
+| `Skeleton` with a numeric duration invalidates the whole shorthand | `Skeleton.js:28-29,76-91` |
+| `Carousel.onPress` receives the index when `onIndexChange` is missing | `Carousel.js:87-90` |
+| The reduced-motion rule reaches `animation` only, never `transition` | `animations/motion.js:169-180` ✅ (there is no `transitionend` anywhere in `src/`) |
+
+### 2.5 Widgets
+
+- `DroppBox.activeBorderColor` and `TreeView.borderColor` are destructured and never applied (`DroppBox.js:37`, `TreeView.js:50`) ✅.
+- `Slider.update({ value })` fires `onChange` as if the user had gestured (`Slider.js:740-745`) ✅: add `update({ value, silent: true })` or stop echoing programmatic changes.
+- `Input` applies `borderRadius` to the inner wrapper but `bgColor` to the outer container: a square fill behind the pill (`Input.js:394`, `:511-521`; video-touch's `input-pill.md` note).
+
+### 2.6 Reported across apps (case-by-case verification pending)
+
+- **`Scaffold` forces `flex:1/min-height:0` on the body and never resets scroll on route change** (`Scaffold.js:241-252`, `:526-529`): every screen must be its own scroller, and one app subscribes globally to zero every descendant's `scrollTop`.
+- **The system theme overrides a brand palette at boot** (`runApp` applies the system theme): bombotiki works around it by registering the brand and calling `setTheme` on import.
+- **Module-scope tokens freeze the boot theme** (`const TONES = { bg: colors.card }`): live getters are needed, or a gate that flags it.
+- **`useState` returns a callable proxy**: 37 call sites across five apps unwrap it by hand with `.valueOf()`, and one broke by doing that on an array.
+- **`Audio` is a half-widget**: unclear method surface, apps drive the native element, no `onError`.
+- **`Image.onError` receives the DOM `Event`** even though docs/types say `Widget`.
+- **`SnackBar.show()` is single-shot**: a closed instance cannot be replayed.
+- **Paths without a trailing slash break relative asset URLs** (leyes-de-transito uses `<base href="./">`).
+- **`Card` has no `box-sizing: border-box`**: never give a padded Card `width:'100%'`.
+- **`Tabs.alignment` is documented but a no-op** (`Tabs.js:33,87`).
+- **`Switch` always paints a label**: box-music rebuilds the switch by hand.
+- **`_cleanup` used as the only teardown hook for a rAF loop** (musicUI): document `onUnmount` as the single disposer.
+- **Documentation drift**: `Container.js:3-4` says "surface background by default" while the code is `bgColor = "transparent"` (`:15`).
+
+**Exit of Phase 0:** `npm test` green, browser suites green, one new guard per
+bug, no API changes.
+
+---
+
+## 3. Phase 1 · A solid engine (P1)
+
+The goal: one prop means one thing, a binding has an owner, a failure is never
+silent.
+
+### 3.1 Prop model
+
+- **Widget-scoped specials.** `getPropDefinition` receives the `widgetName` and
+  only resolves a `special` the widget declares. `Container({ onDrop })` stops
+  being a mute no-op. `translateProps.js:1105-1117`. **L**
+- **Missing CSS longhands** (`outline`, `textIndent`, `wordSpacing`,
+  `objectPosition`, `writingMode`, `listStyleType`, `caretColor`, `tabSize`,
+  `hyphens`, `contain`, `contentVisibility`, `fontFeatureSettings`,
+  `textRendering`, `float`, `clear`, `scrollBehavior`, `scrollMargin*`,
+  `scrollPadding*`, `background*`): they work through the fallback today but
+  shout UNKNOWN PROP. One row each. **S**
+- **Canonical names next to aliases**: `backgroundImage` as well as `bgImage`,
+  etc. **S**
+- **Missing HTML attributes**: `multiple`, `accept`, `target`, `rel`,
+  `download`, `loading`, `open`, `inert`, `contentEditable`, `playsInline`,
+  `preload`, `srcSet`, `sizes`, `capture`, `enterKeyHint`, `autoCapitalize`,
+  `cols`. Names that are widget specials today (`rows`, `loop`, `wrap`) can
+  become generic attributes once §3.1 scopes specials. **S**
+- **Honest booleans**: `false` must never reach an attribute or a media special
+  as `"false"`; `boolValues` mandatory for keyword-valued style props. **S**
+- **Responsive props**: `padding: { xs: 8, md: 16 }` arrives as
+  `"[object Object]"` and is silently dropped by the browser
+  (`processProps.js:200`, `tools.js:141-147`). Support them for real with the
+  existing breakpoint table (one shared listener, re-applied on crossing), or
+  at least warn. Proposal: support them. **M**
+- **Honest style escape hatch**: `style` is rejected with a warning
+  (`processProps.js:39-45`) while any unknown key is applied as an inline style
+  anyway (`:112-113`). Offer an explicit `css`/`cssText` and decide what an
+  unknown key does. **S**
+- **Text prop collision**: `text`, `label`, `caption`, `description`,
+  `message`, `buttonText`, `subtitle`, `textContent` all write `textContent`;
+  two in one call silently overwrite each other (`translateProps.js:106-114`).
+  Warn. **S**
+- **Aliases without drift**: aliases are duplicated by hand and diverge
+  (`backdropFilter` covers the prefixed property, `backdropBlur` does not).
+  Derive them from the canonical row. **S/M**
+- **The fallback breaks the rem contract**: an unregistered numeric CSS prop
+  gets `px` (`tools.js:36-60`), while the same number on a registered prop is
+  rem. **S**
+
+### 3.2 Reactivity and lifecycle
+
+- **State rebinding**: when a prop is rebound to another key, release the old
+  binding (today A still overwrites B). `useState.js:100-119`,
+  `widgetFactory.js:272`. **M**
+- **`widgetsByKey` must not retain never-mounted widgets**: the lifecycle
+  prune clears `_unmountFns` and loses the release closures.
+  `useState.js:12`, `lifecycle.js:81-100`. **M**
+- **`update()` must not recurse into itself**: `registerWidget` calls
+  `widget.update` from inside `widget.update` (`useState.js:124-127`).
+- **`text` + prop children**: a `text` update reassigns `textContent` and
+  deletes the children behind the bookkeeping (`assignProps.js:276-289`,
+  `makeParentable.js`).
+- **`checked` reverts** on any unrelated update (`assignProps.js:326-344`):
+  adopt the DOM change the way `value` already does.
+- **Child tracking** only covers `appendChild`/`removeChild`: `append()`,
+  `insertBefore`, `replaceChild`, `child.remove()` bypass it
+  (`makeParentable.js:47-84`).
+- **Portals outside teardown**: a connected Modal survives the rebuild and its
+  cleanup depends on its own unmount (`runApp.js:61-63`, `Modal.js:499,545`).
+- **Two cleanup authorities**: `Scaffold` patches `_cleanup` and adds a second
+  `MutationObserver` (`Scaffold.js:661-705`), against `widget-structure.md:103-108`.
+- **Dispatch cache**: bound widgets are patched and then the full rebuild that
+  discards those patches is scheduled; `handled === 0` forces a render even
+  when nothing read the key structurally (`useState.js:68-88`).
+- **One update per prop**: three props on one key = three full re-applications
+  (`useState.js:71-78`).
+
+### 3.3 Engine DX
+
+- Deprecations that warn at runtime (`deprecations.js` is only read by the CLI).
+- `child` + `children` together: warn (today resolved silently).
+- Error messages that name the widget and prop (`assignProps.js:438-439`).
+- Types generated from `ALL_PROPS`: `CommonProps` declares a subset of the 735
+  runtime names, and `ButtonProps.size` disagrees with what the engine routes.
+- `getProps()` returns live values (state functions, handlers), not what the
+  screen shows (`getWidgetProps.js:12-16`).
+
+---
+
+## 4. Phase 2 · Motion (P1, the headline)
+
+### 4.1 Diagnosis
+
+Four systems that don't talk to each other: `AnimatedBox` (CSS keyframes),
+`animate()` (rAF), CSS transitions written inside widgets, and Chart /
+CircularChart's own rAF. There is no enter/exit lifecycle (nothing in the
+framework uses `slideOut`), no list animation, no route transitions, no
+scroll-reveal (`IntersectionObserver` does not exist in `src/`).
+
+The Flet showcase corroborates the expectation: of its 81 examples, the UI ones
+are built around *implicit animations*, an *animated switcher*, *hero*
+transitions, *shimmer* loading, *pull-to-refresh*, *swipe-to-dismiss*,
+*sticker gestures* (pinch/twist), *wallet cards*, a *speed dial* and a *wheel
+time picker*. Those are framework primitives in Flet, and they are the motion
+vocabulary users arrive with.
+
+### 4.2 Proposed APIs
+
+```js
+// 1. Multi-property animate with a handle
+const handle = animate(card, { opacity: [0, 1], scale: [0.96, 1], y: [8, 0] }, {
+  duration: 240, easing: "easeOut", stagger: 40, loop: false,
+});
+handle.cancel();            // stops it
+await handle.finished;      // resolves when it ends (not when cancelled)
+handle.done                 // true | false | "cancelled"
+
+// 2. Sequences and keyframes
+await sequence([
+  { target: box, to: { y: -8 }, duration: 120 },
+  { target: box, to: { y: 0 }, duration: 240, easing: "spring" },
+]);
+
+// 3. Enter/leave with unmount
+await leave(el, { direction: "down" });  // animate, then remove()
+el.exit();                              // short, idempotent method
+
+// 4. Lists
+animateList(column, items, { enter: "fadeInUp", exit: "fadeOut", move: true });
+
+// 5. Scroll reveal
+Reveal({ onEnter: "fadeInUp", threshold: 0.2, child: section });
+
+// 6. Route transitions (Router/Scaffold hook)
+registerRoute("/video/:id", VideoScreen, {
+  title: "Video",
+  transition: "slideLeft",
+  keepAlive: true,
+});
+
+// 7. Implicit animation: a prop change animates itself
+Container({ width: open ? 240 : 64, animate: 180, animateCurve: "easeOut" });
+// Flet spells this `animate=ft.Animation(180, ft.AnimationCurve.EASE_OUT)`
+// plus per-property variants (animate_opacity, animate_rotation, animate_offset,
+// animate_scale). The Flet showcase sets it 143 times: it is the default way
+// users expect a UI to move, and FletBox has no equivalent at all.
+```
+
+Also: `stagger` inside `slideIn`, motion tokens (`MOTION.duration.fast/base/slow`,
+`MOTION.easing.standard`…), exporting `EASINGS` and `runAnimation` (private
+today), and one preset table for both enter and exit (`ANIMATION_PRESETS` is
+enter-only; `zoomOut` is another entrance).
+
+### 4.3 Design decisions to confirm before implementing
+
+- Does `AnimatedBox` stay CSS while `animate` stays rAF (two engines, one
+  vocabulary), or does `AnimatedBox` move to rAF so it can take a spring? CSS
+  cannot express a spring today, and rAF cannot express a cheap CSS loop.
+- Should `animateAsync` distinguish "finished" from "was replaced"? Today it
+  resolves the same way, and an interrupted sequence continues as if done.
+- Is list animation light per-node reconciliation (move/update) or full FLIP?
+
+### 4.4 Reduced motion: close the holes
+
+- The media rule covers `transition` as well as `animation`.
+- `AnimatedBox` with `reverse`: when reduced, land on the final value.
+- `ParallaxBox` subscribes to `onMotionModeChange` and resets immediately.
+- `Carousel` (autoplay, transition), `ProgressBar` (width), `Modal`/`BottomSheet`/
+  `SnackBar` (timer-matched exits): honour the preference and listen to
+  `transitionend` instead of a `setTimeout` tuned to the duration.
+
+### 4.5 Per-widget state of animation
+
+`AnimatedText` needs accessibility (one `aria-label` with the whole text,
+letters `aria-hidden`), a stagger cap and milliseconds everywhere.
+
+---
+
+## 5. Phase 3 · Widgets (P2)
+
+### 5.1 Add
+
+| Widget | Why | Eff. |
+|---|---|---|
+| `TextArea` (multiline Input) | `flet-box-UI` drops to a raw styled `<textarea>`; the Flet showcase has none either because the framework owns it | S |
+| `Autocomplete`/`Combobox` | `Dropdown` only selects; no field suggests (Flet showcase: *AutoComplete*) | M |
+| `DatePicker`/`TimePicker` | `Calendar` is an inline grid; no field + popover, no time surface (showcase: *wheel time picker*) | M |
+| `Popover` | `Tooltip` is hover/focus and `Menu` is trigger-specific | M |
+| `ColorPicker` | `ThemeSystem` keeps its hex by hand, no reusable control | M |
+| `SearchBar` | Clear/submit pattern rebuilt everywhere (showcase: *search bar* with recents) | S |
+| `NumberInput` | Numeric field with steppers | S |
+| `Form` + `RadioGroup`/`CheckboxGroup` | Group semantics and form-level validation | S |
+| `MultiSelect`/`TagInput` | `Dropdown` has no `multiple` | M |
+| `RangeSlider` (two thumbs) | `Slider` is single-value | M |
+| `OTP`/PIN input | One-time-code field | S |
+| `Alert`/inline Banner | `AlertDialog` is modal, `SnackBar` transient | S |
+| `AvatarGroup`, `EmptyState` | Grouping and a reusable empty state | S |
+| `Breadcrumb`, `Timeline`, `Marquee` | Hierarchical trail, event track, ticker | S |
+| `TransferList` | Dual selector assembled by hand today | M |
+| `Splitter`/ResizablePanel | Draggable pane divider | M |
+| `CommandPalette` | Global action overlay; nothing equivalent | L |
+| `Thumbnail`/`MediaTile` | Thumbnail-with-fallback repeats 5× in video-touch, 2× more elsewhere | S |
+| `Page`/`ScreenBody` | `width:100%, maxWidth:640, alignSelf:center` in 10 widgets across 8 screens | S |
+| `SafeArea` | Insets are only known to AppBar/Drawer | S |
+| `SegmentedControl` | Segmented control rebuilt in 3 apps | S |
+| `ScrollRow`/`HScroll` | Horizontal scroller in 3 apps | S |
+| `MediaHeader` (hero with scrim) | Photo + gradient + copy with per-app constants in 4 apps | M |
+| `Image` with `fallback` | Cover art/avatar fallback layer composed in 2 apps | S |
+| `PullToRefresh` | Showcase: *pull to refresh*; apps hand-roll it | M |
+| `SwipeToDismiss` | Showcase: *swipe to dismiss* with undo | M |
+| `SignaturePad` | Showcase: *signature pad*; drawing on Canvas by hand today | M |
+| `AnimatedSwitcher` | Showcase: *animated switcher*; a crossfade primitive | S |
+| `Hero`/shared element | Showcase: *hero animation*; no shared-element transition exists | L |
+| `ContextMenu` | Showcase: *desktop menus*; a right-click menu | S |
+| `WheelPicker` | Showcase: *wheel time picker*; iOS-style wheels | M |
+| RTL / logical direction | Showcase: *right-to-left*; the framework has `left`/`right` props only | M |
+
+### 5.2 Improve
+
+- `Button`: `loading` + a link variant (`href`). Today only `disabled`.
+- `Checkbox`: `indeterminate`; `Radio`: `variant` like Checkbox.
+- `Chip`: `disabled`/`selected`; `Rating`: `disabled`.
+- `Carousel`: real swipe, keyboard, autoplay that pauses on focus/visibility
+  and honours reduced motion, ARIA.
+- `TreeView`: roles, `aria-*`, tabindex, keydown. It is plain divs today.
+- `Waveform`: `tabIndex` + keydown (it announces itself as a slider but is
+  mouse-only).
+- `QRCode`: `aria-label`; `Image`: default/decorative `alt`.
+- `Video`: a real iframe title and `<track>`/captions.
+- `DataTable`: empty/loading/selection states; it builds the table by hand.
+- `Canvas`: DPR and `ResizeObserver`.
+- Overlays: **one controller** (`open/close/update/setLoading/destroy`) exposed
+  as an element (`overlay.el`) so a builder can mount it.
+- Complete `update()`: `Button` (`size`, `gradient`), `CircularBar`
+  (`color`, `strokeWidth`, `size`), `ProgressBar` (`indeterminate`, `striped`,
+  `valuePosition`), `CodeViewer` (font, padding, maxHeight), and an update route
+  for `ThemeSystem`/`ThemeToggle`/`SettingsScreen`.
+- `Drawer`: update its content without recreating it (`updateContent`).
+
+### 5.3 API consistency
+
+- `size` means four different things (preset, px, height, font, diameter):
+  pick one and rename the rest.
+- Boolean state: `checked` vs `selected` vs `value` for the same concept.
+- Finish the `onPress` migration (deprecated aliases remain while siblings use
+  `onChange`/`onSelect` as primary).
+- `label` means four different things.
+- `Text` accepts `text`/`value`/`children`, `align`/`textAlign`,
+  `weight`/`fontWeight`, and defaults to the secondary ink.
+- `ListTile.leftItem/rightItem` → `leading`/`trailing` (breaking, deprecated).
+- `Icon.icon`/`name`; `readOnly`/`readonly`; `DraggBox`/`DroppBox` (breaking,
+  with a migration table).
+- `RangeInput` duplicates `Slider`; `GridView` duplicates ListView's grid mode;
+  `ButtonGroup` and `JoinedGroup` share radius constants; `ThemePicker` and
+  `ThemeSystem` are two accent pickers.
+
+### 5.4 The default shell almost every app rewrites
+
+Seven of the eight FletBox apps audited ship their own
+`components/layouts/`: the same routes declared two or three times (drawer,
+bottom, sidebar) and each bar re-deriving the active route by hand.
+
+- **`AppShell({ routes, nav, brand, title, actions })`**: one `nav` model draws
+  AppBar + Drawer + BottomBar + Sidebar, marks the active item and mounts the
+  theme toggle. It is the biggest duplication between apps.
+- **First run**: `useFirstRun(key)` / a `Welcome` recipe with chrome off.
+- **Boot kit**: palette registration, Settings screen, error reporter and the
+  icon font are repeated in every project today (`createApp({ theme, nav,
+  settings, errorRepo })`).
+- **Route side effects**: `Scaffold.onRouteChange(fn)` instead of importing the
+  global `subscribe` to hide chrome or reset scroll.
+
+### 5.5 What the Flet showcase contributes
+
+`flet-showcase` is 81 complete Flet apps. It is not a FletBox project and it is
+not a source of code (it is Python), but it is the best catalogue we have of
+what users expect from a Flet-like UI. Measured over its own sources:
+
+| Flet surface (uses) | FletBox today | Response |
+|---|---|---|
+| `SafeArea` (84) | nothing: insets only inside AppBar/Drawer | `SafeArea` widget + inset tokens (§5.1) |
+| `animate=`, `animate_opacity/rotation/offset/scale`, `AnimationCurve` (143/125) | nothing implicit; `AnimatedBox` presets and imperative `animate()` | an `animate` prop on widgets, applied by the engine when a value changes (§4.2 #7) |
+| `IconButton` (128) | `Button({ icon })` composes it | a thin `IconButton` with icon-only semantics and the 40-unit target |
+| `SegmentedButton` (28) | nothing | `SegmentedControl` (§5.1) |
+| `TextSpan` (27) | `Text.styles` (bold/italic/underline) only | rich spans: `Text({ spans: [{ text, color, weight, onPress }] })` |
+| `GestureDetector` pan/scale/rotate (47) | press effects only | a gesture primitive / `onPan`/`onScale`/`onRotate` (§4.2 #4) |
+| `AnimatedSwitcher` (13) | nothing | `AnimatedSwitcher` (§5.1) |
+| `ProgressRing` (10) | `CircularBar`/`CircularChart` are value rings | an indeterminate ring (or `ProgressRing({ value })`) |
+| `Shimmer` (9) | `Skeleton` + the `applyShimmer` utility | one shimmer primitive |
+| `CupertinoPicker` (6) | nothing | `WheelPicker` (§5.1) |
+| `RefreshIndicator` (5) | nothing | `PullToRefresh` (§5.1) |
+| `SearchBar` (3), `AutoComplete` (6) | nothing | `SearchBar`, `Autocomplete` (§5.1) |
+| `Dismissible` (2) | nothing | `SwipeToDismiss` with undo (§5.1) |
+| `MenuBar`, `ContextMenu`, `SubmenuButton`, `MenuItemButton` | `Menu` only (a popup) | `ContextMenu`, submenus, a menu bar |
+| `KeyboardListener`, `page.on_keyboard_event` (20) | nothing | `onKey`/`shortcut()` at the app level |
+| `Hero` | nothing | shared-element transition tied to the Router |
+| `page.rtl` | nothing | directionality / logical props |
+| `page.views`, `push_route` | a flat Router | view stack / nested routes (§6) |
+| `SystemOverlayStyle` | nothing | status-bar style on mobile |
+| `page.show_dialog` (31) | overlay controllers | overlay-as-element (§5.2) |
+| `page.run_task` (54) | plain promises | a cancellable `runTask` helper |
+| Share sheet, text-to-speech, notification actions, phone sensors, barcode scanner | nothing (apps re-wire Capacitor) | the native capability layer (§7.3) |
+
+What we take: the **vocabulary** (what a control is called and what it must do)
+and the **expectations** (implicit animation, safe areas, gestures, pickers).
+What we do not take: Flet's architecture. FletBox is real DOM + JS widgets; a
+Flet control's behaviour is re-designed with FletBox props and the engine's
+rules, never ported as a second rendering model.
+
+---
+
+## 6. Phase 4 · Navigation (P1/P2)
+
+- **Guards and redirect hooks** (`beforeEach`/`beforeLeave`): auth is repeated in
+  every screen today.
+- **Nested routes / layout routes**: today it is a flat map and `extractParams`
+  requires equal segment counts (no catch-all, no optional segment).
+- **Route state**: `goTo(path, { state })` + `useRouteState()`; today apps pass
+  it through module singletons (`preview.js`, `pending/takePending` in video-touch).
+- **`keepAlive` per route**: apps keep state in globals to survive Scaffold's rebuild.
+- **Scroll restoration and focus/announcement** on screen change.
+- **Per-route title** (`document.title`) and **per-route transition**.
+- **AppBar `hideOnScroll`**: it listens on `window`, but `Scaffold` scrolls its
+  body container → a no-op in the normal shell.
+- **Active tab**: prefix match (`/users/42` should keep `/users` active), not
+  exact equality. `Tabs` has no router/query binding.
+- **Embeddable router**: it is a module singleton; two embedded apps share one.
+- **Hash mode**: hosts without rewrites need a hand-made `404.html` today.
+
+---
+
+## 7. Phase 5 · Services, state and tools (P1/P2)
+
+### 7.1 Persistent state
+
+`video-touch` has **seven** copies of the same store (`get/set/subscribe` +
+a `Set` of listeners + `getData/saveData`): `uiPrefs`, `playerPrefs`,
+`downloadPrefs`, `playlists`, `downloader`, `linkGrabber`, `playlistQueue`;
+and **five of the other eight apps** have their own (`box-music`, `sabor-cubano`,
+`servicios-gastronomicos`, `leyes-de-transito`, `freePlayer`), each with a
+different error policy. Proposal:
+
+```js
+const prefs = createStore("vt.prefs", { quality: "auto", muted: false });
+prefs.get("quality");
+prefs.set("quality", "1080");          // persisted with debounce
+prefs.subscribe((state, changed) => …);
+```
+
+Plus `usePersistedState(key, initial)` on top of `useState` + `Storage`, and
+debounced persistence (the download queue is serialised whole on every progress
+tick today).
+
+### 7.2 Missing utilities
+
+`debounce`/`throttle` (three resize APIs fire unthrottled today),
+`deepClone`/`deepMerge` (`Dict.update` is shallow), number/currency/bytes
+formatting (`Intl.NumberFormat` appears nowhere in `src/`), date ranges
+(`startOf`/`endOf`/duration), CSV, save/open/download file, URL/query helpers,
+an `IntersectionObserver` helper, `clamp` (reimplemented in `Maps.js:73` and
+`Gauge.js:59`), i18n (`t()`; only `timeAgoLocale` en/es exists, while two apps
+write their own dictionary + plural parser), `toast(message)` with a queue
+(every app wraps `SnackBar` because `show()` cannot be replayed), and
+`useBreakpoint()`/`useAtLeast("md")` (the `useState` + `onBreakpointChange`
+pair is copied in every app). `formatMediaTime` returns zero-padded `"03:07"`;
+music apps rewrite it as `m:ss` — add `{ pad, hours, empty }` options.
+
+### 7.3 Services
+
+- **http**: combine the caller `signal` with the timeout (✅), accept
+  `FormData`/`Blob` without `JSON.stringify`, `responseType`
+  (blob/text/arraybuffer), retry with backoff, interceptors, `baseURL`, default
+  headers, array params, `application/*+json`.
+- **Storage/Session/RamStore**: per-app namespace (`clearAllData` wiped the
+  origin ✅), TTL, schema migrations, change subscription, named quota errors;
+  `Session` is a 300-line copy of `Storage` → one factory over the same backend.
+- **Errors**: the journal lives in memory and is lost on reload exactly when it
+  is needed; persist it, group it, allow downloading it. Stacks have no source
+  maps in production.
+- **Download with progress**: video-touch's `fetch` + `ReadableStream` reader is
+  rewritten in every app; `http` has no download.
+- **MediaPlayer**: muted Video + Audio clock + drift correction (~400 lines in
+  video-touch) is the biggest app-level lift; at minimum expose a media clock and
+  synchronised events. Three apps hand-roll a music player around `Audio`.
+- **`snack(message)` global**, **`share({title,url})`** with a clipboard
+  fallback, **`openLink(url)`**, **`speak(text)`** (TTS), **notification
+  actions**, and **`onNativeEvent(plugin, event, cb)`** that normalises Android's
+  synchronous `{remove}` (chaining `.then` crashed the boot).
+- **Device capabilities**: sensors, barcode scanning, file save/open and the
+  share sheet are what the showcase demos; each app re-wires Capacitor today.
+
+---
+
+## 8. Phase 6 · DX and the authoring surface (P2)
+
+- **Types generated from `ALL_PROPS`** (hand-maintained and partial today).
+- **Widget introspection**: `getWidgetSchema(name)` → slots
+  (`child`/`children`/`leading`/`content`…), props with semantic kinds, aliases
+  and defaults. This is what `flet-box-UI` keeps in three hand-written tables.
+- **A richer `api.json`**: control kind (color, number, boolean, widget,
+  callback), content slot, correct aliases. It drops `Widget` props and
+  callbacks today, and an alias can be wrong.
+- **Exported FletBox parser/printer** (`parseFletBoxModule`, `printFletBoxModule`,
+  a callable formatter): builders reimplement the parser and codegen by hand and
+  must imitate the CLI's canonical format.
+- **After-render/after-update hook**: `flet-box-UI` uses
+  `requestAnimationFrame(() => setTimeout(…))` as a render barrier in more than
+  ten places.
+- **Headless test harness**: apps test screens with regexes over source text or
+  by mocking every widget; a minimal DOM or a test helper that mounts a widget in
+  Node is missing.
+- **CLI**: `upgrade`, per-command `--help`, `lint`/`syntax`/`structure` as
+  commands (orphans today), `build` without a target must error instead of
+  building a bundle, `create` in the current directory.
+- **Docs**: missing guides for theming/accent, motion, forms, i18n, testing and
+  errors; missing skills for navigation and data.
+- **Deprecations at runtime** (the table is only read by the CLI today).
+
+---
+
+## 9. Phase 7 · Performance and Phase 8 · Accessibility/platform (P2/P3)
+
+### 9.1 Performance (engine evidence)
+
+- Subtree reconciliation instead of a whole rebuild (`runApp.js:252-326`).
+  No VDOM: reuse the route body via `keepAlive`/a route key.
+- `update()` with dirty-key tracking (it reprocesses every merged prop today).
+- Do not re-add listeners when the handler set did not change.
+- Hoist per-call allocations (`new Set` in `toCSSValue`, `knownKeys`, five
+  objects in `processProps`).
+- Lifecycle sweep: `querySelectorAll("*")` per added node, one `setTimeout` per
+  widget on prune. **Tried twice and reverted both times** (2026-12-20): merging
+  the prune timers changes what the prune sees inside one tick and breaks
+  GridView's cell-bounding guard, even when the batch is frozen at fire time.
+  It needs a different design (e.g. a per-frame sweep), not another timer
+  merge.
+- `captureScroll` forces layout for every `[id]` on every render.
+- Four `getElementById` per widget in `createWidget` → one module flag.
+- Shared observers (`ResizeObserver`) and virtualisation hooks + `key` in the
+  prop registry.
+- Coalesce renders in a microtask instead of `setTimeout(0)`.
+
+### 9.2 Accessibility and platform
+
+- Focus and announcement (`aria-live`) on route change.
+- `SafeArea` and a clear map of insets.
+- A gesture primitive (drag/swipe with velocity) shared by BottomSheet and any
+  sheet.
+- Normalised native bridge (Android returns `{remove}` synchronously).
+- A reduced-motion gate in `check-ui`/`check-framework-ui` (no motion rule
+  exists in any checker today).
+- RTL: logical start/end props (the showcase's right-to-left example is the
+  expected feature).
+
+---
+
+## 10. What we will not do (and why)
+
+- **Virtual DOM**: "a widget is an element" is the framework's identity;
+  performance is fixed elsewhere (§9.1).
+- **Browser runtime dependencies**: zero-dep is the promise.
+- **CSS-in-JS / foreign styling frameworks**: flat props and tokens.
+- **px as the default unit**: rem with explicit exceptions (canvas, focus ring,
+  hairlines, insets).
+- **Breaking the API without deprecation**: every observable change goes
+  through `deprecations.js`, the migration guide and the codemod.
+
+---
+
+## 11. Recommended sequence
+
+| Batch | Content | Why now | Eff. |
+|---|---|---|---|
+| 1 | Full Phase 0 + guards | Cheap correctness, no new API, proves the method | M |
+| 2 | Leverage core: `createStore`/`usePersistedState`, `onLongPress`, `afterRender`/`afterUpdate`, non-overwritable `onUnmount`, `Slider` silent, `Drawer.updateContent`, `BottomBar` item `match`/`id`, `snack`/`share`/`onNativeEvent` | What every app rewrites today (seven stores in one app) | M |
+| 3 | Motion: bugs + multi-prop `animate` + `sequence` + leave-with-unmount + stagger + `Reveal` + tokens + reduced-motion holes | The headline request and the area with the most debt | L |
+| 4 | Router: 404/query/params/popstate + guards + route state + keepAlive + scroll/focus restoration | Unlocks real SPAs | M |
+| 5 | Engine: widget-scoped specials, responsive props, booleans, escape hatch, rebinding/leaks | The deepest debt; after more gates exist | L |
+| 6 | New widgets and a11y/consistency improvements | Surface; in batches of 3–4 | L |
+| 7 | Services (http/Storage/errors/downloads) + utilities | Closes the reimplementations | M |
+| 8 | DX: generated types, introspection, parser/printer, harness, CLI, docs | Multiplies the work of every agent using FletBox | L |
+| 9 | Performance + reconciliation | Most expensive; with metrics in front | L |
+
+Each batch ends with: `npm test` green, browser suites green, one guard per
+bug, types + docs + example per new API, and a memory note when it leaves a
+non-obvious lesson.
+
+---
+
+## Appendix A · Findings verified by hand in this session
+
+- `random.string(20)` → 11 characters (`tools/random.js:99-105`).
+- `grid({columns:3,gap:16})` → `repeat(3, 1fr) / auto 16px` (`tools/grid.js:46-57`).
+- `clearAllData()` calls `localStorage.clear()` (`services/Storage.js:116-124`).
+- Asymmetric query codec (`Router.js:422` vs `:90-107`).
+- `/404` sets `currentPath="*"` (`Router.js:430-435`).
+- Unknown initial URL → first route (`Router.js:277-283`).
+- `httpRequest` lets a caller `signal` override the timeout (`http.js:287-295`).
+- `errorReporter.js` is binary because of NUL bytes (`file` → "data").
+- `DroppBox.activeBorderColor` and `TreeView.borderColor` are dead.
+- `Button` has no `loading`; `Checkbox` has no `indeterminate`.
+- `Input` accepts both `readOnly` and `readonly`.
+- `onUnmount` is an overwritable method (`lifecycle.js:182`).
+- `Slider.update({value})` echoes `onChange` (`Slider.js:740-745`).
+- Removing one alias clears the `domProp` another alias just wrote
+  (`widgetFactory.js:255-269`).
+- `parseColor("#f008")` gives 3% alpha and `rgb(50% …)` gives 50
+  (`animations/color.js:37,45-52`).
+- Overdamped `spring` flips `initialVelocity` (`easings.js:245-250`).
+- A `reverse` step of `AnimatedBox` ends on `from` (`AnimatedBox.js:587-593`).
+- `warnInvalidPropType` is never called (`warnings.js:242-262`).
+- No `transitionend` in `src/`: exits are timers tuned to the duration.
+- The framework's `npm test` was green (exit 0) on this tree before the changes.
+
+## Appendix B · Audited projects and what each contributed
+
+| Project | Main contribution |
+|---|---|
+| `flet-box` (framework) | Engine, motion, navigation, services, tools, widgets, CLI, docs |
+| `video-touch` | Live theme repaint, route state, persistent stores, `onLongPress`, media, `onUnmount`, page layout |
+| `flet-box-UI` | Widget introspection, post-render hooks, overlays as elements, parser/printer, project export |
+| `flet-box-widgets-exemples` | Widget gallery |
+| `nuevoMilenio`, `bombotiki`, `musicUI`, `freePlayer`, `sabor-cubano`, `servicios-gastronomicos`, `leyes-de-transito`, `box-music` | Repeated patterns: persistent store (5 apps), navigation shell (7 of 8), i18n, toasts, page frame, music player (3), `useState` with `.valueOf()` (37 sites), system theme overriding brand |
+| `flet-showcase` (Flet, 81 examples) | The expected feature catalogue of a Flet-like UI: implicit animations, animated switcher, hero transitions, autocomplete, search bar, pull-to-refresh, swipe-to-dismiss, share sheet, save/open files, signature pad, barcode scanner, text-to-speech, notification actions, phone sensors, wheel picker, RTL, desktop context menus, open links |

@@ -244,6 +244,71 @@
       "await retry(fetchData, 3, 1000)"
     ]
   },
+  "FletBox widgets clamp": {
+    "prefix": "clamp",
+    "description": "Make a FletBox widgets clamp widget",
+    "body": [
+      "clamp(120, 0, 100)"
+    ]
+  },
+  "FletBox widgets formatNumber": {
+    "prefix": "formatNumber",
+    "description": "Make a FletBox widgets formatNumber widget",
+    "body": [
+      "formatNumber(1234.5, { maximumFractionDigits: 1 })"
+    ]
+  },
+  "FletBox widgets formatBytes": {
+    "prefix": "formatBytes",
+    "description": "Make a FletBox widgets formatBytes widget",
+    "body": [
+      "formatBytes(1536)"
+    ]
+  },
+  "FletBox widgets deepClone": {
+    "prefix": "deepClone",
+    "description": "Make a FletBox widgets deepClone widget",
+    "body": [
+      "const settings = { theme: \"dark\", nested: { size: 2 } };",
+      "const copy = deepClone(settings);"
+    ]
+  },
+  "FletBox widgets deepMerge": {
+    "prefix": "deepMerge",
+    "description": "Make a FletBox widgets deepMerge widget",
+    "body": [
+      "const defaults = { theme: \"light\", size: 2 };",
+      "const next = deepMerge(defaults, { size: 3 });"
+    ]
+  },
+  "FletBox widgets parseQuery": {
+    "prefix": "parseQuery",
+    "description": "Make a FletBox widgets parseQuery widget",
+    "body": [
+      "parseQuery(\"/users?page=2&tag=a+b\")"
+    ]
+  },
+  "FletBox widgets buildQuery": {
+    "prefix": "buildQuery",
+    "description": "Make a FletBox widgets buildQuery widget",
+    "body": [
+      "buildQuery({ page: 2, q: \"a b\" })"
+    ]
+  },
+  "FletBox widgets useBreakpoint": {
+    "prefix": "useBreakpoint",
+    "description": "Make a FletBox widgets useBreakpoint widget",
+    "body": [
+      "const size = useBreakpoint();"
+    ]
+  },
+  "FletBox widgets useAtLeast": {
+    "prefix": "useAtLeast",
+    "description": "Make a FletBox widgets useAtLeast widget",
+    "body": [
+      "const wide = useAtLeast(\"md\");"
+    ]
+  },
   "FletBox widgets device.isMobile": {
     "prefix": "device.isMobile",
     "description": "Make a FletBox widgets device.isMobile widget",
@@ -900,6 +965,105 @@
     "description": "Make a FletBox widgets addDays widget",
     "body": [
       "addDays(new Date(), 7)"
+    ]
+  },
+  "FletBox widgets parseCSV": {
+    "prefix": "parseCSV",
+    "description": "Make a FletBox widgets parseCSV widget",
+    "body": [
+      "parseCSV(\"a,b\\n1,2\")"
+    ]
+  },
+  "FletBox widgets getSafeAreaInsets": {
+    "prefix": "getSafeAreaInsets",
+    "description": "Make a FletBox widgets getSafeAreaInsets widget",
+    "body": [
+      "const insets = getSafeAreaInsets();"
+    ]
+  },
+  "FletBox widgets formatCode": {
+    "prefix": "formatCode",
+    "description": "Make a FletBox widgets formatCode widget",
+    "body": [
+      "formatCode(\"const a=1\")"
+    ]
+  },
+  "FletBox widgets isFormatted": {
+    "prefix": "isFormatted",
+    "description": "Make a FletBox widgets isFormatted widget",
+    "body": [
+      "isFormatted(formatCode(\"const a=1\"))"
+    ]
+  },
+  "FletBox widgets parseFletBoxModule": {
+    "prefix": "parseFletBoxModule",
+    "description": "Make a FletBox widgets parseFletBoxModule widget",
+    "body": [
+      "const tree = parseFletBoxModule(source);"
+    ]
+  },
+  "FletBox widgets printFletBoxModule": {
+    "prefix": "printFletBoxModule",
+    "description": "Make a FletBox widgets printFletBoxModule widget",
+    "body": [
+      "printFletBoxModule(tree)"
+    ]
+  },
+  "FletBox widgets downloadFile": {
+    "prefix": "downloadFile",
+    "description": "Make a FletBox widgets downloadFile widget",
+    "body": [
+      "downloadFile(\"notes.csv\", \"a,b\", { type: \"text/csv\" })"
+    ]
+  },
+  "FletBox widgets trackDrag": {
+    "prefix": "trackDrag",
+    "description": "Make a FletBox widgets trackDrag widget",
+    "body": [
+      "const stop = trackDrag(handle, { axis: \"y\", onEnd: (info) => console.log(info.velocity) });"
+    ]
+  },
+  "FletBox widgets observeIntersection": {
+    "prefix": "observeIntersection",
+    "description": "Make a FletBox widgets observeIntersection widget",
+    "body": [
+      "const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));"
+    ]
+  },
+  "FletBox widgets createI18n": {
+    "prefix": "createI18n",
+    "description": "Make a FletBox widgets createI18n widget",
+    "body": [
+      "const i18n = createI18n({ es: { hello: \"Hola\" }, en: { hello: \"Hello\" } }, { locale: \"es\" });",
+      "i18n.t(\"hello\")"
+    ]
+  },
+  "FletBox widgets toCSV": {
+    "prefix": "toCSV",
+    "description": "Make a FletBox widgets toCSV widget",
+    "body": [
+      "toCSV([[\"a\", \"b\"], [1, 2]])"
+    ]
+  },
+  "FletBox widgets startOf": {
+    "prefix": "startOf",
+    "description": "Make a FletBox widgets startOf widget",
+    "body": [
+      "startOf(new Date(), \"month\")"
+    ]
+  },
+  "FletBox widgets endOf": {
+    "prefix": "endOf",
+    "description": "Make a FletBox widgets endOf widget",
+    "body": [
+      "endOf(new Date(), \"month\")"
+    ]
+  },
+  "FletBox widgets durationBetween": {
+    "prefix": "durationBetween",
+    "description": "Make a FletBox widgets durationBetween widget",
+    "body": [
+      "durationBetween(new Date(2024, 0, 1), new Date(2024, 0, 2), \"hours\")"
     ]
   },
   "FletBox widgets addHours": {
@@ -5972,11 +6136,39 @@
       "bgPosition: \"center\","
     ]
   },
+  "FletBox widgets backgroundImage": {
+    "prefix": "backgroundImage",
+    "description": "Make a FletBox widgets backgroundImage widget",
+    "body": [
+      "backgroundImage: \"url('/assets/hero.jpg')\","
+    ]
+  },
+  "FletBox widgets backgroundSize": {
+    "prefix": "backgroundSize",
+    "description": "Make a FletBox widgets backgroundSize widget",
+    "body": [
+      "backgroundSize: \"cover\","
+    ]
+  },
+  "FletBox widgets backgroundPosition": {
+    "prefix": "backgroundPosition",
+    "description": "Make a FletBox widgets backgroundPosition widget",
+    "body": [
+      "backgroundPosition: \"center\","
+    ]
+  },
   "FletBox widgets bgRepeat": {
     "prefix": "bgRepeat",
     "description": "Make a FletBox widgets bgRepeat widget",
     "body": [
       "bgRepeat: \"no-repeat\","
+    ]
+  },
+  "FletBox widgets css": {
+    "prefix": "css",
+    "description": "Make a FletBox widgets css widget",
+    "body": [
+      "css: { letterSpacing: \"0.05em\", \"--card\": \"#fff\" },"
     ]
   },
   "FletBox widgets fontWeight": {

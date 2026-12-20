@@ -99,9 +99,17 @@ export const random = {
   string: (lengthInput = 8) => {
     const rawLength = Number(resolveReactive(lengthInput));
     const length = Number.isFinite(rawLength) ? Math.max(0, Math.floor(rawLength)) : 8;
-    return Math.random()
-      .toString(36)
-      .substring(2, 2 + length);
+    if (length === 0) return "";
+    // `Math.random().toString(36)` carries at most ~11 significant characters,
+    // so slicing it returned a shorter string than asked for anything past
+    // that. Build it character by character instead: the alphabet is the same
+    // set base-36 produces.
+    const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+    let out = "";
+    while (out.length < length) {
+      out += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+    return out;
   },
 
   // ========== NAMES ==========

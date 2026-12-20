@@ -9,6 +9,7 @@ import { Icon } from "./Icon.js";
 import { colors, getTheme, setTheme } from "../utils/themes.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
 import { toREM } from "../utils/units.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 const ANIMATION = "fb-theme-toggle";
 
@@ -22,7 +23,7 @@ const ANIMATION = "fb-theme-toggle";
  * @returns {HTMLElement}
  */
 export const ThemeToggle = (props = {}) => {
-  const { size = 40, label = "Dark mode", ...rest } = props;
+  let { size = 40, label = "Dark mode", ...rest } = props;
 
   // One keyframe set for every toggle on the screen.
   injectKeyframes(
@@ -82,6 +83,20 @@ export const ThemeToggle = (props = {}) => {
   });
 
   root.append(glyph(isDark() ? "dark_mode" : "light_mode", true));
+
+  composeUpdate(root, ["size", "label"], (next) => {
+    if (next.size !== undefined) {
+      size = next.size;
+      root.style.width = toREM(size);
+      root.style.height = toREM(size);
+      // The glyphs are sized from `size`: repaint the active one.
+      root.replaceChildren(glyph(isDark() ? "dark_mode" : "light_mode", true));
+    }
+    if (next.label !== undefined) {
+      label = next.label;
+      root.setAttribute("aria-label", String(label));
+    }
+  });
 
   return root;
 };

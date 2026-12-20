@@ -7,6 +7,7 @@ import { Row } from "../widgets/Row.js";
 import { Text } from "../widgets/Text.js";
 import { Icon } from "../widgets/Icon.js";
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 import { PILL } from "../tools/index.js";
 
 /**
@@ -490,7 +491,8 @@ export const Tabs = (props = {}) => {
   // Debounced window resize handler — recomputes slider position after the
   // layout has stabilised following the resize event.
   let resizeTimeout = null;
-  let resizeObserver = null;
+  // Unwatch of the shared ResizeObserver.
+  let stopWatchingResize = null;
   const handleResize = () => {
     clearTimeout(resizeTimeout);
     resizeTimeout = setTimeout(() => {
@@ -505,8 +507,7 @@ export const Tabs = (props = {}) => {
   // the container resizes independently of the window (e.g. sidebar toggle).
   // Only slider and underline render an indicator, so skip it for the others.
   if (usesIndicator && typeof ResizeObserver !== "undefined") {
-    resizeObserver = new ResizeObserver(() => updateSliderPosition());
-    if (tabsWrapperRef) resizeObserver.observe(tabsWrapperRef);
+    if (tabsWrapperRef) stopWatchingResize = watchResize(tabsWrapperRef, () => updateSliderPosition());
   }
 
   // Cleanup: release the timers, the window listener and the observer on EITHER
@@ -528,10 +529,8 @@ export const Tabs = (props = {}) => {
       resizeTimeout = null;
     }
     window.removeEventListener("resize", handleResize);
-    if (resizeObserver) {
-      resizeObserver.disconnect();
-      resizeObserver = null;
-    }
+    if (stopWatchingResize) stopWatchingResize();
+    stopWatchingResize = null;
   };
   container.onUnmount(dispose);
 

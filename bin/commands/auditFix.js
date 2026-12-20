@@ -36,7 +36,7 @@ import { neutralise } from "../utils/neutralise.js";
 import { resolveLocalModule, readModuleExports } from "../utils/moduleExports.js";
 import { resolveInterfaceProps } from "../utils/dtsProps.js";
 import { deprecationFor } from "../../src/widget-factory/deprecations.js";
-import { formatCode } from "../utils/jsFormat.js";
+import { formatCode } from "../../src/tools/jsFormat.js";
 import { palettes } from "../../src/utils/themes.js";
 import {
   STRUCTURAL_PROPS,

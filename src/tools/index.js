@@ -4,6 +4,14 @@ export { shuffle, reverse, sort, unique, chunk } from "./array.js";
 export { border } from "./border.js";
 export { clipboard } from "./clipboard.js";
 export { color } from "./color.js";
+export { parseCSV, toCSV } from "./csv.js";
+export { createI18n } from "./i18n.js";
+export { observeIntersection } from "./intersection.js";
+export { getSafeAreaInsets } from "./insets.js";
+export { formatCode, isFormatted } from "./jsFormat.js";
+export { parseFletBoxModule, printFletBoxModule } from "./fletboxModule.js";
+export { trackDrag } from "./gesture.js";
+export { downloadFile } from "./file.js";
 export {
   BREAKPOINTS,
   BREAKPOINT_NAMES,
@@ -15,6 +23,8 @@ export {
 } from "./breakpoints.js";
 export { loadFont, fontsReady } from "./fonts.js";
 export { createList } from "./createList.js";
+export { debounce, throttle } from "./debounce.js";
+export { createStore } from "./store.js";
 export { delay, withMinDelay, retry } from "./delay.js";
 export { device } from "./device.js";
 export { dimensions, width, height } from "./dimensions.js";
@@ -26,6 +36,10 @@ export { default as margin } from "./margin.js";
 export { mapList, repeat, range } from "./mapList.js";
 export { scanMedia, filterMedia } from "./media.js";
 export { memo, memoWithKey, clearMemo } from "./memo.js";
+export { clamp, formatNumber, formatBytes } from "./number.js";
+export { deepClone, deepMerge } from "./object.js";
+export { parseQuery, buildQuery } from "./url.js";
+export { useBreakpoint, useAtLeast } from "./useBreakpoint.js";
 export { os } from "./os.js";
 export { default as padding } from "./padding.js";
 export { print } from "./print.js";
@@ -87,6 +101,9 @@ export {
   dateDiff,
   // manipulate
   addDays,
+  startOf,
+  endOf,
+  durationBetween,
   addHours,
   addMinutes,
   addSeconds,

@@ -28,7 +28,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { c } from "../utils/colors.js";
-import { tokenize } from "../utils/jsTokenize.js";
+import { tokenize } from "../../src/tools/jsTokenize.js";
 import { syntaxFiles } from "./checkSyntax.js";
 
 /**

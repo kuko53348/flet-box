@@ -35,6 +35,40 @@ export const makeParentable = (widget) => {
   const originalAppend = widget.appendChild;
 
   /**
+   * Records a node as a direct child: sets `parent` and re-registers an
+   * orphaned widget, then keeps one entry in `_children`.
+   *
+   * @param {HTMLElement} parent - The widget receiving the node.
+   * @param {Node} child - The node being attached.
+   * @returns {void}
+   */
+  const track = (parent, child) => {
+    if (child && child._isWidget === true) {
+      child.parent = parent;
+      reregister(child);
+    }
+    if (!parent._children.includes(child)) {
+      parent._children.push(child);
+    }
+  };
+
+  /**
+   * Forgets a direct child: splices it out of `_children` and clears `parent`.
+   *
+   * @param {HTMLElement} parent - The widget losing the node.
+   * @param {Node} child - The node being detached.
+   * @returns {void}
+   */
+  const untrack = (parent, child) => {
+    const index = parent._children.indexOf(child);
+    if (index === -1) return;
+    parent._children.splice(index, 1);
+    if (child && child._isWidget === true) {
+      child.parent = null;
+    }
+  };
+
+  /**
    * Overrides the native `appendChild` to:
    * 1. Set `child.parent` when the child is a widget.
    * 2. Re-register the child with the lifecycle observer if it was previously
@@ -45,14 +79,48 @@ export const makeParentable = (widget) => {
    * @returns {Node} The appended child (mirrors native behaviour).
    */
   widget.appendChild = function(child) {
-    if (child && child._isWidget === true) {
-      child.parent = this;
-      reregister(child);
-    }
-    if (!this._children.includes(child)) {
-      this._children.push(child);
-    }
+    track(this, child);
     return originalAppend.call(this, child);
+  };
+
+  // The rest of the ParentNode/ChildNode surface reaches the DOM without
+  // passing through appendChild/removeChild, so it used to leave `_children`
+  // (what navigation and the Inspector read) and `parent` stale.
+  const originalAppendMany = widget.append;
+  widget.append = function(...nodes) {
+    nodes.forEach((node) => track(this, node));
+    return originalAppendMany.apply(this, nodes);
+  };
+
+  const originalInsertBefore = widget.insertBefore;
+  widget.insertBefore = function(newNode, referenceNode) {
+    // Keep the recorded position, not just the membership: navigation's
+    // next/previous walk `_children` by index.
+    const existing = this._children.indexOf(newNode);
+    if (existing !== -1) this._children.splice(existing, 1);
+    if (newNode && newNode._isWidget === true) {
+      newNode.parent = this;
+      reregister(newNode);
+    }
+    const at = this._children.indexOf(referenceNode);
+    if (at === -1) this._children.push(newNode);
+    else this._children.splice(at, 0, newNode);
+    return originalInsertBefore.call(this, newNode, referenceNode);
+  };
+
+  const originalReplaceChild = widget.replaceChild;
+  widget.replaceChild = function(newChild, oldChild) {
+    const at = this._children.indexOf(oldChild);
+    untrack(this, oldChild);
+    if (newChild && newChild._isWidget === true) {
+      newChild.parent = this;
+      reregister(newChild);
+    }
+    const existing = this._children.indexOf(newChild);
+    if (existing !== -1) this._children.splice(existing, 1);
+    if (at === -1) this._children.push(newChild);
+    else this._children.splice(at, 0, newChild);
+    return originalReplaceChild.call(this, newChild, oldChild);
   };
 
   /**
@@ -73,14 +141,15 @@ export const makeParentable = (widget) => {
    * @returns {Node} The removed child (mirrors native behaviour).
    */
   widget.removeChild = function(child) {
-    const index = this._children.indexOf(child);
-    if (index !== -1) {
-      this._children.splice(index, 1);
-      if (child && child._isWidget === true) {
-        child.parent = null;
-      }
-    }
+    untrack(this, child);
     return originalRemoveChild.call(this, child);
+  };
+
+  // `child.remove()` is removeChild called from the child's side.
+  const originalRemove = widget.remove;
+  widget.remove = function() {
+    if (this.parent) untrack(this.parent, this);
+    return originalRemove.call(this);
   };
 
   return widget;

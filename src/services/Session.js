@@ -1,4 +1,5 @@
 // src/modules/FletBox/services/Session.js
+import { clearAppStorage } from "../helpers/originStorage.js";
 
 /**
  * Session - Temporary DOM storage (synchronous, similar to sessionStorage)
@@ -116,7 +117,9 @@ export const deleteSession = (key) => {
  */
 export const clearAllSession = () => {
   try {
-    sessionStorage.clear();
+    // Same scope as clearAllData: the app's keys, not the framework's
+    // `__fletbox` HMR snapshot and not another app on the origin.
+    clearAppStorage(sessionStorage);
     return true;
   } catch (error) {
     console.error("Error clearing session data:", error);

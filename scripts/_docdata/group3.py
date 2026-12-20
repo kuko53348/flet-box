@@ -1,4 +1,195 @@
 WIDGET_DOCS = {
+    "Hero": {
+        "summary": "A shared-element transition: a box that can fly to another one.",
+        "when": "Use it when a detail screen should feel like the card opened (an image that grows into the header) instead of a cut; for a plain entrance AnimatedBox is enough.",
+        "related": ["AnimatedBox", "AnimatedSwitcher", "Page"],
+        "tips": [
+            "Both ends need the same tag, and both must be laid out before flyTo: the flight is between measured rectangles.",
+            "flyTo returns a promise: navigate after it resolves (or don't await it to navigate at once).",
+        ],
+        "accessibility": [
+            "The flying clone is aria-hidden and never focusable, and both ends are hidden only while it flies; with reduced motion the flight is a cut, honoring the system preference.",
+        ],
+        "behavior": [
+            "The clone starts at the source box and animates to the target box, then it is removed and both ends are visible again.",
+            "duration 0 (or a reduced-motion preference) skips the animation and resolves immediately.",
+        ],
+        "basic": '''const cover = Hero({\n  tag: "cover",\n  child: Image({ src: poster, width: 80 }),\n});''',
+        "normal": '''const card = Hero({ tag: `post-${post.id}`, child: Image({ src: post.cover }) });\n// on the detail screen, same tag:\nconst header = Hero({ tag: `post-${post.id}`, child: Image({ src: post.cover, width: 320 }) });\nawait card.flyTo(header);''',
+        "full": '''const thumb = Hero({\n  tag: `photo-${photo.id}`,\n  duration: 260,\n  curve: "cubic-bezier(.2,0,0,1)",\n  child: Image({ src: photo.small, borderRadius: 12 }),\n});\nconst goDetail = async () => {\n  const big = await mountDetail(photo);\n  await thumb.flyTo(big, { duration: 320 });\n};''',
+    },
+    "SignaturePad": {
+        "summary": "A drawing surface for a signature, with a value and a clear action.",
+        "when": "Use it to capture a handwritten mark (a delivery, a consent) when an image upload is too heavy; for typed data a form field is the better input.",
+        "related": ["Canvas", "Input", "FilePicker"],
+        "tips": [
+            "The background is part of the exported PNG: keep it opaque if the signature is shown over another colour.",
+            "getValue() is lazily encoded: it only builds the data URL after a stroke, so an untouched pad is cheap.",
+        ],
+        "accessibility": [
+            "The surface is focusable and named by ariaLabel, and the clear action is a real Button; drawing is a pointer gesture, so anything the signature unlocks should offer an alternative.",
+        ],
+        "behavior": [
+            "Pointer strokes are drawn at the device pixel ratio and onChange fires once per finished stroke with the PNG data URL.",
+            "The clear button empties the pad and reports \"\"; clear() and setValue() are silent.",
+        ],
+        "basic": '''const signature = SignaturePad({\n  onChange: (value) => console.log(value.length),\n});''',
+        "normal": '''const sign = SignaturePad({\n  width: 360,\n  height: 180,\n  penWidth: 3,\n  onChange: (value) => form.signature = value,\n});''',
+        "full": '''const consent = SignaturePad({\n  ariaLabel: "Firma de consentimiento",\n  hint: "Firma dentro del recuadro",\n  clearText: "Borrar",\n  backgroundColor: colors.card,\n  onChange: (value) => save(value),\n});\nconsent.setValue(savedSignature);''',
+    },
+    "PullToRefresh": {
+        "summary": "A scroll area that refreshes when the reader pulls it down from the top.",
+        "when": "Use it on a feed or a list that reloads as a whole, where the reader is already at the top; a Button is for a refresh that is not a gesture.",
+        "related": ["ScrollRow", "ListView", "Container"],
+        "tips": [
+            "Return a promise from onRefresh: the indicator stays until it settles, so the spinner never lies.",
+            "A pull is only taken at scrollTop 0 and when nothing is refreshing, so it never fights a scroll.",
+        ],
+        "accessibility": [
+            "The gesture is touch-only, so the indicator is a polite live region that says what is happening; a keyboard or desktop reader needs a visible refresh control that calls refresh().",
+        ],
+        "behavior": [
+            "Dragging down at the top moves the content with damping and grows the indicator; releasing past threshold refreshes, short of it springs back.",
+            "refresh() runs the same cycle without a gesture; isRefreshing() says whether one is in flight.",
+        ],
+        "basic": '''const feed = PullToRefresh({\n  onRefresh: () => loadPosts(),\n  child: ListView({ children: posts }),\n});''',
+        "normal": '''const inbox = PullToRefresh({\n  threshold: 64,\n  onRefresh: async () => {\n    const fresh = await fetchInbox();\n    list.update({ children: fresh.map(row) });\n  },\n  child: list,\n});''',
+        "full": '''const chat = PullToRefresh({\n  height: 480,\n  maxPull: 120,\n  onRefresh: () => loadOlder(),\n  child: ListView({ children: messages.map((m) => MessageBubble(m)) }),\n});''',
+    },
+    "CommandPalette": {
+        "summary": "A global action overlay: type to filter, arrows to move, Enter to run.",
+        "when": "Use it for the actions of the whole app (jump to a screen, create something) when the chrome cannot hold them all; a Menu is for the actions of one control.",
+        "related": ["Menu", "Autocomplete", "AlertDialog"],
+        "tips": [
+            "keywords lets a command answer to words its label does not carry (\"borrar\" for \"Eliminar\").",
+            "shortcut is display only: it shows the key that already works elsewhere, it does not bind it.",
+        ],
+        "accessibility": [
+            "The panel is a modal dialog holding Tab, the field is a combobox with aria-activedescendant, and the list is a listbox of options: arrows move, Enter runs, Escape closes and focus goes back where it came from.",
+        ],
+        "behavior": [
+            "Opening clears the query and lists every command; typing filters on label plus keywords, capped at maxResults.",
+            "Running a command closes the palette, then calls the command's onPress and onSelect; a disabled command does nothing.",
+        ],
+        "basic": '''const palette = CommandPalette({\n  commands: ["Nuevo archivo", "Abrir carpeta", "Guardar"],\n});\npalette.open();''',
+        "normal": '''const palette = CommandPalette({\n  commands: [\n    { label: "Ir a inicio", icon: "home", shortcut: "G H", onPress: () => go("/") },\n    { label: "Nuevo proyecto", icon: "add", onPress: () => create() },\n  ],\n  onSelect: (command) => console.log(command.label),\n});''',
+        "full": '''const palette = CommandPalette({\n  ariaLabel: "Acciones",\n  placeholder: "Buscar una acción…",\n  maxResults: 8,\n  commands: actions.map((a) => ({\n    label: a.title,\n    icon: a.icon,\n    keywords: a.aliases.join(" "),\n    shortcut: a.keys,\n    disabled: !a.allowed,\n    onPress: a.run,\n  })),\n  onClose: () => console.log("cerrada"),\n});''',
+    },
+    "Splitter": {
+        "summary": "Two panes with a divider the reader can drag or move by keyboard.",
+        "when": "Use it when both sides matter at once and their share is a preference (an editor and its preview, a list and its detail); Tabs is for when only one side shows.",
+        "related": ["Container", "ScrollRow", "Page"],
+        "tips": [
+            "sizes are percentages and are normalized: [70, 30] and [7, 3] are the same split.",
+            "minSize keeps a pane usable: the drag stops there instead of collapsing it to nothing.",
+        ],
+        "accessibility": [
+            "The divider is a real separator: Tab reaches it, arrows move it (Shift for a bigger step), Home and End go to the limits, and aria-valuenow announces the split.",
+        ],
+        "behavior": [
+            "Dragging the divider with the pointer updates the panes live and reports the pair on release.",
+            "A key move reports immediately; setSizes() moves it without calling onChange.",
+        ],
+        "basic": '''const split = Splitter({\n  start: Text({ text: "Editor" }),\n  end: Text({ text: "Vista previa" }),\n});''',
+        "normal": '''const panes = Splitter({\n  sizes: [70, 30],\n  minSize: 120,\n  start: CodeViewer({ code }),\n  end: Text({ text: "Resultado" }),\n  onChange: (sizes) => console.log(sizes),\n});''',
+        "full": '''const layout = Splitter({\n  direction: "vertical",\n  sizes: [60, 40],\n  minSize: 96,\n  handleSize: 12,\n  start: MediaHeader({ image, title: "Vídeo" }),\n  end: ScrollRow({ children: comments }),\n  onChange: ([top, bottom]) => saveSplit(top, bottom),\n});''',
+    },
+    "TransferList": {
+        "summary": "Two panes of a fixed list: move items from one side to the other.",
+        "when": "Use it to choose many from many with the whole picture visible (permissions, columns, skills); MultiSelect hides the options behind a field.",
+        "related": ["MultiSelect", "CheckboxGroup", "ListTile"],
+        "tips": [
+            "titles names both panes: a transfer list without them reads as two random lists.",
+            "Give it a height that shows several rows: the panes scroll on their own.",
+        ],
+        "accessibility": [
+            "The control is a named group with two listboxes, one per side, each named by its title; rows are ListTiles (pressable, Tab stops) and the arrows are Buttons named by aria-label.",
+        ],
+        "behavior": [
+            "Pressing a row picks it (several at a time); the arrow buttons are disabled until something on their side is picked.",
+            "Moving calls onChange with the right side in item order; setValue() moves the items silently and clears the picks.",
+        ],
+        "basic": '''const columns = TransferList({\n  items: ["Nombre", "Email", "Teléfono"],\n});''',
+        "normal": '''const visible = TransferList({\n  items: ["Nombre", "Email", "Teléfono", "Ciudad"],\n  value: ["Email"],\n  onChange: (values) => console.log(values),\n});''',
+        "full": '''const permissions = TransferList({\n  titles: ["Permisos", "Asignados"],\n  ariaLabel: "Permisos del usuario",\n  items: [\n    { value: "read", label: "Leer" },\n    { value: "write", label: "Escribir" },\n    { value: "admin", label: "Administrar" },\n  ],\n  value: ["read"],\n  height: 200,\n  onChange: (values) => save(values),\n});''',
+    },
+    "MultiSelect": {
+        "summary": "A field that shows the chosen values as chips and toggles them in a list.",
+        "when": "Use it when several options of a fixed list may be chosen at once; TagInput is for values the reader invents, Dropdown for exactly one.",
+        "related": ["Dropdown", "TagInput", "CheckboxGroup"],
+        "tips": [
+            "Each chip carries its own remove control, so the field is a summary you can edit without reopening the list.",
+            "maxSelected caps the list: the extra options simply stop toggling instead of failing later.",
+        ],
+        "accessibility": [
+            "The field is a combobox with aria-expanded and aria-activedescendant, the panel is a listbox with aria-multiselectable, and every option is an option with aria-selected and aria-disabled.",
+        ],
+        "behavior": [
+            "Pressing an option (or Space/Enter on the active one) toggles it and calls onChange with the whole list in item order.",
+            "Enter, Space or ArrowDown on the field opens the list; Escape or Tab closes it; setValue() is silent.",
+        ],
+        "basic": '''const fruits = MultiSelect({\n  items: ["Manzana", "Pera", "Uva"],\n});''',
+        "normal": '''const labels = MultiSelect({\n  label: "Etiquetas",\n  items: ["Urgente", "Factura", "Cliente"],\n  value: ["Factura"],\n  onChange: (values) => console.log(values),\n});''',
+        "full": '''const roles = MultiSelect({\n  label: "Roles",\n  ariaLabel: "Roles del usuario",\n  items: [\n    { value: "read", label: "Leer" },\n    { value: "write", label: "Escribir" },\n    { value: "admin", label: "Administrar", disabled: true },\n  ],\n  value: ["read"],\n  maxSelected: 2,\n  onChange: (values) => save(values),\n});''',
+    },
+    "CheckboxGroup": {
+        "summary": "A named set of checkboxes that reports its values as one list.",
+        "when": "Use it when several answers to one question may be true at once: you get one array and one callback instead of a flag per box.",
+        "related": ["Checkbox", "RadioGroup", "Switch"],
+        "tips": [
+            "The order of the reported list follows the items, not the clicks: two runs of the same form give the same array.",
+            "setValue() moves the boxes without calling onChange: use it to load a saved form, not to react to the user.",
+        ],
+        "accessibility": [
+            "It is a named group whose visible label is also its accessible name, and every option is a real Checkbox with its own aria-checked.",
+        ],
+        "behavior": [
+            "Toggling any box calls onChange with the whole checked list; a disabled group disables every option.",
+            "getValue() returns the checked values in item order.",
+        ],
+        "basic": '''const extras = CheckboxGroup({\n  items: ["Pan", "Queso", "Tomate"],\n});''',
+        "normal": '''const toppings = CheckboxGroup({\n  label: "Extras",\n  items: ["Pan", "Queso", "Tomate"],\n  value: ["Queso"],\n  onChange: (values) => console.log(values),\n});''',
+        "full": '''const permissions = CheckboxGroup({\n  label: "Permisos",\n  direction: "row",\n  items: [\n    { value: "read", label: "Leer" },\n    { value: "write", label: "Escribir" },\n    { value: "admin", label: "Administrar", disabled: true },\n  ],\n  value: ["read"],\n  onChange: (values) => save(values),\n});''',
+    },
+    "RadioGroup": {
+        "summary": "One choice out of a list, with the group semantics and the roving focus the radio pattern asks for.",
+        "when": "Use it when the options belong together and should be one Tab stop; a single Radio is for a choice you compose yourself.",
+        "related": ["Radio", "Checkbox", "Dropdown"],
+        "tips": [
+            "Pass value when the screen owns the choice; setValue() moves it without calling onChange.",
+            "Keep the labels short: the group lays them in one column (or one row with direction).",
+        ],
+        "accessibility": [
+            "It is a named radiogroup: one Tab stop, arrows and Home/End move the selection, and each option is a real Radio with aria-checked.",
+        ],
+        "behavior": [
+            "onChange fires on a press or a key, with the value and the item; setValue() is silent.",
+            "A disabled group disables every option and keeps the keyboard out.",
+        ],
+        "basic": '''const choice = RadioGroup({
+  items: ["Sí", "No"],
+  value: "Sí",
+});''',
+        "normal": '''const plan = RadioGroup({
+  items: [
+    { value: "free", label: "Gratis" },
+    { value: "pro", label: "Pro" },
+  ],
+  value: "free",
+  onChange: (value) => console.log(value),
+});''',
+        "full": '''const shipping = RadioGroup({
+  items: [
+    { value: "std", label: "Estándar" },
+    { value: "exp", label: "Express" },
+    { value: "off", label: "No disponible", disabled: true },
+  ],
+  value: "std",
+  direction: "row",
+  label: "Envío",
+  onChange: (value, item) => console.log(value, item),
+});''',
+    },
     "Radio": {
         "summary": "A single-selection control that renders a circular radio button. Radios sharing the same name form a group where only one can stay selected.",
         "when": "Use Radio when the user must pick exactly one option from a short, always-visible list.",
@@ -217,6 +408,36 @@ const tools = ButtonGroup({
   ],
 });''',
     },
+    "ColorPicker": {
+        "summary": "A grid of colour swatches with exactly one selected.",
+        "when": "Use it to pick one colour out of a short known list (an accent, a tag colour, a category); a free colour needs an input.",
+        "related": ["ThemePicker", "ThemeSystem"],
+        "tips": [
+            "Pass your own swatches to keep the choice inside the app's palette.",
+            "columns is a layout hint: the swatch size already decides how many fit on a phone.",
+        ],
+        "accessibility": [
+            "It is a radiogroup named by ariaLabel and every swatch is a radio labelled with its colour value, so the choice is announced and arrow-free but complete with Tab and Enter.",
+        ],
+        "behavior": [
+            "One swatch is selected at a time; a press moves it and calls onChange, while update({ value }) and setValue() move it silently.",
+            "The selected swatch grows its ring and takes the text ink as its border.",
+        ],
+        "basic": '''const accent = ColorPicker({
+  colors: ["#6366f1", "#10b981", "#f59e0b", "#ef4444"],
+});''',
+        "normal": '''const tag = ColorPicker({
+  colors: ["#6366f1", "#10b981", "#f59e0b"],
+  value: "#10b981",
+  onChange: (color) => console.log(color),
+});''',
+        "full": '''const accent = ColorPicker({
+  columns: 4,
+  swatchSize: 44,
+  ariaLabel: "Color de acento",
+  onChange: (color) => console.log("accent", color),
+});''',
+    },
     "ThemePicker": {
         "summary": "A row of two-tone squares, one per accent family, that picks the color "
                    "the screen paints its buttons, icons and plates with.",
@@ -304,6 +525,7 @@ const tools = ButtonGroup({
             "input) with visible labels, so the whole panel is keyboard-operable.",
         ],
         "behavior": [
+            "labels and onChange apply live through update(): the panel re-renders with the new words instead of keeping the first table.",
             "Brightness, Both (follow the OS), contrast and the accent palettes apply at once "
             "through the theme APIs; the panel re-renders when the theme changes anywhere else.",
             "The Custom tab registers the typed hex as its own accent (labelled by `customName`) "
@@ -341,6 +563,7 @@ const tools = ButtonGroup({
         ],
         "behavior": [
             "Pressing it calls setTheme with the opposite theme, which repaints every widget that reads the palette.",
+            "size and label apply live through update(): the box and the glyph resize, and the accessible name changes.",
             "In a bare mount (no runApp) the button updates its own aria-checked and glyph; the app repaint is the theme subscription's job.",
         ],
         "basic": '''const toggle = ThemeToggle();''',
@@ -396,6 +619,111 @@ const tools = ButtonGroup({
   }),
 });''',
     },
+    "Autocomplete": {
+        "summary": "A text field that suggests matching options while you type.",
+        "when": "Use it when the reader knows what they want but not its exact spelling, or when the list is too long to scan: a few suggestions beat a wall of options.",
+        "related": ["Input", "Dropdown", "TagInput"],
+        "tips": [
+            "Keep suggestions short and ordered: the first one starts selected, so Enter picks it.",
+            "filter: false lets your backend filter, and onInput is where you ask it.",
+        ],
+        "accessibility": [
+            "The field is a combobox with aria-expanded and aria-activedescendant, the list is a listbox named by ariaLabel, and each option is an option: the arrows move the active one, Enter picks it and Escape closes.",
+        ],
+        "behavior": [
+            "Typing filters the suggestions (case-insensitive on the label by default), capped at maxSuggestions and only after minChars.",
+            "Picking an option writes its value into the field, closes the list and calls onSelect; setValue() is silent.",
+        ],
+        "basic": '''const fruit = Autocomplete({\n  suggestions: ["Manzana", "Mandarina", "Pera"],\n});''',
+        "normal": '''const city = Autocomplete({\n  placeholder: "Ciudad",\n  suggestions: ["Madrid", "Málaga", "Sevilla", "Valencia"],\n  onSelect: (value) => console.log("elegida", value),\n});''',
+        "full": '''const search = Autocomplete({\n  label: "Buscar artículo",\n  ariaLabel: "Artículo",\n  suggestions: articles.map((a) => ({ value: a.id, label: a.title })),\n  maxSuggestions: 5,\n  onInput: (text) => loadMatches(text),\n  onSelect: (id, option) => openArticle(id),\n});''',
+    },
+    "TimePicker": {
+        "summary": "A time field: a read-only input that opens hour and minute wheels.",
+        "when": "Use it for a time the reader sets by eye (an appointment, a reminder) where typing hh:mm by hand is error-prone.",
+        "related": ["WheelPicker", "DatePicker", "Input"],
+        "tips": [
+            "The value is always 24-hour HH:MM, whatever the display: hourFormat 12 is only how it reads.",
+            "minuteStep 5 or 15 turns the minute wheel into a short list of real slots.",
+        ],
+        "accessibility": [
+            "The field is a dialog trigger with aria-expanded and carries the label (or ariaLabel); each wheel is a listbox with its own name, and the panel holds Tab while open, returning focus on close.",
+        ],
+        "behavior": [
+            "Every wheel move rewrites the field and calls onChange; picking an hour keeps the minute, and AM/PM keeps the 12-hour face.",
+            "Clicking the field or pressing Enter/ArrowDown opens it; Escape closes it; the clear button empties it and reports it; setValue() is silent and snaps the minute to the step.",
+        ],
+        "basic": '''const at = TimePicker({
+  onChange: (value) => console.log(value),
+});''',
+        "normal": '''const reminder = TimePicker({
+  label: "Recordatorio",
+  value: "09:30",
+  minuteStep: 15,
+  onChange: (value) => form.at = value,
+});''',
+        "full": '''const opening = TimePicker({
+  value: "18:00",
+  label: "Apertura",
+  ariaLabel: "Hora de apertura",
+  hourFormat: "12",
+  minuteStep: 5,
+  clearable: false,
+  onChange: (value) => console.log("abre", value),
+});''',
+    },
+    "DatePicker": {
+        "summary": "A date field: a read-only input that opens a month calendar.",
+        "when": "Use it when a date is one value of a form; Calendar alone is for a date that is the screen (a booking grid).",
+        "related": ["Calendar", "Input", "TimePicker"],
+        "tips": [
+            "The value is ISO (YYYY-MM-DD) and only the display is formatted: store what onChange gives you.",
+            "min and max grey out the days outside the window, so the calendar answers before the submit does.",
+        ],
+        "accessibility": [
+            "The field announces itself as a dialog trigger with aria-expanded, carries the label (or ariaLabel), and is read-only: the calendar inside is the Calendar widget with its own grid semantics.",
+        ],
+        "behavior": [
+            "Clicking the field or pressing Enter/ArrowDown opens the calendar on the value's month; Escape closes it.",
+            "Picking a day writes it, closes the panel and calls onChange; the clear button empties the field and reports it; setValue() is silent.",
+        ],
+        "basic": '''const day = DatePicker({\n  onChange: (iso) => console.log(iso),\n});''',
+        "normal": '''const birth = DatePicker({\n  label: "Fecha de nacimiento",\n  max: today(),\n  onChange: (iso) => form.birth = iso,\n});''',
+        "full": '''const booking = DatePicker({\n  value: "2026-12-20",\n  label: "Reserva",\n  ariaLabel: "Día de la reserva",\n  format: "DD/MM/YYYY",\n  locale: "es-ES",\n  min: today(),\n  max: addDays(today(), 90),\n  clearable: false,\n  onChange: (iso) => console.log("reserva", iso),\n});''',
+    },
+    "WheelPicker": {
+        "summary": "An iOS-style wheel: a snapping column where the row in the middle is the value.",
+        "when": "Use it for a short date, time or size choice where a native select feels heavy; a long list is Dropdown.",
+        "related": ["Dropdown", "SegmentedControl", "Slider"],
+        "tips": [
+            "visible should be odd: the middle row is the value, so an even count has no centre.",
+            "setValue() moves the wheel silently; use it to sync with a form, not to react to the user.",
+        ],
+        "accessibility": [
+            "It is a listbox named by ariaLabel with one option per row and aria-selected on the value; the arrows, Home and End move a focused wheel.",
+        ],
+        "behavior": [
+            "Scrolling snaps to a row and reports it once it settles; a press on a row selects it too.",
+            "The wheel centres itself on mount, after it has a real height.",
+        ],
+        "basic": '''const month = WheelPicker({
+  items: ["Ene", "Feb", "Mar"],
+});''',
+        "normal": '''const size = WheelPicker({
+  items: ["S", "M", "L", "XL"],
+  value: "M",
+  onChange: (value) => console.log(value),
+});''',
+        "full": '''const hour = WheelPicker({
+  items: Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0")),
+  value: "09",
+  visible: 5,
+  itemHeight: 44,
+  width: 120,
+  ariaLabel: "Hora",
+  onChange: (value, index) => console.log(value, index),
+});''',
+    },
     "Dropdown": {
         "summary": "A select control that shows the current choice and opens a menu of options when clicked.",
         "when": "Use Dropdown when the option list is long enough that radios would crowd the page.",
@@ -441,6 +769,45 @@ const tools = ButtonGroup({
   onPress: (value) => {
     console.log("selected:", value);
   },
+});''',
+    },
+    "RangeSlider": {
+        "summary": "A slider with two thumbs: one value range, dragged from either end, never crossing.",
+        "when": "Use it for a minimum and a maximum at once (price from/to, age range, date span); a single value is Slider.",
+        "related": ["Slider", "RangeInput", "NumberInput"],
+        "tips": [
+            "Read onChangeEnd for the query and onChange for the label: dragging fires a lot.",
+            "A step that divides the range keeps the thumbs on round numbers.",
+        ],
+        "accessibility": [
+            "Each thumb is a slider with its own aria-valuenow/min/max, labelled minimum and maximum; the arrows, Home and End move a focused thumb.",
+        ],
+        "behavior": [
+            "The pair is the widget's own state and the thumbs clamp against each other: there is no inverted range.",
+            "Pressing the track moves the nearest thumb, so a tap works without hitting a 20-unit circle.",
+            "update({ value }) and setValue() move the pair without calling onChange.",
+        ],
+        "basic": '''const price = RangeSlider({
+  min: 0,
+  max: 100,
+  value: [20, 80],
+});''',
+        "normal": '''const price = RangeSlider({
+  min: 0,
+  max: 500,
+  step: 10,
+  value: [100, 300],
+  onChange: ([low, high]) => console.log(low, high),
+});''',
+        "full": '''const range = RangeSlider({
+  min: 0,
+  max: 1000,
+  step: 50,
+  value: [200, 800],
+  activeColor: colors.primary,
+  trackColor: colors.border,
+  onChange: ([low, high]) => console.log("live", low, high),
+  onChangeEnd: ([low, high]) => console.log("query", low, high),
 });''',
     },
     "Slider": {
@@ -615,6 +982,71 @@ const tools = ButtonGroup({
   onClose: () => console.log("closed"),
 });''',
     },
+    "EmptyState": {
+        "summary": "A centered placeholder for a screen with nothing to show: an icon, a headline, "
+                   "an optional explanation and an optional action.",
+        "when": "Use it for an empty list, a search with no matches, an error page, or a first run "
+                "that has no content yet.",
+        "related": ["Text", "Button", "Skeleton"],
+        "tips": [
+            "Say what is empty and what to do next: an empty state without a next step is a dead end.",
+            "Pass the next step as action, usually one Button, instead of only describing it in prose.",
+        ],
+        "accessibility": [
+            "The title and message are plain text, so make the title a complete sentence rather than an icon-only cue.",
+        ],
+        "behavior": [
+            "The root is a centered column that fills the width it is given; put it inside the card or list area it explains.",
+            "message and action are optional: without them it is the icon and the headline alone.",
+        ],
+        "basic": '''const empty = EmptyState({
+  title: "No hay resultados",
+});''',
+        "normal": '''const empty = EmptyState({
+  icon: "search_off",
+  title: "No hay resultados",
+  message: "Prueba con otra búsqueda.",
+});''',
+        "full": '''const empty = EmptyState({
+  icon: "inbox",
+  title: "Nada por aquí",
+  message: "Cuando llegue un pedido aparecerá en esta lista.",
+  action: Button({ text: "Recargar", onPress: () => console.log("reload") }),
+});''',
+    },
+    "Alert": {
+        "summary": "An inline banner for the message that belongs in the page: info, success, warning "
+                   "or error, with an optional title, action and close button.",
+        "when": "Use it for a validation summary, a degraded mode, a saved draft: feedback tied to the screen. Use AlertDialog for a decision and SnackBar for a transient toast.",
+        "related": ["AlertDialog", "SnackBar", "EmptyState"],
+        "tips": [
+            "Keep the message a sentence with a next step; a warning with no action is noise.",
+            "Put a Button in action when the reader can fix it from here.",
+        ],
+        "accessibility": [
+            "The role follows the type: error is announced assertively as alert, the rest politely as status.",
+        ],
+        "behavior": [
+            "The plate is the type background token, the icon and title its strong ink, and the message the body ink.",
+            "dismissible draws a close button that removes the banner and then calls onDismiss.",
+        ],
+        "basic": '''const notice = Alert({
+  message: "Guardado como borrador.",
+});''',
+        "normal": '''const notice = Alert({
+  type: "warning",
+  title: "Cuidado",
+  message: "Quedan 2 GB de espacio.",
+});''',
+        "full": '''const notice = Alert({
+  type: "error",
+  title: "No se pudo enviar",
+  message: "Revisa tu conexión e inténtalo de nuevo.",
+  action: Button({ text: "Reintentar", onPress: () => console.log("retry") }),
+  dismissible: true,
+  onDismiss: () => console.log("dismissed"),
+});''',
+    },
     "AlertDialog": {
         "summary": "A pre-styled confirmation dialog built on Modal, with a variant icon, message and confirm/cancel buttons.",
         "when": "Use AlertDialog when you need an explicit confirm or cancel decision from the user.",
@@ -627,7 +1059,7 @@ const tools = ButtonGroup({
             "State the consequence in message and name the buttons by action such as Delete and Cancel instead of a generic OK.",
         ],
         "behavior": [
-            "AlertDialog is a preset Modal: it returns { open, close, modal } and must be shown by calling open().",
+            "AlertDialog is a preset Modal: it returns the overlay controller (el, open, close, update, setLoading, destroy), with the Modal itself under modal, and must be shown by calling open().",
             "onConfirm and onCancel run before the dialog closes; onClose fires for every dismissal, including Escape or overlay click.",
         ],
         "basic": '''const alert = AlertDialog({
@@ -695,6 +1127,44 @@ const tools = ButtonGroup({
   elevation: 8,
   margin: 24,
   onPress: () => console.log("create"),
+});''',
+    },
+    "Breadcrumb": {
+        "summary": "The path back up a hierarchy: pressable ancestors, a separator, and the current page.",
+        "when": "Use it on a deep screen (a detail inside a section inside an area) so the reader knows where they are and can go back up.",
+        "related": ["AppBar", "Drawer", "Timeline"],
+        "tips": [
+            "Keep the labels short and human; the trail is a map, not a URL.",
+            "Set maxItems on a phone: a five-level trail wraps or pushes the current page off the row.",
+        ],
+        "accessibility": [
+            "It is a nav named by ariaLabel and the last item carries aria-current=page; ancestors are real buttons, so the keyboard already works.",
+        ],
+        "behavior": [
+            "Only the last item is the current page; an onPress on it is ignored.",
+            "With maxItems (3 or more) the middle folds into an ellipsis: the first items and the last ones stay.",
+        ],
+        "basic": '''const trail = Breadcrumb({
+  items: [{ label: "Inicio" }, { label: "Productos" }],
+});''',
+        "normal": '''const trail = Breadcrumb({
+  items: [
+    { label: "Inicio", onPress: () => goTo("/") },
+    { label: "Usuarios", onPress: () => goTo("/users") },
+    { label: "Ana" },
+  ],
+});''',
+        "full": '''const trail = Breadcrumb({
+  items: [
+    { label: "Inicio", onPress: () => goTo("/") },
+    { label: "Usuarios", onPress: () => goTo("/users") },
+    { label: "Listas", onPress: () => goTo("/users/lists") },
+    { label: "Ana", onPress: () => goTo("/users/ana") },
+    { label: "Perfil" },
+  ],
+  maxItems: 4,
+  separator: "chevron_right",
+  ariaLabel: "Estás en",
 });''',
     },
     "Stepper": {

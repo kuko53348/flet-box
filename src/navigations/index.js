@@ -25,6 +25,7 @@ export { DrawerItem } from "./DrawerItem.js";
 export {
   /** Initialize the router with a route map and an optional starting path. */
   initRouter,
+  createRouter,
   /** Register or replace a route at runtime; returns an unregister function. */
   registerRoute,
   /** Remove a route at runtime; returns true when something was removed. */
@@ -58,6 +59,10 @@ export {
   useParams,
   /** Returns a copy of the current query string params. */
   useQueryParams,
+  /** Returns a copy of the data carried by the current history entry. */
+  useRouteState,
+  /** Subscribe a guard that runs before every navigation; returns an unsubscribe. */
+  beforeEach,
   /** Build a URL from a pattern, params, and query string. */
   buildUrl,
   /** Tear down the router and clear all state and listeners. */

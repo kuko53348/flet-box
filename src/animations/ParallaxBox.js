@@ -14,7 +14,7 @@
  * @module animations/ParallaxBox
  */
 import { WidgetFactory } from "../widget-factory/index.js";
-import { prefersReducedMotion } from "./motion.js";
+import { onMotionModeChange, prefersReducedMotion } from "./motion.js";
 
 /**
  * Creates a parallax-effect container.
@@ -296,6 +296,13 @@ export const ParallaxBox = (props = {}) => {
     }
   }
 
+  // A mode change must reach a layer that is already displaced: the next
+  // pointer or scroll event may never come, and until it did the offset
+  // survived the reader asking for no motion.
+  const unsubscribeMotion = onMotionModeChange((reduced) => {
+    if (reduced) resetTransform(false);
+  });
+
   // ========== PUBLIC METHODS ==========
 
   /**
@@ -346,11 +353,12 @@ export const ParallaxBox = (props = {}) => {
 
   // ========== CLEANUP ==========
 
-  const originalCleanup = container._cleanup;
   /**
    * Removes all event listeners, cancels pending animation frames and clears
-   * timers. Idempotent, because it runs from BOTH teardown paths: the lifecycle
-   * observer fires `onUnmount`, while runApp/Scaffold call `_cleanup`.
+   * timers. Idempotent, because it can run from more than one teardown path:
+   * the lifecycle observer fires `onUnmount` on a DOM disconnect, and the
+   * lifecycle's own `_cleanup` drains the same callbacks on an explicit
+   * teardown.
    *
    * @returns {void}
    */
@@ -358,6 +366,7 @@ export const ParallaxBox = (props = {}) => {
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    unsubscribeMotion();
     if (type === "scroll") {
       window.removeEventListener("scroll", handleScroll);
     } else {
@@ -373,15 +382,10 @@ export const ParallaxBox = (props = {}) => {
     transitionTimers.clear();
   };
 
-  // The lifecycle observer fires `onUnmount` on a plain DOM disconnect but never
-  // calls `_cleanup`, so without this the window scroll listener and the timers
-  // survived every removal that was not a full app rebuild.
+  // `onUnmount` is the one disposer every teardown path drains; patching
+  // `_cleanup` on top of it was both redundant and what the widget contract
+  // forbids.
   container.onUnmount(dispose);
-
-  container._cleanup = () => {
-    dispose();
-    if (originalCleanup) originalCleanup();
-  };
 
   return container;
 };

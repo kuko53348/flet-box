@@ -249,7 +249,7 @@ export const MyGallery = ({ items = generateImages(), onPress }) => {
     # exports for real, so `npm test` fails if the API changes.
     # =========================================================================
 
-    'createModule.state': '''import { useState, useWatchState, Column, Text, Button } from 'flet-box';
+    'createModule.state': '''import { useState, useWatchState, createStore, debounce, throttle, onAfterRender, Column, Text, Button } from 'flet-box';
 
 // useState() saves the key in RamStore, so it survives re-renders.
 const [count, setCount, onCount] = useState('counter', 0);
@@ -261,13 +261,26 @@ onCount((value) => console.log('counter ->', value));
 
 const stop = useWatchState('counter', (value) => console.log('watched', value));
 
+// createStore() hidrata de Storage, avisa a sus suscriptores y guarda con debounce.
+const prefs = createStore('app.prefs', { volume: 0.8, quality: 'auto' });
+prefs.set('volume', 0.5);
+const stopPrefs = prefs.subscribe((next) => console.log('prefs', next));
+
+// debounce() espera una pausa; throttle() limita la frecuencia. Llama prefs.flush()
+// al desmontar para no perder lo pendiente.
+const save = debounce(() => console.log('saving'), 400);
+const onScroll = throttle(() => console.log('scroll'), 100);
+
+// onAfterRender() corre tras cada render de la app: el DOM ya está listo para medir o enfocar.
+const stopAfterRender = onAfterRender(() => console.log('rendered'));
+
 export const Counter = () => Column({
     gap: 12,
     alignItems: 'center',
     children: [label, Button({ text: '+1', onPress: () => setCount(count + 1) })]
 });''',
 
-    'createModule.router': '''import { initRouter, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, getCurrentPath, getBasePath, subscribe } from 'flet-box';
+    'createModule.router': '''import { initRouter, createRouter, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe } from 'flet-box';
 
 const routes = {
     '/': HomeScreen,
@@ -279,17 +292,40 @@ initRouter(routes, window.location.pathname, { base: '/my-app' });
 
 const off = subscribe((route) => console.log('now on', route));
 
-export const goUser = (id) => goTo(buildUrl('/users/:id', { id }, { tab: 'posts' }));
+// Un guard decide antes de navegar: false cancela, un string redirige.
+const offGuard = beforeEach(({ to, from }) => (to === '/admin' ? '/login' : true));
+
+export const goUser = (id) => goTo(buildUrl('/users/:id', { id }, { tab: 'posts' }), {}, { from: 'list' });
+export const openedFrom = () => useRouteState().from;
 export const currentId = () => useParams().id;
 export const currentTab = () => useQueryParams().tab;
 export const path = () => getCurrentPath();
 export const leave = () => (canGoBack() ? goBack() : goTo('/'));
-export const base = () => getBasePath();''',
+export const base = () => getBasePath();
 
-    'createModule.storage': '''import { Storage, Session, RamStore, subscribeRam } from 'flet-box';
+// Un router propio para una app embebida: su ruta y sus listeners no tocan al principal.
+const embedded = createRouter({ '/': HomeScreen }, '/');
+embedded.goTo('/');''',
+
+    'createModule.storage': '''import { Storage, createStorage, Session, RamStore, subscribeRam, subscribeStorage, StorageError, isQuotaError, getLastStorageError, days } from 'flet-box';
 
 export const saveSettings = (settings) => Storage.saveData('settings', settings);
 export const loadSettings = () => Storage.getDataSync('settings') || { theme: 'light' };
+
+// A full storage answers `false` and names itself instead of staying a mystery.
+export const saveSettingsSafely = (settings) => {
+    if (Storage.saveData('settings', settings)) return true;
+    const failure = getLastStorageError();
+    if (isQuotaError(failure?.cause) || failure instanceof StorageError) console.warn(failure.code);
+    return false;
+};
+
+// A namespace keeps this app apart: its clearAllData() only clears its keys.
+const prefs = createStorage({ namespace: 'my-app', ttl: days(7) });
+prefs.saveData('draft', { title: 'Untitled' });
+
+// Every write through this module tells its subscribers; the returned function unsubscribes.
+const stopWatching = subscribeStorage((key, newValue, oldValue) => console.log(key, oldValue, '->', newValue));
 
 // Session lasts for the tab; RamStore only while the app is running.
 Session.saveSession('draft', { title: 'Untitled' });
@@ -332,7 +368,7 @@ useSystemTheme(true);
 export const accent = palettes.light.primary;
 export const surface = colors.surface;''',
 
-    'createModule.errors': '''import { ensureErrorReporter, langEntry } from 'flet-box';
+    'createModule.errors': '''import { ensureErrorReporter, langEntry, toast, clearToasts } from 'flet-box';
 
 // The error-report modal installs itself on first widget creation; call
 // this only to give the report a GitHub home for its issue button.
@@ -343,11 +379,22 @@ ensureErrorReporter({ githubRepo: 'owner/repo' });
 const entry = langEntry([
   { language: 'en', flavor_text: 'Seed Pokémon' },
   { language: 'es', flavor_text: 'Pokémon semilla' },
-], 'es');''',
+], 'es');
 
-    'createModule.http': '''import { httpRequest, httpGet, httpPost, httpPut, httpPatch, httpDelete, buildUrl, retry, withMinDelay } from 'flet-box';
+// Un aviso corto: uno a la vez, el resto espera en cola.
+toast("Guardado", { type: 'success' });
+clearToasts();''',
+
+    'createModule.http': '''import { httpRequest, httpGet, httpPost, httpPut, httpPatch, httpDelete, buildUrl, retry, withMinDelay, addInterceptor } from 'flet-box';
 
 const API = 'https://api.example.com';
+
+// One seam for every request: auth headers, a base path, logging. The returned
+// function removes the interceptor.
+const stopAuth = addInterceptor((url, config) => ({
+    url: url.replace('https://api.example.com', 'https://api.example.com/v2'),
+    config: { ...config, headers: { ...config.headers, Authorization: 'Bearer token' } }
+}));
 
 export const fetchUsers = () => httpGet(`${API}/users`, { params: { page: 1 }, timeout: 5000 });
 export const createUser = (user) => httpPost(`${API}/users`, { body: user, headers: { Authorization: 'Bearer token' } });
@@ -360,11 +407,34 @@ export const search = (q) => httpRequest('GET', `${API}/search`, { params: { q }
 
 export const fetchWithRetry = () => retry(() => withMinDelay(httpGet(`${API}/users`), 300), 3, 200);''',
 
-    'createModule.animations': '''import { animate, animateAsync, fadeIn, fadeOut, pulse, stopAnimation, injectKeyframes, slideIn, slideOutAsync, shake, popIn, animateSpring, stagger, prefersReducedMotion, AnimatedBox, Container, Text, colors } from 'flet-box';
+    'createModule.animations': '''import { animate, animateAsync, animateList, fadeIn, fadeOut, pulse, stopAnimation, sequence, runAnimation, EASINGS, injectKeyframes, slideIn, slideOutAsync, leave, shake, popIn, animateSpring, stagger, MOTION, prefersReducedMotion, Reveal, AnimatedBox, Container, Text, colors } from 'flet-box';
 
-const box = Container({ width: 120, height: 120, bgColor: colors.primary });
+const box = Container({ width: 120, height: 120, bgColor: colors.primary, animate: 240, animateCurve: 'easeOut' });
+
+// Plays an entrance when the section scrolls into view, then releases the observer.
+const section = Reveal({ child: Text({ text: 'On scroll' }), onEnter: 'fadeInUp' });
+
+// A list in its next shape: new items enter, gone items exit and are removed.
+await animateList(box, [Text({ text: 'one' }), Text({ text: 'two' })], { enter: 'fadeInUp', exit: 'fadeIn' });
+
+// The scale the framework already ships, so a screen does not invent a 250.
+const entranceMs = MOTION.duration.base;
+const entranceCurve = MOTION.easing.enter;
+
+// The raw curve table and the loop behind every helper, for a gesture the
+// helpers do not name.
+const curve = EASINGS.easeOut;
+runAnimation(box, 'opacity', 1, 0.2, 400, 'easeOut');
 
 animate(box, 'opacity', 1, 0.2, 400, 'easeOut');
+// Several properties at once, with one handle to cancel or await.
+const entrance = animate(box, { opacity: [0, 1], scale: [0.9, 1] }, { duration: 240, easing: 'easeOut' });
+entrance.cancel();
+// A chain: each step waits for the previous one; a cancelled step ends it.
+await sequence([
+    { target: box, to: { opacity: [0, 1] }, duration: 200 },
+    { target: box, to: { translateY: [8, 0] }, duration: 200 }
+]);
 fadeIn(box, 300);
 fadeOut(box, 300);
 pulse(box, 600);
@@ -376,7 +446,8 @@ export const grow = async () => {
 
 // Named entries already bring the fade and the shift in one gesture.
 export const enter = () => slideIn(box, { direction: 'up', distance: 16, duration: 240 });
-export const leave = async () => { await slideOutAsync(box); box.remove(); };
+// The exit that unmounts: animates out, then removes the element. Idempotent.
+export const dismiss = () => leave(box);
 export const reportWrongPassword = () => shake(box, { axis: 'x', distance: 6, cycles: 3 });
 export const pop = () => popIn(box, { from: 0.94, duration: 180 });
 export const settle = () => animateSpring(box, 'scale', 0.94, 1, { stiffness: 260, damping: 20 });
@@ -392,8 +463,12 @@ injectKeyframes('float', '0% { transform: translateY(0); } 100% { transform: tra
 
 export const Loader = () => AnimatedBox({
     child: Text({ text: 'Loading' }),
+    preset: 'pulse',
     animations: [{ effect: 'scale', from: 1, to: 1.2, duration: 500 }]
-});''',
+});
+
+// The same preset table, played backwards for an exit.
+export const Unloader = () => AnimatedBox({ preset: 'fadeInUp', leaving: true, child: Text({ text: 'Bye' }) });''',
 
     'createModule.device': '''import { device, os, dimensions, clipboard, random } from 'flet-box';
 
@@ -508,7 +583,10 @@ export const PwaRow = () => Column({
     ]
 });''',
 
-    'createModule.customWidget': '''import { WidgetFactory, useState, Column, Text, Button, colors } from 'flet-box';
+    'createModule.customWidget': '''import { WidgetFactory, getWidgetSchema, useState, Column, Text, Button, colors } from 'flet-box';
+
+// The registry describes itself: props, kinds, aliases and slots.
+const buttonSchema = getWidgetSchema('Button');
 
 // The factory is the only renderer: props in, HTMLElement out.
 export const Panel = (props) => WidgetFactory('section', {

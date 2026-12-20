@@ -2,7 +2,7 @@
  * @file bin/commands/format.js
  * @description The formatter gate and the formatter command, one scan.
  *
- * `bin/utils/jsFormat.js` knows how to normalise one file's whitespace. This
+ * `src/tools/jsFormat.js` knows how to normalise one file's whitespace. This
  * command decides what a project does with that knowledge: report every file
  * the formatter would change (`FORMAT_NEEDED`), or rewrite them
  * (`--write`). The verify gate runs the read-only half, so a `verify` run can
@@ -21,7 +21,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { c } from "../utils/colors.js";
-import { formatCode } from "../utils/jsFormat.js";
+import { formatCode } from "../../src/tools/jsFormat.js";
 import { syntaxFiles } from "./checkSyntax.js";
 
 /**

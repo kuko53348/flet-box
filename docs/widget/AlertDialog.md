@@ -83,7 +83,7 @@ const alert = AlertDialog({
 
 ## Behavior
 
-- AlertDialog is a preset Modal: it returns { open, close, modal } and must be shown by calling open().
+- AlertDialog is a preset Modal: it returns the overlay controller (el, open, close, update, setLoading, destroy), with the Modal itself under modal, and must be shown by calling open().
 - onConfirm and onCancel run before the dialog closes; onClose fires for every dismissal, including Escape or overlay click.
 
 ## Related widgets
@@ -96,8 +96,8 @@ const alert = AlertDialog({
 
 ## Continue reading
 
-- **Previous:** [Chip](Chip.md)
-- **Next:** [Modal](Modal.md)
+- **Previous:** [SwipeToDismiss](SwipeToDismiss.md)
+- **Next:** [Alert](Alert.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (1 of 11).
+You are reading **Chapter 4 · Feedback and overlays** (1 of 15).

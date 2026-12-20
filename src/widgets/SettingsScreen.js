@@ -17,6 +17,7 @@ import { ThemeSystem } from "./ThemeSystem.js";
 import { colors, setTheme, getTheme, applySystemTheme, isSystemTheme, useSystemTheme } from "../utils/themes.js";
 import { FLETBOX_VERSION } from "../version.js";
 import { getUiPref, setUiPref } from "../utils/uiPrefs.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 
 const openLink = (url) => {
   if (url && typeof window !== "undefined") window.open(url, "_blank", "noopener");
@@ -150,7 +151,7 @@ const choiceSheet = (title, options, value, onPick) => {
  * @returns {HTMLElement}
  */
 export const SettingsScreen = (props = {}) => {
-  const {
+  let {
     appName = "FletBox App",
     appVersion = "1.0.0",
     appRepo = null,
@@ -208,6 +209,18 @@ export const SettingsScreen = (props = {}) => {
     communityUrl = null,
     license = "",
   } = props;
+
+  // The body below is one render(): it rebuilds every row from the current
+  // values, so update() repaints the screen instead of leaving junk props on
+  // the root (the rows are cheap; the modals are recreated lazily).
+  const root = Column({
+    width: "100%",
+    maxWidth: 640,
+    alignSelf: "center",
+    paddingBottom: 32,
+    widgetName: "SettingsScreen",
+  });
+  const render = () => {
 
   const themeLabel = () => (isSystemTheme() ? "System" : getTheme() === "dark" ? "Dark" : "Light");
   // The row opens the framework's whole theme panel (brightness, both, contrast,
@@ -525,13 +538,7 @@ export const SettingsScreen = (props = {}) => {
         ]
       : [];
 
-  return Column({
-    width: "100%",
-    maxWidth: 640,
-    alignSelf: "center",
-    paddingBottom: 32,
-    widgetName: "SettingsScreen",
-    children: [
+  root.update({ children: [
       Row({
         width: "100%",
         paddingTop: 16,
@@ -557,8 +564,30 @@ export const SettingsScreen = (props = {}) => {
       backgroundRow,
       languages.length ? languageRow : null,
       ...batterySection,
-    ].filter(Boolean),
-  });
+    ].filter(Boolean) });
+  };
+
+  render();
+
+  composeUpdate(
+    root,
+    ["appName", "appVersion", "language", "iconPack", "onLanguage", "onIconPack"],
+    (next) => {
+      let changed = false;
+      if (next.appName !== undefined) { appName = next.appName; changed = true; }
+      if (next.appVersion !== undefined) { appVersion = next.appVersion; changed = true; }
+      if (next.language !== undefined) { language = next.language; changed = true; }
+      if (next.iconPack !== undefined) { iconPack = next.iconPack; changed = true; }
+      // The rows read these at press time, from the render that is on screen.
+      if (next.onLanguage !== undefined) { onLanguage = next.onLanguage; changed = true; }
+      if (next.onIconPack !== undefined) { onIconPack = next.onIconPack; changed = true; }
+      // The composed update runs with an empty object on every factory update
+      // (the root repaint itself), so only a real change re-renders.
+      if (changed) render();
+    },
+  );
+
+  return root;
 };
 
 export default SettingsScreen;

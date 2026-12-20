@@ -467,6 +467,11 @@ export const QRCode = (props = {}) => {
   const container = WidgetFactory({
     widgetName: "QRCode",
     display: "inline-block",
+    // A canvas is a picture with no name: a reader hears nothing. The role
+    // and the name are the whole of what a non-visual user gets, and a
+    // caller's own aria-label (through `rest`) still wins.
+    role: "img",
+    "aria-label": "QR code",
     ...rest,
   });
 

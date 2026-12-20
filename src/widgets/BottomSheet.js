@@ -10,8 +10,10 @@ import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { Container } from "./Container.js";
 import { toREM } from "../utils/units.js";
+import { trackDrag } from "../tools/gesture.js";
 import { PILL } from "../tools/index.js";
 import { trapFocus } from "../utils/focusScope.js";
+import { afterTransition } from "../helpers/afterTransition.js";
 
 export const BottomSheet = (props = {}) => {
   const {
@@ -61,8 +63,9 @@ export const BottomSheet = (props = {}) => {
 
   let isOpen = false;
   let overlay = null;
-  // Pending "hide after the close animation" timer, so it can be cancelled.
-  let closeTimer = null;
+  // Pending "hide after the close animation", so it can be cancelled. The
+  // sheet's own transition decides when it runs.
+  let cancelHide = null;
   let sheetContainer = null;
   // What `trapFocus` hands back while the sheet is open (see Modal.js for the
   // whole argument): Tab stays inside the panel and focus goes home on close.
@@ -239,92 +242,69 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   // Every drag listener `open()` may have armed, in one place: close,
   // destroy and unmount all have to release the same set or the document
   // keeps the sheet's closures for the page's lifetime.
+  let stopDrag = null;
   const removeDragListeners = () => {
-    if (!dragHandle) return;
     dragging = false;
-    dragHandle.removeEventListener("mousedown", onTouchStart);
-    dragHandle.removeEventListener("mouseup", onTouchEnd);
-    document.removeEventListener("mousemove", onTouchMove);
-    document.removeEventListener("mouseup", onTouchEnd);
-    dragHandle.removeEventListener("touchstart", onTouchStart);
-    dragHandle.removeEventListener("touchmove", onTouchMove);
-    dragHandle.removeEventListener("touchend", onTouchEnd);
+    if (stopDrag) {
+      stopDrag();
+      stopDrag = null;
+    }
   };
 
   overlay.onUnmount(() => {
-    if (closeTimer) {
-      clearTimeout(closeTimer);
-      closeTimer = null;
+    if (cancelHide) {
+      cancelHide();
+      cancelHide = null;
     }
     removeDragListeners();
     document.removeEventListener("keydown", handleKeyDown);
     releaseFocusScope();
   });
 
-  // Drag handlers
-  const onTouchStart = (e) => {
-    // ✅ Prevent the drag event from propagating to the overlay
-    e.stopPropagation();
-    dragging = true;
-    startY = e.touches ? e.touches[0].clientY : e.clientY;
-    currentY = startY;
-    sheetContainer.style.transition = "none";
-    // A mouse drag leaves the handle behind, so it is tracked on the
-    // document. Arming the pair here (and not in `open()`) is what keeps a
-    // plain mouse move from being read as a drag: without a mousedown on the
-    // handle there is nothing to move.
-    if (!e.touches) {
-      document.addEventListener("mousemove", onTouchMove);
-      document.addEventListener("mouseup", onTouchEnd);
-    }
-  };
-
-  const onTouchMove = (e) => {
-    if (!dragging || !closeOnDragDown) return;
-    e.preventDefault();
-    const moveY = e.touches ? e.touches[0].clientY : e.clientY;
-    const delta = moveY - startY;
-    if (delta > 0) {
-      currentY = moveY;
-      sheetContainer.style.transform = `translateY(${delta}px)`;
-      const opacity = 1 - delta / sheetContainer.offsetHeight;
-      overlay.style.opacity = Math.max(0, Math.min(1, opacity));
-    }
-  };
-
-  const onTouchEnd = (e) => {
-    if (!dragging) return;
-    dragging = false;
-    e.stopPropagation();
-    // The mouseup that ends a drag reaches this handler twice (handle,
-    // then document). The second call must not resurrect a sheet the
-    // first one just closed by snapping it back to translateY(0).
-    if (!isOpen) {
-      document.removeEventListener("mousemove", onTouchMove);
-      document.removeEventListener("mouseup", onTouchEnd);
-      return;
-    }
-    document.removeEventListener("mousemove", onTouchMove);
-    document.removeEventListener("mouseup", onTouchEnd);
-    sheetContainer.style.transition = `transform ${animationDuration}ms ease`;
-    const delta = currentY - startY;
-    if (delta > 100) {
-      close();
-    } else {
-      sheetContainer.style.transform = "translateY(0)";
-      overlay.style.opacity = "1";
-    }
-    startY = 0;
-    currentY = 0;
+  // The drag is the shared primitive (pointer, with a synthetic mouse/touch
+  // fallback); the sheet only decides what a drag means.
+  const armDrag = () => {
+    if (!dragHandle || stopDrag) return;
+    stopDrag = trackDrag(dragHandle, {
+      axis: "y",
+      onStart: ({ start }) => {
+        dragging = true;
+        startY = start;
+        currentY = start;
+        sheetContainer.style.transition = "none";
+      },
+      onMove: ({ delta }) => {
+        if (!dragging || !closeOnDragDown || delta <= 0) return;
+        currentY = startY + delta;
+        sheetContainer.style.transform = `translateY(${delta}px)`;
+        const opacity = 1 - delta / sheetContainer.offsetHeight;
+        overlay.style.opacity = Math.max(0, Math.min(1, opacity));
+      },
+      onEnd: ({ delta, velocity }) => {
+        if (!dragging) return;
+        dragging = false;
+        if (!isOpen) return;
+        sheetContainer.style.transition = `transform ${animationDuration}ms ease`;
+        // Distance or a flick: a quick short swipe dismisses like a long drag.
+        if (delta > 100 || velocity > 0.5) {
+          close();
+        } else {
+          sheetContainer.style.transform = "translateY(0)";
+          overlay.style.opacity = "1";
+        }
+        startY = 0;
+        currentY = 0;
+      },
+    });
   };
 
   const open = () => {
     if (isOpen) return;
     isOpen = true;
     // Cancel any pending hide from a close that is still animating out.
-    if (closeTimer) {
-      clearTimeout(closeTimer);
-      closeTimer = null;
+    if (cancelHide) {
+      cancelHide();
+      cancelHide = null;
     }
     overlay.style.visibility = "visible";
     overlay.style.opacity = "1";
@@ -333,16 +313,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     document.addEventListener("keydown", handleKeyDown);
     releaseFocusScope = trapFocus(sheetContainer);
 
-    if (closeOnDragDown && dragHandle) {
-      dragHandle.addEventListener("mousedown", onTouchStart);
-      dragHandle.addEventListener("mouseup", onTouchEnd);
-      // The document mousemove/mouseup pair is armed by onTouchStart on
-      // mousedown, never here: armed at open time, a plain mouse move was a
-      // drag from y=0 and closed the sheet under the pointer.
-      dragHandle.addEventListener("touchstart", onTouchStart);
-      dragHandle.addEventListener("touchmove", onTouchMove);
-      dragHandle.addEventListener("touchend", onTouchEnd);
-    }
+    if (closeOnDragDown && dragHandle) armDrag();
   };
 
   const close = () => {
@@ -350,13 +321,14 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
     isOpen = false;
     sheetContainer.style.transform = "translateY(100%)";
     overlay.style.opacity = "0";
-    // Keep the id: `open()` clears it, otherwise reopening within the animation
-    // window lets a stale timer hide an OPEN sheet (invisible but isOpen true).
-    if (closeTimer) clearTimeout(closeTimer);
-    closeTimer = setTimeout(() => {
-      closeTimer = null;
+    // Keep the handle: `open()` cancels it, otherwise reopening within the
+    // animation window lets a stale hide hit an OPEN sheet (invisible but
+    // isOpen true).
+    if (cancelHide) cancelHide();
+    cancelHide = afterTransition(sheetContainer, () => {
+      cancelHide = null;
       overlay.style.visibility = "hidden";
-    }, animationDuration);
+    });
     releaseFocusScope();
     if (onClose) onClose();
     document.removeEventListener("keydown", handleKeyDown);
@@ -372,7 +344,7 @@ onclick: (e) => e.stopPropagation(), // ✅ Prevents the click from reaching the
   const destroy = () => {
     // Same teardown as close() plus the pending hide: a destroyed-while-open
     // sheet used to leave its document drag listeners (and timer) behind.
-    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+    if (cancelHide) { cancelHide(); cancelHide = null; }
     removeDragListeners();
     if (overlay && overlay.parentNode) overlay.parentNode.removeChild(overlay);
     releaseFocusScope();

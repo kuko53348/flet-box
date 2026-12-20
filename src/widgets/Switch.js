@@ -19,6 +19,9 @@ export const Switch = (props = {}) => {
     size = "medium",
     activeColor = colors.success,
     label = null,
+    // A switch with no words beside it is a real control (a settings row's
+    // trailing toggle); the label is optional, not welded to the track.
+    showLabel = true,
     ...rest
   } = props;
 
@@ -92,7 +95,8 @@ export const Switch = (props = {}) => {
   // With a `label` the box grows further into the whole row, because a reader
   // aiming at the words must still land on the toggle: the label is part of the
   // control, not a caption beside it.
-  const isLabelled = label !== null && label !== undefined && label !== "";
+  const isLabelled =
+    showLabel && label !== null && label !== undefined && label !== "";
   let labelEl = isLabelled
     ? Text({
         text: label,
@@ -146,8 +150,11 @@ export const Switch = (props = {}) => {
   };
   switchContainer.update({ onPress: handleClick });
 
+  let currentLabel = label;
   const syncLabel = (nextLabel) => {
-    const hasLabel = nextLabel !== null && nextLabel !== undefined && nextLabel !== "";
+    currentLabel = nextLabel;
+    const hasLabel =
+      showLabel && nextLabel !== null && nextLabel !== undefined && nextLabel !== "";
     if (hasLabel && !labelEl) {
       labelEl = Text({
         text: String(nextLabel),
@@ -169,7 +176,7 @@ export const Switch = (props = {}) => {
     }
   };
 
-  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label"], (next) => {
+  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel"], (next) => {
     if (next.value !== undefined) {
       internalValue = Boolean(next.value);
       updateUI(internalValue);
@@ -185,6 +192,10 @@ export const Switch = (props = {}) => {
     if (next.onToggle !== undefined) pressHandler = next.onToggle;
     if (next.onPress !== undefined) pressHandler = next.onPress;
     if (next.label !== undefined) syncLabel(next.label);
+    if (next.showLabel !== undefined) {
+      showLabel = next.showLabel !== false;
+      syncLabel(currentLabel);
+    }
     if (switchContainer._originalProps) switchContainer._originalProps.onPress = handleClick;
   });
 

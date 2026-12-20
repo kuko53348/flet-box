@@ -27,6 +27,39 @@ import { toREM } from "../utils/units.js";
 import { injectKeyframes, animationName } from "../utils/styleInjector.js";
 import { mixColor, parseColor } from "./color.js";
 import { prefersReducedMotion, markMotionLoop } from "./motion.js";
+import { EASINGS, cubicBezier } from "./easings.js";
+
+/**
+ * The CSS timing keywords as curves, so a per-step easing and the widget's own
+ * `timing` share one vocabulary when a step asks for its own curve.
+ * @type {Object<string, (t: number) => number>}
+ */
+const CSS_EASING_CURVES = {
+  linear: (t) => t,
+  ease: cubicBezier(0.25, 0.1, 0.25, 1),
+  "ease-in": cubicBezier(0.42, 0, 1, 1),
+  "ease-out": cubicBezier(0, 0, 0.58, 1),
+  "ease-in-out": cubicBezier(0.42, 0, 0.58, 1),
+};
+
+/**
+ * Resolves a timing name into a curve: CSS keywords, `cubic-bezier()`, or the
+ * framework's own easing names. Anything else (a `steps()` timing) has no
+ * per-frame equivalent and runs linear.
+ *
+ * @param {string|((t: number) => number)} value
+ * @returns {(t: number) => number}
+ */
+const resolveTiming = (value) => {
+  if (typeof value === "function") return value;
+  const text = String(value ?? "linear").trim();
+  if (CSS_EASING_CURVES[text]) return CSS_EASING_CURVES[text];
+  const bezier = text.match(
+    /^cubic-bezier\(\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,\s*([\d.-]+)\s*,\s*([\d.-]+)\s*\)$/,
+  );
+  if (bezier) return cubicBezier(...bezier.slice(1).map(Number));
+  return EASINGS[text] || ((t) => t);
+};
 
 /**
  * Effect names whose values represent CSS lengths and must be expressed in rem.
@@ -500,13 +533,29 @@ const TRANSFORM_ORDER = [
  */
 const writeStartValues = (child, steps) => {
   const transforms = new Map();
+  // The element's state before the first step of each effect is what the
+  // animation starts from. Later steps begin where an earlier one ended, which
+  // the keyframes already express; letting them overwrite this map made
+  // `shakeX` start at its last offset instead of at zero.
+  const seen = new Set();
+  // What each touched property had before, so a `fillMode: "none"` animation
+  // can hand the element back exactly as it found it (the inline `from` values
+  // would otherwise resurface once the animation stops filling).
+  const previous = new Map();
+  const remember = (prop) => {
+    if (!previous.has(prop)) previous.set(prop, child.style.getPropertyValue(prop));
+  };
+
   steps.forEach((anim) => {
     const effect = effectMap[anim.effect] || anim.effect;
+    if (seen.has(effect)) return;
+    seen.add(effect);
     const { from } = anim;
     if (transformEffects.has(effect)) {
       transforms.set(effect, from);
       return;
     }
+    remember(effect);
     if (effect === "backgroundColor") {
       child.style.backgroundColor = from;
     } else if (effect === "color") {
@@ -526,10 +575,19 @@ const writeStartValues = (child, steps) => {
       child.style[effect] = from;
     }
   });
-  if (transforms.size === 0) return;
-  child.style.transform = TRANSFORM_ORDER.filter((name) => transforms.has(name))
-    .map((name) => `${name}(${transformValue(name, transforms.get(name))})`)
-    .join(" ");
+  if (transforms.size) {
+    remember("transform");
+    child.style.transform = TRANSFORM_ORDER.filter((name) => transforms.has(name))
+      .map((name) => `${name}(${transformValue(name, transforms.get(name))})`)
+      .join(" ");
+  }
+
+  return () => {
+    for (const [prop, value] of previous) {
+      if (value) child.style.setProperty(prop, value);
+      else child.style.removeProperty(prop);
+    }
+  };
 };
 
 /**
@@ -558,9 +616,14 @@ const groupHasTransform = (group) =>
  * @param {number} span - The group's total length in ms; the rule's duration.
  * @returns {string} CSS keyframe body string (100 steps, 0%–100%).
  */
-const generateRule = (entries, span) => {
+const generateRule = (entries, span, timing = "ease") => {
   const steps = 100;
   let frames = [];
+
+  // A step may carry its own curve. When one does, the whole rule is baked
+  // frame by frame (and the CSS timing becomes linear) so two curves cannot
+  // apply twice; steps without one take the widget's timing.
+  const bakeEasing = entries.some((anim) => anim.easing !== undefined);
 
   for (let i = 0; i <= steps; i++) {
     // Where the group's clock is, in ms, at this frame.
@@ -576,10 +639,12 @@ const generateRule = (entries, span) => {
       const { from, to, reverse = false, offset = 0, duration = span } = anim;
 
       // The step's own progress through its own duration.
-      const t =
+      const rawT =
         duration <= 0
           ? 1
           : Math.min(1, Math.max(0, (clock - offset) / duration));
+      const curve = bakeEasing ? resolveTiming(anim.easing ?? timing) : null;
+      const t = curve ? curve(rawT) : rawT;
 
       let value;
       let color;
@@ -793,7 +858,30 @@ const ANIMATION_PRESETS = {
   ],
 };
 
-const expandPreset = (name) => {
+/**
+ * The same gesture played backwards: the steps reverse, `from` and `to` swap,
+ * and each delay is mirrored against the gesture's total length. One table
+ * then serves the entrance and the exit.
+ *
+ * @param {Array<object>} steps - Steps of an entrance preset.
+ * @returns {Array<object>} Steps of its exit.
+ */
+const mirrorSteps = (steps) => {
+  const total = Math.max(
+    ...steps.map((step) => (Number(step.delay) || 0) + (Number(step.duration) || 0)),
+  );
+  return steps
+    .slice()
+    .reverse()
+    .map((step) => ({
+      ...step,
+      from: step.to,
+      to: step.from,
+      delay: total - (Number(step.delay) || 0) - (Number(step.duration) || 0),
+    }));
+};
+
+const expandPreset = (name, leaving = false) => {
   if (!name) return [];
   const wanted = String(name).replace(/[-_]/g, "").toLowerCase();
   const key = Object.keys(ANIMATION_PRESETS).find(
@@ -805,7 +893,8 @@ const expandPreset = (name) => {
     );
     return [];
   }
-  return ANIMATION_PRESETS[key].map((step) => ({ ...step }));
+  const steps = ANIMATION_PRESETS[key].map((step) => ({ ...step }));
+  return leaving ? mirrorSteps(steps) : steps;
 };
 
 /**
@@ -824,6 +913,9 @@ const expandPreset = (name) => {
  * @param {number|string}      [props.delay="0s"]         - Default delay for the steps that
  *   do not name one: a number is milliseconds, a string is handed to CSS.
  * @param {string}             [props.fillMode="forwards"] - CSS `animation-fill-mode`.
+ * @param {string}             [props.direction="normal"] - CSS `animation-direction`
+ *   (`normal`, `reverse`, `alternate`, `alternate-reverse`); forced to `normal`
+ *   under reduced motion, which runs a single frame.
  * @param {string}             [props.preset]        - Named preset ('fadeInUp', 'bounceIn', 'pulse'...),
  *   expanded to steps before the caller's own `animations`.
  * @param {boolean}            [props.autoPlay=true] - Start paused when false; the element gains
@@ -841,11 +933,13 @@ const expandPreset = (name) => {
 export const AnimatedBox = ({
   animations,
   preset,
+  leaving = false,
   autoPlay = true,
   onComplete,
   timing = "ease",
   delay = "0s",
   fillMode = "forwards",
+  direction = "normal",
   child,
   top,
   right,
@@ -863,7 +957,7 @@ export const AnimatedBox = ({
   if (bottom) child.dataset.bottom = offset(bottom);
   if (left) child.dataset.left = offset(left);
 
-  const allSteps = [...expandPreset(preset), ...(animations || [])];
+  const allSteps = [...expandPreset(preset, leaving), ...(animations || [])];
   if (allSteps.length === 0) return child;
 
   // Each step's own `duration` and `delay`, read off that step. Taking whichever
@@ -901,11 +995,18 @@ export const AnimatedBox = ({
     child.style.backgroundColor = "transparent";
   }
 
+  // Reduced motion is the accessibility recipe, not a switch-off: a near-zero
+  // duration lands the element on its `to` values through `fillMode: forwards`.
+  // A `reverse` step cycles back to `from` by design, which under reduced
+  // motion would leave the content at its starting state (an opacity 0→1
+  // reveal holding at 0). One frame means no cycle: the end value wins.
+  const reduced = prefersReducedMotion();
+
   // Every step starts where it is going to leave from, written inline, so the
   // frame before the animation begins is the frame it begins with. Doing this
   // only for the first step left a delayed or shorter step showing its ending
   // state — a fade that flashed visible before it faded in.
-  writeStartValues(child, steps);
+  const restoreStartValues = writeStartValues(child, steps);
 
   // A looping step and a one-shot step cannot live in the same rule: repeating
   // the rule would repeat the one-shot too, so an entrance meant to play once
@@ -927,39 +1028,45 @@ export const AnimatedBox = ({
     const startsAt = Math.min(...members.map((anim) => anim.delayMs));
     const entries = members.map((anim) => ({
       ...anim,
+      reverse: reduced ? false : anim.reverse,
       offset: anim.delayMs - startsAt,
     }));
     const span = entries.reduce(
       (longest, anim) => Math.max(longest, anim.offset + anim.duration),
       0,
     );
-    const keyframes = generateRule(entries, span);
+    const keyframes = generateRule(entries, span, timing);
     // The name is derived from the keyframe body so identical animations reuse a
     // single <style>. A per-call unique name (`Date.now()`) made the dedupe check
     // in `injectKeyframes` dead code: every call appended a permanent <style> to
     // document.head, and AnimatedText calls this once per letter.
     const name = animationName("anim", keyframes);
     injectKeyframes(name, keyframes);
-    return { name, span, startsAt, loop };
+    return {
+      name,
+      span,
+      startsAt,
+      loop,
+      // Baked curves need the CSS timing to stay out of the way.
+      timing: entries.some((anim) => anim.easing !== undefined) ? "linear" : timing,
+    };
   });
   // The hook the OS preference rule matches. The JS values below cover the app's
   // own mode; this is what stops a loop already running when the system setting
   // flips, with nothing to rebuild and no listener to leak.
   markMotionLoop(child);
 
-  // Reduced motion is the accessibility recipe, not a switch-off: a near-zero
-  // duration lands the element on its `to` values through `fillMode: forwards`,
-  // so the state the animation was carrying still arrives — only the movement
-  // disappears. A loop becomes a single frame, and the delay goes with it:
-  // content held invisible for two seconds is worse than content that moved.
-  const reduced = prefersReducedMotion();
+  // Reduced motion (resolved above, before the keyframes) collapses a run to
+  // one frame: a loop becomes a single frame and the delay goes with it,
+  // because content held invisible for two seconds is worse than content that
+  // moved.
   const appliedAnimation = rules
     .map((rule) =>
       reduced
-        ? `${rule.name} 0.01ms ${timing} 0s 1 normal ${fillMode}`
-        : `${rule.name} ${rule.span}ms ${timing} ${rule.startsAt}ms ${
+        ? `${rule.name} 0.01ms ${rule.timing} 0s 1 normal ${fillMode}`
+        : `${rule.name} ${rule.span}ms ${rule.timing} ${rule.startsAt}ms ${
             rule.loop ? "infinite" : "1"
-          } normal ${fillMode}`,
+          } ${direction} ${fillMode}`,
     )
     .join(", ");
   child.style.animation = appliedAnimation;
@@ -976,18 +1083,32 @@ export const AnimatedBox = ({
     child.style.animation = appliedAnimation;
     child.style.animationPlayState = autoPlay === false ? "paused" : "running";
   };
+  // Cancel means undo: the start values written inline go back to what the
+  // element had before, and nothing keeps filling over the base style.
+  child.cancelAnimations = () => {
+    restoreStartValues();
+    child.style.animation = "none";
+    child.style.animationPlayState = "";
+  };
   if (autoPlay === false) child.style.animationPlayState = "paused";
 
-  if (typeof onComplete === "function") {
-    const oneShotNames = rules.filter((rule) => !rule.loop).map((rule) => rule.name);
-    if (oneShotNames.length) {
-      const handler = (event) => {
-        if (!oneShotNames.includes(event.animationName)) return;
-        child.removeEventListener("animationend", handler);
-        onComplete();
-      };
-      child.addEventListener("animationend", handler);
-    }
+  const oneShotNames = rules.filter((rule) => !rule.loop).map((rule) => rule.name);
+  // Two reasons to wait for the end: the caller wants `onComplete`, or there is
+  // no fill mode and the inline start values must be handed back.
+  if ((typeof onComplete === "function" || fillMode === "none") && oneShotNames.length) {
+    const remaining = new Set(oneShotNames);
+    const handler = (event) => {
+      // animationend bubbles, and a descendant can share the deduped name.
+      if (event.target !== child) return;
+      if (!remaining.delete(event.animationName)) return;
+      if (remaining.size) return;
+      child.removeEventListener("animationend", handler);
+      // Without a fill, the `from` values written above would otherwise surface
+      // as the element's permanent style once the animation stops.
+      if (fillMode === "none") restoreStartValues();
+      if (typeof onComplete === "function") onComplete();
+    };
+    child.addEventListener("animationend", handler);
   }
 
   return child;

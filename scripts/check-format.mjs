@@ -11,7 +11,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { formatCode, isFormatted } from "../bin/utils/jsFormat.js";
+import { formatCode, isFormatted } from "../src/tools/jsFormat.js";
 import { planFormat, scanFormat, scanFormatNeeded, formatFiles } from "../bin/commands/format.js";
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "fletbox-format-"));

@@ -345,8 +345,17 @@ export const AppBar = (props = {}) => {
   if (hideOnScroll) {
     let lastScrollY = 0;
     let hideTimer = null;
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
+    // The window is not the only thing that scrolls: `Scaffold` scrolls its
+    // body container, so reading window.scrollY made this a no-op in the normal
+    // shell. A capture listener on the document hears every scroller's scroll
+    // (the event does not bubble, but it does capture) and the handler reads
+    // the target's own position.
+    const handleScroll = (event) => {
+      const target = event && event.target;
+      const currentScrollY =
+        !target || target === document || target === document.scrollingElement
+          ? (document.scrollingElement ? document.scrollingElement.scrollTop : window.scrollY)
+          : target.scrollTop || 0;
       if (currentScrollY > lastScrollY && currentScrollY > scrollThreshold) {
         appBar.style.transform = "translateY(-100%)";
         appBar.style.opacity = "0";
@@ -362,14 +371,14 @@ export const AppBar = (props = {}) => {
       }
       lastScrollY = currentScrollY;
     };
-    window.addEventListener("scroll", handleScroll);
+    document.addEventListener("scroll", handleScroll, true);
     // Register the remover through BOTH teardown paths. `_cleanup` is only called
     // by runApp's teardownTree / Scaffold, while a plain DOM disconnect goes
     // through the lifecycle observer, which never calls `_cleanup` — so without
     // `onUnmount` this listener (and the detached bar) stayed alive forever.
     // `removeEventListener` is idempotent, so running both is harmless.
     const removeScroll = () => {
-      window.removeEventListener("scroll", handleScroll);
+      document.removeEventListener("scroll", handleScroll, true);
       if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
     };
     appBar._cleanupScroll = removeScroll;

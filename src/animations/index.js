@@ -10,6 +10,8 @@
  * @module animations
  */
 export { ParallaxBox } from "./ParallaxBox.js";
+export { Reveal } from "./Reveal.js";
+export { animateList } from "./animateList.js";
 export { AnimatedBox } from "./AnimatedBox.js";
 export { AnimatedText } from "./AnimatedText.js";
 export {
@@ -17,6 +19,8 @@ export {
   animateAsync,
   animateSpring,
   animateSpringAsync,
+  sequence,
+  runAnimation,
   stopAnimation,
   fadeOut,
   fadeIn,
@@ -30,6 +34,7 @@ export {
   slideInAsync,
   slideOut,
   slideOutAsync,
+  leave,
   popIn,
   popInAsync,
   shake,
@@ -42,5 +47,6 @@ export {
   onMotionModeChange,
   motionDuration,
   stagger,
+  MOTION,
 } from "./motion.js";
-export { EASING_NAMES, cubicBezier, spring } from "./easings.js";
+export { EASINGS, EASING_NAMES, cubicBezier, spring } from "./easings.js";

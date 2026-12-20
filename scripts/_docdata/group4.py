@@ -230,8 +230,8 @@ WIDGET_DOCS = {
             "Use defaultExpanded to open first-level groups on first render.",
         ],
         "accessibility": [
-            "Expose meaningful label text and do not rely only on icons to describe a node.",
-            "Keep onSelect behavior predictable so keyboard users understand what activation does.",
+            "The container is a named `tree`, every row is a `treeitem` with its `aria-level`, parents carry `aria-expanded`, and the selection is `aria-selected`.",
+            "One Tab stop reaches the tree; ArrowDown/Up walk the visible rows, ArrowRight expands (or enters the first child), ArrowLeft collapses (or goes to the parent), Home/End jump, and Enter/Space select the row.",
         ],
         "behavior": [
             "Nodes toggle locally and report expansion through onToggle with the nodeId and expanded flag.",
@@ -472,6 +472,8 @@ WIDGET_DOCS = {
             "Use string column keys that match your row objects, or pass column objects for explicit headers.",
             "Turn on striped and hoverable on wide tables to keep rows readable.",
             "Attach onRowClick when rows should open details or a drill-down view.",
+            "loading shows a busy row instead of the data, and emptyText is what the table says with no rows: a table that renders nothing looks broken.",
+            "selectable adds a checkbox column with select-all in the header; selectedRows is a list of indices in your own row order (the sorted view does not renumber them).",
         ],
         "accessibility": [
             "Keep header text descriptive so the table has a clear structure for assistive technology.",
@@ -480,6 +482,7 @@ WIDGET_DOCS = {
         "behavior": [
             "Rows render from rows in order and re-render when rows or columns change.",
             "onRowClick receives the row object and its index.",
+            "onSelectionChange receives the whole index list after a checkbox; getSelected() and setSelected() do the same without rebuilding the table.",
         ],
         "basic": '''const table = DataTable({
   columns: ["Name", "Role"],
@@ -494,6 +497,17 @@ WIDGET_DOCS = {
   striped: true,
   hoverable: true,
   onRowClick: (row) => console.log(row),
+});
+
+// A table with states: a busy row while it loads, a sentence when empty,
+// and a checkbox column that reports the picked indices.
+const users = DataTable({
+  columns: ["Name", "Role"],
+  rows: [],
+  loading: true,
+  emptyText: "Todavía no hay usuarios",
+  selectable: true,
+  onSelectionChange: (indices) => console.log(indices),
 });''',
         "full": '''const table = DataTable({
   columns: ["Name", "Role", "Status"],
@@ -531,7 +545,8 @@ WIDGET_DOCS = {
         ],
         "accessibility": [
             "Give image items meaningful alt text so each slide is described.",
-            "Provide pause and advance controls, and avoid autoplay for content that needs reading time.",
+            "The region is named and announced as a carousel; every slide is a group labelled 'N de M', the arrows are named buttons and the dots say which slide they go to and carry aria-current. Autoplay stops while the reader is inside it, hovers it or hides the tab, and does not start at all under reduced motion.",
+            "The track is a live region only when it is not moving by itself, and arrows plus dots are Tab stops: the keyboard reaches every control.",
         ],
         "behavior": [
             "onIndexChange fires with the new slide index whenever the active item changes.",

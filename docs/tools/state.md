@@ -103,6 +103,31 @@ last result and the run context; a whole-string placeholder keeps the raw value
 sets `stopOnError: false`. The store is reactive: `subscribeVars` hears every
 change, and `clearVars` empties it.
 
+## createStore: persistent state with subscribers
+
+`createStore(key, defaults, options)` is the module every app writes by hand:
+hydrate from `Storage`, merge defaults, set/patch, save, notify. It is built on
+`useState`, so it shares the same state key and a widget can bind to it.
+
+```javascript
+import { createStore } from "flet-box";
+
+const prefs = createStore("app.prefs", { quality: "auto", muted: false });
+
+prefs.get("quality");          // "auto"
+prefs.set("quality", "1080");   // notify + debounced save
+prefs.patch({ muted: true });
+prefs.subscribe((next, prev) => paint(next)); // returns an unsubscribe
+
+// A live value for a prop: the engine binds the widget to the store's key.
+Switch({ checked: prefs.value("muted") });
+```
+
+`options.persist` (default `true`) turns the `Storage` write off;
+`options.wait` (default `120` ms) is the debounce. Call `prefs.flush()` on
+teardown so a pending write is not lost. Two `createStore` calls with the same
+key share one store.
+
 ## Notes
 
 - Read the full [State guide](../guides/state.md) for the complete `useState` rules: stable keys, updater functions, immutability, and widget binding.

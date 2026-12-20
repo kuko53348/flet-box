@@ -9,8 +9,12 @@ import { readableInk } from "../utils/readableInk.js";
 import { TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
 import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { warnDeprecatedProp } from "../widget-factory/deprecations.js";
 
 export const Checkbox = (props = {}) => {
+  // The alias is consumed here, so the factory never sees it: the warning
+  // has to be said at the point that honours it.
+  warnDeprecatedProp("Checkbox", props, "onCheck");
   let {
     checked = false,
     /** @deprecated Use `onPress` instead — it receives the same boolean. */
@@ -19,6 +23,7 @@ export const Checkbox = (props = {}) => {
     disabled = false,
     size = 20,
     activeColor = colors.primary,
+    indeterminate = false,
     label = null,
     borderRadius = null,
     variant = "outlined",
@@ -29,6 +34,9 @@ export const Checkbox = (props = {}) => {
   let isDisabled = Boolean(disabled);
 
   let internalChecked = checked;
+  // "Some of the children are selected": a third state the boolean cannot say.
+  // A mixed box is neither on nor off, so a press resolves it to on.
+  let isIndeterminate = Boolean(indeterminate);
   let checkboxRef = null;
   let checkMarkRef = null;
 
@@ -69,15 +77,18 @@ export const Checkbox = (props = {}) => {
   const updateUI = (newChecked) => {
     // The state an assistive technology reads is this attribute, not the tick it
     // cannot see. `updateUI` is the one place the visual state is painted, so the
-    // attribute and the box cannot disagree.
-    if (checkbox) checkbox.setAttribute("aria-checked", String(Boolean(newChecked)));
+    // attribute and the box cannot disagree. `mixed` is the third value the
+    // checkbox role defines, and it is what "indeterminate" means out loud.
+    const mixed = isIndeterminate && !newChecked;
+    if (checkbox) checkbox.setAttribute("aria-checked", mixed ? "mixed" : String(Boolean(newChecked)));
     if (checkboxRef) {
-      checkboxRef.style.border = `2px solid ${rimFor(newChecked)}`;
+      checkboxRef.style.border = `2px solid ${rimFor(newChecked || mixed)}`;
       checkboxRef.style.backgroundColor = fillFor(newChecked);
     }
     if (checkMarkRef) {
-      checkMarkRef.style.display = newChecked ? "inline-block" : "none";
-      checkMarkRef.style.color = tickFor(newChecked);
+      checkMarkRef.textContent = mixed ? "–" : "✓";
+      checkMarkRef.style.display = newChecked || mixed ? "inline-block" : "none";
+      checkMarkRef.style.color = mixed ? rimFor(false) : tickFor(newChecked);
     }
   };
 
@@ -85,12 +96,12 @@ export const Checkbox = (props = {}) => {
   // once `variant: "filled"` turns the box into a solid plate.
   const checkMark = WidgetFactory({
     tag: "span",
-    textContent: "✓",
-    color: tickFor(internalChecked),
+    textContent: isIndeterminate && !internalChecked ? "–" : "✓",
+    color: isIndeterminate && !internalChecked ? rimFor(false) : tickFor(internalChecked),
     fontSize: Math.max(12, Math.round(size * 0.65)),
     fontWeight: "bold",
     lineHeight: 1,
-    display: internalChecked ? "inline-block" : "none",
+    display: internalChecked || isIndeterminate ? "inline-block" : "none",
   });
   checkMarkRef = checkMark;
 
@@ -142,7 +153,8 @@ export const Checkbox = (props = {}) => {
     // reaches the factory before `applyEffects`, which is what keeps the engine
     // from labelling the control `button`.
     role: "checkbox",
-    "aria-checked": String(Boolean(internalChecked)),
+    "aria-checked":
+      isIndeterminate && !internalChecked ? "mixed" : String(Boolean(internalChecked)),
     display: "inline-flex",
     alignItems: "center",
     justifyContent: isLabelled ? "flex-start" : "center",
@@ -184,7 +196,10 @@ export const Checkbox = (props = {}) => {
   const handleClick = (e) => {
     if (isDisabled) return;
     e.stopPropagation();
-    const newChecked = !internalChecked;
+    // A mixed box says "some are on": the first press means "all of them".
+    const wasIndeterminate = isIndeterminate;
+    isIndeterminate = false;
+    const newChecked = wasIndeterminate ? true : !internalChecked;
     internalChecked = newChecked;
     updateUI(newChecked);
     if (pressHandler) pressHandler(newChecked);
@@ -237,9 +252,13 @@ export const Checkbox = (props = {}) => {
   // State props are this widget's own: letting `checked`/`disabled`/`label`
   // reach the factory root set junk attributes (label wiped the row to bare
   // text) while the box kept its construction state.
-  composeUpdate(checkbox, ["checked", "disabled", "onPress", "onCheck", "label"], (next) => {
+  composeUpdate(checkbox, ["checked", "disabled", "indeterminate", "onPress", "onCheck", "label"], (next) => {
     if (next.checked !== undefined) {
       internalChecked = Boolean(next.checked);
+      updateUI(internalChecked);
+    }
+    if (next.indeterminate !== undefined) {
+      isIndeterminate = Boolean(next.indeterminate);
       updateUI(internalChecked);
     }
     if (next.disabled !== undefined) {
@@ -270,6 +289,12 @@ export const Checkbox = (props = {}) => {
   };
 
   checkbox.getChecked = () => internalChecked;
+
+  checkbox.setIndeterminate = (next, triggerCallback = false) => {
+    isIndeterminate = Boolean(next);
+    updateUI(internalChecked);
+    if (triggerCallback && pressHandler) pressHandler(internalChecked);
+  };
 
   return checkbox;
 };

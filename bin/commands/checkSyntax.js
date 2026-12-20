@@ -286,6 +286,34 @@ const pool = async(items, slots, worker) => {
  * @param {{concurrency?: number}} [options]
  * @returns {Promise<object[]>}
  */
+/**
+ * `flet-box syntax` entry point: parse every module under the root and report
+ * the ones that do not.
+ *
+ * @param {string[]} argv
+ * @param {object} [io]
+ * @returns {Promise<{ findings: object[], exitCode: number }>}
+ */
+export const checkSyntax = async(argv = [], io = {}) => {
+  const print = io.print ?? ((line) => console.log(line));
+  const rootIndex = argv.indexOf("--root");
+  const root = path.resolve(
+    rootIndex >= 0 && argv[rootIndex + 1] ? argv[rootIndex + 1] : process.cwd(),
+  );
+  const findings = await scanSyntax(root);
+  if (!findings.length) {
+    print("✔ every module parses");
+  } else {
+    for (const finding of findings) {
+      print(
+        `✗ ${path.relative(root, finding.file)}:${finding.line}:${finding.column} ${finding.message}`,
+      );
+      if (finding.suggestion) print(`  ${finding.suggestion}`);
+    }
+  }
+  return { findings, exitCode: findings.length ? 1 : 0 };
+};
+
 export const scanSyntax = async(root, { concurrency = 8 } = {}) => {
   const files = syntaxFiles(root);
   const findings = (await pool(files, concurrency, checkOne)).filter(Boolean);

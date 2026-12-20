@@ -265,6 +265,22 @@ await check("UNLABELED_FIELD accepts a field with a label", async() => {
   assert.equal(hit(ui, "UNLABELED_FIELD"), undefined, "a labelled field was reported");
 });
 
+// 15? -- an endless loop that ignores the reduced-motion preference.
+
+await check("MOTION_WITHOUT_REDUCED fires on an endless animation nobody marked", async() => {
+  const { ui } = await scan(
+    'import { WidgetFactory } from "flet-box";\nexport const s = () => WidgetFactory({ tag: "div", animation: "spin 1s linear infinite" });\n',
+  );
+  assert.ok(hit(ui, "MOTION_WITHOUT_REDUCED"), "an endless loop was accepted");
+});
+
+await check("MOTION_WITHOUT_REDUCED accepts a loop that honours the preference", async() => {
+  const { ui } = await scan(
+    'import { WidgetFactory, prefersReducedMotion } from "flet-box";\nexport const s = () => WidgetFactory({ tag: "div", animation: prefersReducedMotion() ? "none" : "spin 1s linear infinite" });\n',
+  );
+  assert.equal(hit(ui, "MOTION_WITHOUT_REDUCED"), undefined, "a loop that honours it was reported");
+});
+
 // 6 — markup written by hand.
 
 await check("HAND_WRITTEN_DOM fires on innerHTML in app code", async() => {

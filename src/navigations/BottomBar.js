@@ -4,7 +4,8 @@ import { Container } from "../widgets/Container.js";
 import { Text } from "../widgets/Text.js";
 import { Icon } from "../widgets/Icon.js";
 import { colors } from "../utils/themes.js";
-import { getCurrentPath, subscribe, goTo } from "./Router.js";
+import { getCurrentPath, subscribe, goTo, isActive as isRouteActive } from "./Router.js";
+import { markMotionLoop } from "../animations/motion.js";
 
 /**
  * @typedef {Object} BottomBarItem
@@ -236,6 +237,7 @@ export const BottomBar = (props = {}) => {
       pill.style.backgroundColor = `color-mix(in srgb, ${colors.info} 14%, transparent)`;
       pill.style.borderRadius = toREM(999);
       pill.style.animation = "fbNeonWave 1.4s ease-in-out infinite alternate";
+      markMotionLoop(pill);
       // The keyframes are the engine's to inject: a second <style> here would
       // own a second dedupe set and the same name could be appended twice.
       injectKeyframes(
@@ -335,7 +337,8 @@ export const BottomBar = (props = {}) => {
       // Action-only tabs have no page to highlight: they must not resolve as
       // selected just because their derived route happens to be the current one.
       if (btnData.actionOnly) return;
-      const isSelected = btnData.route === currentPath;
+      // A section stays active on its detail pages (/users/42 -> /users).
+      const isSelected = isRouteActive(btnData.route, false);
       const color = isSelected ? selectedColor : unselectedColor;
 
       if (btnData.icon) btnData.icon.style.color = color;
@@ -373,9 +376,10 @@ export const BottomBar = (props = {}) => {
     // non-root route. Action-only tabs are never pages, so they are skipped.
     let isActive = activeIndex === idx;
     if (useRouter && !isRouterSynced && !actionOnly) {
-      const currentPath = getCurrentPath();
-      isActive = itemRoute === currentPath;
-      if (isActive) activeIndex = idx;
+      if (isRouteActive(itemRoute, false)) {
+        isActive = true;
+        activeIndex = idx;
+      }
     }
 
     const btn = Container({

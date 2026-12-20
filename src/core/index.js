@@ -22,6 +22,7 @@ export {
   insertAfter,
   replaceBy,
   mountAll,
+  onAfterRender,
 } from "./runApp.js";
 
 // Minimal single-widget mount helper

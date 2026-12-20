@@ -304,7 +304,8 @@ When accessibility and aesthetics conflict, accessibility wins. Every time.
 - Focus must be visible, keyboard must reach everything, and `Esc` must close
   whatever opened (`Modal({ closeOnEsc: true, showCloseButton: true })`).
 - Motion is optional content: respect a reduced-motion preference; never
-  auto-play a carousel or a banner. FletBox listens (`prefersReducedMotion()`,
+  auto-play a carousel or a banner, and never ship an endless CSS loop nobody
+  can stop (`MOTION_WITHOUT_REDUCED`). FletBox listens (`prefersReducedMotion()`,
   `setMotionMode('reduce')`) and the engine obeys it, so a hand-written
   `requestAnimationFrame` is the only way to ignore it — see `fletbox-motion`.
 

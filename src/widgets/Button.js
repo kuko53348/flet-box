@@ -4,11 +4,14 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js"; import { colors } from "../utils/themes.js";
 import { SHADOW_LEVELS, TAP_MINIMUM } from "../tools/index.js";
+import { toREM } from "../utils/units.js";
 import { readableInk } from "../utils/readableInk.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { applyEffects } from "../widget-factory/effects.js";
+import { injectKeyframes } from "../utils/styleInjector.js";
+import { markMotionLoop } from "../animations/motion.js";
 
 // ============================================================
 // CONFIGURATION
@@ -101,6 +104,36 @@ function buildIconElements(iconNames, size, color) {
     right: createIcon(iconNames.right, size, color),
     bottom: createIcon(iconNames.bottom, size, color),
   };
+}
+
+/**
+ * The busy indicator: a ring that turns while the press is in flight.
+ *
+ * A `div`, not a `span`: the label is found as `span:not(.material-icons)`, and
+ * a span here would be mistaken for it.
+ */
+function createSpinner(color, size) {
+  injectKeyframes(
+    "button-spin",
+    "0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); }",
+  );
+  const spinner = WidgetFactory({
+    tag: "div",
+    width: size,
+    height: size,
+    border: `2px solid ${color}`,
+    // `borderTop` is the registered longhand (there is no borderTopColor row),
+    // and it comes after `border` so it wins the top edge.
+    borderTop: "2px solid transparent",
+    borderRadius: "50%",
+    display: "inline-block",
+    flexShrink: 0,
+    animation: "button-spin 0.8s linear infinite",
+  });
+  // A loop written straight to `style.animation` has to hook itself into the
+  // reduced-motion rule.
+  markMotionLoop(spinner);
+  return spinner;
 }
 
 function buildButtonChildren(text, textColor, fontSize, gap, iconElements) {
@@ -198,6 +231,12 @@ export const Button = (props = {}) => {
     borderRadius = 16,
     elevation = null,
     disabled = false,
+    // A press that is in flight: the label stays (it is the accessible name),
+    // a ring turns, and the button cannot be pressed again.
+    loading = false,
+    href,
+    target,
+    rel,
     fullWidth = false,
     bgColor = colors.surface,
     color = colors.text,
@@ -205,6 +244,7 @@ export const Button = (props = {}) => {
   } = props;
 
   const sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
+  const isLink = Boolean(href);
   // Depth follows the variant: a text or outlined button is not a surface lifted
   // off the page, and a shadow drawn around a transparent box paints a grey blob
   // where the label should sit alone. An explicit `elevation` still wins.
@@ -258,13 +298,18 @@ export const Button = (props = {}) => {
     sizePreset.gap,
     iconElements,
   );
+  if (loading) children.unshift(createSpinner(textColor, sizePreset.iconSize));
 
   const hasTopOrBottomIcon = !!(iconElements.top || iconElements.bottom);
   const flexDirection = hasTopOrBottomIcon ? "column" : "row";
 
   const buttonProps = {
-    tag: "button",
+    // A link variant is the browser's own element, not a button wearing its
+    // look: Enter, middle click, "open in a new tab" and the status bar all
+    // come free with an anchor.
+    tag: isLink ? "a" : "button",
     widgetName: "Button",
+    ...(isLink && !disabled && !loading ? { href } : null),
     display: "inline-flex",
     flexDirection,
     alignItems: "center",
@@ -277,12 +322,12 @@ export const Button = (props = {}) => {
     border,
     color: textColor,
     boxShadow: shadow,
-    cursor: disabled ? "not-allowed" : "pointer",
+    cursor: disabled ? "not-allowed" : loading ? "progress" : "pointer",
     opacity: disabled ? 0.6 : 1,
     transition: "all 0.2s ease",
     boxSizing: fullWidth ? "border-box" : undefined,
     flexShrink: fullWidth ? undefined : 0,
-    onclick: disabled ? null : onPress,
+    onclick: disabled || loading ? null : onPress,
     child: children.length === 1 ? children[0] : children,
     ...rest,
   };
@@ -295,10 +340,29 @@ export const Button = (props = {}) => {
   }
 
   const button = WidgetFactory(buttonProps);
-  button.setAttribute("type", "button");
-  // The native property, not just `onclick: null`: without it a disabled
-  // button stayed a Tab stop that announced itself as operable.
-  button.disabled = Boolean(disabled);
+  const syncLinkState = () => {
+    if (!isLink) return;
+    if (href && !disabled && !loading) button.setAttribute("href", href);
+    else button.removeAttribute("href");
+    if (disabled || loading) {
+      button.setAttribute("aria-disabled", "true");
+      button.setAttribute("tabindex", "-1");
+    } else {
+      button.removeAttribute("aria-disabled");
+      button.removeAttribute("tabindex");
+    }
+  };
+  if (isLink) {
+    if (target) button.setAttribute("target", target);
+    if (rel || target === "_blank") button.setAttribute("rel", rel || "noopener noreferrer");
+    syncLinkState();
+  } else {
+    button.setAttribute("type", "button");
+    // The native property, not just `onclick: null`: without it a disabled
+    // button stayed a Tab stop that announced itself as operable.
+    button.disabled = Boolean(disabled || loading);
+  }
+  if (loading) button.setAttribute("aria-busy", "true");
 
   // `text`/`disabled`/`onPress` are owned here: letting them reach the factory
   // root turned update({text}) into a textContent wipe of the whole pill.
@@ -344,6 +408,7 @@ export const Button = (props = {}) => {
       sizePreset.gap,
       iconElements,
     );
+    if (loading) newChildren.unshift(createSpinner(nextTextColor, sizePreset.iconSize));
     button.replaceChildren(...newChildren);
     labelEl = button.querySelector("span:not(.material-icons)");
     button.style.flexDirection = iconElements.top || iconElements.bottom ? "column" : "row";
@@ -360,7 +425,7 @@ export const Button = (props = {}) => {
     button.style.boxShadow = SHADOW_LEVELS[liftedNow] || SHADOW_LEVELS[0];
   };
   const BUTTON_OWNED_KEYS = [
-    "text", "disabled", "onPress", "variant", "icon", "iconLeft", "iconRight",
+    "text", "disabled", "loading", "onPress", "variant", "icon", "iconLeft", "iconRight", "href", "size", "gradient",
     "iconTop", "iconBottom", "iconPosition",
   ];
   composeUpdate(button, BUTTON_OWNED_KEYS, (next) => {
@@ -387,21 +452,67 @@ export const Button = (props = {}) => {
       if (next.iconPosition !== undefined) iconPosition = next.iconPosition;
       rebuildButtonContent();
     }
+    if (next.loading !== undefined) {
+      loading = Boolean(next.loading);
+      if (isLink) syncLinkState();
+      else button.disabled = Boolean(disabled || loading);
+      if (loading) button.setAttribute("aria-busy", "true");
+      else button.removeAttribute("aria-busy");
+      button.style.cursor = disabled ? "not-allowed" : loading ? "progress" : "pointer";
+      button.onclick = disabled || loading ? null : onPress || null;
+      rebuildButtonContent();
+      applyEffects(button);
+      delete button._originalProps.loading;
+    }
     if (next.disabled !== undefined) {
       disabled = Boolean(next.disabled);
-      button.disabled = disabled;
+      if (isLink) syncLinkState();
+      else button.disabled = Boolean(disabled || loading);
       button.style.opacity = disabled ? "0.6" : "1";
-      button.style.cursor = disabled ? "not-allowed" : "pointer";
-      button.onclick = disabled ? null : onPress || null;
+      button.style.cursor = disabled ? "not-allowed" : loading ? "progress" : "pointer";
+      button.onclick = disabled || loading ? null : onPress || null;
       // A live handler change goes through the engine's own pass, so the
       // pressable state (cursor, effect listeners) stays in sync instead of
       // being a mouse-only assignment the factory never sees.
       applyEffects(button);
       delete button._originalProps.disabled;
     }
+    if (next.size !== undefined) {
+      size = next.size;
+      const preset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
+      button.style.minHeight = toREM(preset.minHeight);
+      button.style.gap = toREM(preset.gap);
+      button.style.paddingTop = toREM(preset.padding[0]);
+      button.style.paddingBottom = toREM(preset.padding[0]);
+      button.style.paddingLeft = toREM(preset.padding[1]);
+      button.style.paddingRight = toREM(preset.padding[1]);
+      if (labelEl) labelEl.update({ size: fontSize ?? preset.fontSize });
+      button.querySelectorAll(".material-icons").forEach((glyph) => {
+        glyph.style.fontSize = toREM(preset.iconSize);
+      });
+      delete button._originalProps.size;
+    }
+    if (next.gradient !== undefined) {
+      gradient = next.gradient;
+      if (gradient) {
+        button.style.background = gradient;
+        button.style.backgroundColor = "";
+      } else {
+        // Back to the plate the variant computes, not a stale gradient.
+        button.style.background = "";
+        button.style.backgroundColor = background;
+      }
+      delete button._originalProps.gradient;
+    }
+    if (next.href !== undefined) {
+      href = next.href;
+      // The tag is chosen at creation: this updates the destination of a link.
+      if (isLink) syncLinkState();
+      delete button._originalProps.href;
+    }
     if (next.onPress !== undefined) {
       onPress = next.onPress;
-      if (!disabled) button.onclick = onPress || null;
+      if (!disabled && !loading) button.onclick = onPress || null;
       applyEffects(button);
       delete button._originalProps.onPress;
     }

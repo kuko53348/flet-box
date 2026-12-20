@@ -36,45 +36,59 @@ const keyOf = (value) => {
   }
 };
 
-export const memo = (fn) => {
+/**
+ * The shared body of `memo` and `memoWithKey`.
+ *
+ * `maxSize` bounds the cache (oldest entry first) and `ttl` retires an entry
+ * after that many milliseconds. With no options the cache is unbounded and
+ * never expires, which is what both functions always did.
+ *
+ * @param {Function} fn - Function to memoize.
+ * @param {Function} keyFn - Builds the cache key from the call arguments.
+ * @param {{ maxSize?: number, ttl?: number }} [options]
+ * @returns {Function} The memoized function, with its `cache` exposed.
+ */
+const createMemo = (fn, keyFn, options = {}) => {
   const cache = new Map();
+  const stamps = new Map();
+  const maxSize = Math.max(0, Math.floor(Number(options.maxSize)) || 0);
+  const ttl = Math.max(0, Number(options.ttl) || 0);
 
   const memoized = (...args) => {
-    const key = args.map(keyOf).join("|");
+    const key = keyFn(...args);
     if (cache.has(key)) {
-      return cache.get(key);
+      if (!ttl || Date.now() - stamps.get(key) < ttl) return cache.get(key);
+      cache.delete(key);
+      stamps.delete(key);
     }
     const result = fn(...args);
+    // Make room before inserting, so the cache never holds maxSize + 1.
+    while (maxSize && cache.size >= maxSize) {
+      const oldest = cache.keys().next().value;
+      cache.delete(oldest);
+      stamps.delete(oldest);
+    }
     cache.set(key, result);
+    stamps.set(key, Date.now());
     return result;
   };
 
   memoized.cache = cache;
   return memoized;
 };
+
+export const memo = (fn, options) =>
+  createMemo(fn, (...args) => args.map(keyOf).join("|"), options);
 
 /**
  * Memoize with custom key generator
  * @param {Function} fn - Function to memoize
  * @param {Function} keyFn - Key generator function
+ * @param {{ maxSize?: number, ttl?: number }} [options] - Same bounds as `memo`.
  * @returns {Function} Memoized function
  */
-export const memoWithKey = (fn, keyFn) => {
-  const cache = new Map();
-
-  const memoized = (...args) => {
-    const key = keyFn(...args);
-    if (cache.has(key)) {
-      return cache.get(key);
-    }
-    const result = fn(...args);
-    cache.set(key, result);
-    return result;
-  };
-
-  memoized.cache = cache;
-  return memoized;
-};
+export const memoWithKey = (fn, keyFn, options) =>
+  createMemo(fn, keyFn, options);
 
 /**
  * Clear memo cache

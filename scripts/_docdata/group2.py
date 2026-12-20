@@ -47,6 +47,113 @@ WIDGET_DOCS = {
   onPress: () => console.log("open profile"),
 });''',
     },
+    "ScrollRow": {
+        "summary": "A horizontal strip: one row that scrolls sideways instead of wrapping or squeezing its children.",
+        "when": "Use it for a strip of cards, chips or thumbnails that should stay one line on a phone, not for a grid or a vertical list.",
+        "related": ["Row", "ListView", "GridView", "Marquee"],
+        "tips": [
+            "Give the children a fixed width or let them size to content: the row scrolls, it does not stretch them.",
+            "Keep showScrollbar off on touch screens; turn it on for a desktop strip where the bar is the only hint.",
+        ],
+        "accessibility": [
+            "A hidden scrollbar hides the affordance, not the scroll: the row still moves by touch, wheel and keyboard. Add a hint when the content is not obviously cut.",
+        ],
+        "behavior": [
+            "Scrolls on the x axis only; vertical overflow is hidden.",
+            "gap and padding are framework units, so the strip scales with the reader's font.",
+        ],
+        "basic": '''const strip = ScrollRow({
+  children: [Chip({ label: "Todo" }), Chip({ label: "Música" }), Chip({ label: "Vídeo" })],
+});''',
+        "normal": '''const strip = ScrollRow({
+  gap: 12,
+  padding: 16,
+  children: cards,
+});''',
+        "full": '''const strip = ScrollRow({
+  gap: 16,
+  padding: 16,
+  showScrollbar: true,
+  children: [
+    Card({ width: 200, child: Text({ text: "Uno" }) }),
+    Card({ width: 200, child: Text({ text: "Dos" }) }),
+    Card({ width: 200, child: Text({ text: "Tres" }) }),
+  ],
+});''',
+    },
+    "Timeline": {
+        "summary": "A vertical event track: one dot per event, connected between rows, with a title, "
+                    "a time and a description.",
+        "when": "Use it for an audit trail, the state of an order, or a changelog: a sequence where order matters.",
+        "related": ["Stepper", "ListTile", "Divider"],
+        "tips": [
+            "Put the newest event first or last consistently; the connector implies direction.",
+            "Mark the current event with active instead of colouring the dot by hand.",
+        ],
+        "accessibility": [
+            "The rows are plain text in reading order, so write each title as a complete phrase and keep the time next to it.",
+        ],
+        "behavior": [
+            "The connector runs between rows and stops at the last one; there is no trailing line.",
+            "Each item may set its own color, or active to take activeColor.",
+        ],
+        "basic": '''const track = Timeline({
+  items: [{ title: "Pedido creado" }, { title: "Enviado" }, { title: "Entregado" }],
+});''',
+        "normal": '''const track = Timeline({
+  items: [
+    { title: "Pedido creado", time: "10:32", active: true },
+    { title: "Enviado", description: "En camino" },
+    { title: "Entregado" },
+  ],
+});''',
+        "full": '''const track = Timeline({
+  items: [
+    { title: "Pago confirmado", time: "10:30", color: colors.success },
+    { title: "Preparando", time: "10:35", active: true },
+    { title: "En reparto", time: "11:02", description: "Llega hoy antes de las 18:00" },
+  ],
+  dotSize: 14,
+  lineColor: colors.divider,
+  activeColor: colors.primary,
+});''',
+    },
+    "AvatarGroup": {
+        "summary": "A stacked row of avatars that collapses the overflow into a +N tail.",
+        "when": "Use it to show who is involved (members, viewers, assignees) when the row has no space for every face.",
+        "related": ["Avatar", "Badge", "Chip"],
+        "tips": [
+            "Keep max small on a phone: past four circles the row reads as a blob.",
+            "Pass onExtraPress to make the +N circle open the full list.",
+        ],
+        "accessibility": [
+            "The group is named by ariaLabel and the +N circle announces how many it hides; each avatar keeps its own initials.",
+        ],
+        "behavior": [
+            "Items may be names, Avatar prop objects or already-built elements; the first circle sits on top.",
+            "The ring in the page colour is what makes the overlap read as a stack.",
+        ],
+        "basic": '''const team = AvatarGroup({
+  avatars: ["Ana", "Luis", "Eva"],
+});''',
+        "normal": '''const team = AvatarGroup({
+  avatars: ["Ana", "Luis", "Eva", "Juan", "Mia"],
+  max: 3,
+});''',
+        "full": '''const team = AvatarGroup({
+  avatars: [
+    { name: "Ana Torres", bgColor: colors.primary },
+    { name: "Luis Paz", online: true },
+    "Eva Ruiz",
+    "Juan Soto",
+  ],
+  max: 3,
+  size: 44,
+  overlap: 10,
+  ariaLabel: "Equipo del proyecto",
+  onExtraPress: () => console.log("ver todos"),
+});''',
+    },
     "Avatar": {
         "summary": "A compact identity chip that shows a profile image, the person's initials, "
                    "or a fallback icon. It falls back gracefully when no image is available and "
@@ -91,6 +198,104 @@ WIDGET_DOCS = {
   online: true,
   badgeColor: "#f59e0b",
   onPress: () => console.log("open profile"),
+});''',
+    },
+    "SafeArea": {
+        "summary": "A box that reserves the device's safe area (notch, status bar, home indicator) on the edges you name.",
+        "when": "Use it for a full-bleed screen body or a sheet that must not put content under the notch or the home indicator; AppBar and Drawer already do it for themselves.",
+        "related": ["Page", "Container", "Scaffold"],
+        "tips": [
+            "Reserve only the edges you own: a body under an AppBar does not need the top inset again.",
+            "minimum gives a floor on a device with no inset, so the layout does not jump between a phone and the desktop.",
+        ],
+        "accessibility": [
+            "The safe area is a physical reachability matter: content under the home indicator is hard to press, content under the notch is unreadable.",
+        ],
+        "behavior": [
+            "The inset is the browser's own env(safe-area-inset-*), so it is the real device geometry, not a guess.",
+            "mode padding writes padding, mode margin writes margin; only the requested edges are written.",
+        ],
+        "basic": '''const body = SafeArea({
+  child: Text({ text: "Contenido a salvo" }),
+});''',
+        "normal": '''const body = SafeArea({
+  edges: ["top", "bottom"],
+  minimum: 8,
+  child: Column({ children: [Text({ text: "Uno" }), Text({ text: "Dos" })] }),
+});''',
+        "full": '''const sheet = SafeArea({
+  edges: "all",
+  mode: "margin",
+  minimum: 12,
+  bgColor: colors.surface,
+  child: Text({ text: "Panel flotante" }),
+});''',
+    },
+    "Page": {
+        "summary": "The frame of a screen body: a centered column with a readable maximum width and the page gutter.",
+        "when": "Use it as the body of a screen that holds content (a settings page, a detail, a form) so a tablet or a desktop does not stretch a paragraph across the whole window.",
+        "related": ["Container", "Column", "Card"],
+        "tips": [
+            "maxWidth is a ceiling, not a size: on a phone the page fills the viewport.",
+            "One Page per screen body; nested pages only shrink the content twice.",
+        ],
+        "accessibility": [
+            "A readable measure is an accessibility choice too: a line of text that spans a wide monitor is hard to track.",
+        ],
+        "behavior": [
+            "The root is a flex column, centered by alignSelf when the parent is wider than maxWidth.",
+            "padding and gap are framework units, so the gutter scales with the reader's font.",
+        ],
+        "basic": '''const page = Page({
+  children: [Text({ text: "Ajustes" })],
+});''',
+        "normal": '''const page = Page({
+  maxWidth: 560,
+  gap: 16,
+  children: [Text({ text: "Perfil" }), Text({ text: "Ana Torres" })],
+});''',
+        "full": '''const page = Page({
+  maxWidth: 720,
+  padding: 24,
+  gap: 24,
+  children: [
+    Text({ text: "Pedidos", size: 24, weight: 700 }),
+    Card({ padding: 16, child: Text({ text: "Pedido #42" }) }),
+    Card({ padding: 16, child: Text({ text: "Pedido #43" }) }),
+  ],
+});''',
+    },
+    "MediaHeader": {
+        "summary": "A hero: a photo, a scrim that fades it into the page, and the copy that sits on it.",
+        "when": "Use it at the top of a detail screen (a playlist, a product, a profile) when the picture is the identity of the thing and there is a title to read over it.",
+        "related": ["Image", "Card", "Avatar"],
+        "tips": [
+            "The scrim fades into the page background, so the title keeps the theme ink; no forced white.",
+            "Put the back button or the favourite in action: it floats in the top corner.",
+        ],
+        "accessibility": [
+            "The photo is decorative (alt empty) because the title carries the information; never put the only copy of a fact inside the image.",
+        ],
+        "behavior": [
+            "The image fills the root and is cropped (cover); the copy is pinned to the bottom over the gradient.",
+            "scrim: false leaves the photo clean, so check the contrast yourself before putting text on it.",
+        ],
+        "basic": '''const hero = MediaHeader({
+  image: "cover.jpg",
+  title: "After Hours",
+});''',
+        "normal": '''const hero = MediaHeader({
+  image: "cover.jpg",
+  title: "After Hours",
+  subtitle: "The Weeknd · 2020",
+  height: 200,
+});''',
+        "full": '''const hero = MediaHeader({
+  image: "cover.jpg",
+  title: "After Hours",
+  subtitle: "The Weeknd · 2020",
+  height: 260,
+  action: Button({ icon: "favorite_border", onPress: () => console.log("like") }),
 });''',
     },
     "Card": {
@@ -184,6 +389,7 @@ WIDGET_DOCS = {
         "behavior": [
             "value is clamped against max, so 120 with max 100 renders as full.",
             "striped and animatedStripes add motion cues without changing the value.",
+            "indeterminate, striped, animatedStripes and valuePosition all apply live: the bar repaints instead of keeping its construction look.",
         ],
         "basic": '''const progress = ProgressBar({
   value: 60,
@@ -217,6 +423,7 @@ WIDGET_DOCS = {
         "related": ["ProgressBar", "Slider", "Chip"],
         "tips": [
             "Set readOnly: true to display an aggregate score that users cannot change.",
+            "Use disabled when the control is temporarily unavailable: readOnly stays focusable and only refuses the change, disabled leaves the Tab order and is announced as disabled.",
             "Use allowHalf: true for finer-grained ratings like 3.5 stars.",
         ],
         "accessibility": [
@@ -224,7 +431,7 @@ WIDGET_DOCS = {
         ],
         "behavior": [
             "onChange receives the numeric value each time the user picks a rating.",
-            "readOnly disables onChange while keeping the current value visible.",
+            "readOnly keeps the score visible and refuses changes; disabled is inert (no Tab stop, no press) while update({ value }) still paints it.",
             "An unfilled star uses the palette's control grey and a filled one its readable amber, so both states clear 3:1 against the surface they sit on.",
         ],
         "basic": '''const rating = Rating({
@@ -257,15 +464,16 @@ WIDGET_DOCS = {
         "when": "Use it to represent selected filters, categories, or removable tokens.",
         "related": ["Badge", "Avatar", "Button"],
         "tips": [
-            "Use variant: \"outlined\" for unselected filters and a filled color once active.",
+            "A filter chip is one chip with selected: it carries aria-pressed and the accent plate, instead of two different chips swapped by hand.",
             "Add onDelete only when the chip represents a removable value.",
+            "disabled takes the chip out of the Tab order and makes both its press and its delete inert.",
         ],
         "accessibility": [
             "The label text is the accessible name, so keep it a single clear word or short phrase.",
         ],
         "behavior": [
             "onPress fires from the chip body; onDelete fires from the trailing close control.",
-            "A chip with onPress but no onDelete behaves like a small toggle button.",
+            "A chip with onPress but no onDelete behaves like a small toggle button, and selected is its pressed state.",
         ],
         "basic": '''const tag = Chip({
   label: "Design",
@@ -370,13 +578,15 @@ WIDGET_DOCS = {
             "A number for width/height sizes the buffer; a string ('100%', '200px') sizes the displayed box.",
             "Give bufferWidth/bufferHeight to fix the resolution, and width/height then describe the display size in pixels.",
             "Resizing the buffer clears the drawing, so repaint after changing it; an unchanged size is never rewritten.",
+            "Set pixelRatio (a number, or \"auto\") to size the buffer from the real box: the drawing is sharp on a phone instead of stretched. autoResize keeps it matched through a ResizeObserver and onResize reports every box so you can repaint.",
         ],
         "accessibility": [
             "A canvas carries no name of its own: give it an aria-label when it carries meaning, or keep it decorative and say the same thing in text.",
         ],
         "behavior": [
             "The ref callback receives the canvas element; the returned element is the canvas itself.",
-            "width, height, bufferWidth and bufferHeight all apply live through update().",
+            "width, height, bufferWidth, bufferHeight and pixelRatio all apply live through update().",
+            "With autoResize the buffer follows the box (times pixelRatio); without it the buffer is measured once, on mount.",
         ],
         "basic": '''const surface = Canvas({ width: 300, height: 150 });''',
         "normal": '''const surface = Canvas({
@@ -488,6 +698,141 @@ WIDGET_DOCS = {
   children: Text({ text: "We accept cards, PayPal, and bank transfer." }),
 });''',
     },
+    "TagInput": {
+        "summary": "A field of removable tags with room to type the next one.",
+        "when": "Use it for a free list of short values (labels, skills, recipients) where the order does not matter and each one can be removed.",
+        "related": ["Chip", "Input", "TextArea"],
+        "tips": [
+            "Set maxTags when the backend has a limit: the field stops accepting at the ceiling instead of failing later.",
+            "allowDuplicates is off by default; turn it on only when a repeated tag is meaningful.",
+        ],
+        "accessibility": [
+            "Each tag is a Chip whose remove control is labelled with the tag, and the input is named by ariaLabel, so the list is announced as text plus one field.",
+        ],
+        "behavior": [
+            "Enter or a comma adds the typed tag; Backspace on an empty input removes the last one; the chip close control removes its own.",
+            "onChange receives the whole list after every move; setValue() moves it without calling back.",
+        ],
+        "basic": '''const labels = TagInput({
+  tags: ["diseño", "frontend"],
+});''',
+        "normal": '''const skills = TagInput({
+  tags: ["JS"],
+  placeholder: "Añadir habilidad",
+  maxTags: 5,
+  onChange: (tags) => console.log(tags),
+});''',
+        "full": '''const recipients = TagInput({
+  tags: ["ana@example.com"],
+  placeholder: "Correo del destinatario",
+  allowDuplicates: false,
+  ariaLabel: "Destinatarios",
+  onChange: (tags) => console.log("to", tags),
+});''',
+    },
+    "OTP": {
+        "summary": "A one-time-code field: one box per digit, with focus that advances itself and a paste that fills the rest.",
+        "when": "Use it for a verification code (SMS, email, authenticator) that the reader copies as a block; for a free-form code use Input.",
+        "related": ["Input", "NumberInput", "TagInput"],
+        "tips": [
+            "Give it the same length the code has: a shorter field cuts a paste, a longer one leaves boxes empty.",
+            "Use onComplete to submit: it is the moment every box is full.",
+        ],
+        "accessibility": [
+            "The group is named by ariaLabel and every box says which digit it is; the keyboard moves with arrows and Backspace.",
+        ],
+        "behavior": [
+            "Typing a digit advances the focus; Backspace on an empty box clears the previous one and goes back.",
+            "A paste fills from the box it landed on with the digits it carries.",
+            "update({ value }) fills the boxes without calling onChange.",
+        ],
+        "basic": '''const code = OTP({
+  length: 6,
+});''',
+        "normal": '''const code = OTP({
+  length: 4,
+  onComplete: (value) => console.log("code", value),
+});''',
+        "full": '''const code = OTP({
+  length: 6,
+  mask: true,
+  size: 48,
+  gap: 12,
+  ariaLabel: "Código enviado por SMS",
+  onChange: (value) => console.log("so far", value),
+  onComplete: (value) => console.log("submit", value),
+});''',
+    },
+    "NumberInput": {
+        "summary": "A numeric field with minus/plus steppers, clamped to a range and rounded to the step.",
+        "when": "Use it for a quantity the reader adjusts a little (items, guests, copies); for a long number use Input with a numeric keyboard.",
+        "related": ["Input", "Slider", "RangeInput"],
+        "tips": [
+            "Give min and max: the steppers then disable at the bounds instead of silently ignoring the press.",
+            "A fractional step (0.5) is also the precision: the value never drifts into 0.30000000000000004.",
+        ],
+        "accessibility": [
+            "The group and the field share ariaLabel, and each stepper is a labelled button, so a screen reader announces Menos / field / Más.",
+        ],
+        "behavior": [
+            "The number is the widget's own state: a press, typing or update({ value }) move it; setValue() moves it without calling onChange.",
+            "Typing is not rewritten mid-word; the field normalizes on blur or Enter.",
+        ],
+        "basic": '''const qty = NumberInput({
+  value: 1,
+  min: 1,
+  max: 10,
+});''',
+        "normal": '''const qty = NumberInput({
+  value: 2,
+  min: 0,
+  max: 99,
+  step: 1,
+  onChange: (value) => console.log("qty", value),
+});''',
+        "full": '''const price = NumberInput({
+  value: 9.5,
+  min: 0,
+  max: 100,
+  step: 0.5,
+  ariaLabel: "Precio",
+  onChange: (value) => console.log("price", value),
+});
+price.setValue(12);''',
+    },
+    "TextArea": {
+        "summary": "A multiline text field: the Input that wraps, with a label and an optional counter.",
+        "when": "Use it for a note, a message, a description or any text that is more than one line; for a single line use Input.",
+        "related": ["Input", "Markdown", "NumberInput"],
+        "tips": [
+            "Set maxLength to get the counter for free; the field also refuses the extra characters.",
+            "autoResize keeps a growing note inside its card instead of leaving a scrollbar inside a textarea inside a page.",
+        ],
+        "accessibility": [
+            "The wrapper carries data-fb-field, so the focus ring outlines the whole box; the field is named by the label, the placeholder or ariaLabel.",
+        ],
+        "behavior": [
+            "value is the widget's own state: typing calls onInput and onChange, update({ value }) and setValue() move it silently.",
+            "rows is the native textarea rows attribute, so the field sizes itself the way the browser does.",
+        ],
+        "basic": '''const notes = TextArea({
+  placeholder: "Escribe una nota",
+});''',
+        "normal": '''const notes = TextArea({
+  label: "Notas",
+  maxLength: 280,
+  onChange: (value) => console.log(value.length),
+});''',
+        "full": '''const notes = TextArea({
+  label: "Descripción",
+  value: "Un borrador",
+  rows: 6,
+  maxLength: 500,
+  autoResize: true,
+  resize: "none",
+  onInput: (value) => console.log("typing", value),
+});''',
+    },
     "Input": {
         "summary": "A text field that handles labels, placeholder text, input types, icons, "
                    "validation, and change events in one widget.",
@@ -495,6 +840,7 @@ WIDGET_DOCS = {
         "related": ["Dropdown", "Switch", "Button"],
         "tips": [
             "Match type to the data (email, password, search) so mobile keyboards adapt.",
+            "A search field is this widget, not another one: iconLeft: \"search\", clearable: true and onEnter give the icon, the clear button and the submit.",
             "Set validation and showValidationMessage to get inline feedback without extra code.",
             "The trailing controls are Icon glyphs from the Material face the app links in its own index.html, drawn in the theme's secondary ink. An emoji in that slot ignores the colour, the font and the size the field sets.",
         ],

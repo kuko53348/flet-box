@@ -125,8 +125,8 @@ const settings = Modal({
 
 ## Continue reading
 
-- **Previous:** [AlertDialog](AlertDialog.md)
+- **Previous:** [Alert](Alert.md)
 - **Next:** [BottomSheet](BottomSheet.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (2 of 11).
+You are reading **Chapter 4 · Feedback and overlays** (3 of 15).

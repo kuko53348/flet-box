@@ -8,6 +8,8 @@ import { colors } from "../utils/themes.js";
 
 import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { afterTransition } from "../helpers/afterTransition.js";
+import { onMotionModeChange, prefersReducedMotion } from "../animations/motion.js";
 
 export const Carousel = (props = {}) => {
   let {
@@ -21,7 +23,8 @@ export const Carousel = (props = {}) => {
     width = "100%",
     borderRadius = 12,
     onIndexChange,
-    onPress,
+    // `onPress` is a common prop (a press on the widget): it stays in `rest`
+    // and reaches the engine. It used to double as the index callback.
 
     // Dot customization
     dotColor = colors.gray300,
@@ -50,19 +53,32 @@ export const Carousel = (props = {}) => {
   let dotsOn = Boolean(showDots);
   let infiniteOn = Boolean(infinite);
   let indexChangeHandler = onIndexChange;
-  let pressHandler = onPress;
 
   let currentIndex = 0;
   let autoPlayInterval = null;
-  let transitionTimer = null;
+  let cancelSettle = null;
   let isTransitioning = false;
   let trackRef = null;
   let dotsContainerRef = null;
 
   const updatePosition = (animate = true) => {
     if (!trackRef) return;
-    trackRef.style.transition = animate ? "transform 0.3s ease-in-out" : "none";
+    // Reduced motion: jump to the slide instead of sweeping to it.
+    const moving = animate && !prefersReducedMotion();
+    trackRef.style.transition = moving ? "transform 0.3s ease-in-out" : "none";
     trackRef.style.transform = `translateX(-${currentIndex * (100 / currentItems.length)}%)`;
+  };
+
+  // The slide has arrived when its own transition says so, not after a
+  // hardcoded 350 ms that a reduced-motion or restyled track no longer matches.
+  const settleAfterTransition = () => {
+    if (cancelSettle) cancelSettle();
+    cancelSettle = trackRef
+      ? afterTransition(trackRef, () => {
+        cancelSettle = null;
+        isTransitioning = false;
+      })
+      : null;
   };
 
   const updateDots = () => {
@@ -71,12 +87,14 @@ export const Carousel = (props = {}) => {
     for (let i = 0; i < dots.length; i++) {
       const dot = dots[i];
       if (i === currentIndex) {
+        dot.setAttribute("aria-current", "true");
         dot.style.backgroundColor = dotActiveColor;
         dot.style.width =
           typeof dotActiveSize === "number"
             ? toREM(dotActiveSize)
             : dotActiveSize;
       } else {
+        dot.removeAttribute("aria-current");
         dot.style.backgroundColor = dotColor;
         dot.style.width =
           toREM(dotSize);
@@ -85,8 +103,9 @@ export const Carousel = (props = {}) => {
   };
 
   const fireIndexChange = () => {
-    const cb = indexChangeHandler || pressHandler;
-    if (cb) cb(currentIndex);
+    // Only the index callback hears an index change: `onPress` is a press on
+    // the widget and was being handed a number it never asked for.
+    if (indexChangeHandler) indexChangeHandler(currentIndex);
   };
 
   const next = () => {
@@ -108,14 +127,8 @@ export const Carousel = (props = {}) => {
     updatePosition(!wrapping);
     updateDots();
 
-    if (wrapping) {
-      isTransitioning = false;
-    } else {
-      transitionTimer = setTimeout(() => {
-        transitionTimer = null;
-        isTransitioning = false;
-      }, 350);
-    }
+    if (wrapping) isTransitioning = false;
+    else settleAfterTransition();
     fireIndexChange();
   };
 
@@ -137,14 +150,8 @@ export const Carousel = (props = {}) => {
     updatePosition(!wrapping);
     updateDots();
 
-    if (wrapping) {
-      isTransitioning = false;
-    } else {
-      transitionTimer = setTimeout(() => {
-        transitionTimer = null;
-        isTransitioning = false;
-      }, 350);
-    }
+    if (wrapping) isTransitioning = false;
+    else settleAfterTransition();
     fireIndexChange();
   };
 
@@ -155,15 +162,15 @@ export const Carousel = (props = {}) => {
     currentIndex = index;
     updatePosition(true);
     updateDots();
-    transitionTimer = setTimeout(() => {
-      transitionTimer = null;
-      isTransitioning = false;
-    }, 350);
+    settleAfterTransition();
     fireIndexChange();
   };
 
   const startAutoPlay = () => {
     if (!autoPlayOn || currentItems.length <= 1) return;
+    // Automatic movement is motion too: a reader who asked for less should
+    // not have slides moving under them.
+    if (prefersReducedMotion()) return;
     if (autoPlayInterval) clearInterval(autoPlayInterval);
     autoPlayInterval = setInterval(next, intervalMs);
   };
@@ -191,12 +198,15 @@ export const Carousel = (props = {}) => {
       alignItems: "center",
       justifyContent: "center",
       zIndex: 10,
+      "aria-label": isLeft ? "Diapositiva anterior" : "Siguiente diapositiva",
       child: Icon({
         name: iconName,
         size: buttonIconSize,
         color: buttonIconColor,
       }),
-      onclick: onClick,
+      // The engine's press prop, not a bare onclick: it gets the role, the Tab
+      // stop and Enter/Space for free.
+      onPress: onClick,
     });
   };
 
@@ -209,8 +219,23 @@ export const Carousel = (props = {}) => {
     overflow: "hidden",
     borderRadius:
       toREM(borderRadius),
+    // A carousel is a region a keyboard can reach and move through.
+    tabIndex: 0,
+    role: "region",
+    "aria-roledescription": "carousel",
     ...rest,
   });
+
+  // The keyboard is the one way to move it that no pointer can do by accident.
+  const handleKeyDown = (event) => {
+    if (event.key === "ArrowRight") {
+      event.preventDefault();
+      next();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      prev();
+    }
+  };
 
   // Track, arrows and dots are rebuilt as one piece whenever the items or
   // the chrome visibility change live.
@@ -223,11 +248,38 @@ export const Carousel = (props = {}) => {
       transition: "transform 0.3s ease-in-out",
       height: "100%",
       width: `${currentItems.length * 100}%`,
+      // While it turns by itself, announcing every slide is noise; stopped, it
+      // is the only way a screen reader hears that the slide changed.
+      "aria-live": autoPlayOn ? "off" : "polite",
+      // A horizontal drag belongs to the carousel; vertical scrolling still
+      // belongs to the page.
+      touchAction: "pan-y",
     });
     trackRef = track;
 
-    currentItems.forEach((item) => {
+    // Swipe: the header has always said "swipeable", but only the arrows
+    // moved it. A drag past the threshold is one slide in that direction.
+    let startX = null;
+    track.addEventListener("pointerdown", (event) => {
+      startX = event.clientX;
+    });
+    track.addEventListener("pointerup", (event) => {
+      if (startX === null) return;
+      const delta = event.clientX - startX;
+      startX = null;
+      if (Math.abs(delta) < 40) return;
+      if (delta < 0) next();
+      else prev();
+    });
+    track.addEventListener("pointercancel", () => {
+      startX = null;
+    });
+
+    currentItems.forEach((item, index) => {
       const slide = WidgetFactory({
+        role: "group",
+        "aria-roledescription": "slide",
+        "aria-label": `${index + 1} de ${currentItems.length}`,
         width: `${100 / currentItems.length}%`,
         height: "100%",
         flexShrink: 0,
@@ -308,7 +360,9 @@ export const Carousel = (props = {}) => {
           backgroundColor: index === currentIndex ? dotActiveColor : dotColor,
           cursor: "pointer",
           transition: "all 0.2s",
-          onclick: () => goTo(index),
+          "aria-label": `Ir a la diapositiva ${index + 1}`,
+          ...(index === currentIndex ? { "aria-current": "true" } : null),
+          onPress: () => goTo(index),
         });
         dotsContainer.appendChild(dot);
       });
@@ -323,10 +377,9 @@ export const Carousel = (props = {}) => {
 
   composeUpdate(
     container,
-    ["items", "onIndexChange", "onPress", "autoPlay", "interval", "infinite", "showArrows", "showDots"],
+    ["items", "onIndexChange", "autoPlay", "interval", "infinite", "showArrows", "showDots"],
     (nextProps) => {
       if (nextProps.onIndexChange !== undefined) indexChangeHandler = nextProps.onIndexChange;
-      if (nextProps.onPress !== undefined) pressHandler = nextProps.onPress;
       if (nextProps.infinite !== undefined) infiniteOn = Boolean(nextProps.infinite);
       let rebuild = false;
       if (nextProps.items !== undefined) {
@@ -356,10 +409,22 @@ export const Carousel = (props = {}) => {
   // If the widget is built but never inserted into the DOM, setInterval would
   // run forever because lifecycle's orphan-prune never fires unmount on a node
   // that was never mounted. Hover listeners must follow the same path.
+  let unsubscribeMotion = null;
   container.onMount(() => {
     startAutoPlay();
+    const onVisibility = () => (document.hidden ? stopAutoPlay() : startAutoPlay());
+    document.addEventListener("visibilitychange", onVisibility);
     container.addEventListener("mouseenter", stopAutoPlay);
     container.addEventListener("mouseleave", startAutoPlay);
+    // Hovering is not the only reason to stop: a keyboard user focused inside
+    // the carousel is reading it, and slides must not move under them.
+    container.addEventListener("focusin", stopAutoPlay);
+    container.addEventListener("focusout", startAutoPlay);
+    container.addEventListener("keydown", handleKeyDown);
+    unsubscribeMotion = onMotionModeChange(() => {
+      stopAutoPlay();
+      startAutoPlay();
+    });
   });
 
   // Public methods
@@ -371,14 +436,22 @@ export const Carousel = (props = {}) => {
   // Cleanup
   container.onUnmount(() => {
     stopAutoPlay();
-    if (transitionTimer !== null) {
-      clearTimeout(transitionTimer);
-      transitionTimer = null;
+    if (cancelSettle) {
+      cancelSettle();
+      cancelSettle = null;
+    }
+    if (unsubscribeMotion) {
+      unsubscribeMotion();
+      unsubscribeMotion = null;
     }
     isTransitioning = false;
-    // Remove hover listeners regardless of whether onMount ran
+    // Remove the listeners regardless of whether onMount ran
+    document.removeEventListener("visibilitychange", onVisibility);
     container.removeEventListener("mouseenter", stopAutoPlay);
     container.removeEventListener("mouseleave", startAutoPlay);
+    container.removeEventListener("focusin", stopAutoPlay);
+    container.removeEventListener("focusout", startAutoPlay);
+    container.removeEventListener("keydown", handleKeyDown);
   });
 
   return container;

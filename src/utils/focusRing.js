@@ -77,14 +77,22 @@ const FOCUS_RULE = `:where(a[href], button, input, select, textarea, summary, [t
  *
  * @returns {void}
  */
+// One widget creation per node is enough to know the rule is there: the
+// lookup below would otherwise run on every single widget.
+let focusRingReady = false;
+
 export function ensureFocusRing() {
-  if (typeof document === "undefined") return;
-  if (document.getElementById(STYLE_ID)) return;
+  if (focusRingReady || typeof document === "undefined") return;
+  if (document.getElementById(STYLE_ID)) {
+    focusRingReady = true;
+    return;
+  }
 
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = FOCUS_RULE;
   document.head.appendChild(style);
+  focusRingReady = true;
 }
 
 export default ensureFocusRing;

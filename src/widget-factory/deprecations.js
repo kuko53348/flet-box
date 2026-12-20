@@ -77,3 +77,53 @@ export const DEPRECATED_PROPS = [
  */
 export const deprecationFor = (widget, prop) =>
   DEPRECATED_PROPS.find((entry) => entry.widget === widget && entry.from === prop) || null;
+
+/** Names already warned about: one line per name, not one per render. */
+const warnedNames = new Set();
+
+/**
+ * Warns about one deprecation, once per widget.prop for the life of the page.
+ *
+ * @param {Deprecation|null} deprecation
+ * @returns {boolean} Whether this call was the one that warned.
+ */
+export const warnDeprecated = (deprecation) => {
+  if (!deprecation) return false;
+  const key = `${deprecation.widget}.${deprecation.from}`;
+  if (warnedNames.has(key)) return false;
+  warnedNames.add(key);
+  const hint = deprecation.to ? ` use \`${deprecation.to}\` instead` : " it does nothing now";
+  console.warn(
+    `⚠️ [${deprecation.widget}] \`${deprecation.from}\` is deprecated since ${deprecation.since}:${hint}.`,
+  );
+  return true;
+};
+
+/**
+ * Checks a prop set against the table: an app that passes an old name hears it.
+ * @param {string} widget
+ * @param {Object} props
+ */
+export const warnDeprecatedProps = (widget, props) => {
+  if (!widget || !props || typeof props !== "object") return;
+  for (const key of Object.keys(props)) {
+    const deprecation = deprecationFor(widget, key);
+    if (deprecation) warnDeprecated(deprecation);
+  }
+};
+
+/**
+ * Warns about `props[name]` on `widget`, when it was actually passed.
+ * @param {string} widget
+ * @param {Object} props
+ * @param {string} name
+ */
+export const warnDeprecatedProp = (widget, props, name) => {
+  if (!props || props[name] === undefined) return;
+  warnDeprecated(deprecationFor(widget, name));
+};
+
+/** Forgets the warnings (tests and hot reload). */
+export const resetDeprecationWarnings = () => {
+  warnedNames.clear();
+};

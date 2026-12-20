@@ -7,6 +7,7 @@ import { colors } from "../utils/themes.js";
 import { readableInk } from "../utils/readableInk.js";
 
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 
 export const CircularChart = (props = {}) => {
@@ -101,7 +102,8 @@ export const CircularChart = (props = {}) => {
   let animationId = null;
   let currentData = [];
   let startTime = null;
-  let resizeObserver = null;
+  // Unwatch of the shared ResizeObserver.
+  let stopWatchingResize = null;
   let currentWidth = canvasWidth;
   let currentHeight = canvasHeight;
   let hoveredIndex = -1;
@@ -572,8 +574,7 @@ export const CircularChart = (props = {}) => {
     updateCanvasSize();
 
     if (!isFixedSize && typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => resizeCanvas());
-      resizeObserver.observe(container);
+      stopWatchingResize = watchResize(container, () => resizeCanvas());
     } else if (!isFixedSize) {
       window.addEventListener("resize", resizeCanvas);
     }
@@ -702,7 +703,7 @@ export const CircularChart = (props = {}) => {
 
   container.onUnmount(() => {
     if (animationId) cancelAnimationFrame(animationId);
-    if (resizeObserver) resizeObserver?.disconnect();
+    if (stopWatchingResize) stopWatchingResize();
     else window.removeEventListener("resize", resizeCanvas);
     if (canvas) {
       canvas.removeEventListener("click", handleCanvasClick);

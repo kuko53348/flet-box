@@ -100,8 +100,8 @@ fs.writeFileSync(
         typeRoots: [path.join(repoRoot, "node_modules", "@types")],
       },
       include: [
-        path.join(repoRoot, "bin", "utils", "jsTokenize.js"),
-        path.join(repoRoot, "bin", "utils", "jsFormat.js"),
+        path.join(repoRoot, "src", "tools", "jsTokenize.js"),
+        path.join(repoRoot, "src", "tools", "jsFormat.js"),
         path.join(repoRoot, "bin", "commands", "checkLint.js"),
         path.join(repoRoot, "bin", "commands", "format.js"),
       ],

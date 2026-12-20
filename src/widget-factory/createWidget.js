@@ -2,6 +2,7 @@
 
 import { ensureFocusRing } from "../utils/focusRing.js";
 import { ensureFieldFont } from "../utils/fieldFont.js";
+import { ensureMotionStyles } from "../animations/motion.js";
 import { installErrorBoundary } from "../utils/errorBoundary.js";
 import { ensureErrorReporter } from "../services/errorReporter.js";
 
@@ -33,6 +34,9 @@ import { ensureErrorReporter } from "../services/errorReporter.js";
 export const createWidget = (tag) => {
   ensureFocusRing();
   ensureFieldFont();
+  // The reduced-motion rule has to exist before the first transition runs, and
+  // a transition never calls markMotionLoop (only CSS animations do).
+  ensureMotionStyles();
   installErrorBoundary();
   ensureErrorReporter();
 

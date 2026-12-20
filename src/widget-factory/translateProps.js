@@ -74,6 +74,12 @@ export const ALL_PROPS = [
   { prop: "marginHorizontal", domProp: "marginLeft", type: "style", unit: "rem", reactive: true, targets: ["marginLeft", "marginRight"] },
   { prop: "paddingVertical", domProp: "paddingTop", type: "style", unit: "rem", reactive: true, targets: ["paddingTop", "paddingBottom"] },
   { prop: "paddingHorizontal", domProp: "paddingLeft", type: "style", unit: "rem", reactive: true, targets: ["paddingLeft", "paddingRight"] },
+  // Logical sides: the browser resolves them against the element's own
+  // direction, so `dir: "rtl"` flips them without a second code path.
+  { prop: "paddingStart", domProp: "paddingInlineStart", type: "style", unit: "rem", reactive: true },
+  { prop: "paddingEnd", domProp: "paddingInlineEnd", type: "style", unit: "rem", reactive: true },
+  { prop: "marginStart", domProp: "marginInlineStart", type: "style", unit: "rem", reactive: true },
+  { prop: "marginEnd", domProp: "marginInlineEnd", type: "style", unit: "rem", reactive: true },
 
   // ============================================================
   // POSITION
@@ -151,7 +157,6 @@ export const ALL_PROPS = [
   // ============================================================
   // FLEXBOX
   // ============================================================
-  { prop: "direction", domProp: "flexDirection", type: "style", unit: "none", reactive: true },
   { prop: "flexDirection", domProp: "flexDirection", type: "style", unit: "none", reactive: true },
   { prop: "justify", domProp: "justifyContent", type: "style", unit: "none", reactive: true },
   { prop: "justifyContent", domProp: "justifyContent", type: "style", unit: "none", reactive: true },
@@ -303,6 +308,11 @@ export const ALL_PROPS = [
   { prop: "bgImage", domProp: "backgroundImage", type: "style", unit: "none", reactive: true },
   { prop: "bgSize", domProp: "backgroundSize", type: "style", unit: "none", reactive: true },
   { prop: "bgPosition", domProp: "backgroundPosition", type: "style", unit: "none", reactive: true },
+  // The canonical CSS names of the three above: the same property used to
+  // work under one spelling and warn as unknown under the other.
+  { prop: "backgroundImage", domProp: "backgroundImage", type: "style", unit: "none", reactive: true },
+  { prop: "backgroundSize", domProp: "backgroundSize", type: "style", unit: "none", reactive: true },
+  { prop: "backgroundPosition", domProp: "backgroundPosition", type: "style", unit: "none", reactive: true },
   { prop: "bgRepeat", domProp: "backgroundRepeat", type: "style", unit: "none", reactive: true },
   // Blur for the background IMAGE only. CSS cannot blur just the background,
   // so this is a special: assignProps moves bgImage/bgSize/bgPosition/
@@ -352,6 +362,9 @@ export const ALL_PROPS = [
   // HTML ATTRIBUTES
   // ============================================================
   { prop: "id", domProp: "id", type: "attribute" },
+  // Identity, not styling: a list row's key lands in the DOM as data-key so a
+  // row can be found again, instead of warning and painting style.key.
+  { prop: "key", domProp: "data-key", type: "attribute" },
   { prop: "className", domProp: "className", type: "attribute" },
   { prop: "class", domProp: "className", type: "attribute" },
   { prop: "name", domProp: "name", type: "attribute" },
@@ -421,10 +434,20 @@ export const ALL_PROPS = [
   { prop: "value", domProp: "value", type: "special", reactive: true },
   { prop: "variant", domProp: "variant", type: "special", reactive: true },
   { prop: "ref", domProp: "ref", type: "special" },
+  // The deliberate style escape hatch: an object of the same names flat props
+  // use (plus custom properties), applied without the unknown-prop warning.
+  { prop: "css", domProp: "css", type: "special" },
+  // Implicit animation: the engine turns later style changes into a CSS
+  // transition for this widget.
+  { prop: "animate", domProp: "animate", type: "special" },
+  { prop: "animateCurve", domProp: "animateCurve", type: "special" },
   { prop: "child", domProp: "child", type: "special" },
   { prop: "children", domProp: "children", type: "special" },
   { prop: "disableTransform", domProp: "disableTransform", type: "special" },
   { prop: "pressEffect", domProp: "pressEffect", type: "special" },
+  // A held press, not a DOM event: effects.js owns the pointer timers.
+  { prop: "onLongPress", domProp: "onLongPress", type: "special" },
+  { prop: "longPressDelay", domProp: "longPressDelay", type: "special" },
   { prop: "onSave", domProp: "onSave", type: "special" },
   { prop: "onRestore", domProp: "onRestore", type: "special" },
   { prop: "showSnippets", domProp: "showSnippets", type: "special" },
@@ -499,11 +522,58 @@ export const ALL_PROPS = [
   { prop: "activeTextColor", domProp: "activeTextColor", type: "special" },
   { prop: "buttonColor", domProp: "buttonColor", type: "special" },
 
+  // ---- Motion / layout axis ----
+  // `direction` is AnimatedBox's animation direction, ParallaxBox's travel
+  // axis and JoinedGroup's joined axis. Everywhere else it is the flex axis
+  // it has always been, so the fallback keeps that meaning instead of
+  // dropping the prop.
+  {
+    prop: "direction",
+    domProp: "direction",
+    type: "special",
+    reactive: true,
+    widgets: ["AnimatedBox", "JoinedGroup", "ParallaxBox"],
+    fallback: {
+      prop: "direction",
+      domProp: "flexDirection",
+      type: "style",
+      unit: "none",
+    },
+  },
+
   // ---- Tooltip ----
   { prop: "showArrow", domProp: "showArrow", type: "special" },
   { prop: "arrowSize", domProp: "arrowSize", type: "special" },
-  { prop: "delay", domProp: "delay", type: "special" },
-  { prop: "animationDuration", domProp: "animationDuration", type: "special" },
+  // Tooltip's show delay and AnimatedBox's default step delay. No CSS or HTML
+  // property is called `delay`, so elsewhere it is not accepted in silence:
+  // the prop warns instead of doing nothing.
+  {
+    prop: "delay",
+    domProp: "delay",
+    type: "special",
+    widgets: ["AnimatedBox", "Tooltip"],
+  },
+  {
+    prop: "animationDuration",
+    domProp: "animationDuration",
+    type: "special",
+    // Only these widgets read it as their own timing knob. Everywhere else it
+    // is the CSS property of the same name, not a silent no-op.
+    widgets: [
+      "Accordion",
+      "BottomSheet",
+      "CircularBar",
+      "CircularChart",
+      "SnackBar",
+      "Tooltip",
+    ],
+    fallback: {
+      prop: "animationDuration",
+      domProp: "animationDuration",
+      type: "style",
+      unit: "none",
+    },
+  },
   { prop: "offset", domProp: "offset", type: "special" },
 
   // ---- Input / Dropdown ----
@@ -549,7 +619,15 @@ export const ALL_PROPS = [
   { prop: "onDelete", domProp: "onDelete", type: "special" },
 
   // ---- Modal / BottomSheet / AlertDialog / SnackBar ----
-  { prop: "content", domProp: "content", type: "special" },
+  {
+    prop: "content",
+    domProp: "content",
+    type: "special",
+    // The overlays read it as the body they mount (Markdown as its text
+    // alias). Everywhere else it is the CSS property of the same name.
+    widgets: ["AnimatedSwitcher", "BottomSheet", "Markdown", "Modal"],
+    fallback: { prop: "content", domProp: "content", type: "style", unit: "none" },
+  },
   { prop: "ariaLabel", domProp: "aria-label", type: "special", reactive: true },
   { prop: "confirmText", domProp: "confirmText", type: "special" },
   { prop: "cancelText", domProp: "cancelText", type: "special" },
@@ -573,7 +651,15 @@ export const ALL_PROPS = [
   { prop: "dragHandleWidth", domProp: "dragHandleWidth", type: "special" },
   { prop: "dragHandleHeight", domProp: "dragHandleHeight", type: "special" },
   { prop: "overlayZIndex", domProp: "overlayZIndex", type: "special" },
-  { prop: "action", domProp: "action", type: "special" },
+  {
+    prop: "action",
+    domProp: "action",
+    type: "special",
+    // SnackBar's action button. Everywhere else it is the HTML attribute a
+    // form already understands.
+    widgets: ["SnackBar"],
+    fallback: { prop: "action", domProp: "action", type: "attribute" },
+  },
   { prop: "actionColor", domProp: "actionColor", type: "special" },
   { prop: "onAction", domProp: "onAction", type: "special" },
   { prop: "dismissible", domProp: "dismissible", type: "special" },
@@ -607,6 +693,11 @@ export const ALL_PROPS = [
   { prop: "selectedColor", domProp: "selectedColor", type: "special" },
   { prop: "unselectedColor", domProp: "unselectedColor", type: "special" },
   { prop: "showLabels", domProp: "showLabels", type: "special" },
+
+  // ---- Calendar / DatePicker ----
+  // Calendar reads both by name; they are widget options, not DOM styles.
+  { prop: "locale", domProp: "locale", type: "special" },
+  { prop: "firstDayOfWeek", domProp: "firstDayOfWeek", type: "special" },
 
   // ---- ThemePicker ----
   // The families a picker offers. `listAccents()` is the default and the widget
@@ -657,17 +748,36 @@ export const ALL_PROPS = [
   { prop: "ListEmptyComponent", domProp: "ListEmptyComponent", type: "special" },
   { prop: "showsScrollIndicator", domProp: "showsScrollIndicator", type: "special" },
   { prop: "bufferSize", domProp: "bufferSize", type: "special" },
+  // Canvas reads both by name to size the drawing buffer apart from the CSS box.
+  { prop: "bufferWidth", domProp: "bufferWidth", type: "special" },
+  { prop: "bufferHeight", domProp: "bufferHeight", type: "special" },
   // Same rule ListView applies internally: a flex child that grows to fill the
   // free space. `false` restores the CSS default instead of leaving a stale
   // `flex: 1` behind after an update.
   { prop: "expand", domProp: "flex", type: "style", unit: "none", reactive: true, boolValues: { true: 1, false: "0 1 auto" } },
   { prop: "spacing", domProp: "spacing", type: "special" },
-  { prop: "columns", domProp: "columns", type: "special" },
+  {
+    prop: "columns",
+    domProp: "columns",
+    type: "special",
+    // GridView, KanbanBoard and DataTable read it as their own layout data.
+    // Everywhere else it is the CSS multi-column property.
+    widgets: ["DataTable", "GridView", "KanbanBoard"],
+    fallback: { prop: "columns", domProp: "columns", type: "style", unit: "none" },
+  },
   { prop: "wrapItems", domProp: "wrapItems", type: "special" },
   { prop: "crossAxisCount", domProp: "crossAxisCount", type: "special" },
 
   // ---- DataTable ----
-  { prop: "rows", domProp: "rows", type: "special" },
+  {
+    prop: "rows",
+    domProp: "rows",
+    type: "special",
+    // Only DataTable reads it as its row data. Everywhere else it is the
+    // HTML attribute a textarea already understands.
+    widgets: ["DataTable"],
+    fallback: { prop: "rows", domProp: "rows", type: "attribute" },
+  },
   { prop: "striped", domProp: "striped", type: "special" },
   { prop: "hoverable", domProp: "hoverable", type: "special" },
   { prop: "bordered", domProp: "bordered", type: "special" },
@@ -757,7 +867,15 @@ export const ALL_PROPS = [
   { prop: "to", domProp: "to", type: "special" },
   { prop: "duration", domProp: "duration", type: "special" },
   { prop: "reverse", domProp: "reverse", type: "special" },
-  { prop: "loop", domProp: "loop", type: "special" },
+  {
+    prop: "loop",
+    domProp: "loop",
+    type: "special",
+    // Audio and Video read it as their own playback flag. Everywhere else it
+    // is the boolean HTML attribute a media element already understands.
+    widgets: ["Audio", "Video"],
+    fallback: { prop: "loop", domProp: "loop", type: "attribute" },
+  },
   { prop: "maxOffset", domProp: "maxOffset", type: "special" },
   { prop: "onParallaxMove", domProp: "onParallaxMove", type: "special" },
   { prop: "easing", domProp: "easing", type: "special" },
@@ -773,6 +891,11 @@ export const ALL_PROPS = [
 
   // ---- Carousel ----
   { prop: "autoPlay", domProp: "autoPlay", type: "special" },
+  // AnimatedBox's preset name. No other widget has a `preset`, and it is not
+  // a CSS property, so it is not silently accepted elsewhere.
+  { prop: "preset", domProp: "preset", type: "special", widgets: ["AnimatedBox"] },
+  // AnimatedBox's exit switch: the preset played backwards.
+  { prop: "leaving", domProp: "leaving", type: "special", widgets: ["AnimatedBox"] },
   { prop: "interval", domProp: "interval", type: "special" },
   { prop: "showArrows", domProp: "showArrows", type: "special" },
   { prop: "showDots", domProp: "showDots", type: "special" },
@@ -788,11 +911,45 @@ export const ALL_PROPS = [
   { prop: "onIndexChange", domProp: "onIndexChange", type: "special" },
 
   // ---- Video / Audio ----
-  { prop: "autoplay", domProp: "autoplay", type: "special" },
-  { prop: "controls", domProp: "controls", type: "special" },
-  { prop: "muted", domProp: "muted", type: "special" },
-  { prop: "poster", domProp: "poster", type: "special" },
+  // These four are element properties on Audio/Video. Everywhere else they are
+  // the HTML attributes of the same name that a media element already
+  // understands, so a plain element gets the attribute instead of a no-op.
+  {
+    prop: "autoplay",
+    domProp: "autoplay",
+    type: "special",
+    widgets: ["Audio", "Video"],
+    fallback: { prop: "autoplay", domProp: "autoplay", type: "attribute" },
+  },
+  {
+    prop: "controls",
+    domProp: "controls",
+    type: "special",
+    widgets: ["Audio", "Video"],
+    fallback: { prop: "controls", domProp: "controls", type: "attribute" },
+  },
+  {
+    prop: "muted",
+    domProp: "muted",
+    type: "special",
+    widgets: ["Audio", "Video"],
+    fallback: { prop: "muted", domProp: "muted", type: "attribute" },
+  },
+  {
+    prop: "poster",
+    domProp: "poster",
+    type: "special",
+    widgets: ["Audio", "Video"],
+    fallback: { prop: "poster", domProp: "poster", type: "attribute" },
+  },
   { prop: "volume", domProp: "volume", type: "special" },
+  // Video builds <track> children from it; it is an option, not a DOM style.
+  { prop: "captions", domProp: "captions", type: "special" },
+  // ---- Canvas ----
+  // Canvas reads all three to size the buffer and watch the box.
+  { prop: "pixelRatio", domProp: "pixelRatio", type: "special" },
+  { prop: "autoResize", domProp: "autoResize", type: "special" },
+  { prop: "onResize", domProp: "onResize", type: "special" },
   // Real DOM events, so every element that fires them gets them for free
   // (`img`, `video`, `audio`, `iframe`). Audio/AdSense destructure their own
   // `onLoad`/`onError` before the factory sees them, so they never double-bind.
@@ -1026,7 +1183,15 @@ export const ALL_PROPS = [
 
   // ---- AdSense ----
   { prop: "client", domProp: "client", type: "special" },
-  { prop: "slot", domProp: "slot", type: "special" },
+  {
+    prop: "slot",
+    domProp: "slot",
+    type: "special",
+    // AdSense reads it as its ad unit id. Everywhere else it is the HTML
+    // attribute that assigns a light-DOM child to a shadow host's slot.
+    widgets: ["AdSense"],
+    fallback: { prop: "slot", domProp: "slot", type: "attribute" },
+  },
   { prop: "format", domProp: "format", type: "special" },
   { prop: "responsive", domProp: "responsive", type: "special" },
   { prop: "test", domProp: "test", type: "special" },
@@ -1104,6 +1269,20 @@ export const CUSTOM_PROPERTY_PREFIX = "--";
  */
 export function getPropDefinition(propName, context = {}) {
   const def = PROP_MAP[propName];
+  // A special can shadow a real CSS/HTML name. It is the widget's special only
+  // for the widgets that declare it; anywhere else the shadowed meaning wins
+  // (or the prop is simply not this widget's). Without a widget name there is
+  // nothing to scope against, so the special is kept.
+  if (
+    def &&
+    def.type === "special" &&
+    Array.isArray(def.widgets) &&
+    context.widgetName &&
+    !def.widgets.includes(context.widgetName)
+  ) {
+    if (def.fallback) return { ...def.fallback };
+    return null;
+  }
   if (!def) {
     if (
       !PASSTHROUGH_PREFIXES.some((prefix) => propName.startsWith(prefix)) &&

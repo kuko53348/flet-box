@@ -14,6 +14,9 @@ import fs from "fs";
 import path from "path";
 import { createProject } from "./commands/create.js";
 import { checkApi } from "./commands/checkApi.js";
+import { checkLint } from "./commands/checkLint.js";
+import { checkStructure } from "./commands/checkStructure.js";
+import { checkSyntax } from "./commands/checkSyntax.js";
 import { checkUi } from "./commands/checkUi.js";
 import { verify, watchVerify, formatReport } from "./commands/verify.js";
 import { formatFiles } from "./commands/format.js";
@@ -178,6 +181,7 @@ ${section("✨", "EXAMPLES")}
   ${c("yellow", "──────────────────────────────────────")}
   ${c("gray", "flet-box build ios            # create an iOS Simulator app")}
   ${c("gray", "flet-box build ios --archive  # create an .xcarchive to sign in Xcode")}
+  ${c("gray", "flet-box build www            # web bundle into ./www")}
   ${c("gray", "flet-box run-native android    # build & launch on an emulator")}
   ${c("gray", "flet-box run-native ios --device --livereload  # hot reload on iPhone")}
   ${c("gray", "cd my-app && flet-box run-spa")}
@@ -287,6 +291,14 @@ async function main() {
   try {
     const flags = parseFlags();
 
+    // `--help` after a command explains it instead of being an argument (a
+    // folder named `--help`, a flag named that). `create` already did this
+    // for itself; one rule covers every command.
+    if ((args[1] === "--help" || args[1] === "-h") && command !== "help") {
+      showHelp();
+      return;
+    }
+
     switch (command) {
       case "create":
       case "new": {
@@ -326,7 +338,8 @@ async function main() {
           );
           process.exit(1);
         }
-        if (!/^[a-z0-9-]+$/i.test(createName)) {
+        // "." means "scaffold here": createProject takes the folder's name.
+        if (createName !== "." && !/^[a-z0-9-]+$/i.test(createName)) {
           console.error(
             c(
               "red",
@@ -392,6 +405,28 @@ async function main() {
       case "check":
       case "doctor": {
         const { exitCode } = await checkApi(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      // The two gates that were modules only: nothing in the CLI reached them.
+      case "check-lint":
+      case "lint": {
+        const { exitCode } = await checkLint(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      case "check-structure":
+      case "structure": {
+        const { exitCode } = await checkStructure(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      case "check-syntax":
+      case "syntax": {
+        const { exitCode } = await checkSyntax(args.slice(1));
         if (exitCode) process.exit(exitCode);
         break;
       }
@@ -507,6 +542,17 @@ async function main() {
       }
 
       case "build":
+        // The target is the whole decision (a native build, or the folder the
+        // web bundle goes into): defaulting to www/ bundled silently.
+        if (!args[1]) {
+          console.error(
+            c(
+              "red",
+              "❌ `flet-box build` needs a target: android, ios, or the folder for the web bundle (e.g. `flet-box build www`).",
+            ),
+          );
+          process.exit(1);
+        }
         if (args[1] === "android") {
           buildAndroid(args.slice(2));
         } else if (args[1] === "ios") {

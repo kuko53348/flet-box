@@ -3,7 +3,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { applyEffects } from "../widget-factory/effects.js";
 import { Icon } from "../widgets/Icon.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
-import { initRouter, getCurrentRoute, subscribe } from "./Router.js";
+import { initRouter, getCurrentRoute, getCurrentPath, subscribe } from "./Router.js";
 import { Drawer } from "./Drawer.js";
 import { CollapsibleSideBar } from "./CollapsibleSideBar.js";
 import { BREAKPOINTS } from "../tools/breakpoints.js";
@@ -48,6 +48,7 @@ import { slideIn } from "../animations/transitions.js";
  *   - `setLeftNavBarWidth(w)` / `setRightNavBarWidth(w)` — resize a sidebar at runtime.
  */
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 
 const baseScaffold = (props = {}) => {
   const {
@@ -64,6 +65,8 @@ const baseScaffold = (props = {}) => {
     navSideBarWidth = 260,
     navSideBarPosition = "left",
     routes,
+    // An instance from createRouter(); without it the shell uses the default router.
+    router,
     basePath,
     backgroundColor = colors.background,
     closeDrawerOnNavigate = false,
@@ -84,9 +87,11 @@ const baseScaffold = (props = {}) => {
   let drawerActive = false;
 
   // Determine whether to operate in router mode.
-  // Router mode is active when an explicit routes map or a plain-object body
-  // (treated as a route map) is supplied.
-  if (routes && typeof routes === "object" && Object.keys(routes).length > 0) {
+  // Router mode is active when an explicit routes map, a router instance, or a
+  // plain-object body (treated as a route map) is supplied.
+  if (router && typeof router === "object") {
+    isRouterMode = true;
+  } else if (routes && typeof routes === "object" && Object.keys(routes).length > 0) {
     routesConfig = routes;
     isRouterMode = true;
   } else if (
@@ -102,10 +107,16 @@ const baseScaffold = (props = {}) => {
   // Bootstrap the router with the current browser URL so deep-links work
   // on first load without redirecting to "/". `basePath` pins the deployment
   // prefix when the app is served from a subpath (e.g. GitHub Pages).
+  // The one API the shell talks to: the app's instance, or the module router.
+  const routerApi =
+    router && typeof router === "object"
+      ? router
+      : { init: initRouter, getCurrentRoute, getCurrentPath, subscribe };
+
   if (isRouterMode && routesConfig) {
     const currentUrl =
       typeof window !== "undefined" ? window.location.pathname : "/";
-    initRouter(routesConfig, currentUrl, { base: basePath });
+    routerApi.init(routesConfig, currentUrl, { base: basePath });
   }
 
   // Resolve the legacy navSideBar prop to the appropriate side, and carry its
@@ -223,9 +234,10 @@ const baseScaffold = (props = {}) => {
     // that never virtualizes again, a bottom bar that stops following routes,
     // a mini player that never repaints). Genuinely replaced nodes still
     // clean up.
+    const kept = keep instanceof Set ? keep : keep ? new Set([keep]) : new Set();
     for (const child of Array.from(target.childNodes)) {
-      if (child === keep) continue;
-      child._fbSlotObserver?.disconnect();
+      if (kept.has(child)) continue;
+      child._fbSlotObserver?.();
       if (typeof child._cleanup === "function") child._cleanup();
       target.removeChild(child);
     }
@@ -416,8 +428,8 @@ const baseScaffold = (props = {}) => {
   // never giving the space back. Follow the widget's real width instead.
   const syncSlotWidth = (slot, widget, isLeft) => {
     if (!widget || typeof ResizeObserver === "undefined") return;
-    widget._fbSlotObserver?.disconnect();
-    const observer = new ResizeObserver(() => {
+    widget._fbSlotObserver?.();
+    widget._fbSlotObserver = watchResize(widget, () => {
       const w = widget.offsetWidth;
       if (!w) return;
       slot.style.width = toREM(w);
@@ -425,8 +437,6 @@ const baseScaffold = (props = {}) => {
         mainContentContainer.style.width = `calc(100% - ${toREM(w)})`;
       }
     });
-    widget._fbSlotObserver = observer;
-    observer.observe(widget);
   };
 
   const updateLeftBar = (cfg) => {
@@ -474,10 +484,44 @@ const baseScaffold = (props = {}) => {
   // Screen entrance: a new body fades and settles in once. Reinstalling the
   // same instance (theme flip, route revisit) must not replay it.
   let lastAnimatedBody = null;
-  const animateBodyEntrance = (bodyWidget) => {
+
+  // Which route the body currently shows. The body container is the app's
+  // scroller, so a route change has to start at the top; a theme flip or a
+  // re-render of the same route must not move the reader.
+  let renderedPath = null;
+  // Where the reader was on each screen: going back is returning, not
+  // starting over.
+  const scrollMemory = new Map();
+  // The new screen's name, for a reader who cannot see the swap.
+  let routeStatus = null;
+  // keepAlive screens stay mounted (that is their point) and are shown or
+  // hidden instead of rebuilt.
+  const keptScreens = new Map();
+  const BODY_ENTRANCE = { direction: "up", distance: 12, duration: 240, fade: true };
+
+  /**
+   * The entrance options a route asked for: a `slide*`/`fade` shorthand, a
+   * `slideIn` options object, or none (`false` / `"none"`).
+   *
+   * @param {*} value - `routeConfig.transition`.
+   * @returns {Object|null}
+   */
+  const transitionOptions = (value) => {
+    if (value === false || value === "none") return null;
+    if (value && typeof value === "object") return { ...BODY_ENTRANCE, ...value };
+    if (typeof value === "string") {
+      const match = /^slide(up|down|left|right)?$/i.exec(value);
+      if (match) return { ...BODY_ENTRANCE, direction: (match[1] || "up").toLowerCase() };
+      if (value === "fade") return { ...BODY_ENTRANCE, distance: 0 };
+    }
+    return BODY_ENTRANCE;
+  };
+
+  const animateBodyEntrance = (bodyWidget, transition) => {
     if (!bodyWidget || bodyWidget === lastAnimatedBody) return;
     lastAnimatedBody = bodyWidget;
-    slideIn(bodyWidget, { direction: "up", distance: 12, duration: 240, fade: true });
+    const options = transitionOptions(transition);
+    if (options) slideIn(bodyWidget, options);
   };
 
   /**
@@ -492,7 +536,7 @@ const baseScaffold = (props = {}) => {
     // (theme flip, route revisit) never destroys its lifecycle.
 
     if (isRouterMode) {
-      const routeConfig = getCurrentRoute();
+      const routeConfig = routerApi.getCurrentRoute();
       let route = routeConfig;
       let appBarCfg = true;
       let bottomBarCfg = true;
@@ -523,10 +567,52 @@ const baseScaffold = (props = {}) => {
             : true;
       }
 
-      const bodyWidget = makeFullSize(toElement(route));
-      clearContainer(mainContentContainer, bodyWidget);
+      // A keepAlive route is mounted once and then only shown or hidden: its
+      // state (fields, scroll inside it, open panels) is the reason to ask.
+      const nextPath = routerApi.getCurrentPath();
+      const keepAlive = Boolean(
+        routeConfig && typeof routeConfig === "object" && routeConfig.keepAlive,
+      );
+      let bodyWidget = keepAlive ? keptScreens.get(nextPath) : null;
+      const fresh = !bodyWidget;
+      if (!bodyWidget) bodyWidget = makeFullSize(toElement(route));
+      if (keepAlive) keptScreens.set(nextPath, bodyWidget);
+      // Everything kept stays; the incoming screen joins them.
+      const kept = new Set(keptScreens.values());
+      kept.add(bodyWidget);
+      clearContainer(mainContentContainer, kept);
       if (bodyWidget && bodyWidget.parentNode !== mainContentContainer) mainContentContainer.appendChild(bodyWidget);
-      animateBodyEntrance(bodyWidget);
+      for (const el of keptScreens.values()) el.style.display = el === bodyWidget ? "" : "none";
+      if (fresh) animateBodyEntrance(bodyWidget, routeConfig?.transition);
+      // A new screen starts at its top: the scroller belongs to Scaffold and
+      // survives the body swap, so the previous screen's offset would stay.
+      if (renderedPath !== null && renderedPath !== nextPath) {
+        // Remember where the old screen was, and return to where the new one
+        // was left (0 the first time).
+        scrollMemory.set(renderedPath, mainContentContainer.scrollTop);
+        mainContentContainer.scrollTop = scrollMemory.get(nextPath) ?? 0;
+        // A keyboard reader stays on the old screen otherwise: the body was
+        // swapped under them. Focus the new content and say its name.
+        mainContentContainer.focus({ preventScroll: true });
+        if (!routeStatus && container) {
+          routeStatus = WidgetFactory({
+            tag: "span",
+            role: "status",
+            "aria-live": "polite",
+            position: "absolute",
+            width: toREM(1),
+            height: toREM(1),
+            overflow: "hidden",
+            clipPath: "inset(50%)",
+            whiteSpace: "nowrap",
+          });
+          container.appendChild(routeStatus);
+        }
+        if (routeStatus) {
+          routeStatus.textContent = document.title || nextPath;
+        }
+      }
+      renderedPath = nextPath;
       updateDrawer(drawerCfg);
       updateAppBar(appBarCfg);
       updateBottomBar(bottomBarCfg);
@@ -595,6 +681,10 @@ const baseScaffold = (props = {}) => {
     mainContentContainer.style.flexDirection = "column";
     mainContentContainer.style.overflow = "auto";
     mainContentContainer.style.minHeight = "0";
+    // A screen change moves focus here (programmatically: -1 keeps it out of
+    // the Tab order), and the marker is how a test finds the scroller.
+    mainContentContainer.setAttribute("data-scaffold-body", "1");
+    mainContentContainer.setAttribute("tabindex", "-1");
     mainArea.appendChild(mainContentContainer);
 
     if (finalRightNavBar) {
@@ -631,7 +721,7 @@ const baseScaffold = (props = {}) => {
 
   // Subscribe to router changes so the body re-renders on navigation.
   if (isRouterMode) {
-    unsubscribe = subscribe(() => {
+    unsubscribe = routerApi.subscribe(() => {
       updateBody();
     });
   }
@@ -654,37 +744,11 @@ const baseScaffold = (props = {}) => {
     if (typeof container.onUnmount === "function") container.onUnmount(offAdaptive);
   }
 
-  // Automatic garbage collection via MutationObserver:
-  // When any child node is removed from the tree, call its _cleanup hook
-  // (and the hooks of its descendants) to release event listeners and
-  // router subscriptions without requiring manual teardown at call sites.
-  const observer = new MutationObserver((mutations) => {
-    mutations.forEach((mutation) => {
-      mutation.removedNodes.forEach((node) => {
-        // Run cleanup on the removed node itself.
-        if (typeof node._cleanup === "function") {
-          node._cleanup();
-        }
-        // Recursively clean up any descendant widgets that carry a cleanup hook.
-        if (node.querySelectorAll) {
-          const children = node.querySelectorAll("*");
-          children.forEach((child) => {
-            if (typeof child._cleanup === "function") {
-              child._cleanup();
-            }
-          });
-        }
-      });
-    });
-  });
-
-  // Watch the entire scaffold subtree for removed nodes.
-  observer.observe(container, { childList: true, subtree: true });
-
-  const originalCleanup = container._cleanup;
-  container._cleanup = () => {
-    // Stop the MutationObserver when the scaffold itself is destroyed.
-    observer.disconnect();
+  // The scaffold's own teardown is one more unmount disposer, never a second
+  // cleanup authority: widget-structure.md rules 8-9 forbid patching
+  // `_cleanup`, and the engine's lifecycle observer already fires `onUnmount`
+  // for every removed descendant, so a private MutationObserver is redundant.
+  container.onUnmount(() => {
     if (unsubscribe) unsubscribe();
     if (unsubscribeTheme) unsubscribeTheme();
     clearContainer(appBarContainer);
@@ -702,8 +766,7 @@ const baseScaffold = (props = {}) => {
     } else if (container._drawer?.parentNode) {
       container._drawer.parentNode.removeChild(container._drawer);
     }
-    if (originalCleanup) originalCleanup();
-  };
+  });
 
   /**
    * Programmatically replace the left sidebar content at runtime.

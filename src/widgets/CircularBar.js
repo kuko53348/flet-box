@@ -6,6 +6,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 
 export const CircularBar = (props = {}) => {
   let {
@@ -77,7 +78,8 @@ export const CircularBar = (props = {}) => {
   let animationId = null;
   let currentValue = 0;
   let startTime = null;
-  let resizeObserver = null;
+  // Unwatch of the shared ResizeObserver, when this ring watches its box.
+  let stopWatchingResize = null;
   let container = null;
   let currentWidth = 0;
 
@@ -362,8 +364,7 @@ export const CircularBar = (props = {}) => {
     ctx = canvas.getContext("2d");
     updateCanvasSize();
     if (!isFixedSize && typeof ResizeObserver !== "undefined") {
-      resizeObserver = new ResizeObserver(() => resizeCanvas());
-      resizeObserver.observe(container);
+      stopWatchingResize = watchResize(container, () => resizeCanvas());
     } else if (!isFixedSize) window.addEventListener("resize", resizeCanvas);
     startAnimation();
     setupEvents();
@@ -374,7 +375,7 @@ export const CircularBar = (props = {}) => {
 
   container.onUnmount(() => {
     if (animationId) cancelAnimationFrame(animationId);
-    if (resizeObserver) resizeObserver?.disconnect();
+    if (stopWatchingResize) stopWatchingResize();
     else window.removeEventListener("resize", resizeCanvas);
   });
 
@@ -394,7 +395,20 @@ export const CircularBar = (props = {}) => {
 
   // `value`/`max` are this widget's own state: letting them reach the factory
   // root set junk attributes while the ring kept drawing the old numbers.
-  composeUpdate(container, ["value", "max", "label"], (next) => {
+  composeUpdate(container, ["value", "max", "label", "color", "strokeWidth", "size"], (next) => {
+    if (next.color !== undefined) {
+      color = next.color;
+      drawStatic();
+    }
+    if (next.strokeWidth !== undefined) {
+      strokeWidth = Math.max(0, Number(next.strokeWidth) || 0);
+      drawStatic();
+    }
+    if (next.size !== undefined) {
+      size = next.size;
+      container.update({ width: toREM(size), height: toREM(size), display: "inline-block" });
+      resizeCanvas();
+    }
     if (next.label !== undefined) {
       if (next.label) container.setAttribute("aria-label", String(next.label));
       else container.removeAttribute("aria-label");
