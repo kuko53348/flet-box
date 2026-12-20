@@ -1957,6 +1957,10 @@ instead of seven copies of the same thing in every project.
   releases it). The first draft asserted the overlay in `document.body`
   synchronously and was wrong: the overlay attaches on its own frame, so the
   guard reads the controller's state instead. `npm test` exit 0.
+- **2026-12-21 - Batch 189 (headless: the Carousel fixture, §9.1):** the Node
+  guard builds `Carousel` with its whole documented prop set and calls
+  `next()`, checking `getCurrentIndex()` moved: the slide/track bookkeeping
+  runs without a browser. No new gap in the minimal DOM. `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

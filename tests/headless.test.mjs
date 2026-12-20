@@ -226,4 +226,31 @@ check(modal.isOpen === true, "the modal did not open");
 check(modal.getElement() && modal.getElement().nodeType === 1, "no overlay element");
 modal.destroy();
 
+// A carousel slides its own track and owns a timer when it autoplays.
+const { Carousel } = await import("../src/widgets/Carousel.js");
+const carousel = Carousel({
+  items: [Text({ text: "s1" }), Text({ text: "s2" })],
+  autoPlay: false,
+  interval: 3000,
+  showArrows: true,
+  showDots: true,
+  infinite: true,
+  height: 120,
+  width: 300,
+  borderRadius: 12,
+  dotColor: "#ccc",
+  dotActiveColor: "#3366ff",
+  dotSize: 6,
+  dotActiveSize: 10,
+  buttonBgColor: "#fff",
+  buttonIconColor: "#333",
+  buttonSize: 32,
+  buttonIconSize: 18,
+  buttonTop: 50,
+  onIndexChange: () => {},
+});
+check(carousel && carousel.nodeType === 1, "Carousel did not build");
+carousel.next();
+check(carousel.getCurrentIndex() === 1, `next() did not move (${carousel.getCurrentIndex()})`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
