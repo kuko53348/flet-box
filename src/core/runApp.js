@@ -14,6 +14,7 @@ import { renderFailure } from "../utils/errorBoundary.js";
 import { ensureErrorReporter } from "../services/errorReporter.js";
 import { takePortals } from "./portals.js";
 import { captureScroll } from "../helpers/captureScroll.js";
+import { detachKeptScreens, clearKeptScreens, pruneKeptScreens, beginKeptRebuild, endKeptRebuild } from "./keepAlive.js";
 
 /**
  * Callbacks that run after the app tree is painted.
@@ -281,12 +282,18 @@ export const runApp = (
     // A state write queued before destroy must not paint a tree the app already
     // tore down: the global render callback is cleared too, but the debounce
     // can still fire once after it.
-    if (destroyed) return;
+    if (destroyed) {
+      endKeptRebuild();
+      return;
+    }
     // A ready-made element cannot be rebuilt: it is the same tree on every
     // call, and tearing it down runs its slots' cleanup (which empties them)
     // before re-appending the very same, now empty, elements. A global
     // re-render would then erase the app. Function apps are rebuilt normally.
-    if (currentMainContainer && typeof App !== "function") return;
+    if (currentMainContainer && typeof App !== "function") {
+      endKeptRebuild();
+      return;
+    }
     const focusSnapshot = currentMainContainer
       ? captureFocus(currentMainContainer)
       : null;
@@ -295,6 +302,10 @@ export const runApp = (
       : null;
 
     if (currentMainContainer) {
+      // keepAlive screens belong to the app, not to this tree: they leave it
+      // before its cleanup runs and the next shell re-appends them.
+      beginKeptRebuild();
+      detachKeptScreens();
       teardownTree(currentMainContainer);
       if (currentMainContainer.parentNode) currentMainContainer.remove();
       currentMainContainer = null;
@@ -353,6 +364,9 @@ export const runApp = (
     restoreScroll(scrollSnapshot, mainContainer);
     restoreFocus(focusSnapshot, mainContainer);
     notifyAfterRender();
+    // The new shell has re-appended what it kept: a screen leaving the DOM
+    // from now on belongs to a shell that is going away.
+    endKeptRebuild();
   };
 
   // Register renderApp as the global re-render callback so that setState calls
@@ -374,7 +388,14 @@ export const runApp = (
   root.style.color = colors.text;
   root.style.transition = "background-color 0.3s ease, color 0.3s ease";
 
-  // Release any previous tree (e.g. from a prior runApp call or HMR) before clearing.
+  // Release any previous tree (e.g. from a prior runApp call or HMR) before
+  // clearing. The kept screens are leaving the DOM as part of a replacement,
+  // so the window is open here too (renderApp closes it).
+  beginKeptRebuild();
+  // What a gone shell left behind is not reusable; what is still in the tree is.
+  pruneKeptScreens();
+  // Out of the tree before its cleanup runs, back into the next one.
+  detachKeptScreens();
   Array.from(root.children).forEach((child) => teardownTree(child));
   root.innerHTML = "";
 
@@ -403,6 +424,8 @@ export const runApp = (
      */
     destroy: () => {
       destroyed = true;
+      // The kept screens outlive the tree, not the app.
+      clearKeptScreens();
       setGlobalRender(null);
       if (unsubscribeTheme) {
         unsubscribeTheme();

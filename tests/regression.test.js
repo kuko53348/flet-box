@@ -12045,6 +12045,41 @@ async function run() {
     clearRouter();
   });
 
+  // ------------------------------------------------- audit batch 175 (2026-12)
+  await t("Scaffold: a keepAlive screen survives a full app rebuild", () => {
+    // keepAlive survived route changes but not the rebuild a state change does.
+    let built = 0;
+    const inbox = () => {
+      built += 1;
+      return W.Text({ text: `kept ${built}` });
+    };
+    const routes = {
+      "/": () => W.Text({ text: "home" }),
+      "/inbox": { body: inbox, keepAlive: true },
+    };
+    const root = WidgetFactory({ tag: "div" });
+    root.id = "guard-keepalive-root";
+    document.body.appendChild(root);
+    const App = () => Scaffold({ routes });
+    let app = null;
+    try {
+      app = runApp(App, "guard-keepalive-root");
+      goTo("/inbox");
+      const kept = [...root.querySelectorAll("*")].find(
+        (el) => el.children.length === 0 && el.textContent === "kept 1",
+      );
+      ok(kept, "the kept screen did not render");
+      // The rebuild a state change performs.
+      runApp(App, "guard-keepalive-root");
+      ok(built === 1, `rebuilt ${built} time(s)`);
+      ok(kept.isConnected, `the kept screen was lost on rebuild (path ${getCurrentPath()}, text ${root.textContent.slice(0, 60)})`);
+    } finally {
+      if (app && typeof app.destroy === "function") app.destroy();
+      clearRouter();
+      root.remove();
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

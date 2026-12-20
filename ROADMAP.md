@@ -1842,6 +1842,19 @@ instead of seven copies of the same thing in every project.
   body and the rendered nav entries; framework-UI, a11y, prop-registry and
   scale gates passed; bundle accepted; the full browser suite **1269 OK** and
   `npm test` exit 0.
+- **2026-12-20 - Batch 175 (kept screens survive a rebuild, §9.1):** the
+  keepAlive cache moved out of the Scaffold instance into
+  `src/core/keepAlive.js`, because a full rebuild creates a new Scaffold and
+  the old cache died with it. `runApp` now opens a rebuild window, prunes the
+  entries a gone shell left behind (not connected), detaches the kept screens
+  before the teardown can run their cleanup, and the next shell re-appends
+  them in the same synchronous render (a quick reparent, the pattern the
+  lifecycle already supports); the window closes when the new tree is up.
+  Evidence: regression **486 OK**, the guard proven red first (`rebuilt 2
+  time(s)`) and then asserting the same leaf element is still connected after
+  a second `runApp` with `built === 1`; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1270 OK** and `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

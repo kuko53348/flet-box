@@ -1,5 +1,6 @@
 // navigations/Scaffold.js
 import { WidgetFactory } from "../widget-factory/index.js";
+import { keptScreen, keepScreen, keptScreens } from "../core/keepAlive.js";
 import { applyEffects } from "../widget-factory/effects.js";
 import { Icon } from "../widgets/Icon.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
@@ -497,9 +498,7 @@ const baseScaffold = (props = {}) => {
   const scrollMemory = new Map();
   // The new screen's name, for a reader who cannot see the swap.
   let routeStatus = null;
-  // keepAlive screens stay mounted (that is their point) and are shown or
-  // hidden instead of rebuilt.
-  const keptScreens = new Map();
+
   const BODY_ENTRANCE = { direction: "up", distance: 12, duration: 240, fade: true };
 
   /**
@@ -576,16 +575,16 @@ const baseScaffold = (props = {}) => {
       const keepAlive = Boolean(
         routeConfig && typeof routeConfig === "object" && routeConfig.keepAlive,
       );
-      let bodyWidget = keepAlive ? keptScreens.get(nextPath) : null;
+      let bodyWidget = keepAlive ? keptScreen(nextPath) : null;
       const fresh = !bodyWidget;
       if (!bodyWidget) bodyWidget = makeFullSize(toElement(route));
-      if (keepAlive) keptScreens.set(nextPath, bodyWidget);
+      if (keepAlive) keepScreen(nextPath, bodyWidget);
       // Everything kept stays; the incoming screen joins them.
-      const kept = new Set(keptScreens.values());
+      const kept = new Set(keptScreens());
       kept.add(bodyWidget);
       clearContainer(mainContentContainer, kept);
       if (bodyWidget && bodyWidget.parentNode !== mainContentContainer) mainContentContainer.appendChild(bodyWidget);
-      for (const el of keptScreens.values()) el.style.display = el === bodyWidget ? "" : "none";
+      for (const el of keptScreens()) el.style.display = el === bodyWidget ? "" : "none";
       if (fresh) animateBodyEntrance(bodyWidget, routeConfig?.transition);
       // A new screen starts at its top: the scroller belongs to Scaffold and
       // survives the body swap, so the previous screen's offset would stay.
