@@ -53,6 +53,39 @@ class MiniElement extends EventTarget {
   getClientRects() { return []; }
   focus() {}
   blur() {}
+  // A canvas without its context is not a canvas the widgets can draw on. The
+  // stub records nothing: the tests check structure, not pixels.
+  getContext(type) {
+    if (this.tagName !== "CANVAS" || type !== "2d") return null;
+    if (!this._context) {
+      const noop = () => {};
+      this._context = {
+        canvas: this,
+        clearRect: noop,
+        fillRect: noop,
+        strokeRect: noop,
+        beginPath: noop,
+        closePath: noop,
+        moveTo: noop,
+        lineTo: noop,
+        arc: noop,
+        fill: noop,
+        stroke: noop,
+        save: noop,
+        restore: noop,
+        translate: noop,
+        rotate: noop,
+        scale: noop,
+        setTransform: noop,
+        fillText: noop,
+        strokeText: noop,
+        measureText: (text) => ({ width: String(text).length * 6 }),
+        createLinearGradient: () => ({ addColorStop: noop }),
+        createRadialGradient: () => ({ addColorStop: noop }),
+      };
+    }
+    return this._context;
+  }
   // The engine binds the press as the `onclick` property, which a real
   // dispatchEvent invokes; the minimal one has to do the same.
   dispatchEvent(event) {

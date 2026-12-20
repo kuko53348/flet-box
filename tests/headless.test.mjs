@@ -46,6 +46,7 @@ const cases = {
   ProgressBar: () => W.ProgressBar({ value: 40 }),
   Switch: () => W.Switch({ value: true }),
   Radio: () => W.Radio({}),
+  CircularBar: () => W.CircularBar({ value: 40 }),
 };
 const problems = [];
 for (const [name, make] of Object.entries(cases)) {

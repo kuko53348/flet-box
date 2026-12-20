@@ -1967,6 +1967,12 @@ instead of seven copies of the same thing in every project.
   `isOpen`, which is not part of the sheet's public surface (it was
   `undefined`, not `false`), so the guard now asks `getElement()` instead.
   `npm test` exit 0.
+- **2026-12-21 - Batch 191 (headless: a canvas widget, §9.1):** the construction
+  smoke now includes `CircularBar`, so the minimal DOM needed a canvas 2d
+  context. It was red first (`canvas.getContext is not a function`), then
+  `MiniElement.getContext("2d")` returned a no-op context (drawing and
+  measuring stubs, gradients included), which is enough for widgets that draw
+  but are checked structurally, not visually. `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
