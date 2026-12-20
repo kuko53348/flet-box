@@ -177,4 +177,33 @@ const picker = Dropdown({
 });
 check(picker && picker.nodeType === 1, "Dropdown did not build");
 
+// A table builds its head and body by hand, which is the harshest DOM test.
+const { DataTable } = await import("../src/widgets/DataTable.js");
+const table = DataTable({
+  columns: ["a", "b"],
+  rows: [
+    ["1", "2"],
+    ["3", "4"],
+  ],
+  striped: true,
+  hoverable: true,
+  bordered: true,
+  onRowClick: () => {},
+  headerBgColor: "#f2f2f2",
+  headerTextColor: "#222",
+  headerFontWeight: "700",
+  headerFontSize: 13,
+  rowBgColor: "#fff",
+  rowTextColor: "#444",
+  rowFontSize: 13,
+  stripedRowBgColor: "#fafafa",
+  hoverRowBgColor: "#f0f6ff",
+  borderColor: "#e0e0e0",
+  borderWidth: 1,
+  cellPadding: 8,
+  headerCellPadding: 10,
+});
+check(table && table.nodeType === 1, "DataTable did not build");
+check(table.textContent.includes("3"), `the rows are missing (${table.textContent})`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

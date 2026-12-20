@@ -1946,6 +1946,11 @@ instead of seven copies of the same thing in every project.
   guard builds `Dropdown` with its whole documented prop set (options, value,
   clearable, the colour family). It stayed green on the first run: no new gap.
   `npm test` exit 0.
+- **2026-12-21 - Batch 187 (headless: the DataTable fixture, §9.1):** the Node
+  guard builds `DataTable` with its whole documented prop set. It is the
+  harshest case so far (the widget builds its head and body by hand with
+  `document.createElement`), and the minimal DOM covered it with no new gap;
+  the guard also checks the rows reached the text. `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
