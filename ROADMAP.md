@@ -1875,6 +1875,17 @@ instead of seven copies of the same thing in every project.
   the parser measurement and the template type gate, which type-checks the
   generated apps against `index.d.ts` (npm test exit 0). No runtime change;
   the full browser suite **1271 OK**.
+- **2026-12-21 - Batch 178 (props typed: a registry/type gate, §8):**
+  `scripts/check-props-typed.mjs` reads the prop registry and the interfaces of
+  `index.d.ts` (through the CLI's own `loadApi`) and fails on a prop the engine
+  routes but no interface declares. It is shrink-only against
+  `scripts/props-typed-baseline.json` (55 known gaps today, all widget-specific
+  names), so a new divergence fails and a fixed one must be removed from the
+  baseline. Its `--selftest` proves the rule bites on an injected divergence
+  and stays quiet on a clean set, and it runs in `npm test`. Evidence: the
+  selftest was red first ("the injected divergence was not reported"), then
+  green; the checker reports 55 known, 0 new; `npm test` exit 0; the full
+  browser suite **1271 OK**.
 - **2026-12-21 - checkpoint:** every batch above is committed on `features`
   and the four checkers, `npm test` and the 11 browser suites are green.
 ---
