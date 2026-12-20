@@ -126,4 +126,30 @@ check(field && typeof field.getValue === "function", "Input did not build");
 check(field.getValue() === "abc", `Input lost its value (${field.getValue()})`);
 check(field.isValid() === true, "a letters-only value was not valid");
 
+// Next browser-only shape: a slider reads its track geometry and binds keys.
+const { Slider } = await import("../src/widgets/Slider.js");
+const slider = Slider({
+  value: 3,
+  min: 0,
+  max: 10,
+  step: 1,
+  disabled: false,
+  width: 200,
+  thumbSize: 16,
+  color: "#3366ff",
+  trackColor: "#e0e0e0",
+  orientation: "horizontal",
+  inverted: false,
+  showValue: true,
+  valuePrefix: "",
+  valueSuffix: "",
+  showMarks: true,
+  marks: [0, 5, 10],
+  striped: false,
+  onPress: () => {},
+  onChanged: () => {},
+  onChangeEnd: () => {},
+});
+check(slider && slider.nodeType === 1, "Slider did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

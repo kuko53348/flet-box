@@ -1937,6 +1937,11 @@ instead of seven copies of the same thing in every project.
   is now a CSSStyleDeclaration-like shim, and the first draft asserted
   `onValidated` at construction, which the widget does not do (removed: live
   validation stays a browser test). `npm test` exit 0.
+- **2026-12-21 - Batch 185 (headless: the Slider fixture, §9.1):** the Node
+  guard builds `Slider` with its whole documented prop set (marks, value text,
+  orientation, the three callbacks). No gap this time: the minimal DOM already
+  provides what it reads (zero geometry is enough to construct), and the guard
+  stayed green on the first run. `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
