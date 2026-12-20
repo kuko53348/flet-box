@@ -384,6 +384,8 @@ export {
   destroyDrawer,
   initRouter,
   createRouter,
+  shellNav,
+  AppShell,
   registerRoute,
   unregisterRoute,
   getRoutes,

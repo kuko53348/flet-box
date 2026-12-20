@@ -11993,6 +11993,58 @@ async function run() {
     ok(sessionStorage.getItem(key) === null, "not deleted");
   });
 
+  // ------------------------------------------------- audit batch 173 (2026-12)
+  await t("shellNav: one nav model, the active item marked for every bar", async () => {
+    // Seven of eight apps declared the same routes three times (drawer, bottom,
+    // sidebar) and each bar re-derived the active route by hand.
+    const { shellNav } = await import("../src/navigations/shellNav.js");
+    const nav = [
+      { icon: "home", label: "Inicio", path: "/" },
+      { icon: "person", label: "Cuenta", path: "/users" },
+      { icon: "settings", label: "Ajustes", path: "/settings" },
+    ];
+    const shell = shellNav(nav, { activePath: "/users/42" });
+    ok(shell.items.length === 3, `items ${shell.items.length}`);
+    ok(shell.active && shell.active.path === "/users", `active ${shell.active && shell.active.path}`);
+    ok(shell.drawerItems.find((item) => item.route === "/users").selected === true, "drawer not marked");
+    ok(shell.bottomBarItems[1].route === "/users", "bottom order changed");
+    ok(shell.sidebarItems.find((item) => item.route === "/users").selected === true, "sidebar not marked");
+    ok(shell.items[0].active === false, "the root claimed a nested path");
+    const root = shellNav(nav, { activePath: "/" });
+    ok(root.active && root.active.path === "/", `root active ${root.active && root.active.path}`);
+  });
+
+  // ------------------------------------------------- audit batch 174 (2026-12)
+  await t("AppShell: one nav model draws the bars of the shell", async () => {
+    // The default shell almost every app rewrites: routes declared three
+    // times and each bar re-deriving the active one.
+    const { AppShell } = await import("../src/navigations/AppShell.js");
+    const routes = {
+      "/": () => W.Text({ text: "inicio-screen" }),
+      "/users": () => W.Text({ text: "usuarios-screen" }),
+    };
+    initRouter(routes, "/users");
+    const shell = mount(
+      AppShell({
+        routes,
+        nav: [
+          { icon: "home", label: "Inicio", path: "/" },
+          { icon: "person", label: "Cuenta", path: "/users" },
+        ],
+        title: "Mi App",
+      }),
+    );
+    ok(shell.textContent.includes("Mi App"), "no app bar title");
+    ok(shell.textContent.includes("usuarios-screen"), "no routed body");
+    // The sidebar is the eager bar on a wide screen; the drawer builds when it opens.
+    const entries = [...shell.querySelectorAll("*")].filter(
+      (el) => el.children.length === 0 && /^(Inicio|Cuenta)$/.test(el.textContent.trim()),
+    );
+    ok(entries.length >= 2, `${entries.length} nav entr(y/ies) rendered`);
+    shell.remove();
+    clearRouter();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

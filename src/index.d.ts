@@ -2297,6 +2297,17 @@ declare module 'flet-box' {
   // Router
   // =========================================================================
   export function initRouter(routes: Record<string, any>, initialPath?: string | null, options?: { base?: string; hash?: boolean; appName?: string; titles?: Record<string, string> }): void;
+  /** A complete shell: one nav model draws the app bar, drawer, bottom bar (narrow) or sidebar (wide). Takes every Scaffold prop. */
+  export function AppShell(props?: ScaffoldProps & { nav?: Array<{ icon?: string; label?: string; path?: string }>; brand?: string; title?: string; actions?: HTMLElement[]; navWidth?: number }): FletWidget;
+  /** One nav model normalized for the shell's bars, with the active item marked by the router's segment rule. */
+  export function shellNav(nav?: Array<{ icon?: string; label?: string; path?: string }>, options?: { activePath?: string }): {
+    activePath: string;
+    items: Array<{ icon: string; label: string; path: string; active: boolean }>;
+    active: { icon: string; label: string; path: string; active: boolean } | null;
+    drawerItems: Array<{ icon: string; label: string; route: string; selected: boolean }>;
+    bottomBarItems: Array<{ icon: string; label: string; route: string }>;
+    sidebarItems: Array<{ icon: string; label: string; route: string; selected: boolean }>;
+  };
   /** An independent router: its own routes, path, history, guards and listeners (the module-level exports are one default router). */
   export function createRouter(routes: Record<string, any>, initialPath?: string | null, options?: { base?: string; hash?: boolean; appName?: string; titles?: Record<string, string> }): {
     init(routes: Record<string, any>, path?: string | null, opts?: object): void;

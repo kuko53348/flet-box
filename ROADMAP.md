@@ -1814,6 +1814,34 @@ instead of seven copies of the same thing in every project.
   swap-the-implementation refactor, so the parity guard is green by
   construction (as for the earlier dedupes); the 17 existing Session/Storage
   checks are what prove nothing changed.
+- **2026-12-20 - Batch 173 (shellNav, §5.4 first slice):** `shellNav(nav, {
+  activePath })` in `src/navigations/shellNav.js` normalizes one nav model
+  once and marks the active entry with the router's own segment rule
+  (`matchesPath`), returning it in the shape each bar wants: `drawerItems` and
+  `sidebarItems` with `selected`, `bottomBarItems` for the router-driven bar,
+  plus `items`, `active` and `activePath`. Seven of eight audited apps
+  declared the same routes three times and re-derived the active one per bar;
+  this is the piece they share before an `AppShell` composes the four bars.
+  Exported from the navigation barrel and the package, typed, shown in the
+  router module snippet. Evidence: regression **484 OK**, the guard proven
+  red first (the module did not exist) and asserting the active item on a
+  nested path, the root not claiming it, and the three per-bar shapes;
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1267 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 174 (AppShell, §5.4):** `AppShell(props)` composes the
+  default shell in one call from the same nav model: `shellNav` marks the
+  active entry once, and `AppBar` (brand or title, actions), the `Drawer`, the
+  router-driven `BottomBar` on a narrow screen or a sidebar `Column` of
+  DrawerItems on a wide one (the `atLeast("md")` breakpoint, the line Scaffold
+  itself uses) are all built from it. Every Scaffold prop still passes through
+  and every bar can be overridden. This is the "routes declared three times"
+  duplication of the audited apps, answered once. Exported from the
+  navigation barrel and the package, typed in `index.d.ts`, named in the
+  router module snippet. Evidence: regression **485 OK**, the guard proven red
+  first (the module did not exist) and asserting the app-bar title, the routed
+  body and the rendered nav entries; framework-UI, a11y, prop-registry and
+  scale gates passed; bundle accepted; the full browser suite **1269 OK** and
+  `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

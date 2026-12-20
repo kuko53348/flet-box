@@ -280,7 +280,7 @@ export const Counter = () => Column({
     children: [label, Button({ text: '+1', onPress: () => setCount(count + 1) })]
 });''',
 
-    'createModule.router': '''import { initRouter, createRouter, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe } from 'flet-box';
+    'createModule.router': '''import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe } from 'flet-box';
 
 const routes = {
     '/': HomeScreen,
@@ -291,6 +291,10 @@ const routes = {
 initRouter(routes, window.location.pathname, { base: '/my-app' });
 
 const off = subscribe((route) => console.log('now on', route));
+
+// Un modelo de navegacion para todas las barras: la activa se marca una vez.
+const shell = shellNav([{ icon: 'home', label: 'Inicio', path: '/' }], { activePath: getCurrentPath() });
+// Or the whole shell in one call: AppShell({ routes, nav, title });
 
 // Un guard decide antes de navegar: false cancela, un string redirige.
 const offGuard = beforeEach(({ to, from }) => (to === '/admin' ? '/login' : true));

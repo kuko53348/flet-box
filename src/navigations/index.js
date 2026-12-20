@@ -22,10 +22,13 @@ export {
 export { BottomBar } from "./BottomBar.js";
 export { Tabs } from "./Tabs.js";
 export { DrawerItem } from "./DrawerItem.js";
+export { shellNav } from "./shellNav.js";
+export { AppShell } from "./AppShell.js";
 export {
   /** Initialize the router with a route map and an optional starting path. */
   initRouter,
   createRouter,
+
   /** Register or replace a route at runtime; returns an unregister function. */
   registerRoute,
   /** Remove a route at runtime; returns true when something was removed. */
