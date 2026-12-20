@@ -206,4 +206,24 @@ const table = DataTable({
 check(table && table.nodeType === 1, "DataTable did not build");
 check(table.textContent.includes("3"), `the rows are missing (${table.textContent})`);
 
+// An overlay is a controller, and it mounts outside its caller's tree.
+const { Modal } = await import("../src/widgets/Modal.js");
+const modal = Modal({
+  title: "modal",
+  content: Text({ text: "body" }),
+  actions: [Button({ text: "ok" })],
+  closeOnOverlayClick: true,
+  closeOnEsc: true,
+  width: 320,
+  borderRadius: 12,
+  showCloseButton: true,
+  onOpen: () => {},
+  onClose: () => {},
+});
+check(modal && typeof modal.open === "function", "Modal did not build");
+modal.open();
+check(modal.isOpen === true, "the modal did not open");
+check(modal.getElement() && modal.getElement().nodeType === 1, "no overlay element");
+modal.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
