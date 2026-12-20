@@ -81,6 +81,9 @@ const baseScaffold = (props = {}) => {
 
   let routesConfig = null;
   let isRouterMode = false;
+  // What the app wants to know on each navigation (hide chrome, reset scroll)
+  // without importing the global router subscribe.
+  const routeChangeHandlers = new Set();
   let unsubscribe = null;
   let unsubscribeTheme = null;
   let drawerInstance = null;
@@ -723,6 +726,7 @@ const baseScaffold = (props = {}) => {
   if (isRouterMode) {
     unsubscribe = routerApi.subscribe(() => {
       updateBody();
+      for (const handler of routeChangeHandlers) handler(routerApi.getCurrentPath());
     });
   }
 
@@ -774,6 +778,18 @@ const baseScaffold = (props = {}) => {
    *
    * @param {boolean|HTMLElement|Function} cfg
    */
+  /**
+   * Runs on every navigation of this shell (router mode).
+   *
+   * @param {(path: string) => void} handler
+   * @returns {() => void} Unsubscribe.
+   */
+  container.onRouteChange = (handler) => {
+    if (typeof handler !== "function") return () => {};
+    routeChangeHandlers.add(handler);
+    return () => routeChangeHandlers.delete(handler);
+  };
+
   container.updateLeftNavBar = updateLeftBar;
 
   /**

@@ -2067,6 +2067,8 @@ declare module 'flet-box' {
     closeDrawerOnNavigate?: boolean;
   }
   export function Scaffold(props: ScaffoldProps): FletWidget & {
+    /** Runs on every navigation of this shell; returns the unsubscribe. */
+    onRouteChange(handler: (path: string) => void): () => void;
     updateLeftNavBar(cfg: any): void;
     updateRightNavBar(cfg: any): void;
     setLeftNavBarWidth(width: number): void;
@@ -3923,7 +3925,7 @@ declare module 'flet-box' {
     customProps?: Record<string, any>
   ): T;
 
-  export function createApp(routes: any, options?: { rootId?: string; fallback?: Widget | (() => Widget) }): {
+  export function createApp(routes: any, options?: { rootId?: string; fallback?: Widget | (() => Widget); errorRepo?: string | (() => string); frameworkRepo?: string | (() => string); appName?: string; appVersion?: string }): {
     start(): void;
     destroy(): void;
   };
@@ -4148,6 +4150,12 @@ declare module 'flet-box' {
   };
   /** Prints a parsed module (or a source string) in the canonical format. */
   export function printFletBoxModule(module: { source: string } | string): string;
+  /** State that survives a reload: hydrated from Storage, written back debounced. Returns [value, setter, subscribe]. */
+
+  /** State that survives a reload: hydrated from Storage, written back debounced. Returns [value, setter, subscribe]. */
+  export function usePersistedState<T = any>(key: string, initial: T, options?: { persist?: boolean; wait?: number }): [T, (next: T | ((previous: T) => T)) => void, (callback: (next: T, previous: T) => void) => () => void];
+  /** True the first time a key is asked for (and it records it); reset with Storage.deleteData(key). */
+  export function useFirstRun(key?: string): boolean;
   /** Downloads content as a file (a Blob keeps its own type). Returns false outside a browser. */
   export function downloadFile(name: string, content: string | Blob | ArrayBuffer | Uint8Array, options?: { type?: string }): boolean;
   /** Tracks a pointer drag on one axis; the end carries distance, velocity and direction. */

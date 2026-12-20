@@ -105,3 +105,32 @@ export const createStore = (key, defaults = {}, options = {}) => {
     flush: () => persistSoon.flush(),
   };
 };
+
+/**
+ * The one-value version of createStore: state that survives a reload.
+ *
+ * Hydrates from Storage on first use (a stored value wins over the initial,
+ * primitives included) and writes back debounced on every change. The value
+ * is the same callable reactive value useState returns, so passing it into a
+ * widget prop binds that widget to the key.
+ *
+ * @param {string} key - Storage key.
+ * @param {*} initial - Used when nothing is stored yet.
+ * @param {{ persist?: boolean, wait?: number }} [options]
+ * @returns {[Function, (next: *|Function) => void, Function]} value, setter, subscribe.
+ */
+export const usePersistedState = (key, initial, options = {}) => {
+  const { persist = true, wait = 120 } = options;
+  const stored = persist ? getDataSync(key) : null;
+  const [state, setState, subscribeState] = useState(
+    key,
+    stored !== null && stored !== undefined ? stored : initial,
+  );
+  const write = debounce(() => {
+    if (persist) saveData(key, state());
+  }, wait);
+  subscribeState(write);
+  const set = (next) =>
+    setState(typeof next === "function" ? next(state()) : next);
+  return [state, set, subscribeState];
+};

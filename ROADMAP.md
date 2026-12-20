@@ -1716,6 +1716,63 @@ instead of seven copies of the same thing in every project.
   blob type, the file name, the href, and that the link does not stay in the
   DOM; the framework-UI, a11y, prop-registry and scale gates passed; bundle
   accepted; the full browser suite **1258 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 165 (Scaffold.onRouteChange, §5.4):** the shell
+  exposes `onRouteChange(handler)` (path as the argument, returns the
+  unsubscribe): it runs from the subscription the shell already owns, so an
+  app that wants to hide chrome or reset scroll per navigation no longer
+  imports the global router `subscribe`. Typed on the return type and listed
+  with the other instance methods on the Scaffold page. Evidence: regression
+  **476 OK**, the guard proven red first (`shell.onRouteChange is not a
+  function`) and then asserting one call per navigation with the path and
+  none after unsubscribe; the framework-UI, a11y, prop-registry and scale
+  gates passed; bundle accepted; the full browser suite **1259 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 166 (useFirstRun, §5.4):** `useFirstRun(key)` in
+  `src/tools/firstRun.js` answers "is this the first time?" once per key from
+  Storage (it records the flag, so a reload is not the first run again;
+  `Storage.deleteData(key)` resets it). That is the welcome screen, tour or
+  one-time hint without the hand-written flag every app had. Exported from
+  the tools and the package, typed, snippet-covered (helper count 161 → 162).
+  Evidence: regression **477 OK**, the guard proven red first (the module did
+  not exist) and asserting true then false for a fresh key; the
+  framework-UI, a11y, prop-registry and scale gates passed; bundle accepted;
+  the full browser suite **1260 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 167 (array params in the query, §7.2):** `buildQuery`
+  wrote an array as `tag=a%2Cb` (String of the list) and `parseQuery` kept
+  only the last value of a repeated key. Now an array is a repeated key
+  (`?tag=a&tag=b`) and a repeated key reads back as an array, while a key
+  that appears once stays a string: nothing that did not use repeats changes.
+  The http client gets it for free, since it builds its query with the same
+  helper. Evidence: regression **478 OK**, the guard proven red first
+  (`query tag=a%2Cb`), then round-tripping the query and checking a single
+  value still is a string; the framework-UI, a11y, prop-registry and scale
+  gates passed; bundle accepted; the full browser suite **1261 OK** and
+  `npm test` exit 0.
+- **2026-12-20 - Batch 168 (usePersistedState, §7.1):** `usePersistedState(key,
+  initial, { persist, wait })` in `src/tools/store.js` is the one-value version
+  of `createStore`: it hydrates from Storage on first use (a stored value wins
+  over the initial, primitives included), writes back debounced on every
+  change, and returns `[value, setter, subscribe]` with the same callable
+  reactive value `useState` returns (the setter also takes an updater). It is
+  the RAM-only `useState` plus persistence that every app paired by hand.
+  Exported from the tools and the package, typed (a plain `T`; an intersection
+  with a callable broke the type gate's fixture), snippet-covered (helper count
+  162 → 163). Evidence: regression **479 OK**, the guard proven red first
+  (`usePersistedState is not a function or its return value is not
+  iterable`), then checking hydration, an updater call, and the debounced
+  write in Storage; the framework-UI, a11y, prop-registry and scale gates
+  passed; bundle accepted; the full browser suite **1262 OK** and `npm test`
+  exit 0.
+- **2026-12-20 - Batch 169 (boot kit: the reporter in createApp, §5.4):**
+  `createApp(routes, { rootId, fallback, errorRepo, frameworkRepo, appName,
+  appVersion })` now wires the error reporter on `start()` with only the
+  fields the app gave (an `undefined` would erase a repo configured earlier),
+  so the boot kit's "where do my errors go" is answered once instead of in
+  every project. Typed in `index.d.ts`. Evidence: regression **480 OK**, the
+  guard proven red first (`repo null`) and then asserting the reporter's
+  source carries the given repo after `start()`; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; the full browser
+  suite **1263 OK** and `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

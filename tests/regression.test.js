@@ -109,7 +109,7 @@ import { grid as toolGrid } from "../src/tools/grid.js";
 import { parseColor } from "../src/animations/color.js";
 import { spring } from "../src/animations/easings.js";
 import { httpGet } from "../src/services/http.js";
-import { clearAllData } from "../src/services/Storage.js";
+import { clearAllData, deleteData } from "../src/services/Storage.js";
 import { clearAllSession } from "../src/services/Session.js";
 import {
   registerAccent,
@@ -11872,6 +11872,85 @@ async function run() {
       URL.createObjectURL = originalCreate;
       URL.revokeObjectURL = originalRevoke;
       HTMLAnchorElement.prototype.click = originalClick;
+    }
+  });
+
+  // ------------------------------------------------- audit batch 165 (2026-12)
+  await t("Scaffold: onRouteChange hears each navigation and unsubscribes", () => {
+    // An app imported the global subscribe just to hide chrome or reset scroll.
+    const blank = (name) => () => W.Text({ text: name });
+    const routes = { "/": blank("home"), "/next": blank("next") };
+    initRouter(routes, "/");
+    const shell = mount(Scaffold({ routes }));
+    const seen = [];
+    const off = shell.onRouteChange((path) => seen.push(path));
+    goTo("/next");
+    ok(seen.length === 1 && seen[0] === "/next", `seen ${seen.join()}`);
+    off();
+    goTo("/");
+    ok(seen.length === 1, "fired after unsubscribe");
+    shell.remove();
+    clearRouter();
+  });
+
+  // ------------------------------------------------- audit batch 166 (2026-12)
+  await t("tools: useFirstRun is true once per key", async () => {
+    // A welcome screen decided "first time" by hand in every app.
+    const { useFirstRun } = await import("../src/tools/firstRun.js");
+    const key = `guard.first-run.${Date.now()}`;
+    ok(useFirstRun(key) === true, "the first call should be the first run");
+    ok(useFirstRun(key) === false, "the second call should not be the first run");
+    deleteData(key);
+  });
+
+  // ------------------------------------------------- audit batch 167 (2026-12)
+  await t("url: array params repeat the key and come back as an array", async () => {
+    // An array was stringified as "a,b" and a repeated key kept only the last.
+    const { parseQuery, buildQuery } = await import("../src/tools/index.js");
+    const query = buildQuery({ tag: ["a", "b"], page: 2 });
+    ok(query === "tag=a&tag=b&page=2", `query ${query}`);
+    const back = parseQuery("?" + query);
+    ok(Array.isArray(back.tag) && back.tag.join() === "a,b", `tag ${JSON.stringify(back.tag)}`);
+    ok(back.page === "2", `page ${back.page}`);
+    ok(parseQuery("?q=one").q === "one", "a single value must stay a string");
+  });
+
+  // ------------------------------------------------- audit batch 168 (2026-12)
+  await t("tools: usePersistedState hydrates from storage and writes back", async () => {
+    // useState is RAM-only and Storage is not reactive: the pair was copied in
+    // every app.
+    const { usePersistedState } = await import("../src/tools/store.js");
+    const storage = await import("../src/services/Storage.js");
+    const key = `guard.persisted.${Date.now()}`;
+    storage.saveData(key, 2);
+    const [value, setValue] = usePersistedState(key, 1);
+    ok(Number(value) === 2, `hydrated ${Number(value)}`);
+    setValue((previous) => Number(previous) + 1);
+    ok(Number(value) === 3, `updated ${Number(value)}`);
+    await wait(220);
+    ok(storage.getDataSync(key) === 3, `persisted ${storage.getDataSync(key)}`);
+    storage.deleteData(key);
+  });
+
+  // ------------------------------------------------- audit batch 169 (2026-12)
+  await t("createApp: the error repo option reaches the reporter", async () => {
+    // The boot kit repeated palette, settings and error reporter wiring in
+    // every project: the reporter's home is the app's to say.
+    const { getErrorRepoSource } = await import("../src/services/errorReporter.js");
+    const root = WidgetFactory({ tag: "div" });
+    root.id = "guard-create-app";
+    document.body.appendChild(root);
+    const app = createApp(
+      { "/": () => W.Text({ text: "home" }) },
+      { rootId: "guard-create-app", errorRepo: "guard/owner-repo" },
+    );
+    try {
+      app.start();
+      ok(String(getErrorRepoSource()).includes("guard/owner-repo"), `repo ${getErrorRepoSource()}`);
+    } finally {
+      app.destroy();
+      clearRouter();
+      root.remove();
     }
   });
 

@@ -92,6 +92,7 @@ Pass `router` (an instance from `createRouter()`) instead of `routes` when the a
 - `setLeftNavBarWidth(width)` — resize the left column (pixels or CSS).
 - `setRightNavBarWidth(width)` — resize the right column.
 - `openDrawer()` / `closeDrawer()` — control the embedded drawer (when one was passed via `drawer`).
+- `onRouteChange(handler)` — run on every navigation of this shell (the path is the argument); returns the unsubscribe. It is the shell's own subscription, so an app does not import the global router `subscribe` to hide chrome or reset scroll.
 
 ## Examples
 

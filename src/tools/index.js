@@ -12,6 +12,7 @@ export { formatCode, isFormatted } from "./jsFormat.js";
 export { parseFletBoxModule, printFletBoxModule } from "./fletboxModule.js";
 export { trackDrag } from "./gesture.js";
 export { downloadFile } from "./file.js";
+export { useFirstRun } from "./firstRun.js";
 export {
   BREAKPOINTS,
   BREAKPOINT_NAMES,
@@ -24,7 +25,7 @@ export {
 export { loadFont, fontsReady } from "./fonts.js";
 export { createList } from "./createList.js";
 export { debounce, throttle } from "./debounce.js";
-export { createStore } from "./store.js";
+export { createStore, usePersistedState } from "./store.js";
 export { delay, withMinDelay, retry } from "./delay.js";
 export { device } from "./device.js";
 export { dimensions, width, height } from "./dimensions.js";

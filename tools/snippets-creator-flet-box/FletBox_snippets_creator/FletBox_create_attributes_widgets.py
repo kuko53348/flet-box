@@ -200,6 +200,8 @@ attrs_all_placeholders_complete = {
     'isFormatted': 'isFormatted(formatCode("const a=1"))',
     'parseFletBoxModule': 'const tree = parseFletBoxModule(source);',
     'printFletBoxModule': 'printFletBoxModule(tree)',
+    'usePersistedState': 'const [volume, setVolume] = usePersistedState("player.volume", 0.8);',
+    'useFirstRun': 'if (useFirstRun("tour")) console.log("show the tour");',
     'downloadFile': 'downloadFile("notes.csv", "a,b", { type: "text/csv" })',
     'trackDrag': 'const stop = trackDrag(handle, { axis: "y", onEnd: (info) => console.log(info.velocity) });',
     'observeIntersection': 'const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));',

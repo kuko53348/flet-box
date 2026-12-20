@@ -84,6 +84,8 @@ export {
   printFletBoxModule,
   trackDrag,
   downloadFile,
+  useFirstRun,
+  usePersistedState,
   buildQuery,
   useBreakpoint,
   useAtLeast,

@@ -1009,6 +1009,20 @@
       "printFletBoxModule(tree)"
     ]
   },
+  "FletBox widgets usePersistedState": {
+    "prefix": "usePersistedState",
+    "description": "Make a FletBox widgets usePersistedState widget",
+    "body": [
+      "const [volume, setVolume] = usePersistedState(\"player.volume\", 0.8);"
+    ]
+  },
+  "FletBox widgets useFirstRun": {
+    "prefix": "useFirstRun",
+    "description": "Make a FletBox widgets useFirstRun widget",
+    "body": [
+      "if (useFirstRun(\"tour\")) console.log(\"show the tour\");"
+    ]
+  },
   "FletBox widgets downloadFile": {
     "prefix": "downloadFile",
     "description": "Make a FletBox widgets downloadFile widget",

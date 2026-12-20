@@ -11,6 +11,7 @@ import { Container } from "../widgets/Container.js";
 import { setGlobalRender } from "../tools/useState.js";
 import { beginRenderPass, endRenderPass } from "../widget-factory/reactiveValue.js";
 import { renderFailure } from "../utils/errorBoundary.js";
+import { ensureErrorReporter } from "../services/errorReporter.js";
 import { takePortals } from "./portals.js";
 import { captureScroll } from "../helpers/captureScroll.js";
 
@@ -541,7 +542,15 @@ export const mountAll = (widget, rootIds) => {
  *   bootstrap the app and `destroy()` to tear it down.
  */
 export const createApp = (routes, options = {}) => {
-  const { rootId = "root", fallback = null } = options;
+  const {
+    rootId = "root",
+    fallback = null,
+    // The boot kit: the report's home and the app's own name, once, here.
+    errorRepo,
+    frameworkRepo,
+    appName,
+    appVersion,
+  } = options;
   let unwatchSystemTheme = null;
 
   const root = document.getElementById(rootId);
@@ -560,6 +569,14 @@ export const createApp = (routes, options = {}) => {
      * watcher, initialises the router, and renders the fallback element (if any).
      */
     start: () => {
+      // Only the fields the app gave: passing `undefined` would erase a repo
+      // configured earlier.
+      const reporter = {};
+      if (errorRepo) reporter.githubRepo = errorRepo;
+      if (frameworkRepo) reporter.frameworkRepo = frameworkRepo;
+      if (appName) reporter.appName = appName;
+      if (appVersion) reporter.appVersion = appVersion;
+      if (Object.keys(reporter).length) ensureErrorReporter(reporter);
       // Restarting must not stack a second media-query listener on the first:
       // the previous watcher owns a listener nobody else can reach.
       if (unwatchSystemTheme) unwatchSystemTheme();
