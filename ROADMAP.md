@@ -1991,6 +1991,19 @@ instead of seven copies of the same thing in every project.
   rebuilt it (2)"), green after, and the theme guards of the full suite stay
   green: regression **489 OK**, `npm test` exit 0, full browser suite
   **1273 OK**.
+- **2026-12-21 - Batch 195 (native bridge handles, §9.2):** `src/tools/native.js`
+  has `normalizePluginHandle(handle)` (a function, Android's synchronous
+  `{ remove }`, or nothing → one always-callable no-op) and `callPlugin(plugin,
+  method, ...args)` (resolves `{ ok, value }`, captures a throw as `{ ok: false,
+  error }` and reports a missing method as `unsupported` instead of crashing on
+  the web). Exported from the tools and the package, typed, snippet-covered
+  (helper count 164 → 166). Reusing it inside `media.js`'s Capacitor bridge is
+  the remaining half. Evidence: regression **490 OK**, the guard proven red
+  first (the module did not exist) and then checking the three handle shapes,
+  an async and a sync result, a captured throw and an unsupported method; the
+  framework-UI, a11y, prop-registry and scale gates passed; `npm test` exit 0;
+  the last verified full browser suite is **1273 OK** (the run after this
+  change printed nothing, so it is not claimed).
 ---
 
 ## 1. Where we are (what not to touch)

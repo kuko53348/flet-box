@@ -4170,6 +4170,10 @@ declare module 'flet-box' {
   /** Write rows as CSV, quoting cells that need it. */
   export function toCSV(rows: Array<Array<any>> | Record<string, any>[], options?: { delimiter?: string; header?: string[] | string | false }): string;
   /** A translator over a dictionary of locales, with plural forms and {name} interpolation. */
+  /** A plugin listener handle as a plain, always-callable function (function, { remove } or nothing). */
+  export function normalizePluginHandle(handle: { remove?: Function } | Function | null | undefined): () => void;
+  /** Calls one plugin method and reports { ok, value | error | unsupported } instead of throwing. */
+  export function callPlugin(plugin: Record<string, any> | null, method: string, ...args: any[]): Promise<{ ok: boolean; value?: any; error?: Error; unsupported?: boolean }>;
   /** Calls back with every intersection entry; returns the disconnect. */
   export function observeIntersection(target: Element, callback: (entry: IntersectionObserverEntry, observer?: IntersectionObserver) => void, options?: { root?: Element | null; rootMargin?: string; threshold?: number | number[] }): () => void;
   /** The device safe-area insets in CSS pixels (zeros where there is no notch). */

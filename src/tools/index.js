@@ -7,6 +7,7 @@ export { color } from "./color.js";
 export { parseCSV, toCSV } from "./csv.js";
 export { createI18n } from "./i18n.js";
 export { observeIntersection } from "./intersection.js";
+export { callPlugin, normalizePluginHandle } from "./native.js";
 export { getSafeAreaInsets } from "./insets.js";
 export { formatCode, isFormatted } from "./jsFormat.js";
 export { parseFletBoxModule, printFletBoxModule } from "./fletboxModule.js";

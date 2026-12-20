@@ -12151,6 +12151,37 @@ async function run() {
     clearRouter();
   });
 
+  // ------------------------------------------------- audit batch 195 (2026-12)
+  await t("tools: callPlugin normalizes a plugin's answers", async () => {
+    // Android answers with a synchronous { remove } while the web returns a
+    // promise: every caller wrote the three cases again.
+    const { callPlugin, normalizePluginHandle } = await import("../src/tools/native.js");
+    const removed = [];
+    const android = { remove: () => removed.push("removed") };
+    normalizePluginHandle(android)();
+    ok(removed.length === 1, "the synchronous Android handle did not remove");
+    normalizePluginHandle(() => removed.push("fn"))();
+    ok(removed[1] === "fn", "a function handle did not pass through");
+    normalizePluginHandle(null)(); // must stay a no-op, not a throw
+    const plugin = {
+      async read() {
+        return ["a"];
+      },
+      sync() {
+        return { remove() {} };
+      },
+      fails() {
+        throw new Error("nope");
+      },
+    };
+    ok((await callPlugin(plugin, "read")).value.join() === "a", "async result lost");
+    ok((await callPlugin(plugin, "sync")).ok === true, "sync result lost");
+    const bad = await callPlugin(plugin, "fails");
+    ok(bad.ok === false && bad.error.message === "nope", "a throw was not captured");
+    const none = await callPlugin(plugin, "missing");
+    ok(none.ok === false && none.unsupported === true, "a missing method was not reported");
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

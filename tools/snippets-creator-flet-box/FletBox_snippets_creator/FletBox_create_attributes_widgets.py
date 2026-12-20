@@ -205,6 +205,8 @@ attrs_all_placeholders_complete = {
     'readFileAsText': 'const text = await readFileAsText(file);',
     'downloadFile': 'downloadFile("notes.csv", "a,b", { type: "text/csv" })',
     'trackDrag': 'const stop = trackDrag(handle, { axis: "y", onEnd: (info) => console.log(info.velocity) });',
+    'callPlugin': 'const answer = await callPlugin(Capacitor.Plugins.Share, "share", { title: "x" });',
+    'normalizePluginHandle': 'const off = normalizePluginHandle(handle);',
     'observeIntersection': 'const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));',
     'createI18n': 'const i18n = createI18n({ es: { hello: "Hola" }, en: { hello: "Hello" } }, { locale: "es" });\ni18n.t("hello")',
     'toCSV': 'toCSV([["a", "b"], [1, 2]])',

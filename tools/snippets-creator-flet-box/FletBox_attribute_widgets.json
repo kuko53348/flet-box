@@ -1044,6 +1044,20 @@
       "const stop = trackDrag(handle, { axis: \"y\", onEnd: (info) => console.log(info.velocity) });"
     ]
   },
+  "FletBox widgets callPlugin": {
+    "prefix": "callPlugin",
+    "description": "Make a FletBox widgets callPlugin widget",
+    "body": [
+      "const answer = await callPlugin(Capacitor.Plugins.Share, \"share\", { title: \"x\" });"
+    ]
+  },
+  "FletBox widgets normalizePluginHandle": {
+    "prefix": "normalizePluginHandle",
+    "description": "Make a FletBox widgets normalizePluginHandle widget",
+    "body": [
+      "const off = normalizePluginHandle(handle);"
+    ]
+  },
   "FletBox widgets observeIntersection": {
     "prefix": "observeIntersection",
     "description": "Make a FletBox widgets observeIntersection widget",

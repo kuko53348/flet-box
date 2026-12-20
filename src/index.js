@@ -77,6 +77,8 @@ export {
   toCSV,
   createI18n,
   observeIntersection,
+  callPlugin,
+  normalizePluginHandle,
   getSafeAreaInsets,
   formatCode,
   isFormatted,
