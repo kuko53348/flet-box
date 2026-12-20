@@ -1906,6 +1906,15 @@ instead of seven copies of the same thing in every project.
   measurement. Evidence: the first run failed on the missing `prepend`
   (`document.body.prepend is not a function`) and the second printed
   `headless: ok SPAN hola`; `npm test` exit 0.
+- **2026-12-21 - Batch 181 (headless: more widgets and a press, §9.1):** the
+  Node guard mounts Text, Button, Checkbox and Column and dispatches a real
+  `click` on the button and the checkbox, asserting that `onPress` runs and
+  that the checkbox reports its new state. The minimal DOM now invokes the
+  `on<event>` property on `dispatchEvent`, the way a browser does (the
+  engine binds the press as `onclick`, not as a listener). Evidence: the
+  guard was red first (`the press did not reach onPress (0)`), then green
+  (`headless: ok SPAN hola`); `npm test` exit 0 and the full browser suite
+  **1272 OK**.
 ---
 
 ## 1. Where we are (what not to touch)

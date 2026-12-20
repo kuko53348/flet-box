@@ -46,6 +46,13 @@ class MiniElement extends EventTarget {
   getClientRects() { return []; }
   focus() {}
   blur() {}
+  // The engine binds the press as the `onclick` property, which a real
+  // dispatchEvent invokes; the minimal one has to do the same.
+  dispatchEvent(event) {
+    const handler = this["on" + event.type];
+    if (typeof handler === "function") handler(event);
+    return super.dispatchEvent(event);
+  }
   matches(selector) { return match(this, selector); }
   querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
   querySelectorAll(selector) {
