@@ -1978,6 +1978,10 @@ instead of seven copies of the same thing in every project.
   its whole cycle (the element `el`, `setLoading` present, `open`, `close`,
   `destroy`) on the unified overlay controller. No new gap in the minimal DOM.
   `npm test` exit 0.
+- **2026-12-21 - Batch 193 (headless: the SnackBar fixture, §9.1):** the Node
+  guard builds `SnackBar` with its documented props (the action object
+  included), shows it and checks the element before closing. No new gap in
+  the minimal DOM. `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)

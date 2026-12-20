@@ -293,4 +293,19 @@ dialog.open();
 dialog.close();
 dialog.destroy();
 
+// A snack is a controller with an element and a replayable show().
+const { SnackBar } = await import("../src/widgets/SnackBar.js");
+const snack = SnackBar({
+  message: "saved",
+  duration: 0,
+  bgColor: "#333",
+  color: "#fff",
+  action: { label: "undo", onPress: () => {} },
+  onClose: () => {},
+});
+check(snack && typeof snack.show === "function", "SnackBar did not build");
+snack.show();
+check(snack.getElement() && snack.getElement().nodeType === 1, "no snack element");
+snack.close();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
