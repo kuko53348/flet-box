@@ -12080,6 +12080,32 @@ async function run() {
     }
   });
 
+  // ------------------------------------------------- audit batch 176 (2026-12)
+  await t("Scaffold: a route key shares one mounted screen between paths", () => {
+    // keepAlive is per path; a key is the screen's identity, whatever the path.
+    let built = 0;
+    const counted = () => {
+      built += 1;
+      return W.Text({ text: `shared ${built}` });
+    };
+    const routes = {
+      "/a": { body: counted, key: "shared" },
+      "/b": { body: () => W.Text({ text: "b" }), key: "shared" },
+    };
+    initRouter(routes, "/a");
+    const shell = mount(Scaffold({ routes }));
+    const body = () => shell.querySelector("[data-scaffold-body]");
+    const first = [...body().querySelectorAll("*")].find(
+      (el) => !el.children.length && el.textContent.startsWith("shared "),
+    );
+    ok(first, "the keyed screen did not render");
+    goTo("/b");
+    ok(built === 1, `rebuilt ${built} time(s)`);
+    ok(first.isConnected, "the keyed screen was not reused across paths");
+    shell.remove();
+    clearRouter();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

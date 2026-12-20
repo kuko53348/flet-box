@@ -572,13 +572,21 @@ const baseScaffold = (props = {}) => {
       // A keepAlive route is mounted once and then only shown or hidden: its
       // state (fields, scroll inside it, open panels) is the reason to ask.
       const nextPath = routerApi.getCurrentPath();
-      const keepAlive = Boolean(
-        routeConfig && typeof routeConfig === "object" && routeConfig.keepAlive,
-      );
-      let bodyWidget = keepAlive ? keptScreen(nextPath) : null;
+      // What identifies the mounted body: an explicit route `key` (the screen
+      // is the same whatever the path, like a tab set), or the path itself for
+      // a keepAlive route. Everything else is rebuilt.
+      const routeIdentity =
+        routeConfig && typeof routeConfig === "object"
+          ? routeConfig.key !== undefined
+            ? `key:${routeConfig.key}`
+            : routeConfig.keepAlive
+              ? `path:${nextPath}`
+              : null
+          : null;
+      let bodyWidget = routeIdentity ? keptScreen(routeIdentity) : null;
       const fresh = !bodyWidget;
       if (!bodyWidget) bodyWidget = makeFullSize(toElement(route));
-      if (keepAlive) keepScreen(nextPath, bodyWidget);
+      if (routeIdentity) keepScreen(routeIdentity, bodyWidget);
       // Everything kept stays; the incoming screen joins them.
       const kept = new Set(keptScreens());
       kept.add(bodyWidget);

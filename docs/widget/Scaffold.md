@@ -79,7 +79,7 @@ Scaffold({
 
 Per-route keys the shell understands: `body` (the screen), `appBar`, `bottomBar`, `fab`, `leftNavBar`, `rightNavBar` — each can be a widget or `false`. Omitted keys fall back to the top-level props, and `undefined` values inherit the shell defaults.
 
-`keepAlive: true` keeps that screen mounted after the first visit: navigating away hides it instead of tearing it down (the shell's own cleanup would otherwise drain its handlers), and coming back shows the same element, with its fields, scroll and open panels intact. It lives as long as the shell, so use it for screens whose state is expensive to rebuild, not for every route.
+`keepAlive: true` keeps that screen mounted after the first visit: navigating away hides it instead of tearing it down (the shell's own cleanup would otherwise drain its handlers), and coming back shows the same element, with its fields, scroll and open panels intact. It lives as long as the shell, so use it for screens whose state is expensive to rebuild, not for every route. A route `key` is the same idea by identity instead of path: two routes with the same key are one mounted screen (a tab set that shares a header), while `keepAlive` is per path.
 
 > Router mode calls `initRouter(routes, currentUrl)` once and subscribes the shell to router changes, so the body re-renders on `goTo`/back/forward. Read the [Routing guide](../guides/router.md) for the navigation helpers.
 

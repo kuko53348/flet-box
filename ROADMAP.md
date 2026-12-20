@@ -1855,6 +1855,16 @@ instead of seven copies of the same thing in every project.
   a second `runApp` with `built === 1`; the framework-UI, a11y,
   prop-registry and scale gates passed; bundle accepted; the full browser
   suite **1270 OK** and `npm test` exit 0.
+- **2026-12-20 - Batch 176 (route key, §9.1):** the kept-screen cache is now
+  addressed by an identity, not only a path: a route config with `key` is
+  cached as `key:<key>` (two paths with the same key are one mounted screen,
+  like a tab set sharing a header), and a `keepAlive` route keeps the
+  `path:<path>` identity it already had. Everything else is still rebuilt, so
+  no screen changes behavior without asking. The Scaffold page explains both.
+  Evidence: regression **487 OK**, the guard proven red first (the /a screen
+  was replaced when going to /b) and then asserting it is still connected;
+  the framework-UI, a11y, prop-registry and scale gates passed; bundle
+  accepted; the full browser suite **1271 OK** and `npm test` exit 0.
 ---
 
 ## 1. Where we are (what not to touch)
