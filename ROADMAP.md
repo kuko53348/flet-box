@@ -2161,7 +2161,7 @@ Pure fixes: same API, same intended behaviour, one guard per bug in
 
 - `DroppBox.activeBorderColor` and `TreeView.borderColor` are destructured and never applied (`DroppBox.js:37`, `TreeView.js:50`) ✅.
 - `Slider.update({ value })` fires `onChange` as if the user had gestured (`Slider.js:740-745`) ✅: add `update({ value, silent: true })` or stop echoing programmatic changes.
-- `Input` applies `borderRadius` to the inner wrapper but `bgColor` to the outer container: a square fill behind the pill (`Input.js:394`, `:511-521`; video-touch's `input-pill.md` note).
+- `Input` applies `borderRadius` to the inner wrapper but `bgColor` to the outer container: a square fill behind the pill (`Input.js`) ✅ Batch 294: `bgColor` paints the rounded wrapper.
 
 ### 2.6 Reported across apps (case-by-case verification pending)
 
@@ -3135,6 +3135,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 294 - Input's fill follows its radius (§2.5)
+
+`borderRadius` shaped the field wrapper while a caller's `bgColor` fell through to the outer layout container, painting a square fill behind the pill (and behind the label). `Input` now consumes `bgColor` and applies it to the wrapper after the variant defaults, so an explicit fill wins over the variant's own and is clipped by the same radius. Guard proven red first (`the field wrapper kept its own fill ("transparent")`), then green. npm test exit 0; browser suite 1282 OK, 0 fallos; bundle baseline accepted (+73 B raw in Input.js).
 
 ## Batch 293 - §2.4 audit: every motion row verified against the source
 

@@ -81,6 +81,9 @@ export const Input = (props = {}) => {
     variant = "outlined",
     fullWidth = false,
     borderRadius = 16,
+    // The field wrapper is the painted box (it owns the border and the radius),
+    // so the caller's fill belongs there, not on the outer layout container.
+    bgColor,
 
     iconLeft,
     iconRight,
@@ -521,6 +524,9 @@ export const Input = (props = {}) => {
     wrapperStyles.borderRadius = toREM(borderRadius);
     wrapperStyles.border = `1px solid ${error ? colors.danger : colors.border}`;
   }
+  // An explicit bgColor wins over the variant's own fill, and it paints inside
+  // the radius instead of as a square behind it.
+  if (bgColor !== undefined) wrapperStyles.backgroundColor = bgColor;
 
   inputWrapper = WidgetFactory({
     tag: "div",

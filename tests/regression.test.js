@@ -3561,6 +3561,23 @@ async function run() {
     ok(revealGlyph.textContent === "visibility", "hiding did not swap the icon back");
   });
 
+  await t("Input: a caller's bgColor paints the rounded field, not a square behind it", () => {
+    // `borderRadius` shapes the field wrapper, but `bgColor` fell through to the
+    // outer layout container: a square fill behind a pill (and behind the label).
+    const input = mount(W.Input({ bgColor: colors.primary, borderRadius: 24 }));
+    const wrapper = input.querySelector("[data-fb-field]");
+    ok(wrapper !== null, "the field wrapper was not built");
+    ok(
+      wrapper.style.backgroundColor !== "" && wrapper.style.backgroundColor !== "transparent",
+      `the field wrapper kept its own fill ("${wrapper.style.backgroundColor}") instead of the caller's bgColor`,
+    );
+    ok(
+      !input.style.backgroundColor,
+      `the outer container still paints "${input.style.backgroundColor}" behind the field`,
+    );
+    input.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
