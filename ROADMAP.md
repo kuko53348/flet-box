@@ -3072,3 +3072,7 @@ Moved from the browser: readonly reaches the native field, which keeps its value
 ## Batch 273 - headless: maxLength (§9.1)
 
 Moved from the browser: typing past the cap leaves at most maxLength characters. The first draft read the native attribute (which the widget does not set) and was reverted; this one reads what the field keeps. Green run. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 274 - headless: Input focus and blur (§9.1)
+
+Moved from the browser: the native field forwards focus and blur to the callbacks, in order. First run green. npm test exit 0 and the full browser suite exit 0.

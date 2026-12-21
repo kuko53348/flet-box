@@ -1145,3 +1145,10 @@ const cappedField = Input({ value: "", maxLength: 3 });
 cappedField._input.value = "abcdef";
 cappedField._input.dispatchEvent(new Event("input", { bubbles: true }));
 check(cappedField.getValue().length <= 3, `kept ${cappedField.getValue().length} chars`);
+
+// Moved from the browser: focus and blur reach the field's callbacks.
+const focusSeen = [];
+const focusField = Input({ onFocus: () => focusSeen.push("focus"), onBlur: () => focusSeen.push("blur") });
+focusField._input.dispatchEvent(new Event("focus"));
+focusField._input.dispatchEvent(new Event("blur"));
+check(focusSeen.join() === "focus,blur", `seen ${focusSeen.join()}`);
