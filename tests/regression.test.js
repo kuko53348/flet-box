@@ -9070,6 +9070,21 @@ async function run() {
     el.remove();
   });
 
+  await t("animate: a transform loop keeps the transform already on the element", async() => {
+    // A widget may arrive with its own transform (a card rotated by the app,
+    // another loop's slide). Animating `scale` replaced the whole string, so
+    // the rotation vanished on the first frame.
+    const el = W.Container({ width: 20, height: 20 });
+    el.style.transform = "rotate(45deg)";
+    mount(el);
+    animate(el, "scale", 1, 2, 0);
+    await wait(50);
+    const written = el.style.transform;
+    ok(/rotate\(45deg\)/.test(written), `initial transform lost: "${written}"`);
+    ok(/scale\(2\)/.test(written), `animated scale missing: "${written}"`);
+    el.remove();
+  });
+
   // ------------------------------------------------- audit batch 18 (2026-12)
   await t("Waveform: a seek strip is operable with the keyboard", () => {
     // It announced itself as a slider (role + aria values) but had no tab stop

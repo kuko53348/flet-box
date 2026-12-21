@@ -2149,7 +2149,7 @@ Pure fixes: same API, same intended behaviour, one guard per bug in
 | `AnimatedText` overwrites each step's own `delay`; `delayBetween` is in seconds while everything else is ms; no stagger cap | `AnimatedText.js:94-100` |
 | `spring` with overdamping flips the sign of `initialVelocity` | `easings.js:245-250` ✅ (x'(0) = −v0; the other branches give +v0) |
 | Zero duration can write `NaN` when the first timestamp equals the start time | `animate.js:396-401` |
-| `transform` state is never cleared: it clobbers the widget's initial transform | `animate.js:134,144-154` |
+| `transform` state is never cleared: it clobbers the widget's initial transform | `animate.js` ✅ Batch 292: parts seeded from the element's transform, re-read when it changes |
 | `animate` cannot animate custom properties (`--x`) | `animate.js:266-273` |
 | `ParallaxBox` patches `_cleanup` (which the app contract forbids) and does not listen to motion-mode changes | `ParallaxBox.js:381-384`, `:107-113` |
 | `ProgressBar` indeterminate mode overwrites its stripes animation | `ProgressBar.js:60-80` |
@@ -3135,6 +3135,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 292 - animate() keeps the transform already on the element (§2.4)
+
+Animating one transform function (`scale`) overwrote the widget's whole `transform` string, so a card the app had rotated lost its rotation on the first frame; the engine's parts map also went stale when anything else rewrote the style. The parts are now seeded from whatever transform the element carries, merged in place (a new function is inserted at its canonical position), and re-read when the element's transform no longer matches what the engine last wrote. Guard proven red first (`initial transform lost: "scale(2)"`), then green. npm test exit 0; browser suite 1281 OK, 0 fallos; bundle baseline accepted (+407 B raw in animate.js).
 
 ## Batch 291 - Virtualized grid mode for ListView and GridView (§5.3 follow-up)
 

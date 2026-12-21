@@ -127,14 +127,50 @@ const TRANSFORM_FUNCTIONS = {
 const TRANSFORM_ORDER = Object.keys(TRANSFORM_FUNCTIONS);
 
 /**
- * Live transform parts per widget, so two loops on one element (a slide and a
- * scale) each own a function rather than overwriting the whole string.
- * @type {WeakMap<object, Map<string, number|string>>}
+ * Live transform parts per widget, in the order the element carries them, so
+ * two loops on one element (a slide and a scale) each own a function rather
+ * than overwriting the whole string. `written` is the exact string this engine
+ * last assigned: when the element's transform no longer matches it, someone
+ * else rewrote the style and the parts are re-read from the element instead of
+ * being overwritten from a stale map.
+ * @type {WeakMap<object, { parts: Array<[string, string]>, written: string }>}
  */
-const transformParts = new WeakMap();
+const transformState = new WeakMap();
 
 /**
- * Merges one transform function into the widget's `transform` string.
+ * Parses a CSS transform string into ordered `[name, value]` pairs.
+ * @param {string} text
+ * @returns {Array<[string, string]>}
+ */
+const parseTransform = (text) =>
+  Array.from(
+    String(text || "").matchAll(/([A-Za-z][\w-]*)\(([^)]*)\)/g),
+    (match) => [match[1], match[2].trim()],
+  );
+
+/**
+ * The transform state of an element, seeded from whatever transform it already
+ * carries (an app's rotation, a previous loop's slide) and re-read when the
+ * style changed behind the engine's back.
+ *
+ * @param {HTMLElement|object} widget
+ * @returns {{ parts: Array<[string, string]>, written: string }}
+ */
+const readTransformState = (widget) => {
+  const current = widget?.style?.transform ?? "";
+  let state = transformState.get(widget);
+  if (!state) {
+    state = { parts: parseTransform(current), written: current };
+    transformState.set(widget, state);
+  } else if (state.written !== current) {
+    state.parts = parseTransform(current);
+  }
+  return state;
+};
+
+/**
+ * Merges one transform function into the widget's `transform` string, keeping
+ * every function already there.
  *
  * @param {HTMLElement} widget   - The element to write on.
  * @param {string}      property - A key of {@link TRANSFORM_FUNCTIONS}.
@@ -142,15 +178,26 @@ const transformParts = new WeakMap();
  * @returns {void}
  */
 const writeTransformPart = (widget, property, value) => {
-  let parts = transformParts.get(widget);
-  if (!parts) {
-    parts = new Map();
-    transformParts.set(widget, parts);
+  const state = readTransformState(widget);
+  const formatted = formatTransformValue(property, value);
+  const existing = state.parts.find(([name]) => name === property);
+  if (existing) {
+    existing[1] = formatted;
+  } else {
+    // A new function goes where the canonical order puts it, so a translate
+    // still happens before a rotate even when the loop that adds it starts
+    // last; functions the engine does not know keep their own place.
+    const rank = TRANSFORM_ORDER.indexOf(property);
+    const before = state.parts.findIndex(([name]) => {
+      const other = TRANSFORM_ORDER.indexOf(name);
+      return other !== -1 && other > rank;
+    });
+    if (rank !== -1 && before !== -1) state.parts.splice(before, 0, [property, formatted]);
+    else state.parts.push([property, formatted]);
   }
-  parts.set(property, formatTransformValue(property, value));
-  widget.style.transform = TRANSFORM_ORDER.filter((name) => parts.has(name))
-    .map((name) => `${name}(${parts.get(name)})`)
-    .join(" ");
+  const next = state.parts.map(([name, part]) => `${name}(${part})`).join(" ");
+  state.written = next;
+  widget.style.transform = next;
 };
 
 /**
@@ -192,7 +239,7 @@ const readAnimatedValue = (widget, property) => {
     return computed !== undefined ? computed : 0;
   }
   if (TRANSFORM_FUNCTIONS[property]) {
-    const stored = transformParts.get(widget)?.get(property);
+    const stored = readTransformState(widget).parts.find(([name]) => name === property)?.[1];
     if (stored !== undefined) return stored;
     return TRANSFORM_FUNCTIONS[property].neutral;
   }
