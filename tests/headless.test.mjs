@@ -1118,3 +1118,12 @@ const multiOptions = multi.querySelectorAll("[role=option]");
 check(multiOptions.length === 3, "no options rendered");
 multiOptions[1].dispatchEvent(new Event("click"));
 check(multiSeen[0] && multiSeen[0].join() === "Uno,Dos", "the toggle was not reported");
+
+// Moved from the browser: moving an item between the panes.
+const transferSeen = [];
+const transfer = W.TransferList({ items: ["A", "B", "C"], value: ["B"], onChange: (values) => transferSeen.push(values) });
+const transferPanes = transfer.querySelectorAll("[role=listbox]");
+check(transferPanes.length === 2, "no panes");
+transferPanes[0].querySelector("[data-value=A]").dispatchEvent(new Event("click"));
+transfer.querySelector("[data-move=right]").dispatchEvent(new Event("click"));
+check(transferSeen[0] && transferSeen[0].join() === "A,B", "the move was not reported");
