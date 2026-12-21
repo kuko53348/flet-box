@@ -3364,6 +3364,10 @@ declare module 'flet-box' {
   export interface BlurContainerProps extends CommonProps {
     children?: Widget[] | Widget | string;
     child?: Widget | string;
+    /** Width of the wrapper; defaults to "fit-content" so it hugs its content. */
+    width?: number | string;
+    /** Maximum width of the wrapper; defaults to "100%". */
+    maxWidth?: number | string;
     /** Blur amount (px) of the back canvas; the front content stays sharp. */
     blur?: number;
     /** Alias of `blur`. */

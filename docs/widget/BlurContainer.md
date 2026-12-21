@@ -54,6 +54,8 @@ const glass = BlurContainer({
 | --- | --- | --- |
 | `children` | `Widget[] \| Widget \| string` | Front content, kept sharp above the blurred canvas. |
 | `child` | `Widget \| string` | Single front child; `children` wins when both are set. |
+| `width` | `number \| string` | Width of the wrapper; defaults to `"fit-content"` so it hugs its content. |
+| `maxWidth` | `number \| string` | Maximum width of the wrapper; defaults to `"100%"`. |
 | `blur` | `number` | Blur amount (px, default 6) of the back canvas; 0 keeps it sharp. Aliases: `bgBlur`, `backdropBlur` (precedence in that order). |
 | `bgBlur` | `number` | Alias of `blur`. |
 | `backdropBlur` | `number` | Alias of `blur`, consumed by the canvas instead of reaching the wrapper; with no image it is the frosted-glass amount. |

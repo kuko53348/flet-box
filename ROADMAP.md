@@ -3116,3 +3116,12 @@ Moved from the browser: onSelect fires once on the transition to selected and on
 ## Batch 284 - Tabs.alignment anchors a hugging bar (§2.6, §5.2)
 
 `Tabs({ fullWidth: false, alignment: "center" | "right" })` used to accept the prop and ignore it. The bar now anchors its tabs with auto margins (left / center / right), which keeps a scrolling bar able to reach its own start; a full-width bar still fills the row. Guard added to the headless harness and to the browser regression suite (1279 OK, 0 fallos). Docs and JSDoc updated, bundle baseline accepted (+180 B in Tabs.js). npm test exit 0.
+
+## Batch 285 - documentation gaps from unpack --diff (BlurContainer, Reveal, SettingsScreen)\n\n
+╔══════════════════════════════════════════════════════════════╗
+║       📦 FletBox unpack  120 widgets · flet-box@1.2.2        ║
+╚══════════════════════════════════════════════════════════════╝
+
+   /Users/maenysjavierquesadareyes/Desktop/framework/flet-box/.fletbox/api/api.json — the whole verified surface, for the AI agent inside this app
+
+  🔬  0/120 widgets disagree with themselves ──────── went from 3/120 widgets with code-only props to 0/120. Added docs/widget/Reveal.md and docs/widget/SettingsScreen.md (previously documented only in guides or not at all), and declared width/maxWidth in BlurContainerProps with their page rows. check-docs-props: 0 findings; generator check: 106 pages current; npm test exit 0; browser suite 1279 OK, 0 fallos.\n
