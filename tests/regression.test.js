@@ -12261,6 +12261,31 @@ async function run() {
     clearRouter();
   });
 
+  // ------------------------------------------------- audit batch 202 (2026-12)
+  await t("Scaffold: re-declaring a path with another screen does not reuse the old one", () => {
+    // The kept-screen identity was only the path: a route that now points at
+    // another component kept showing the previous one.
+    let built = 0;
+    const first = () => {
+      built += 1;
+      return W.Text({ text: `first ${built}` });
+    };
+    const second = () => {
+      built += 1;
+      return W.Text({ text: `second ${built}` });
+    };
+    const home = () => W.Text({ text: "home" });
+    const map1 = { "/": home, "/a": { body: first, keepAlive: true } };
+    initRouter(map1, "/a");
+    const shell = mount(Scaffold({ routes: map1 }));
+    ok(built === 1, `built ${built}`);
+    const map2 = { "/": home, "/a": { body: second, keepAlive: true } };
+    initRouter(map2, "/a");
+    ok(built === 2, `the old screen was reused (${built})`);
+    shell.remove();
+    clearRouter();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

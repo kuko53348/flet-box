@@ -68,6 +68,10 @@ const urlFor = (path, search = "") => {
     : `${withBase(path)}${suffix}`;
 };
 
+// The flattened form of each route map object (see initRouter): the same map
+// object keeps the same entry identities.
+const routeMaps = new WeakMap();
+
 const titleFor = (path) => {
   if (!path) return null;
   if (routerState.routeTitles[path]) return routerState.routeTitles[path];
@@ -344,10 +348,19 @@ export const initRouter = (routesConfig, initialPath = null, options = {}) => {
   // A path that stops existing cannot be visited again: its kept screen
   // would stay mounted (and retained) for the app's life. Only the paths this
   // router owned before are touched, so another embedded router keeps its own.
-  const previousPaths = new Set(Object.keys(routerState.routes));
-  routerState.routes = flattenRoutes(routesConfig);
-  for (const gone of previousPaths) {
-    if (!(gone in routerState.routes)) dropKeptScreen(`path:${gone}`);
+  const previousRoutes = routerState.routes;
+  // The same route map object flattens to the same entries: keeping that
+  // identity is what lets a kept screen tell "the same route" from "the same
+  // path pointing at another screen".
+  let flattened = routeMaps.get(routesConfig);
+  if (!flattened) {
+    flattened = flattenRoutes(routesConfig);
+    if (routesConfig && typeof routesConfig === "object") routeMaps.set(routesConfig, flattened);
+  }
+  routerState.routes = flattened;
+  for (const [gone, entry] of Object.entries(previousRoutes)) {
+    // The path is gone, or it now names a different screen.
+    if (routerState.routes[gone] !== entry) dropKeptScreen(`path:${gone}`);
   }
   // A key no route declares any more is as gone as a path: its kept screen
   // would otherwise stay mounted (and retained) for the app's life.

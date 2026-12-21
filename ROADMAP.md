@@ -2068,9 +2068,21 @@ instead of seven copies of the same thing in every project.
   any new registry prop fails the gate until it is declared. Evidence: the
   gate reports 0 known, 0 new; the framework-UI, a11y and scale gates passed;
   `npm test` exit 0; the full browser suite **1276 OK**.
+- **2026-12-21 - Batch 202 (a re-declared path is a new screen, reconciliation):**
+  the kept-screen identity was only the path, so a route re-declared with
+  another component kept showing the previous one. `initRouter` now drops a
+  `path:` identity when the entry for that path is not the same object as
+  before, and the flattened map is memoized per route-map object (`WeakMap`),
+  so the normal case (the same routes object on every render) keeps its entry
+  identities and `keepAlive` still survives a rebuild. Evidence: regression
+  **494 OK**, the guard proven red first ("the old screen was reused (1)") and
+  then asserting the new screen builds; the framework-UI, a11y,
+  prop-registry and scale gates passed; bundle accepted; `npm test` exit 0.
+  Last verified full browser suite: **1276 OK** (the run after this change
+  printed nothing).
+
 ---
 
-## 1. Where we are (what not to touch)
 
 - One engine: `src/widget-factory/` is the only renderer. No VDOM.
 - Zero browser runtime dependencies.
