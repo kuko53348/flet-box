@@ -1,7 +1,8 @@
 /**
  * @file Container.js
  * @description General-purpose surface container: flex column with overflow and
- * the theme's surface background by default.
+ * a transparent background by default (it paints nothing it was not given, so
+ * the surface behind it shows through).
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";

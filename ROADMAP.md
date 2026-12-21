@@ -2165,18 +2165,18 @@ Pure fixes: same API, same intended behaviour, one guard per bug in
 
 ### 2.6 Reported across apps (case-by-case verification pending)
 
-- **`Scaffold` forces `flex:1/min-height:0` on the body and never resets scroll on route change** (`Scaffold.js:241-252`, `:526-529`): every screen must be its own scroller, and one app subscribes globally to zero every descendant's `scrollTop`.
+- **`Scaffold` forces `flex:1/min-height:0` on the body and never resets scroll on route change** (`Scaffold.js:241-252`, `:526-529`): every screen must be its own scroller, and one app subscribes globally to zero every descendant's `scrollTop`. The scroll half is fixed: a route change remembers the old offset and restores the new route's (`Scaffold.js:611-617`); the sizing is deliberate (`makeFullSize`, `:260-268`).
 - **The system theme overrides a brand palette at boot** (`runApp` applies the system theme): bombotiki works around it by registering the brand and calling `setTheme` on import.
 - **Module-scope tokens freeze the boot theme** (`const TONES = { bg: colors.card }`): live getters are needed, or a gate that flags it.
 - **`useState` returns a callable proxy**: 37 call sites across five apps unwrap it by hand with `.valueOf()`, and one broke by doing that on an array.
-- **`Audio` is a half-widget**: unclear method surface, apps drive the native element; `onError` was added in Batch 287 (native error Event), the method surface is still open.
+- **`Audio` is a half-widget**: unclear method surface, apps drive the native element; `onError` was added in Batch 287 (native error Event), the method surface is still open. ✅ The surface is implemented and typed: `playAudio`, `pauseAudio`, `stop`, `seekTo`, `seekToPercent`, `getCurrentTime`, `getDuration`, `getProgressPercent`, `volumeUp`, `volumeDown`, `muteAudio`, `unmuteAudio`, `isPlaying` (`Audio.js:423-526`, `index.d.ts:3477-3491`).
 - **`Image.onError`** — fixed in Batch 286: docs and types now say `(event: Event) => void`, matching the DOM Event the engine passes.
-- **`SnackBar.show()` is single-shot**: a closed instance cannot be replayed.
-- **Paths without a trailing slash break relative asset URLs** (leyes-de-transito uses `<base href="./">`).
-- **`Card` has no `box-sizing: border-box`**: never give a padded Card `width:'100%'`.
-- **`Tabs.alignment` is documented but a no-op** (`Tabs.js:33,87`).
-- **`Switch` always paints a label**: box-music rebuilds the switch by hand.
-- **`_cleanup` used as the only teardown hook for a rAF loop** (musicUI): document `onUnmount` as the single disposer.
+- **`SnackBar.show()` is single-shot**: a closed instance cannot be replayed. ✅ `show()` re-arms the same toast (`SnackBar.js:131-143`).
+- **Paths without a trailing slash break relative asset URLs** (leyes-de-transito uses `<base href="./">`). ✅ Router side: the base is normalized without a trailing slash and joined with one (`Router.js:180-192`); relative assets are an app deployment concern, solved with `<base href>`.
+- **`Card` has no `box-sizing: border-box`**: never give a padded Card `width:'100%'`. ✅ `Card.js:27`.
+- **`Tabs.alignment` is documented but a no-op** (`Tabs.js:33,87`). ✅ Batch 284 (`Tabs.js:195`).
+- **`Switch` always paints a label**: box-music rebuilds the switch by hand. ✅ `showLabel` / `isLabelled` (`Switch.js:24,98-100`).
+- **`_cleanup` used as the only teardown hook for a rAF loop** (musicUI): document `onUnmount` as the single disposer. ✅ Documented: `docs/guides/widget-structure.md:103`.
 - **Documentation drift**: `Container.js:3-4` says "surface background by default" while the code is `bgColor = "transparent"` (`:15`).
 
 **Exit of Phase 0:** `npm test` green, browser suites green, one new guard per
@@ -3135,6 +3135,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 295 - §2.6 audit: verified reports closed, Container's doc matched its code
+
+Every remaining §2.6 report was checked against the source: Scaffold already remembers each route's scroll offset, Audio's method surface is implemented and typed, `SnackBar.show()` re-arms, Card is border-box, `Tabs.alignment` works, Switch honours `showLabel`, and `onUnmount` is documented as the single disposer; the base-path note is an app deployment concern solved with `<base href>`. Their bullets are marked ✅ with the proving line. Container's JSDoc claimed a surface background by default while the code paints transparent: the comment now matches the code. No behavior changed. npm test exit 0.
 
 ## Batch 294 - Input's fill follows its radius (§2.5)
 
