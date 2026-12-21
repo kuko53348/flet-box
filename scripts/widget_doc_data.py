@@ -436,6 +436,9 @@ DESCRIPTION_FALLBACKS = []
 # shared name needs the page that disagrees to say so here — otherwise writing
 # one widget's row silently rewrites every other page that uses the name.
 WIDGET_DESC = {
+    "Audio": {
+        "onError": 'Fired with the native DOM error event when the source fails to load; the argument is the Event.',
+    },
     "Image": {
         "onLoad": 'Fired with the native DOM `load` event once the image decodes; the argument is the `Event`.',
         "onError": 'Fired with the native DOM `error` event when the source fails to load; the argument is the `Event`.',

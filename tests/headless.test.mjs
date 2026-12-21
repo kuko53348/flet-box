@@ -1281,3 +1281,12 @@ check(
   imageEvents[0] && imageEvents[0][0] === "error" && imageEvents[0][1] === "error",
   "image event " + JSON.stringify(imageEvents[0]),
 );
+
+// Audio reports a load failure through onError with the native event.
+const audioErrors = [];
+const failingAudio = Audio({
+  src: "missing.mp3",
+  onError: (e) => audioErrors.push(e && e.type),
+});
+failingAudio.dispatchEvent(new Event("error"));
+check(audioErrors[0] === "error", "audio error " + audioErrors[0]);

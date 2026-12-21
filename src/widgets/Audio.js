@@ -31,6 +31,7 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @param {Function} [props.onTimeUpdate] - Fired on each timeupdate event. Receives `(currentTime, duration, percentPlayed)`.
  * @param {Function} [props.onProgress] - Fired on each timeupdate event with only the percent value.
  * @param {Function} [props.onLoad] - Fired once when the duration is successfully resolved. Receives `(duration)`.
+ * @param {Function} [props.onError] - Fired when the source fails to load. Receives the native error Event.
  * @param {string} [props.mediaTitle] - Lock-screen/notification title (Media Session metadata).
  * @param {string} [props.mediaArtist] - Lock-screen/notification artist.
  * @param {string} [props.mediaAlbum] - Lock-screen/notification album.
@@ -54,6 +55,7 @@ export const Audio = (props = {}) => {
     onTimeUpdate,
     onProgress,
     onLoad,
+    onError,
     mediaTitle,
     mediaArtist,
     mediaAlbum,
@@ -324,7 +326,10 @@ export const Audio = (props = {}) => {
     }
     if (onEnd) onEnd();
   });
-  audio.addEventListener("error", (e) => console.warn("[Audio] Error:", e));
+  audio.addEventListener("error", (e) => {
+    if (onError) onError(e);
+    else console.warn("[Audio] Error:", e);
+  });
 
   // Kick off duration detection immediately; if unavailable after 2 s, use fetch fallback
   let fallbackTimer = null;

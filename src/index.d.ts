@@ -3457,6 +3457,8 @@ declare module 'flet-box' {
     onTimeUpdate?: (current: number, duration: number, percent: number) => void;
     onProgress?: (percent: number) => void;
     onLoad?: (duration: number) => void;
+    /** Called with the native DOM error Event when the source fails to load. */
+    onError?: (event: Event) => void;
     /** Lock-screen/notification title (Media Session metadata). */
     mediaTitle?: string;
     /** Lock-screen/notification artist. */

@@ -34,6 +34,7 @@ const track = Audio({
 | `onTimeUpdate` | `(current: number, duration: number, percent: number) => void` | Fired repeatedly as the playback position changes. |
 | `onProgress` | `(percent: number) => void` | Fired as the media buffers. |
 | `onLoad` | `(duration: number) => void` | Fired when the media finishes loading. |
+| `onError` | `(event: Event) => void` | Fired with the native DOM error event when the source fails to load; the argument is the Event. |
 | `mediaTitle` | `string` | Title for the media. |
 | `mediaArtist` | `string` | The `mediaArtist` value for the widget. |
 | `mediaAlbum` | `string` | The `mediaAlbum` value for the widget. |

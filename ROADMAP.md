@@ -2169,7 +2169,7 @@ Pure fixes: same API, same intended behaviour, one guard per bug in
 - **The system theme overrides a brand palette at boot** (`runApp` applies the system theme): bombotiki works around it by registering the brand and calling `setTheme` on import.
 - **Module-scope tokens freeze the boot theme** (`const TONES = { bg: colors.card }`): live getters are needed, or a gate that flags it.
 - **`useState` returns a callable proxy**: 37 call sites across five apps unwrap it by hand with `.valueOf()`, and one broke by doing that on an array.
-- **`Audio` is a half-widget**: unclear method surface, apps drive the native element, no `onError`.
+- **`Audio` is a half-widget**: unclear method surface, apps drive the native element; `onError` was added in Batch 287 (native error Event), the method surface is still open.
 - **`Image.onError`** — fixed in Batch 286: docs and types now say `(event: Event) => void`, matching the DOM Event the engine passes.
 - **`SnackBar.show()` is single-shot**: a closed instance cannot be replayed.
 - **Paths without a trailing slash break relative asset URLs** (leyes-de-transito uses `<base href="./">`).
@@ -3129,3 +3129,7 @@ Moved from the browser: onSelect fires once on the transition to selected and on
 ## Batch 286 - Image event callback contract (§2.6)
 
 The engine passes the native DOM Event to onLoad and onError, but ImageProps and the doc table promised Widget. Types and docs now say (event: Event) => void, with the Image doc overrides in widget_doc_data; a headless guard asserts the callback receives the Event. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 287 - Audio onError contract (§2.6)
+
+Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
