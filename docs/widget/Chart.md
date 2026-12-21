@@ -120,6 +120,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `role` | `string` | The `role` value for the widget. |
 | `lang` | `string` | The `lang` value for the widget. |
 | `dir` | `'ltr' \| 'rtl' \| 'auto' \| string` | The `dir` value for the widget. |
+| `caption` | `string` | The `caption` value for the widget. |
+| `buttonText` | `string` | Text for the button. |
 | `inset` | `Size` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
 | `left` | `Size` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
 | `bottom` | `Size` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |

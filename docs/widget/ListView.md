@@ -37,6 +37,7 @@ const list = ListView({
 | `onEndReachedThreshold` | `number` | How close to the end (in items or px) triggers `onEndReached`. |
 | `onVisibleRangeChange` | `(range: { start: number; end: number }) => void` | Event handler for the `onVisibleRangeChange` event. |
 | `onRefresh` | `(done: () => void) => void` | Pull-to-refresh handler; call the provided `done()` when finished. |
+| `refreshing` | `boolean` | The `refreshing` value for the widget. |
 | `ListHeaderComponent` | `(() => Widget) \| Widget` | Widget or builder rendered above the list content. |
 | `ListFooterComponent` | `(() => Widget) \| Widget` | Widget or builder rendered below the list content. |
 | `ListEmptyComponent` | `(() => Widget) \| Widget` | Widget or builder shown when there is no data. |
@@ -113,6 +114,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `role` | `string` | The `role` value for the widget. |
 | `lang` | `string` | The `lang` value for the widget. |
 | `dir` | `'ltr' \| 'rtl' \| 'auto' \| string` | The `dir` value for the widget. |
+| `caption` | `string` | The `caption` value for the widget. |
+| `buttonText` | `string` | Text for the button. |
 | `inset` | `Size` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
 | `left` | `Size` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
 | `bottom` | `Size` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |

@@ -68,6 +68,9 @@ declare module 'flet-box' {
     bottom?: Size;
     left?: Size;
     inset?: Size;
+    /** Text aliases the registry routes as textContent on every widget. */
+    buttonText?: string;
+    caption?: string;
     // The HTML attributes and events the engine routes on every widget.
     dir?: 'ltr' | 'rtl' | 'auto' | string;
     lang?: string;
@@ -716,6 +719,8 @@ declare module 'flet-box' {
     /** Fired with the virtual window ({ start, end }) every time it moves. */
     onVisibleRangeChange?: (range: { start: number; end: number }) => void;
     onRefresh?: (done: () => void) => void;
+    /** A refresh is in flight (the indicator, not the request). */
+    refreshing?: boolean;
     ListHeaderComponent?: (() => Widget) | Widget;
     ListFooterComponent?: (() => Widget) | Widget;
     ListEmptyComponent?: (() => Widget) | Widget;

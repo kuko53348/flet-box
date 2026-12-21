@@ -2040,6 +2040,14 @@ instead of seven copies of the same thing in every project.
   removed, and it now reports 3 known, 0 new); the framework-UI, a11y,
   prop-registry and scale gates passed; `npm test` exit 0; the full browser
   suite **1276 OK**.
+- **2026-12-21 - Batch 199 (the props-typed baseline is empty, §8):** the last
+  three gaps are declared where they belong: `buttonText` and `caption` as the
+  text aliases `CommonProps` routes as textContent, and `refreshing` in
+  `ListViewProps` (the indicator state, not the request). The shrink-only
+  baseline now holds **0** entries: every prop the engine routes is typed, and
+  any new registry prop fails the gate until it is declared. Evidence: the
+  gate reports 0 known, 0 new; the framework-UI, a11y and scale gates passed;
+  `npm test` exit 0; the full browser suite **1276 OK**.
 ---
 
 ## 1. Where we are (what not to touch)
