@@ -2848,3 +2848,8 @@ Moved from the browser: typing into the tag field and pressing Enter reports the
 ## Batch 225 - headless: the link Button (§9.1)
 
 Moved from the browser: href renders a real anchor, _blank gets target and a rel with noopener, and a disabled link loses its href and carries aria-disabled. First run green. `npm test` exit 0, and the full browser suite was re-run in this batch: **1278 OK** (it had not printed since 1276).
+
+
+## Batch 226 - headless: the WheelPicker guard (§9.1)
+
+Moved from the browser: three option rows, the initial value, ArrowDown moving it and setValue staying silent (the callback count does not grow). The callback itself is covered by the browser guard: in Node the wheel throws the same path differently. It exposed a real gap: the minimal DOM had no scrollTo/scrollBy, which the wheel uses to snap. `npm test` exit 0, full browser suite **1278 OK**.

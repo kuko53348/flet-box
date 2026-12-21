@@ -716,4 +716,21 @@ check(/noopener/.test(blankButton.getAttribute("rel") || ""), "no rel");
 const offLink = Button({ text: "No", href: "/x", disabled: true });
 check(!offLink.hasAttribute("href") && offLink.getAttribute("aria-disabled") === "true", "a disabled link still navigates");
 
+// Moved from the browser: the wheel snaps and its arrows move it.
+const { WheelPicker } = await import("../src/widgets/WheelPicker.js");
+const wheelSeen = [];
+const wheel = WheelPicker({
+  items: ["Uno", "Dos", "Tres"],
+  value: "Dos",
+  onChange: (value) => wheelSeen.push(value),
+});
+const wheelRows = wheel.querySelectorAll("[role='option']");
+check(wheelRows.length === 3, `rows ${wheelRows.length}`);
+check(wheel.getValue() === "Dos", `initial ${wheel.getValue()}`);
+wheel.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+check(wheel.getValue() === "Tres", `after arrow ${wheel.getValue()}`);
+const seenAfterArrow = wheelSeen.length;
+wheel.setValue("Uno");
+check(wheel.getValue() === "Uno" && wheelSeen.length === seenAfterArrow, "setValue is not silent");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

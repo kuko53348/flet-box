@@ -53,6 +53,19 @@ class MiniElement extends EventTarget {
   getClientRects() { return []; }
   focus() {}
   blur() {}
+  // Scrolling methods: the offset is applied, nothing is painted.
+  scrollTo(options) {
+    if (options && typeof options === "object") {
+      if (typeof options.top === "number") this.scrollTop = options.top;
+      if (typeof options.left === "number") this.scrollLeft = options.left;
+    }
+  }
+  scrollBy(options) {
+    this.scrollTo({
+      top: (this.scrollTop || 0) + (options && options.top) || 0,
+      left: (this.scrollLeft || 0) + (options && options.left) || 0,
+    });
+  }
   // Media elements: the framework binds these, and a browser without a device
   // still resolves play().
   play() {
