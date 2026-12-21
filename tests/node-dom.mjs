@@ -53,6 +53,12 @@ class MiniElement extends EventTarget {
   getClientRects() { return []; }
   focus() {}
   blur() {}
+  // Media elements: the framework binds these, and a browser without a device
+  // still resolves play().
+  play() {
+    return Promise.resolve();
+  }
+  pause() {}
   contains(node) {
     let current = node;
     while (current) {

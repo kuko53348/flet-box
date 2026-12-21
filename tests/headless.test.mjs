@@ -517,4 +517,20 @@ const player = Video({ src: "clip.mp4", width: 240, height: 140, autoplay: false
 check(player && player.tagName === "VIDEO", "Video did not build a video element");
 check(player.controls === true && player.muted === true, "Video lost its media properties");
 
+// The same for audio, with its callbacks and volume.
+const { Audio } = await import("../src/widgets/Audio.js");
+const sound = Audio({
+  src: "song.mp3",
+  autoplay: false,
+  controls: true,
+  loop: false,
+  muted: true,
+  volume: 0.5,
+  onPlay: () => {},
+  onPause: () => {},
+  onEnd: () => {},
+  onLoad: () => {},
+});
+check(sound && sound.tagName === "AUDIO", "Audio did not build an audio element");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

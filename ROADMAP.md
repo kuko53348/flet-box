@@ -2759,3 +2759,8 @@ The Node guard builds `InstallButton` with its documented props. It renders from
 ## Batch 212 - headless: the Video fixture (§9.1)
 
 The Node guard builds `Video` from a local src and checks it is a real `<video>` whose media options arrived as properties (`controls`, `muted`), not as CSS. No new gap. `npm test` exit 0.
+
+
+## Batch 213 - headless: the Audio fixture (§9.1)
+
+The Node guard builds `Audio` with its documented props (src, media options, volume, the four callbacks) and checks the element is an `<audio>`. It exposed a real gap: the widget binds `audio.play`/`audio.pause`, so the minimal DOM now has them (play resolves). `npm test` exit 0.
