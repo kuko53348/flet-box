@@ -2983,3 +2983,8 @@ Moved from the browser: a card with an action is pressable and one click runs on
 ## Batch 252 - headless: Input validation (§9.1)
 
 Moved from the browser: an email validation judges a wrong value false and a right one true, and reset() empties the field. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 253 - headless: TagInput Backspace (§9.1)
+
+Moved from the browser: Backspace on the empty field removes the last tag and reports the shortened list. First run green. `npm test` exit 0 and the full browser suite exit 0.

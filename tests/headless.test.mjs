@@ -1008,4 +1008,12 @@ check(emailField.isValid() === true, "a right email was invalid");
 emailField.reset();
 check(emailField.getValue() === "", "reset did not clear");
 
+// Moved from the browser: Backspace on an empty field drops the last tag.
+const backTags = [];
+const backField = TagInput({ tags: ["uno", "dos"], onChange: (tags) => backTags.push(tags) });
+backField
+  .querySelector("input")
+  .dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
+check(backTags[0] && backTags[0].join() === "uno", `tags ${backTags[0]}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
