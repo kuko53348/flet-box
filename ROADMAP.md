@@ -2878,3 +2878,8 @@ Moved from the browser: pressing a radio reports true and leaves it aria-checked
 ## Batch 231 - headless: the OTP guard (§9.1)
 
 Moved from the browser: four boxes, a typed digit becomes part of the value, and setValue fills the code. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 232 - headless: Slider keyboard (§9.1)
+
+Moved from the browser: ArrowRight raises the value by one step and ArrowLeft lowers it, read through getValue(). First run green. `npm test` exit 0 and the full browser suite exit 0.

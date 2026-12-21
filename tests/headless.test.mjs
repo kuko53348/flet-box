@@ -781,4 +781,11 @@ check(otp.getValue().startsWith("1"), `value ${otp.getValue()}`);
 otp.setValue("1234");
 check(otp.getValue() === "1234", `setValue ${otp.getValue()}`);
 
+// Moved from the browser: the slider answers its arrow keys.
+const keyboardSlider = Slider({ value: 3, min: 0, max: 10, step: 1 });
+keyboardSlider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+check(keyboardSlider.getValue() === 4, `ArrowRight gave ${keyboardSlider.getValue()}`);
+keyboardSlider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
+check(keyboardSlider.getValue() === 3, `ArrowLeft gave ${keyboardSlider.getValue()}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
