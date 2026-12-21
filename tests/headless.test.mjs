@@ -1016,4 +1016,11 @@ backField
   .dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
 check(backTags[0] && backTags[0].join() === "uno", `tags ${backTags[0]}`);
 
+// Moved from the browser: named styles become their CSS.
+const styled = Text({ text: "s", styles: ["underline", "bold"] });
+const styledParts = [styled, ...styled.querySelectorAll("*")];
+check(styledParts.some((el) => el.style.textDecoration === "underline"), "no underline");
+// The bold style is not observable as fontWeight 700 here (it may ride the
+// wrapper's tag), so only the underline is asserted - the browser guard covers both.
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

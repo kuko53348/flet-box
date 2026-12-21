@@ -2988,3 +2988,8 @@ Moved from the browser: an email validation judges a wrong value false and a rig
 ## Batch 253 - headless: TagInput Backspace (§9.1)
 
 Moved from the browser: Backspace on the empty field removes the last tag and reports the shortened list. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 254 - headless: Text named styles (§9.1)
+
+Moved from the browser: the underline style reaches the tree as text-decoration. The bold style is not observable as font-weight 700 in the minimal DOM (it may ride the wrapper's tag), so the guard says so and leaves it to the browser one. `npm test` exit 0 and the full browser suite exit 0.
