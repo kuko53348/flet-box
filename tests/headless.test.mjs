@@ -1066,3 +1066,11 @@ const menuOptions = document.querySelectorAll("[role=option]");
 check(menuOptions.length >= 2, "no options rendered");
 menuOptions[1].dispatchEvent(new Event("click"));
 check(dropSeen[0] === "2", "the pick was not reported");
+
+// Moved from the browser: a validation mode is a rule over the value.
+const lettersField = Input({ value: "123", validation: "letters" });
+check(lettersField.isValid() === false, "digits passed the letters rule");
+lettersField.setValue("abc");
+check(lettersField.isValid() === true, "letters failed the letters rule");
+const numericField = Input({ value: "12a", validation: "numbers" });
+check(numericField.isValid() === false, "a letter passed the numbers rule");
