@@ -2217,7 +2217,9 @@ silent.
   `"[object Object]"` and is silently dropped by the browser
   (`processProps.js:200`, `tools.js:141-147`). Support them for real with the
   existing breakpoint table (one shared listener, re-applied on crossing), or
-  at least warn. Proposal: support them. **M**
+  at least warn. Proposal: support them. **M** ✅ Style props resolve through
+  `pick()` and repaint on a crossing (`widgetFactory.js:116-127,267,396`; two
+  browser guards).
 - **Honest style escape hatch**: `style` is rejected with a warning
   (`processProps.js:39-45`) while any unknown key is applied as an inline style
   anyway (`:112-113`). Offer an explicit `css`/`cssText` and decide what an
@@ -3139,6 +3141,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 299 - §3.1 audit: responsive props already follow the breakpoint
+
+`padding: { xs: 8, md: 16 }` no longer reaches CSS as `"[object Object]"`: `processProps` resolves a plain object on a style prop through `pick()`, and a widget carrying one subscribes once to `onBreakpointChange` and re-applies its props when the window crosses a step (`widgetFactory.js:116-127,267,396`; `breakpoints.js` keeps the single window resize listener). Two browser guards cover the value at 400px/1200px and the repaint after a crossing (`tests/regression.test.js:8999,9019`). Marked ✅; no code changed.
 
 ## Batch 298 - Missing HTML attributes joined the registry (§3.1)
 
