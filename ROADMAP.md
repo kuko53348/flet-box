@@ -2903,3 +2903,8 @@ Moved from the browser: typing Man filters to two options, ArrowDown plus Enter 
 ## Batch 236 - headless: the RadioGroup guard (§9.1)
 
 Moved from the browser: three radios, ArrowDown moves the selection from B to C (reported), and setValue stays silent. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 237 - headless: the ColorPicker guard (§9.1)
+
+Moved from the browser: the field keeps its initial value and setValue moves it without calling back. The first draft pressed an open() the widget does not have (it is a field, not a panel controller), so the guard reads the field API only. First green run. `npm test` exit 0 and the full browser suite exit 0.

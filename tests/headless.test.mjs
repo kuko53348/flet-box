@@ -845,4 +845,12 @@ check(rgSeen[0] === "C", `after arrow ${rgSeen[0]}`);
 rg.setValue("A");
 check(rg.getValue() === "A" && rgSeen.length === 1, "setValue is not silent");
 
+// Moved from the browser: the colour field keeps and reports its value.
+const { ColorPicker } = await import("../src/widgets/ColorPicker.js");
+const colorSeen = [];
+const colorField = ColorPicker({ value: "#3366ff", onChange: (value) => colorSeen.push(value) });
+check(colorField.getValue() === "#3366ff", `value ${colorField.getValue()}`);
+colorField.setValue("#ff0000");
+check(colorField.getValue() === "#ff0000" && colorSeen.length === 0, "setValue is not silent");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
