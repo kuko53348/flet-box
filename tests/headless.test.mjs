@@ -1427,3 +1427,16 @@ for (const [name, value] of Object.entries(htmlAttributes)) {
   const el = WidgetFactory({ tag: "div", [name]: value });
   check(el.getAttribute(name) !== null, `${name} never became an attribute`);
 }
+
+// §2.6: the tuple itself coerces to the state value, not to the tuple. Apps
+// unwrap by hand with .valueOf(), and an array state made that look like a value.
+const arrayTuple = useState("headless-valueof-array", [1, 2]);
+check(
+  Array.isArray(arrayTuple.valueOf()) && arrayTuple.valueOf().length === 2,
+  `tuple.valueOf() returned ${JSON.stringify(arrayTuple.valueOf())}`,
+);
+const scalarTuple = useState("headless-valueof-scalar", 5);
+check(
+  scalarTuple.valueOf() === 5,
+  `scalar tuple.valueOf() returned ${JSON.stringify(scalarTuple.valueOf())}`,
+);

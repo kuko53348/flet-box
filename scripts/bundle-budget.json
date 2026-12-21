@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 687049,
-    "gzip": 214959,
-    "brotli": 178747,
+    "raw": 687118,
+    "gzip": 214966,
+    "brotli": 178765,
     "modules": {
       "src/widget-factory/translateProps.js": 54410,
       "src/widgets/Markdown.js": 23417,
@@ -131,10 +131,10 @@
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,
       "src/widgets/Canvas.js": 1564,
+      "src/tools/useState.js": 1525,
       "src/widgets/MiniBars.js": 1521,
       "src/widget-factory/reactivity.js": 1476,
       "src/widget-factory/deprecations.js": 1474,
-      "src/tools/useState.js": 1456,
       "src/widgets/Alert.js": 1331,
       "src/widgets/CheckboxGroup.js": 1331,
       "src/services/RamStore.js": 1305,

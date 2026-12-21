@@ -475,8 +475,10 @@ declare module 'flet-box' {
     (value: T | ((prev: T) => T)) => void,
     (callback: (newValue: T, oldValue: T) => void) => () => void
   ] & {
-    /** Live read of the current value; avoids the `tuple.valueOf()` footgun. */
+    /** Live read of the current value. */
     readonly value: T;
+    /** Coerces the tuple to the live state value, never to the tuple itself. */
+    valueOf(): T;
     readonly key: string;
   };
 
