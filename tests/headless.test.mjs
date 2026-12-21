@@ -1209,3 +1209,17 @@ survivingRadio.update({ opacity: 0.5 });
 survivingRadio.dispatchEvent(new Event("click"));
 check(survivingRadio.isSelected() === true, "radio did not select after update()");
 check(survivingPicks.length === 1, `onPress fired ${survivingPicks.length} times`);
+
+// Moved from the browser: activeColor paints the active state.
+const activeBox = Checkbox({ checked: true, activeColor: "rgb(37, 99, 235)" });
+check(activeBox.firstElementChild.style.border.includes("rgb(37, 99, 235)"), `Checkbox rim ${activeBox.firstElementChild.style.border}`);
+const untoggledBox = Checkbox({ activeColor: "rgb(37, 99, 235)" });
+untoggledBox.setChecked(true);
+check(untoggledBox.firstElementChild.style.border.includes("rgb(37, 99, 235)"), `after setChecked ${untoggledBox.firstElementChild.style.border}`);
+const activeRadio = Radio({ activeColor: "rgb(22, 163, 74)" });
+activeRadio.select();
+check(activeRadio.firstElementChild.style.backgroundColor === "rgb(22, 163, 74)", `Radio ${activeRadio.firstElementChild.style.backgroundColor}`);
+const activeSwitch = Switch({ value: true, activeColor: "rgb(124, 58, 237)" });
+check(activeSwitch.firstElementChild.style.backgroundColor === "rgb(124, 58, 237)", `Switch ${activeSwitch.firstElementChild.style.backgroundColor}`);
+activeSwitch.updateValue(false);
+check(activeSwitch.firstElementChild.style.backgroundColor !== "rgb(124, 58, 237)", "the off state kept the active color");

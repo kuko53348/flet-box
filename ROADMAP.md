@@ -3100,3 +3100,7 @@ Moved from the browser: lineHeight and letterSpacing reach the element style. Fi
 ## Batch 280 - headless: handlers survive update and reactive setters (§9.1)
 
 Moved from the browser: Checkbox, Switch and Radio keep toggling after update() and after a reactive setter. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 281 - headless: activeColor paints the active state (§9.1)
+
+Moved from the browser: Checkbox rim, Radio paint and Switch track honour activeColor on both states, checked inline because the node DOM has no computed style. First run green. npm test exit 0 and the full browser suite exit 0.
