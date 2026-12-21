@@ -1400,3 +1400,30 @@ for (const [name, value] of Object.entries(canonicalNames)) {
     `${name} never reached the element`,
   );
 }
+
+// §3.1: HTML attributes the engine had no row for. They reached the fallback
+// as junk inline styles instead of attributes (or warned).
+const htmlAttributes = {
+  multiple: true,
+  accept: "image/*",
+  target: "_blank",
+  rel: "noopener",
+  download: "report.pdf",
+  loading: "lazy",
+  open: true,
+  inert: true,
+  contentEditable: "true",
+  playsInline: true,
+  preload: "metadata",
+  srcSet: "a.png 1x, b.png 2x",
+  sizes: "100vw",
+  capture: "user",
+  enterKeyHint: "search",
+  autoCapitalize: "words",
+  cols: 40,
+};
+for (const [name, value] of Object.entries(htmlAttributes)) {
+  check(getPropDefinition(name) !== null, `${name} is not in the prop database`);
+  const el = WidgetFactory({ tag: "div", [name]: value });
+  check(el.getAttribute(name) !== null, `${name} never became an attribute`);
+}

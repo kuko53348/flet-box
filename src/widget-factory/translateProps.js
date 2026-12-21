@@ -445,6 +445,26 @@ export const ALL_PROPS = [
   { prop: "autocomplete", domProp: "autocomplete", type: "attribute" },
   { prop: "spellcheck", domProp: "spellcheck", type: "attribute" },
   { prop: "inputmode", domProp: "inputMode", type: "attribute" },
+  // Form, media and navigation attributes HTML defines. Without a row they
+  // fell into the fallback as junk inline styles (or warned) instead of
+  // reaching the element as attributes.
+  { prop: "multiple", domProp: "multiple", type: "attribute" },
+  { prop: "accept", domProp: "accept", type: "attribute" },
+  { prop: "capture", domProp: "capture", type: "attribute" },
+  { prop: "cols", domProp: "cols", type: "attribute" },
+  { prop: "target", domProp: "target", type: "attribute" },
+  { prop: "rel", domProp: "rel", type: "attribute" },
+  { prop: "download", domProp: "download", type: "attribute" },
+  { prop: "loading", domProp: "loading", type: "attribute" },
+  { prop: "srcSet", domProp: "srcSet", type: "attribute" },
+  { prop: "sizes", domProp: "sizes", type: "attribute" },
+  { prop: "open", domProp: "open", type: "attribute" },
+  { prop: "inert", domProp: "inert", type: "attribute" },
+  { prop: "contentEditable", domProp: "contentEditable", type: "attribute" },
+  { prop: "playsInline", domProp: "playsInline", type: "attribute" },
+  { prop: "preload", domProp: "preload", type: "attribute" },
+  { prop: "enterKeyHint", domProp: "enterKeyHint", type: "attribute" },
+  { prop: "autoCapitalize", domProp: "autoCapitalize", type: "attribute" },
 
   // ============================================================
   // EVENTS (standard DOM events)

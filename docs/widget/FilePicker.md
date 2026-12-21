@@ -94,6 +94,23 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `htmlFor` | `string` | The `htmlFor` value for the widget. |
 | `for` | `string` | The `for` value for the widget. |
 | `autofocus` | `boolean` | The `autofocus` value for the widget. |
+| `autoCapitalize` | `'off' \| 'none' \| 'on' \| 'sentences' \| 'words' \| 'characters'` | The `autoCapitalize` value for the widget. |
+| `enterKeyHint` | `'enter' \| 'done' \| 'go' \| 'next' \| 'previous' \| 'search' \| 'send'` | The `enterKeyHint` value for the widget. |
+| `preload` | `'none' \| 'metadata' \| 'auto' \| string` | The `preload` value for the widget. |
+| `playsInline` | `boolean` | The `playsInline` value for the widget. |
+| `contentEditable` | `boolean \| 'true' \| 'false' \| 'plaintext-only'` | The `contentEditable` value for the widget. |
+| `inert` | `boolean` | The `inert` value for the widget. |
+| `open` | `boolean` | Controls whether the overlay is visible. |
+| `sizes` | `string` | The `sizes` value for the widget. |
+| `srcSet` | `string` | The `srcSet` value for the widget. |
+| `loading` | `'lazy' \| 'eager' \| string` | The `loading` value for the widget. |
+| `download` | `string \| boolean` | The `download` value for the widget. |
+| `rel` | `string` | The `rel` value for the widget. |
+| `target` | `'_self' \| '_blank' \| '_parent' \| '_top' \| string` | The `target` value for the widget. |
+| `cols` | `number` | The `cols` value for the widget. |
+| `capture` | `boolean \| 'user' \| 'environment'` | The `capture` value for the widget. |
+| `accept` | `string` | Native input accept value: MIME types or extensions, e.g. `"audio/*"` or `".mp3,.m4a"`. |
+| `multiple` | `boolean` | Allows selecting more than one file at a time. Defaults to false. |
 | `inputmode` | `string` | The `inputmode` value for the widget. |
 | `spellcheck` | `boolean` | The `spellcheck` value for the widget. |
 | `class` | `string` | The `class` value for the widget. |

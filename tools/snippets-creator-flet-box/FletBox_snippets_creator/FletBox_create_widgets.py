@@ -194,6 +194,28 @@ Column({
     child: Text({ text: "CSS longhands" })
 })''',
 
+'Container.htmlAttributes': '''Container({
+    // HTML attributes routed by the engine, Batch 298.
+    multiple: true,
+    accept: "image/*",
+    capture: "user",
+    cols: 40,
+    target: "_blank",
+    rel: "noopener",
+    download: "report.pdf",
+    loading: "lazy",
+    srcSet: "a.png 1x, b.png 2x",
+    sizes: "100vw",
+    open: true,
+    inert: false,
+    contentEditable: "true",
+    playsInline: true,
+    preload: "metadata",
+    enterKeyHint: "search",
+    autoCapitalize: "words",
+    child: Text({ text: "HTML attributes" })
+})''',
+
 'Text.basic': 'Text({ text: "Hello" })',
 'Text.normal': 'Text({ text: "FletBox", size: 20, weight: "bold", color: colors.primary })',
 'Text.full': '''Text({

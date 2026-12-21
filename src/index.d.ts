@@ -80,6 +80,24 @@ declare module 'flet-box' {
     class?: string;
     spellcheck?: boolean;
     inputmode?: string;
+    // Form, media and navigation attributes the engine routes (Batch 298).
+    multiple?: boolean;
+    accept?: string;
+    capture?: boolean | 'user' | 'environment';
+    cols?: number;
+    target?: '_self' | '_blank' | '_parent' | '_top' | string;
+    rel?: string;
+    download?: string | boolean;
+    loading?: 'lazy' | 'eager' | string;
+    srcSet?: string;
+    sizes?: string;
+    open?: boolean;
+    inert?: boolean;
+    contentEditable?: boolean | 'true' | 'false' | 'plaintext-only';
+    playsInline?: boolean;
+    preload?: 'none' | 'metadata' | 'auto' | string;
+    enterKeyHint?: 'enter' | 'done' | 'go' | 'next' | 'previous' | 'search' | 'send';
+    autoCapitalize?: 'off' | 'none' | 'on' | 'sentences' | 'words' | 'characters';
     autofocus?: boolean;
     for?: string;
     htmlFor?: string;
