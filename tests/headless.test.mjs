@@ -601,4 +601,25 @@ await new Promise((resolve) => setTimeout(resolve, 30));
 check(pressRoot.textContent.includes("count 1"), `no repaint after press: ${pressRoot.textContent}`);
 if (pressApp && typeof pressApp.destroy === "function") pressApp.destroy();
 
+// A list repaints when its state changes.
+const listRoot = document.createElement("div");
+listRoot.id = "headless-list";
+document.body.appendChild(listRoot);
+const ListApp = () => {
+  const [items, setItems] = useState("headless-list", ["a"]);
+  const add = Button({
+    text: "add",
+    onPress: () => setItems((previous) => [...previous, "b"]),
+  });
+  const rows = items().map((item) => Text({ text: String(item) }));
+  return Column({ children: [add, ...rows] });
+};
+const listApp = runApp(ListApp, "headless-list");
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(listRoot.textContent.includes("a"), `initial list: ${listRoot.textContent}`);
+listRoot.querySelector("button").dispatchEvent(new Event("click"));
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(listRoot.textContent.includes("b"), `list did not repaint: ${listRoot.textContent}`);
+if (listApp && typeof listApp.destroy === "function") listApp.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

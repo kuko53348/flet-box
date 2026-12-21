@@ -2808,3 +2808,8 @@ The Node guard mounts a real app root (runApp in the minimal DOM), reads a useSt
 ## Batch 217 - headless: press drives state (§9.1)
 
 The Node guard closes the loop: an app root renders a Button whose text reads a useState value, the guard dispatches a click, and the screen repaints to the next value. Event -> state -> render, all without a browser. First run green. `npm test` exit 0.
+
+
+## Batch 218 - headless: a list repaints (§9.1)
+
+The Node guard mounts a list screen whose rows come from a useState array, presses the button that appends one and checks the new row appears after the rebuild. Structure, not only a scalar: the render maps state into children. First run green. `npm test` exit 0.
