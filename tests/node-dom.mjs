@@ -113,6 +113,18 @@ class MiniElement extends EventTarget {
     }
     return this._context;
   }
+  cloneNode(deep) {
+    const copy = new MiniElement(this.tagName.toLowerCase());
+    copy.id = this.id;
+    copy.className = this.className;
+    copy.nodeType = this.nodeType;
+    copy._text = this._text;
+    copy.style = { ...this.style };
+    copy.attributes = { ...this.attributes };
+    copy.dataset = { ...this.dataset };
+    if (deep) for (const child of this.children) copy.appendChild(child.cloneNode(true));
+    return copy;
+  }
   click() {
     const handler = this.onclick;
     if (typeof handler === "function") handler({ type: "click", target: this });

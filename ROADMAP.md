@@ -2918,3 +2918,8 @@ Moved from the browser: indeterminate reads aria-checked mixed, and turning it o
 ## Batch 239 - headless: the PullToRefresh guard (§9.1)
 
 Moved from the browser: a short touch pull springs back (no refresh) and a long one calls onRefresh once, with the scroller found by its data-scroller marker. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 240 - headless: the Accordion guard (§9.1)
+
+Moved from the browser: the header is a button, opening reports true and closing false. It exposed a real gap: the minimal DOM had no cloneNode, which the widget uses when toggling (it was added). First green run after it. `npm test` exit 0 and the full browser suite exit 0.

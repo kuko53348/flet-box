@@ -879,4 +879,19 @@ firePull("touchmove", 120);
 firePull("touchend", 120);
 check(loads === 1, `a long pull did not refresh (${loads})`);
 
+// Moved from the browser: the header toggles and reports it.
+const { Accordion } = await import("../src/widgets/Accordion.js");
+const toggles = [];
+const accordion = Accordion({
+  title: "Uno",
+  children: [Text({ text: "contenido" })],
+  onPress: (expanded) => toggles.push(expanded),
+});
+const accordionHeader = accordion.querySelector("[role='button']");
+check(accordionHeader, "no header");
+accordionHeader.dispatchEvent(new Event("click"));
+check(toggles[0] === true, `toggle ${toggles[0]}`);
+accordionHeader.dispatchEvent(new Event("click"));
+check(toggles[1] === false, `second toggle ${toggles[1]}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
