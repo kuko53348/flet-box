@@ -3108,3 +3108,7 @@ Moved from the browser: Checkbox rim, Radio paint and Switch track honour active
 ## Batch 282 - headless: Chip bgColor and outlined (§9.1)
 
 Moved from the browser: a named bgColor paints the inner pill and never the wrapper; the outlined variant stays transparent on both layers. The hex is compared raw or rgb, since the node DOM does not normalise colours. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 283 - headless: DrawerItem onSelect and onPress (§9.1)
+
+Moved from the browser: onSelect fires once on the transition to selected and onPress fires on every tap, in that order. First run green. npm test exit 0 and the full browser suite exit 0.

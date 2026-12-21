@@ -1236,3 +1236,21 @@ check(pillEl.style.borderRadius !== "" && pillEl.style.borderRadius !== undefine
 const outlinedChip = Chip({ label: "draft", variant: "outlined", bgColor: "#123456" });
 check(outlinedChip.firstElementChild.style.backgroundColor === "transparent", `outlined pill filled with "${outlinedChip.firstElementChild.style.backgroundColor}"`);
 check(!namedBg(outlinedChip), "an outlined chip painted its wrapper");
+
+// Moved from the browser: onSelect marks the transition, onPress every tap.
+const { DrawerItem } = await import("../src/navigations/DrawerItem.js");
+const drawerSeen = [];
+const drawerItem = DrawerItem({
+  label: "Notifications",
+  closeOnPress: false,
+  onSelect: () => drawerSeen.push("select"),
+  onPress: () => drawerSeen.push("press"),
+});
+for (let tap = 0; tap < 3; tap += 1) {
+  drawerItem.dispatchEvent(new Event("click", { bubbles: true }));
+}
+const drawerSelects = drawerSeen.filter((entry) => entry === "select").length;
+const drawerPresses = drawerSeen.filter((entry) => entry === "press").length;
+check(drawerSelects === 1, `onSelect fired ${drawerSelects} times`);
+check(drawerPresses === 3, `onPress fired ${drawerPresses} times`);
+check(drawerSeen.join(",") === "select,press,press,press", `unexpected order: ${drawerSeen.join(",")}`);
