@@ -2908,3 +2908,8 @@ Moved from the browser: three radios, ArrowDown moves the selection from B to C 
 ## Batch 237 - headless: the ColorPicker guard (§9.1)
 
 Moved from the browser: the field keeps its initial value and setValue moves it without calling back. The first draft pressed an open() the widget does not have (it is a field, not a panel controller), so the guard reads the field API only. First green run. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 238 - headless: the Checkbox indeterminate (§9.1)
+
+Moved from the browser: indeterminate reads aria-checked mixed, and turning it off back to false. The first draft re-imported Checkbox (already bound at the top of the file), so it uses that binding. First green run. `npm test` exit 0 and the full browser suite exit 0.

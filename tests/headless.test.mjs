@@ -853,4 +853,10 @@ check(colorField.getValue() === "#3366ff", `value ${colorField.getValue()}`);
 colorField.setValue("#ff0000");
 check(colorField.getValue() === "#ff0000" && colorSeen.length === 0, "setValue is not silent");
 
+// Moved from the browser: indeterminate reads as mixed.
+const mixed = Checkbox({ label: "Parcial", indeterminate: true });
+check(mixed.getAttribute("aria-checked") === "mixed", `checked ${mixed.getAttribute("aria-checked")}`);
+mixed.setIndeterminate(false);
+check(mixed.getAttribute("aria-checked") === "false", `after ${mixed.getAttribute("aria-checked")}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
