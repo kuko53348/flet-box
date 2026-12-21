@@ -2026,6 +2026,20 @@ instead of seven copies of the same thing in every project.
   bundle accepted; `npm test` exit 0. The last verified full browser suite is
   **1275 OK** (the run after this change printed nothing, so it is not
   claimed).
+- **2026-12-21 - Batch 198 (CommonProps covers the engine, §8):**
+  `CommonProps` now declares the HTML attributes and events the engine routes
+  on every widget (`dir`, `lang`, `role`, `tabIndex`, `hidden`, `class`,
+  `spellcheck`, `inputmode`, `autofocus`, `for`/`htmlFor`, `pattern`,
+  `textContent`, `onKeyDown'…, `onTouch*`, `onScroll`, `onRightClick`,
+  `onDoublePress`) and the style props it routes (radius corners and sides,
+  backgrounds, `fontWeight`, `flexWrap`, `objectFit`, `wordBreak`,
+  `textTransform`…). The props-typed baseline shrank from **55 to 3** (only
+  the widget-specific `buttonText`, `caption` and `refreshing` remain) and the
+  100 prop tables were regenerated. Evidence: the shrink-only gate itself is
+  the guard (it fails when a baseline entry is declared without being
+  removed, and it now reports 3 known, 0 new); the framework-UI, a11y,
+  prop-registry and scale gates passed; `npm test` exit 0; the full browser
+  suite **1276 OK**.
 ---
 
 ## 1. Where we are (what not to touch)

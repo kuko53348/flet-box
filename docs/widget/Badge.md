@@ -52,6 +52,58 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `end` | `Size` | Logical alias of `right`, used by the stack placement shorthands. |
 | `start` | `Size` | Logical alias of `left`, used by the stack placement shorthands. |
 | `key` | `string` | The `key` value for the widget. |
+| `wordBreak` | `string` | The `wordBreak` value for the widget. |
+| `visibility` | `string` | The `visibility` value for the widget. |
+| `textTransform` | `string` | The `textTransform` value for the widget. |
+| `textDecoration` | `string` | The `textDecoration` value for the widget. |
+| `objectFit` | `string` | The `objectFit` value for the widget. |
+| `lineH` | `number` | The `lineH` value for the widget. |
+| `letterSpace` | `number` | The `letterSpace` value for the widget. |
+| `justify` | `string` | The `justify` value for the widget. |
+| `fontWeight` | `number \| string` | The `fontWeight` value for the widget. |
+| `flexWrap` | `string` | The `flexWrap` value for the widget. |
+| `columnCount` | `number` | Number of column. |
+| `roundedRight` | `Size` | The `roundedRight` value for the widget. |
+| `roundedLeft` | `Size` | The `roundedLeft` value for the widget. |
+| `roundedTop` | `Size` | The `roundedTop` value for the widget. |
+| `roundedBottom` | `Size` | The `roundedBottom` value for the widget. |
+| `borderRadiusRight` | `Size` | The `borderRadiusRight` value for the widget. |
+| `borderRadiusLeft` | `Size` | The `borderRadiusLeft` value for the widget. |
+| `borderRadiusTop` | `Size` | The `borderRadiusTop` value for the widget. |
+| `borderRadiusBottom` | `Size` | The `borderRadiusBottom` value for the widget. |
+| `borderTopRightRadius` | `Size` | Corner radius for the border top right. |
+| `borderTopLeftRadius` | `Size` | Corner radius for the border top left. |
+| `borderBottomRightRadius` | `Size` | Corner radius for the border bottom right. |
+| `borderBottomLeftRadius` | `Size` | Corner radius for the border bottom left. |
+| `backgroundSize` | `string` | Size of the background. |
+| `backgroundPosition` | `string` | Position of the background. |
+| `backgroundImage` | `string` | The `backgroundImage` value for the widget. |
+| `animationIterationCount` | `number \| string` | Number of animation iteration. |
+| `onTouchEnd` | `(event: TouchEvent) => void` | Event handler for the `onTouchEnd` event. |
+| `onTouchMove` | `(event: TouchEvent) => void` | Event handler for the `onTouchMove` event. |
+| `onTouchStart` | `(event: TouchEvent) => void` | Event handler for the `onTouchStart` event. |
+| `onScroll` | `(event: Event) => void` | Event handler for the `onScroll` event. |
+| `onRightClick` | `(event: MouseEvent) => void` | Event handler for the `onRightClick` event. |
+| `onMouseUp` | `(event: MouseEvent) => void` | Event handler for the `onMouseUp` event. |
+| `onMouseMove` | `(event: MouseEvent) => void` | Event handler for the `onMouseMove` event. |
+| `onMouseDown` | `(event: MouseEvent) => void` | Event handler for the `onMouseDown` event. |
+| `onKeyUp` | `(event: KeyboardEvent) => void` | Event handler for the `onKeyUp` event. |
+| `onKeyPress` | `(event: KeyboardEvent) => void` | Event handler for the `onKeyPress` event. |
+| `onKeyDown` | `(event: KeyboardEvent) => void` | Event handler for the `onKeyDown` event. |
+| `onDoublePress` | `(event: Event) => void` | Event handler for the `onDoublePress` event. |
+| `textContent` | `string` | The `textContent` value for the widget. |
+| `pattern` | `string` | The `pattern` value for the widget. |
+| `htmlFor` | `string` | The `htmlFor` value for the widget. |
+| `for` | `string` | The `for` value for the widget. |
+| `autofocus` | `boolean` | The `autofocus` value for the widget. |
+| `inputmode` | `string` | The `inputmode` value for the widget. |
+| `spellcheck` | `boolean` | The `spellcheck` value for the widget. |
+| `class` | `string` | The `class` value for the widget. |
+| `hidden` | `boolean` | The `hidden` value for the widget. |
+| `tabIndex` | `number` | Index used for the tab. |
+| `role` | `string` | The `role` value for the widget. |
+| `lang` | `string` | The `lang` value for the widget. |
+| `dir` | `'ltr' \| 'rtl' \| 'auto' \| string` | The `dir` value for the widget. |
 | `inset` | `Size` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
 | `left` | `Size` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
 | `bottom` | `Size` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |
