@@ -1038,3 +1038,9 @@ check(W.Row({ children: [Text({ text: "a" })] }).style.flexDirection === "row", 
 check(W.Column({ children: [Text({ text: "b" })] }).style.flexDirection === "column", "Column is not a column");
 
 console.log("headless: ok", mounted.tagName, mounted.textContent);
+
+// Moved from the browser: the short spacing props fan out to their sides.
+const spaced = W.Container({ px: 8, py: 4 });
+check(spaced.style.paddingLeft === spaced.style.paddingRight, "px sides differ");
+check(spaced.style.paddingTop === spaced.style.paddingBottom, "py");
+check(spaced.style.paddingLeft !== spaced.style.paddingTop, "px and py collapsed into one value");

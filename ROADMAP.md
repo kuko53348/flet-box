@@ -3008,3 +3008,7 @@ Moved from the browser: type h2 renders an H2 and type p a P (the semantic tag, 
 ## Batch 257 - headless: the Row/Column axis (§9.1)
 
 Moved from the browser: Row lays out as a row and Column as a column (their flex-direction defaults). First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+## Batch 258 - headless: the px/py fan-out (§9.1)
+
+Moved from the browser: px writes the same value to both horizontal paddings, py to both vertical ones, and the two do not collapse into one. First run green. npm test exit 0 and the full browser suite exit 0.
