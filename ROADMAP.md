@@ -2769,3 +2769,8 @@ The Node guard builds `Audio` with its documented props (src, media options, vol
 ## Batch 214 - headless: the QRCode fixture (§9.1)
 
 The Node guard builds `QRCode` with its documented props (value, size, the two colours, error correction, margin). It paints on a canvas, and the minimal 2d context accepts the drawing calls; no pixels are asserted here (that is a browser test). No new gap. `npm test` exit 0.
+
+
+## Batch 215 - headless: the Chart fixture (§9.1)
+
+The Node guard builds `Chart` with its documented props (bar data and labels, size, colours, grid/labels/values) on the minimal 2d context with zero geometry. No new gap. `npm test` exit 0.

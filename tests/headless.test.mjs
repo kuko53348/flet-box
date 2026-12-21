@@ -538,4 +538,27 @@ const { QRCode } = await import("../src/widgets/QRCode.js");
 const qr = QRCode({ value: "https://flet-box.dev", size: 120, bgColor: "#fff", fgColor: "#000", errorCorrection: "M", margin: 4 });
 check(qr && qr.nodeType === 1, "QRCode did not build");
 
+// A chart draws on its canvas and reads its box; zero geometry is fine.
+const { Chart } = await import("../src/widgets/Chart.js");
+const chart = Chart({
+  type: "bar",
+  data: [1, 2, 3],
+  labels: ["a", "b", "c"],
+  width: 280,
+  height: 140,
+  bgColor: "#fff",
+  padding: 8,
+  barColor: "#3366ff",
+  lineColor: "#3366ff",
+  areaColor: "#cfe0ff",
+  smooth: true,
+  axisColor: "#ccc",
+  textColor: "#333",
+  showGrid: true,
+  showLabels: true,
+  showValues: true,
+  borderRadius: 4,
+});
+check(chart && chart.nodeType === 1, "Chart did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
