@@ -2933,3 +2933,8 @@ Moved from the browser: ArrowRight on the focused tab reports index 1, activeInd
 ## Batch 242 - headless: the Drawer guard (§9.1)
 
 Moved from the browser: the drawer swaps its body in place (updateContent), the new entry appears and the old one goes, and destroy releases it. It exposed a real gap: the minimal DOM had no replaceWith, which the drawer uses to swap the content container (it was added). First green run after it. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 243 - headless: SnackBar close and replay (§9.1)
+
+Moved from the browser: two close() calls report onClose exactly once, and show() puts it back in the document afterwards. First run green. `npm test` exit 0 and the full browser suite exit 0.

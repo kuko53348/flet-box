@@ -921,4 +921,15 @@ check(drawer.element.textContent.includes("dos"), "the new body is missing");
 check(!drawer.element.textContent.includes("uno"), "the old body stayed");
 drawer.destroy();
 
+// Moved from the browser: close() reports once, show() replays.
+let closes = 0;
+const replay = SnackBar({ message: "hola", duration: 0, onClose: () => { closes += 1; } });
+replay.show();
+replay.close();
+replay.close();
+await new Promise((resolve) => setTimeout(resolve, 400));
+check(closes === 1, `onClose fired ${closes} time(s)`);
+replay.show();
+check(replay.getElement().isConnected, "show() did not replay it");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
