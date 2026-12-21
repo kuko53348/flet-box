@@ -40,6 +40,17 @@ class MiniElement extends EventTarget {
   removeChild(child) { const at = this.children.indexOf(child); if (at >= 0) this.children.splice(at, 1); child.parentNode = null; return child; }
   remove() { if (this.parentNode) this.parentNode.removeChild(this); }
   replaceChildren(...nodes) { [...this.children].forEach((child) => this.removeChild(child)); nodes.forEach((node) => this.appendChild(node)); }
+  replaceWith(...nodes) {
+    const parent = this.parentNode;
+    if (!parent) return;
+    const at = parent.children.indexOf(this);
+    nodes.forEach((node) => {
+      if (node.parentNode) node.parentNode.removeChild(node);
+      node.parentNode = parent;
+    });
+    if (at >= 0) parent.children.splice(at, 1, ...nodes);
+    this.parentNode = null;
+  }
   prepend(...nodes) { [...nodes].reverse().forEach((node) => this.insertBefore(node, this.firstChild)); }
   append(...nodes) { nodes.forEach((node) => this.appendChild(node)); }
   get firstChild() { return this.children[0] ?? null; }

@@ -2928,3 +2928,8 @@ Moved from the browser: the header is a button, opening reports true and closing
 ## Batch 241 - headless: the Tabs keyboard (§9.1)
 
 Moved from the browser: ArrowRight on the focused tab reports index 1, activeIndex reflects it, and its setter moves back to 0. The first draft dispatched the key on the root, where no handler sees it; it must target the tab. First green run after that. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 242 - headless: the Drawer guard (§9.1)
+
+Moved from the browser: the drawer swaps its body in place (updateContent), the new entry appears and the old one goes, and destroy releases it. It exposed a real gap: the minimal DOM had no replaceWith, which the drawer uses to swap the content container (it was added). First green run after it. `npm test` exit 0 and the full browser suite exit 0.

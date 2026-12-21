@@ -908,4 +908,17 @@ check(tabBar.activeIndex === 1, `activeIndex ${tabBar.activeIndex}`);
 tabBar.activeIndex = 0;
 check(tabBar.activeIndex === 0, "the setter did not move back");
 
+// Moved from the browser: the drawer swaps its content in place.
+const { Drawer } = await import("../src/navigations/Drawer.js");
+const drawer = Drawer({
+  header: Text({ text: "menu" }),
+  body: [Text({ text: "uno" })],
+  footer: Text({ text: "pie" }),
+});
+check(drawer.element.textContent.includes("uno"), "body missing");
+drawer.updateContent({ body: [Text({ text: "dos" })] });
+check(drawer.element.textContent.includes("dos"), "the new body is missing");
+check(!drawer.element.textContent.includes("uno"), "the old body stayed");
+drawer.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
