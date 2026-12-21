@@ -2868,3 +2868,8 @@ Moved from the browser: indeterminate sets aria-busy, drops the announced number
 ## Batch 229 - headless: the Switch state (§9.1)
 
 Moved from the browser: a switch announces aria-checked true and its press reports the flipped value (false). First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 230 - headless: the Radio state (§9.1)
+
+Moved from the browser: pressing a radio reports true and leaves it aria-checked. First run green. `npm test` exit 0 and the full browser suite exit 0.

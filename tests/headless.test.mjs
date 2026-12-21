@@ -761,4 +761,13 @@ check(toggle.getAttribute("aria-checked") === "true", `checked ${toggle.getAttri
 toggle.dispatchEvent(new Event("click"));
 check(flips[0] === false, `flip ${flips[0]}`);
 
+// Moved from the browser: a radio is one choice of its group.
+const { Radio } = await import("../src/widgets/Radio.js");
+const picks = [];
+const radioA = Radio({ label: "A", name: "guard-group", onPress: (selected) => picks.push(selected) });
+document.body.appendChild(radioA);
+radioA.dispatchEvent(new Event("click"));
+check(picks[0] === true, `pick ${picks[0]}`);
+check(radioA.getAttribute("aria-checked") === "true", "the pressed radio is not checked");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
