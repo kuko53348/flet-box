@@ -420,4 +420,11 @@ const board = KanbanBoard({
 });
 check(board && board.nodeType === 1, "KanbanBoard did not build");
 
+// The keyboard is a press too: Enter on a native button clicks it.
+let keyed = 0;
+const keyButton = Button({ text: "Key", onPress: () => { keyed += 1; } });
+document.body.appendChild(keyButton);
+keyButton.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+check(keyed === 1, `Enter did not press (${keyed})`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

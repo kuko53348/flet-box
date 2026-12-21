@@ -94,11 +94,24 @@ class MiniElement extends EventTarget {
     }
     return this._context;
   }
+  click() {
+    const handler = this.onclick;
+    if (typeof handler === "function") handler({ type: "click", target: this });
+  }
   // The engine binds the press as the `onclick` property, which a real
-  // dispatchEvent invokes; the minimal one has to do the same.
+  // dispatchEvent invokes; the minimal one has to do the same. A native
+  // <button> also turns Enter and Space into a click, which is the press a
+  // keyboard user gets in a browser.
   dispatchEvent(event) {
     const handler = this["on" + event.type];
     if (typeof handler === "function") handler(event);
+    if (
+      event.type === "keydown" &&
+      this.tagName === "BUTTON" &&
+      (event.key === "Enter" || event.key === " " || event.key === "Spacebar")
+    ) {
+      this.click();
+    }
     return super.dispatchEvent(event);
   }
   matches(selector) { return match(this, selector); }
@@ -160,6 +173,13 @@ export const installNodeDom = () => {
     getComputedStyle: () => ({ getPropertyValue: () => "", transitionDuration: "0s", overflowY: "visible" }),
     addEventListener() {},
     removeEventListener() {},
+  };
+  // Node has Event and EventTarget but no UI event classes.
+  globalThis.KeyboardEvent ??= class KeyboardEvent extends Event {
+    constructor(type, init = {}) {
+      super(type, init);
+      this.key = init.key ?? "";
+    }
   };
   Object.assign(globalThis, {
     window,

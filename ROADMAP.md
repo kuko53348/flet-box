@@ -2729,3 +2729,8 @@ The Node guard builds `CodeViewer` with its whole documented prop set (code, hea
 ## Batch 206 - headless: the KanbanBoard fixture (§9.1)
 
 The Node guard builds `KanbanBoard` with its documented props (two columns, one with items, a `renderItem` callback, `onMove`, a label and the column sizing). No new gap: columns and their cells are plain elements. `npm test` exit 0.
+
+
+## Batch 207 - headless: Enter presses a button (§9.1)
+
+The Node guard dispatches a keydown Enter on a mounted `Button` and expects `onPress` to run. Two attempts were reverted before this one; the diagnosis was that a native `<button>` is pressed by the *browser* turning Enter into a click, so the minimal DOM had to reproduce that native activation (plus `click()` and a `KeyboardEvent` class). With that, the guard is green. `npm test` exit 0.
