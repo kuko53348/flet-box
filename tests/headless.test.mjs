@@ -942,11 +942,11 @@ check(filledStars === 3, `filled ${filledStars}`);
 // Moved from the browser: focus shows the bubble after its delay (the hover
 // path needs matchMedia("(hover: hover)"), which the minimal DOM does not claim).
 const { Tooltip } = await import("../src/widgets/Tooltip.js");
-const tip = Tooltip({ text: "ayuda", delay: 0, child: Text({ text: "ancla" }) });
+const tipChild = Text({ text: "ancla" });
+const tip = Tooltip({ text: "ayuda", delay: 0, child: tipChild });
 document.body.appendChild(tip);
-const tipTrigger =
-  [...tip.querySelectorAll("*")].find((el) => el.children.length === 0 && el.textContent === "ancla") || tip;
-tipTrigger.dispatchEvent(new Event("focus"));
+// The listeners sit on the wrapped child itself.
+tipChild.dispatchEvent(new Event("focus"));
 await new Promise((resolve) => setTimeout(resolve, 100));
 const bubble = document.querySelector("[role='tooltip']");
 check(bubble, "no bubble");
@@ -981,5 +981,16 @@ plainCheck.dispatchEvent(new Event("click"));
 check(checkSeen[0] === true, `pressed ${checkSeen[0]}`);
 plainCheck.dispatchEvent(new Event("click"));
 check(checkSeen[1] === false, `second ${checkSeen[1]}`);
+
+// Moved from the browser: the clear control empties the field and says so.
+const cleared = [];
+const clearField = Input({ value: "abc", clearable: true, onChange: (value) => cleared.push(value) });
+const clearButton = [...clearField.querySelectorAll("*")].find(
+  (el) => el.getAttribute("aria-label") === "Clear",
+);
+check(clearButton, `no clear button (${clearField.querySelectorAll("button").length} buttons)`);
+clearButton.dispatchEvent(new Event("click"));
+check(clearField.getValue() === "", `value ${clearField.getValue()}`);
+check(cleared[0] === "", `reported ${cleared[0]}`);
 
 console.log("headless: ok", mounted.tagName, mounted.textContent);

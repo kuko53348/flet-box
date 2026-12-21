@@ -166,6 +166,7 @@ class MiniElement extends EventTarget {
   }
 }
 const match = (node, selector) => {
+  if (selector === "*") return true;
   if (selector.startsWith("#")) return node.id === selector.slice(1);
   if (selector.startsWith(".")) return node.classList.contains(selector.slice(1));
   const attr = /^\[([\w-]+)(?:=["']?([^"']*)["']?)?\]$/.exec(selector);

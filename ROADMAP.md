@@ -2968,3 +2968,8 @@ Moved from the browser: an icon with onPress is a control, and one click runs it
 ## Batch 249 - headless: Checkbox toggles (§9.1)
 
 Moved from the browser: one press reports true and the next false, so the state round-trips through the callback. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 250 - headless: the universal selector and the Input clear (§9.1)
+
+Chasing the Input clear control exposed a shim bug: querySelectorAll("*") matched nothing (the minimal matcher compared "*" as a tag), which also meant the Tooltip guard had been passing through its fallback instead of the real trigger. Both are fixed - the shim knows the universal selector, the tooltip guard focuses the wrapped child itself - and the Input clear guard lands (the button empties the field and reports the empty value). `npm test` exit 0 and the full browser suite exit 0.
