@@ -2858,3 +2858,8 @@ Moved from the browser: three option rows, the initial value, ArrowDown moving i
 ## Batch 227 - headless: Text aliases (§9.1)
 
 Moved from the browser: value and children are the same text prop, and align writes text-align and turns the inline span into a block (the thing that makes alignment mean anything). First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 228 - headless: ProgressBar states (§9.1)
+
+Moved from the browser: indeterminate sets aria-busy, drops the announced number and widens the fill to 50%, and turning it back restores aria-valuenow and the percentage width. The first draft used a descendant selector the minimal DOM does not support ("div div"), so it was rewritten with the selectors it does (tag, #id, .class, [attr]). `npm test` exit 0 and the full browser suite exit 0.

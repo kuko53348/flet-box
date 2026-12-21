@@ -740,4 +740,17 @@ const aligned = Text({ text: "x", align: "center" });
 check(aligned.style.textAlign === "center", `text-align ${aligned.style.textAlign}`);
 check(aligned.style.display === "block", `display ${aligned.style.display}`);
 
+// Moved from the browser: the bar's states apply live.
+const { ProgressBar } = await import("../src/widgets/ProgressBar.js");
+const bar = ProgressBar({ value: 40, max: 100 });
+const barTrack = bar.querySelector("div");
+const barFill = barTrack.firstElementChild;
+bar.update({ indeterminate: true });
+check(bar.getAttribute("aria-busy") === "true", "no aria-busy");
+check(!bar.hasAttribute("aria-valuenow"), "indeterminate still announces a number");
+check(barFill.style.width === "50%", `width ${barFill.style.width}`);
+bar.update({ indeterminate: false });
+check(bar.getAttribute("aria-valuenow") === "40", `back ${bar.getAttribute("aria-valuenow")}`);
+check(barFill.style.width === "40%", `width back ${barFill.style.width}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
