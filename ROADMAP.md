@@ -2724,3 +2724,8 @@ The Node guard builds `TreeView` with its whole documented prop set (nested node
 ## Batch 205 - headless: the CodeViewer fixture (§9.1)
 
 The Node guard builds `CodeViewer` with its whole documented prop set (code, header, line numbers, the scroll cap) and updates it live (`fontSize`, `padding`, `maxHeight`). The assertion is construction, not painted text: the code arrives as highlighted HTML, which the minimal DOM cannot reproduce (it is a browser test). No new gap. `npm test` exit 0.
+
+
+## Batch 206 - headless: the KanbanBoard fixture (§9.1)
+
+The Node guard builds `KanbanBoard` with its documented props (two columns, one with items, a `renderItem` callback, `onMove`, a label and the column sizing). No new gap: columns and their cells are plain elements. `npm test` exit 0.

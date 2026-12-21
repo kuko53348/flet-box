@@ -405,4 +405,19 @@ const viewer = CodeViewer({
 check(viewer && viewer.nodeType === 1, "CodeViewer did not build");
 viewer.update({ fontSize: 15, padding: 12, maxHeight: 120 });
 
+// A kanban board builds columns and renders their items through a callback.
+const { KanbanBoard } = await import("../src/widgets/KanbanBoard.js");
+const board = KanbanBoard({
+  columns: [
+    { id: "a", title: "A", items: [{ title: "x" }] },
+    { id: "b", title: "B", items: [] },
+  ],
+  renderItem: (item) => Text({ text: String(item.title) }),
+  onMove: () => {},
+  label: "Board",
+  columnWidth: 220,
+  gap: 10,
+});
+check(board && board.nodeType === 1, "KanbanBoard did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
