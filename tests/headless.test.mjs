@@ -1091,3 +1091,9 @@ const area = W.TextArea({ value: "linea", rows: 3 });
 const areaField = area.tagName === "TEXTAREA" ? area : area.querySelector("textarea");
 check(areaField, "no textarea");
 check(areaField.value === "linea" || area.getValue() === "linea", "lost the value");
+
+// Moved from the browser: both spellings name the glyph.
+const glyphA = W.Icon({ name: "home" });
+const glyphB = W.Icon({ icon: "home" });
+check(glyphA.textContent === glyphB.textContent, "the two spellings differ");
+check(glyphA.textContent.includes("home"), "the glyph is not the ligature");
