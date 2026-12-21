@@ -2823,3 +2823,8 @@ The Node guard builds a screen where useState is bound to one Text prop (no stru
 ## Batch 220 - headless: the Chip state guard (§9.1)
 
 Moved from the browser regression harness to Node: a selected chip carries aria-pressed, a disabled one carries aria-disabled and swallows its click, and the enabled one still presses. Same assertions, no browser needed. First run green (after renaming a local that collided with the earlier press case). `npm test` exit 0.
+
+
+## Batch 221 - headless: the Rating disabled guard (§9.1)
+
+Moved from the browser regression harness to Node: a disabled rating announces aria-disabled on its radiogroup, has no Tab stop, and a click on a star changes nothing. Same assertions, no browser needed. First run green. `npm test` exit 0.

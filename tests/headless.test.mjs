@@ -655,4 +655,14 @@ check(chipPresses.length === 0, "a disabled chip still pressed");
 chosen.dispatchEvent(new Event("click"));
 check(chipPresses[0] === 1, "the enabled chip did not press");
 
+// Moved from the browser: a disabled rating is announced and inert.
+const { Rating } = await import("../src/widgets/Rating.js");
+const ratingSeen = [];
+const rating = Rating({ value: 2, disabled: true, onChange: (value) => ratingSeen.push(value) });
+const ratingGroup = rating.querySelector("[role='radiogroup']");
+check(ratingGroup && ratingGroup.getAttribute("aria-disabled") === "true", "no aria-disabled");
+check(rating.querySelectorAll("[tabindex='0']").length === 0, "still a Tab stop");
+rating.querySelectorAll("[role='radio']")[3].dispatchEvent(new Event("click"));
+check(ratingSeen.length === 0, "a disabled star still changed the score");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
