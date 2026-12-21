@@ -1127,3 +1127,8 @@ check(transferPanes.length === 2, "no panes");
 transferPanes[0].querySelector("[data-value=A]").dispatchEvent(new Event("click"));
 transfer.querySelector("[data-move=right]").dispatchEvent(new Event("click"));
 check(transferSeen[0] && transferSeen[0].join() === "A,B", "the move was not reported");
+
+// Moved from the browser: a badge carries its value beside the child.
+const countedBadge = W.Badge({ value: 5, child: Text({ text: "inbox" }) });
+check(countedBadge.textContent.includes("5"), "badge value missing");
+check(countedBadge.textContent.includes("inbox"), "the child is missing");

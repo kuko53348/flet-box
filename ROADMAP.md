@@ -3060,3 +3060,7 @@ Moved from the browser: opening renders the options and toggling one reports the
 ## Batch 270 - headless: TransferList move (§9.1)
 
 Moved from the browser: picking a row on the left and pressing the right arrow reports the right side in item order. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 271 - headless: Badge value (§9.1)
+
+Moved from the browser: the badge renders its value and keeps its child. First run green. npm test exit 0 and the full browser suite exit 0.
