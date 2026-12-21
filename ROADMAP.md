@@ -2873,3 +2873,8 @@ Moved from the browser: a switch announces aria-checked true and its press repor
 ## Batch 230 - headless: the Radio state (§9.1)
 
 Moved from the browser: pressing a radio reports true and leaves it aria-checked. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 231 - headless: the OTP guard (§9.1)
+
+Moved from the browser: four boxes, a typed digit becomes part of the value, and setValue fills the code. First run green. `npm test` exit 0 and the full browser suite exit 0.

@@ -770,4 +770,15 @@ radioA.dispatchEvent(new Event("click"));
 check(picks[0] === true, `pick ${picks[0]}`);
 check(radioA.getAttribute("aria-checked") === "true", "the pressed radio is not checked");
 
+// Moved from the browser: a typed digit is part of the code.
+const { OTP } = await import("../src/widgets/OTP.js");
+const otp = OTP({ length: 4 });
+const otpBoxes = otp.querySelectorAll("input");
+check(otpBoxes.length === 4, `boxes ${otpBoxes.length}`);
+otpBoxes[0].value = "1";
+otpBoxes[0].dispatchEvent(new Event("input", { bubbles: true }));
+check(otp.getValue().startsWith("1"), `value ${otp.getValue()}`);
+otp.setValue("1234");
+check(otp.getValue() === "1234", `setValue ${otp.getValue()}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
