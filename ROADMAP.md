@@ -2040,6 +2040,16 @@ instead of seven copies of the same thing in every project.
   removed, and it now reports 3 known, 0 new); the framework-UI, a11y,
   prop-registry and scale gates passed; `npm test` exit 0; the full browser
   suite **1276 OK**.
+- **2026-12-21 - Batch 200 (flet-box upgrade, §8):** `bin/commands/upgrade.js`
+  reads the app's manifest and plans the upgrade: `npm install
+  flet-box@latest`, then the app's own `fix` and `api` scripts when it has
+  them (rename first, dump after). `--dry-run` prints the plan offline,
+  `--root` picks the folder, and a missing/unparsable manifest or an app
+  without the dependency is a named failure. The `exec` is injectable so a
+  test can stub npm; the CLI guard proves the dry run on a real temp project.
+  Evidence: the CLI guard was proven red first (`upgrade --dry-run exited 1`),
+  then green with the three planned steps printed; `npm test` exit 0. The
+  browser suite does not load `bin/`, so its last verified count stands.
 - **2026-12-21 - Batch 199 (the props-typed baseline is empty, §8):** the last
   three gaps are declared where they belong: `buttonText` and `caption` as the
   text aliases `CommonProps` routes as textContent, and `refreshing` in

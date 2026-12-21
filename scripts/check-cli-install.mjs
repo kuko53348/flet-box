@@ -123,6 +123,24 @@ try {
     }
   }
 
+  // `upgrade` plans the install (and the follow-up scripts) without touching
+  // the network: the dry run is the part that can be proven offline.
+  const upgradeCwd = path.join(tmp, "upgrade-cwd");
+  fs.mkdirSync(upgradeCwd, { recursive: true });
+  fs.writeFileSync(
+    path.join(upgradeCwd, "package.json"),
+    JSON.stringify({ name: "app", dependencies: { "flet-box": "^1.2.0" }, scripts: { fix: "node x", api: "node y" } }),
+  );
+  const upgradeRun = spawnSync(process.execPath, [cli, "upgrade", "--dry-run"], {
+    cwd: upgradeCwd,
+    encoding: "utf8",
+    timeout: 60000,
+  });
+  if (upgradeRun.status !== 0) fail(`flet-box upgrade --dry-run exited ${upgradeRun.status}`);
+  for (const needle of ["npm install flet-box@latest", "npm run fix", "npm run api"]) {
+    if (!String(upgradeRun.stdout || "").includes(needle)) fail(`upgrade plan dropped: ${needle}`);
+  }
+
   // api.json is what an agent builds calls from: every prop needs its semantic
   // kind (colour, length, callback…) and every widget its content slots.
   const unpacked = spawnSync(process.execPath, [cli, "unpack", "Button", "--json"], {

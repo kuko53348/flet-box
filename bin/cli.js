@@ -17,6 +17,7 @@ import { checkApi } from "./commands/checkApi.js";
 import { checkLint } from "./commands/checkLint.js";
 import { checkStructure } from "./commands/checkStructure.js";
 import { checkSyntax } from "./commands/checkSyntax.js";
+import { upgrade } from "./commands/upgrade.js";
 import { checkUi } from "./commands/checkUi.js";
 import { verify, watchVerify, formatReport } from "./commands/verify.js";
 import { formatFiles } from "./commands/format.js";
@@ -420,6 +421,12 @@ async function main() {
       case "check-structure":
       case "structure": {
         const { exitCode } = await checkStructure(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      case "upgrade": {
+        const { exitCode } = await upgrade(args.slice(1));
         if (exitCode) process.exit(exitCode);
         break;
       }
