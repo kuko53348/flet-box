@@ -2714,3 +2714,8 @@ set (tabs with icon and badge, children, active index, the colour family, icon
 position, per-tab badges). It measures its indicator with zero geometry, which
 the minimal DOM provides, so no new gap appeared. `npm test` exit 0. Last
 verified full browser suite: **1276 OK**.
+
+
+## Batch 204 - headless: the TreeView fixture (§9.1)
+
+The Node guard builds `TreeView` with its whole documented prop set (nested nodes, expanded ids, selection, the colour family) and checks the `tree` role and at least three `treeitem` rows. It grew through real gaps in the minimal DOM: `contains` on an element and `document.activeElement` (the roving tab stop reads it). `npm test` exit 0.

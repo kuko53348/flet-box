@@ -53,6 +53,14 @@ class MiniElement extends EventTarget {
   getClientRects() { return []; }
   focus() {}
   blur() {}
+  contains(node) {
+    let current = node;
+    while (current) {
+      if (current === this) return true;
+      current = current.parentNode;
+    }
+    return false;
+  }
   // A canvas without its context is not a canvas the widgets can draw on. The
   // stub records nothing: the tests check structure, not pixels.
   getContext(type) {
@@ -119,6 +127,7 @@ class MiniDocument extends EventTarget {
     this.documentElement.appendChild(this.body);
     this.scrollingElement = this.documentElement;
     this.hidden = false;
+    this.activeElement = this.body;
   }
   createElement(tag) { return new MiniElement(tag); }
   createTextNode(text) { const node = new MiniElement("#text"); node.nodeType = 3; node._text = String(text); return node; }

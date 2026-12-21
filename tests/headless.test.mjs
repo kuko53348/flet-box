@@ -337,4 +337,53 @@ const tabs = Tabs({
 });
 check(tabs && tabs.nodeType === 1, "Tabs did not build");
 
+// A tree builds its rows recursively and keeps a roving Tab stop.
+const { TreeView } = await import("../src/widgets/TreeView.js");
+const tree = TreeView({
+  nodes: [
+    {
+      id: "root",
+      label: "root",
+      icon: "folder",
+      iconColor: "#f5a623",
+      badge: 2,
+      children: [
+        { id: "leaf", label: "leaf", icon: "description" },
+        { id: "leaf2", label: "leaf 2" },
+      ],
+    },
+    { id: "solo", label: "solo" },
+  ],
+  onSelect: () => {},
+  onToggle: () => {},
+  expandedNodes: ["root"],
+  indent: 16,
+  showIcons: true,
+  folderIcon: "folder",
+  folderOpenIcon: "folder_open",
+  fileIcon: "description",
+  expandIcon: "chevron_right",
+  collapseIcon: "expand_more",
+  defaultExpanded: true,
+  selectable: true,
+  selectedNodeId: "leaf",
+  bgColor: "#fff",
+  hoverBgColor: "#f5f5f5",
+  selectedBgColor: "#e8f0fe",
+  textColor: "#333",
+  selectedTextColor: "#1a73e8",
+  iconColor: "#777",
+  folderIconColor: "#f5a623",
+  borderColor: "#eee",
+  nodePadding: 6,
+  nodeGap: 6,
+  childrenGap: 2,
+  borderRadius: 6,
+  fontSize: 14,
+  iconSize: 18,
+  transitionDuration: "0s",
+});
+check(tree && tree.getAttribute("role") === "tree", "TreeView did not build as a tree");
+check(tree.querySelectorAll("[role='treeitem']").length >= 3, "TreeView rendered no items");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
