@@ -1139,3 +1139,9 @@ check(readOnlyField._input.readOnly === true || readOnlyField._input.hasAttribut
 check(readOnlyField.getValue() === "fijo", "lost the value");
 const editableField = Input({ value: "abierto" });
 check(editableField._input.readOnly !== true, "an editable field is read-only");
+
+// Moved from the browser: the cap is enforced on what the field keeps.
+const cappedField = Input({ value: "", maxLength: 3 });
+cappedField._input.value = "abcdef";
+cappedField._input.dispatchEvent(new Event("input", { bubbles: true }));
+check(cappedField.getValue().length <= 3, `kept ${cappedField.getValue().length} chars`);
