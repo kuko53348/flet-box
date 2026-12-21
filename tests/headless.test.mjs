@@ -1164,3 +1164,9 @@ check(typedSeen[0] === "hola", `reported ${typedSeen[0]}`);
 const liveIcon = W.Icon({ name: "home", size: 20 });
 liveIcon.update({ name: "star" });
 check(liveIcon.textContent.includes("star"), `glyph ${liveIcon.textContent}`);
+
+// Moved from the browser: the label names the field and disabled reaches it.
+const labelledField = Input({ label: "Email", value: "" });
+check(labelledField.textContent.includes("Email"), "the label is missing");
+const disabledField = Input({ value: "x", disabled: true });
+check(disabledField._input.disabled === true, "the native field is not disabled");

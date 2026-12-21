@@ -3084,3 +3084,7 @@ Moved from the browser: an input event reports the filtered value through onChan
 ## Batch 276 - headless: Icon update (§9.1)
 
 Moved from the browser: update({ name }) swaps the glyph of a mounted icon. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 277 - headless: Input label and disabled (§9.1)
+
+Moved from the browser: the label is rendered and disabled reaches the native input. First run green. npm test exit 0 and the full browser suite exit 0.
