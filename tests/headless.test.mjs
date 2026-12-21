@@ -1056,3 +1056,13 @@ const liveText = Text({ text: "uno", size: 12 });
 liveText.update({ text: "dos", size: 20 });
 check(liveText.textContent === "dos", "text did not update");
 check(liveText.style.fontSize !== "", "size did not update");
+
+// Moved from the browser: the dropdown opens its panel and reports a pick.
+const dropSeen = [];
+const menu = W.Dropdown({ options: [{ label: "Uno", value: "1" }, { label: "Dos", value: "2" }], value: "1", onChange: (value) => dropSeen.push(value) });
+document.body.appendChild(menu);
+menu.open();
+const menuOptions = document.querySelectorAll("[role=option]");
+check(menuOptions.length >= 2, "no options rendered");
+menuOptions[1].dispatchEvent(new Event("click"));
+check(dropSeen[0] === "2", "the pick was not reported");

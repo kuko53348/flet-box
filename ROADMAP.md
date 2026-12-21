@@ -3020,3 +3020,7 @@ Moved from the browser: pressing a switch reports the flipped value (true to fal
 ## Batch 260 - headless: Text repaints (§9.1)
 
 Moved from the browser: update writes the new text and size on the element. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 261 - headless: Dropdown pick (§9.1)
+
+Moved from the browser: opening the dropdown renders its options and picking the second reports its value. The shim gained scrollIntoView. First run green after locating the row by role instead of text. npm test exit 0 and the full browser suite exit 0.
