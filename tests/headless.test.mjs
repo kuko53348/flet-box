@@ -932,4 +932,11 @@ check(closes === 1, `onClose fired ${closes} time(s)`);
 replay.show();
 check(replay.getElement().isConnected, "show() did not replay it");
 
+// Moved from the browser: a value fills that many stars.
+const rated = Rating({ value: 3, max: 5 });
+const filledStars = [...rated.querySelectorAll(".material-icons")].filter(
+  (el) => el.textContent === "star",
+).length;
+check(filledStars === 3, `filled ${filledStars}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

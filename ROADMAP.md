@@ -2938,3 +2938,8 @@ Moved from the browser: the drawer swaps its body in place (updateContent), the 
 ## Batch 243 - headless: SnackBar close and replay (§9.1)
 
 Moved from the browser: two close() calls report onClose exactly once, and show() puts it back in the document afterwards. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 244 - headless: Rating fills a value (§9.1)
+
+Moved from the browser: a value of 3 over max 5 paints exactly three filled stars (the active glyph) and the rest empty. First run green. `npm test` exit 0 and the full browser suite exit 0.
