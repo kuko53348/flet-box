@@ -511,4 +511,10 @@ const install = InstallButton({
 });
 check(install && install.nodeType === 1, "InstallButton did not build");
 
+// Media elements take their options as properties, not CSS.
+const { Video } = await import("../src/widgets/Video.js");
+const player = Video({ src: "clip.mp4", width: 240, height: 140, autoplay: false, controls: true, loop: false, muted: true, poster: "" });
+check(player && player.tagName === "VIDEO", "Video did not build a video element");
+check(player.controls === true && player.muted === true, "Video lost its media properties");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

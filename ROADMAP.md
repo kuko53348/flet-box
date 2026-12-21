@@ -2754,3 +2754,8 @@ The Node guard builds `FloatingActionButton` with its documented props and press
 ## Batch 211 - headless: the InstallButton fixture (§9.1)
 
 The Node guard builds `InstallButton` with its documented props. It renders from the PWA state (absent in Node), which the widget already handles. No new gap. `npm test` exit 0.
+
+
+## Batch 212 - headless: the Video fixture (§9.1)
+
+The Node guard builds `Video` from a local src and checks it is a real `<video>` whose media options arrived as properties (`controls`, `muted`), not as CSS. No new gap. `npm test` exit 0.
