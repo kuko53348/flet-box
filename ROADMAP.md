@@ -2973,3 +2973,8 @@ Moved from the browser: one press reports true and the next false, so the state 
 ## Batch 250 - headless: the universal selector and the Input clear (§9.1)
 
 Chasing the Input clear control exposed a shim bug: querySelectorAll("*") matched nothing (the minimal matcher compared "*" as a tag), which also meant the Tooltip guard had been passing through its fallback instead of the real trigger. Both are fixed - the shim knows the universal selector, the tooltip guard focuses the wrapped child itself - and the Input clear guard lands (the button empties the field and reports the empty value). `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 251 - headless: pressable Card (§9.1)
+
+Moved from the browser: a card with an action is pressable and one click runs onPress once. One detail worth knowing: a bare `div` in the shim is not an HTMLElement subclass instance check away from the widget's own guard - it built fine, so the widget accepts the minimal element too. First run green. `npm test` exit 0 and the full browser suite exit 0.

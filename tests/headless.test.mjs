@@ -993,4 +993,11 @@ clearButton.dispatchEvent(new Event("click"));
 check(clearField.getValue() === "", `value ${clearField.getValue()}`);
 check(cleared[0] === "", `reported ${cleared[0]}`);
 
+// Moved from the browser: a card with an action is pressable.
+const cardPresses = [];
+const pressableCard = W.Card({ onPress: () => cardPresses.push(1), child: Text({ text: "c" }) });
+document.body.appendChild(pressableCard);
+pressableCard.dispatchEvent(new Event("click"));
+check(cardPresses.length === 1, `card presses ${cardPresses.length}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
