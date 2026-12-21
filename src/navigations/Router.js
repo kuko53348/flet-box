@@ -18,7 +18,7 @@
  */
 
 import { parseQuery, buildQuery } from "../tools/url.js";
-import { dropKeptScreen } from "../core/keepAlive.js";
+import { dropKeptScreen, keptIdentities } from "../core/keepAlive.js";
 
 /**
  * The router's state. One object per router: the module-level exports work on
@@ -348,6 +348,17 @@ export const initRouter = (routesConfig, initialPath = null, options = {}) => {
   routerState.routes = flattenRoutes(routesConfig);
   for (const gone of previousPaths) {
     if (!(gone in routerState.routes)) dropKeptScreen(`path:${gone}`);
+  }
+  // A key no route declares any more is as gone as a path: its kept screen
+  // would otherwise stay mounted (and retained) for the app's life.
+  const liveKeys = new Set();
+  for (const entry of Object.values(routerState.routes)) {
+    if (entry && typeof entry === "object" && entry.key !== undefined) {
+      liveKeys.add(`key:${entry.key}`);
+    }
+  }
+  for (const identity of keptIdentities()) {
+    if (identity.startsWith("key:") && !liveKeys.has(identity)) dropKeptScreen(identity);
   }
   routerState.hashMode = Boolean(options.hash);
 

@@ -2050,6 +2050,16 @@ instead of seven copies of the same thing in every project.
   Evidence: the CLI guard was proven red first (`upgrade --dry-run exited 1`),
   then green with the three planned steps printed; `npm test` exit 0. The
   browser suite does not load `bin/`, so its last verified count stands.
+- **2026-12-21 - Batch 201 (a gone key sheds its kept screen, reconciliation):**
+  only `path:` identities were pruned, so a `key:` screen whose key no route
+  declares stayed mounted (and retained) for the app's life. `initRouter` now
+  collects the keys the new map declares and drops every `key:` identity it no
+  longer sees (`keptIdentities` is the cache's read for that). Evidence:
+  regression **493 OK**, the guard proven red first ("the stale keyed screen
+  was reused (1)") and then asserting the screen is rebuilt after the key
+  comes back; the framework-UI, a11y, prop-registry and scale gates passed;
+  bundle accepted; `npm test` exit 0. Last verified full browser suite:
+  **1276 OK** (the run after this change printed nothing).
 - **2026-12-21 - Batch 199 (the props-typed baseline is empty, §8):** the last
   three gaps are declared where they belong: `buttonText` and `caption` as the
   text aliases `CommonProps` routes as textContent, and `refreshing` in

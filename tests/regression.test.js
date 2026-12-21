@@ -12239,6 +12239,28 @@ async function run() {
     clearRouter();
   });
 
+  // ------------------------------------------------- audit batch 201 (2026-12)
+  await t("Scaffold: a keyed kept screen is dropped when its key goes", () => {
+    // Only path identities were pruned: a key nothing declares kept its
+    // screen mounted for the app's life.
+    let built = 0;
+    const screen = () => {
+      built += 1;
+      return W.Text({ text: `keyed ${built}` });
+    };
+    const home = () => W.Text({ text: "home" });
+    const unique = `guard-key-${Date.now()}`;
+    const withKey = { body: screen, key: unique };
+    initRouter({ "/": home, "/a": withKey }, "/a");
+    const shell = mount(Scaffold({ routes: { "/": home, "/a": withKey } }));
+    ok(built === 1, `built ${built}`);
+    initRouter({ "/": home }, "/");
+    initRouter({ "/": home, "/a": withKey }, "/a");
+    ok(built === 2, `the stale keyed screen was reused (${built})`);
+    shell.remove();
+    clearRouter();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

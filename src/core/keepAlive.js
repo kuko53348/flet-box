@@ -51,6 +51,9 @@ export const detachKeptScreens = () => {
   }
 };
 
+/** Every identity the cache holds (`path:/x`, `key:x`). */
+export const keptIdentities = () => [...screens.keys()];
+
 /** Forgets one kept screen by its identity (`path:/x` or `key:x`). */
 export const dropKeptScreen = (identity) => screens.delete(identity);
 
