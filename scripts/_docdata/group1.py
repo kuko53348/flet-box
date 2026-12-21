@@ -312,6 +312,7 @@ WIDGET_DOCS = {
             "`renderItem` must return a widget and is called with `(item, index)`.",
             "Set `itemSize` to the real row height so the virtual scroll math stays accurate.",
             "Provide `onEndReached` to load more data and `onRefresh` to enable pull-to-refresh.",
+            "For a large grid, set `wrapItems: true` with `virtual: true`, a `height` and a fixed `itemSize` row pitch: only the visible rows stay in the DOM.",
         ],
         "accessibility": [
             "Give the list an accessible heading, since offscreen rows are intentionally absent from the DOM.",
@@ -319,7 +320,7 @@ WIDGET_DOCS = {
         "behavior": [
             "The element exposes `updateData()`, `scrollToIndex()`, `scrollToStart()`, `scrollToEnd()`, and reactive `data` and `refreshing` properties.",
             "Rendered rows are cached by index (capped) and offscreen ones are removed; unmount clears listeners and the cache.",
-            "With `wrapItems: true` ListView switches to GridView's shared CSS grid engine (`crossAxisCount` columns, every cell in the DOM, page scrolling) instead of virtualizing rows.",
+            "With `wrapItems: true` ListView switches to GridView's shared CSS grid engine (`crossAxisCount` columns, every cell in the DOM, page scrolling). Add `virtual: true` to keep the scroll viewport and virtualize the rows instead, `crossAxisCount` cells per row.",
         ],
         "basic": '''const list = ListView({
   data: ["One", "Two", "Three"],
@@ -356,6 +357,7 @@ WIDGET_DOCS = {
             "`columns` sets the number of columns and `spacing` (or `gap`) sets the gutter between cells.",
             "`itemHeight` pins every row to the same height; omit it for natural rows that grow to their tallest cell.",
             "Give it `data` + `renderItem` when the cells are built from values, and `children` when you already have the widgets: the two are the same contract read from either end.",
+            "For very large grids pass `virtual: true` with a `height` and a fixed `itemHeight`: only the visible rows are in the DOM. `itemAspectRatio` and `gridAutoRows` need natural rows and do not apply there.",
         ],
         "accessibility": [
             "Announce the grid's purpose with a heading and keep each tile's tap target large enough to hit.",
@@ -365,7 +367,7 @@ WIDGET_DOCS = {
             "Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.",
             "A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.",
             "A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.",
-            "`update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The virtualization props of ListView's list mode (`bufferSize`, `onEndReached`, pull-to-refresh…) do not apply in grid mode.",
+            "`update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The plain CSS grid does not virtualize, so ListView's list-mode props (`bufferSize`, `onEndReached`, pull-to-refresh…) only apply with `virtual: true`.",
         ],
         "basic": '''const grid = GridView({
   data: ["A", "B", "C", "D"],

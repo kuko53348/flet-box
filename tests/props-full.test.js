@@ -68,6 +68,7 @@ const widgetConfigs = {
     gap: 4,
     wrapItems: false,
     crossAxisCount: 1,
+    virtual: false,
     onEndReached: () => {},
     onEndReachedThreshold: 40,
     onRefresh: () => {},
@@ -77,7 +78,7 @@ const widgetConfigs = {
     showsScrollIndicator: false,
     bufferSize: 4,
   }),
-  GridView: () => ({ children: list(4), crossAxisCount: 2, gap: 6 }),
+  GridView: () => ({ children: list(4), crossAxisCount: 2, gap: 6, virtual: false }),
   Text: () => ({
     text: "text",
     size: 14,

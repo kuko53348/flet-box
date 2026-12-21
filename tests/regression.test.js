@@ -2325,6 +2325,77 @@ async function run() {
     list.remove();
   });
 
+  await t("ListView: grid mode virtualizes rows when `virtual` is set", async() => {
+    const list = W.ListView({
+      data: Array.from({ length: 100 }, (_, i) => i),
+      itemSize: 20,
+      gap: 0,
+      height: 100,
+      expand: false,
+      wrapItems: true,
+      virtual: true,
+      crossAxisCount: 4,
+      renderItem: (i) => W.Text({ text: `cell ${i}` }),
+    });
+    host.appendChild(list);
+    await wait(120);
+
+    const scroller = list.firstElementChild;
+    const inner = scroller && scroller.firstElementChild;
+    ok(inner !== null && inner !== undefined, "the virtual container was not built");
+    const visible = inner.firstElementChild;
+    const rendered = visible ? visible.children.length : 0;
+    ok(rendered > 0, "the virtual grid rendered nothing");
+    ok(rendered < 100, `the virtual grid rendered ${rendered} of 100 cells`);
+    ok(
+      parseFloat(inner.style.height) === 25 * 20,
+      `inner height ${inner.style.height} for 25 rows of 20px`,
+    );
+    const wrapper = visible.firstElementChild;
+    ok(
+      wrapper.style.left === "0%" && wrapper.style.width === "25%",
+      `cell geometry ${wrapper.style.left}/${wrapper.style.width} for 4 columns`,
+    );
+
+    list.style.height = "400px";
+    await wait(120);
+    const grown = visible.children.length;
+    ok(
+      grown > rendered,
+      `cells stayed at ${rendered} after the viewport grew from 100px to 400px`,
+    );
+    list.remove();
+  });
+
+  await t("GridView: virtual mode keeps the grid names and virtualizes", async() => {
+    const grid = W.GridView({
+      data: Array.from({ length: 100 }, (_, i) => i),
+      columns: 4,
+      itemHeight: 20,
+      gap: 0,
+      height: 100,
+      expand: false,
+      virtual: true,
+      renderItem: (i) => W.Text({ text: `cell ${i}` }),
+    });
+    host.appendChild(grid);
+    await wait(120);
+
+    const scroller = grid.firstElementChild;
+    const inner = scroller && scroller.firstElementChild;
+    ok(inner, "GridView virtual mode did not build ListView's scroller");
+    const visible = inner.firstElementChild;
+    const rendered = visible ? visible.children.length : 0;
+    ok(rendered > 0 && rendered < 100, `rendered ${rendered} of 100 cells`);
+    ok(
+      parseFloat(inner.style.height) === 25 * 20,
+      `inner height ${inner.style.height} for 25 rows of 20px`,
+    );
+    const wrapper = visible.firstElementChild;
+    ok(wrapper.style.width === "25%", `cell width ${wrapper.style.width} for 4 columns`);
+    grid.remove();
+  });
+
   // --------------------------- ListView: the row slot is a framework unit, not a pixel
   await t("ListView: the virtual row slot grows with the base font", async() => {
     const root = document.documentElement;

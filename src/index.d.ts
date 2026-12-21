@@ -714,6 +714,12 @@ declare module 'flet-box' {
     gap?: number;
     wrapItems?: boolean;
     crossAxisCount?: number;
+    /**
+     * Grid mode only: virtualize the rows inside the scroll viewport, keeping
+     * only the visible rows (plus `bufferSize`) in the DOM. Needs a fixed
+     * `itemSize` row pitch; without it the grid is the plain CSS grid.
+     */
+    virtual?: boolean;
     onEndReached?: () => void;
     onEndReachedThreshold?: number;
     /** Fired with the virtual window ({ start, end }) every time it moves. */
@@ -765,6 +771,13 @@ declare module 'flet-box' {
     gridAutoRows?: Size;
     /** @deprecated Alias of `itemHeight` kept from the ListView-backed implementation. */
     itemSize?: number | string;
+    /**
+     * Virtualize the grid: only the visible rows live in the DOM, inside a
+     * bounded scroll viewport. Uses `itemHeight`/`itemSize` as the fixed row
+     * pitch; `itemAspectRatio`, `childAspectRatio` and `gridAutoRows` need
+     * natural rows and do not apply.
+     */
+    virtual?: boolean;
     /** Lets a flex child grow to fill available space. */
     expand?: boolean | number;
     /** The items to lay out, built one by one with `renderItem`. */

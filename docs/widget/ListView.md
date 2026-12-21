@@ -33,6 +33,7 @@ const list = ListView({
 | `gap` | `number` | Space between children along the layout axis. |
 | `wrapItems` | `boolean` | Enables grid wrapping of list items. |
 | `crossAxisCount` | `number` | Number of items per row when wrapping. |
+| `virtual` | `boolean` | In grid mode, renders only the visible rows inside a scroll viewport (virtualized) instead of every cell. |
 | `onEndReached` | `() => void` | Fired when the list scrolls near its end, for infinite loading. |
 | `onEndReachedThreshold` | `number` | How close to the end (in items or px) triggers `onEndReached`. |
 | `onVisibleRangeChange` | `(range: { start: number; end: number }) => void` | Event handler for the `onVisibleRangeChange` event. |
@@ -331,6 +332,7 @@ const list = ListView({
 - `renderItem` must return a widget and is called with `(item, index)`.
 - Set `itemSize` to the real row height so the virtual scroll math stays accurate.
 - Provide `onEndReached` to load more data and `onRefresh` to enable pull-to-refresh.
+- For a large grid, set `wrapItems: true` with `virtual: true`, a `height` and a fixed `itemSize` row pitch: only the visible rows stay in the DOM.
 
 ## Accessibility
 
@@ -340,7 +342,7 @@ const list = ListView({
 
 - The element exposes `updateData()`, `scrollToIndex()`, `scrollToStart()`, `scrollToEnd()`, and reactive `data` and `refreshing` properties.
 - Rendered rows are cached by index (capped) and offscreen ones are removed; unmount clears listeners and the cache.
-- With `wrapItems: true` ListView switches to GridView's shared CSS grid engine (`crossAxisCount` columns, every cell in the DOM, page scrolling) instead of virtualizing rows.
+- With `wrapItems: true` ListView switches to GridView's shared CSS grid engine (`crossAxisCount` columns, every cell in the DOM, page scrolling). Add `virtual: true` to keep the scroll viewport and virtualize the rows instead, `crossAxisCount` cells per row.
 
 ## Related widgets
 

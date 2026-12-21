@@ -31,6 +31,7 @@ const grid = GridView({
 | `childAspectRatio` | `number` | The `childAspectRatio` value for the widget. |
 | `gridAutoRows` | `Size` | The `gridAutoRows` value for the widget. |
 | `itemSize` | `number \| string` | Height of each list item. |
+| `virtual` | `boolean` | In grid mode, renders only the visible rows inside a scroll viewport (virtualized) instead of every cell. |
 | `expand` | `boolean \| number` | Lets a flex child grow to fill available space. |
 | `data` | `any[]` | Array of values or `{ label, value }` slices. |
 | `renderItem` | `(item: any, index: number) => Widget` | Builds one child from an item: `(item, index) => Widget`. |
@@ -318,6 +319,7 @@ const grid = GridView({
 - `columns` sets the number of columns and `spacing` (or `gap`) sets the gutter between cells.
 - `itemHeight` pins every row to the same height; omit it for natural rows that grow to their tallest cell.
 - Give it `data` + `renderItem` when the cells are built from values, and `children` when you already have the widgets: the two are the same contract read from either end.
+- For very large grids pass `virtual: true` with a `height` and a fixed `itemHeight`: only the visible rows are in the DOM. `itemAspectRatio` and `gridAutoRows` need natural rows and do not apply there.
 
 ## Accessibility
 
@@ -329,7 +331,7 @@ const grid = GridView({
 - Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.
 - A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.
 - A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.
-- `update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The virtualization props of ListView's list mode (`bufferSize`, `onEndReached`, pull-to-refresh…) do not apply in grid mode.
+- `update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The plain CSS grid does not virtualize, so ListView's list-mode props (`bufferSize`, `onEndReached`, pull-to-refresh…) only apply with `virtual: true`.
 
 ## Related widgets
 

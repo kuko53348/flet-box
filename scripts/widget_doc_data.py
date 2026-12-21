@@ -165,6 +165,7 @@ DESC = {
     "itemSize": "Height of each list item.",
     "wrapItems": "Enables grid wrapping of list items.",
     "crossAxisCount": "Number of items per row when wrapping.",
+    "virtual": "In grid mode, renders only the visible rows inside a scroll viewport (virtualized) instead of every cell.",
     "onEndReached": "Fired when the list scrolls near its end, for infinite loading.",
     "onEndReachedThreshold": "How close to the end (in items or px) triggers `onEndReached`.",
     "onRefresh": "Pull-to-refresh handler; call the provided `done()` when finished.",
