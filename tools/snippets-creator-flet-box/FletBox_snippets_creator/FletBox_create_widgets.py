@@ -155,6 +155,38 @@ Column({
     ]
 })''',
 
+'Container.cssLonghands': '''Container({
+    // CSS longhands routed by the engine, Batch 296.
+    textIndent: 8,
+    wordSpacing: 4,
+    objectPosition: "50% 50%",
+    writingMode: "vertical-rl",
+    listStyleType: "square",
+    listStylePosition: "inside",
+    caretColor: colors.primary,
+    tabSize: 4,
+    hyphens: "auto",
+    contain: "layout",
+    contentVisibility: "auto",
+    fontFeatureSettings: '"liga" 1',
+    textRendering: "optimizeLegibility",
+    float: "left",
+    clear: "both",
+    scrollBehavior: "smooth",
+    scrollMargin: 8,
+    scrollMarginTop: 8,
+    scrollMarginRight: 8,
+    scrollMarginBottom: 8,
+    scrollMarginLeft: 8,
+    scrollPadding: 8,
+    scrollPaddingTop: 8,
+    scrollPaddingRight: 8,
+    scrollPaddingBottom: 8,
+    scrollPaddingLeft: 8,
+    background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+    child: Text({ text: "CSS longhands" })
+})''',
+
 'Text.basic': 'Text({ text: "Hello" })',
 'Text.normal': 'Text({ text: "FletBox", size: 20, weight: "bold", color: colors.primary })',
 'Text.full': '''Text({

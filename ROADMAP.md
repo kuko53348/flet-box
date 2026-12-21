@@ -2199,7 +2199,9 @@ silent.
   `hyphens`, `contain`, `contentVisibility`, `fontFeatureSettings`,
   `textRendering`, `float`, `clear`, `scrollBehavior`, `scrollMargin*`,
   `scrollPadding*`, `background*`): they work through the fallback today but
-  shout UNKNOWN PROP. One row each. **S**
+  shout UNKNOWN PROP. One row each. **S** ✅ Batch 296 for every name except
+  `outline`, which `check-a11y` forbids routing (the focus ring belongs to the
+  engine).
 - **Canonical names next to aliases**: `backgroundImage` as well as `bgImage`,
   etc. **S**
 - **Missing HTML attributes**: `multiple`, `accept`, `target`, `rel`,
@@ -3135,6 +3137,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 296 - CSS longhands joined the registry (§3.1)
+
+The longhands listed in §3.1 (textIndent, wordSpacing, objectPosition, writingMode, listStyleType/Position, caretColor, tabSize, hyphens, contain, contentVisibility, fontFeatureSettings, textRendering, float, clear, scrollBehavior, scrollMargin*, scrollPadding*, background) painted only through `processProps`' fallback: the declaration reached the element, but every use warned UNKNOWN PROP in dev and no length got the framework unit. Each is now a registry row (lengths in rem, keywords untouched) and a CommonProps declaration, so the editor and the type gate know them. `outline` is deliberately excluded: `check-a11y` forbids routing an inline outline because the focus ring belongs to the engine. Guard proven red first (a headless loop asserting each name resolves and reaches the element), then green. Docs tables regenerated (99 pages), a Container.cssLonghands snippet covers the prop database, npm test exit 0; browser suite 1282 OK, 0 fallos; bundle baseline accepted (+2,256 B in translateProps.js).
 
 ## Batch 295 - §2.6 audit: verified reports closed, Container's doc matched its code
 

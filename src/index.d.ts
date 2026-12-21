@@ -310,6 +310,35 @@ declare module 'flet-box' {
     textShadow?: string;
     overflowWrap?: string;
     scrollbarWidth?: 'auto' | 'thin' | 'none';
+    // CSS longhands the registry routes on every widget (Batch 296): they used
+    // to paint only through the fallback, shouting UNKNOWN PROP on every use.
+    // `outline` is deliberately absent: the focus ring belongs to the engine.
+    textIndent?: Size;
+    wordSpacing?: Size;
+    textRendering?: string;
+    fontFeatureSettings?: string;
+    hyphens?: 'none' | 'manual' | 'auto' | string;
+    writingMode?: 'horizontal-tb' | 'vertical-rl' | 'vertical-lr' | string;
+    objectPosition?: string;
+    tabSize?: number;
+    caretColor?: Color;
+    listStyleType?: string;
+    listStylePosition?: 'inside' | 'outside' | string;
+    float?: 'left' | 'right' | 'none' | 'inline-start' | 'inline-end' | string;
+    clear?: 'left' | 'right' | 'both' | 'none' | string;
+    contain?: string;
+    contentVisibility?: 'visible' | 'auto' | 'hidden' | string;
+    scrollBehavior?: 'auto' | 'smooth';
+    scrollMargin?: Size;
+    scrollMarginTop?: Size;
+    scrollMarginRight?: Size;
+    scrollMarginBottom?: Size;
+    scrollMarginLeft?: Size;
+    scrollPadding?: Size;
+    scrollPaddingTop?: Size;
+    scrollPaddingRight?: Size;
+    scrollPaddingBottom?: Size;
+    scrollPaddingLeft?: Size;
     // Modern visual and platform controls.
     mixBlendMode?: string;
     isolation?: 'auto' | 'isolate';

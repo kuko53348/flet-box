@@ -214,6 +214,32 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `textShadow` | `string` | The `textShadow` value for the widget. |
 | `overflowWrap` | `string` | The `overflowWrap` value for the widget. |
 | `scrollbarWidth` | `'auto' \| 'thin' \| 'none'` | Width of the scrollbar. |
+| `textIndent` | `Size` | The `textIndent` value for the widget. |
+| `wordSpacing` | `Size` | The `wordSpacing` value for the widget. |
+| `textRendering` | `string` | The `textRendering` value for the widget. |
+| `fontFeatureSettings` | `string` | The `fontFeatureSettings` value for the widget. |
+| `hyphens` | `'none' \| 'manual' \| 'auto' \| string` | The `hyphens` value for the widget. |
+| `writingMode` | `'horizontal-tb' \| 'vertical-rl' \| 'vertical-lr' \| string` | The `writingMode` value for the widget. |
+| `objectPosition` | `string` | Position of the object. |
+| `tabSize` | `number` | Size of the tab. |
+| `caretColor` | `Color` | Color used for the caret. |
+| `listStyleType` | `string` | The `listStyleType` value for the widget. |
+| `listStylePosition` | `'inside' \| 'outside' \| string` | Position of the list style. |
+| `float` | `'left' \| 'right' \| 'none' \| 'inline-start' \| 'inline-end' \| string` | The `float` value for the widget. |
+| `clear` | `'left' \| 'right' \| 'both' \| 'none' \| string` | The `clear` value for the widget. |
+| `contain` | `string` | The `contain` value for the widget. |
+| `contentVisibility` | `'visible' \| 'auto' \| 'hidden' \| string` | The `contentVisibility` value for the widget. |
+| `scrollBehavior` | `'auto' \| 'smooth'` | The `scrollBehavior` value for the widget. |
+| `scrollMargin` | `Size` | Margin for the scroll. |
+| `scrollMarginTop` | `Size` | The `scrollMarginTop` value for the widget. |
+| `scrollMarginRight` | `Size` | The `scrollMarginRight` value for the widget. |
+| `scrollMarginBottom` | `Size` | The `scrollMarginBottom` value for the widget. |
+| `scrollMarginLeft` | `Size` | The `scrollMarginLeft` value for the widget. |
+| `scrollPadding` | `Size` | Padding for the scroll. |
+| `scrollPaddingTop` | `Size` | The `scrollPaddingTop` value for the widget. |
+| `scrollPaddingRight` | `Size` | The `scrollPaddingRight` value for the widget. |
+| `scrollPaddingBottom` | `Size` | The `scrollPaddingBottom` value for the widget. |
+| `scrollPaddingLeft` | `Size` | The `scrollPaddingLeft` value for the widget. |
 | `mixBlendMode` | `string` | The `mixBlendMode` value for the widget. |
 | `isolation` | `'auto' \| 'isolate'` | The `isolation` value for the widget. |
 | `colorScheme` | `'light' \| 'dark' \| 'light dark' \| 'dark light' \| 'normal' \| 'only light' \| string` | The `colorScheme` value for the widget. |

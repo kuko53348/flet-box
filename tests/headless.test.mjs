@@ -1346,3 +1346,37 @@ check(gridPreset.style.display === "grid" && gridPreset.hasAttribute("data-fb-gr
 gridPreset.update({ columns: 4 });
 check(gridPreset.style.gridTemplateColumns.includes("repeat(4"), "GridView update columns: " + gridPreset.style.gridTemplateColumns);
 check(gridViaList.children.length === 2 && gridPreset.children.length === 2, "grid cells missing");
+
+// §3.1: CSS longhands that only worked through processProps' fallback. They
+// painted, but every use also shouted UNKNOWN PROP and no unit was applied.
+const { WidgetFactory } = await import("../src/widget-factory/index.js");
+const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+const longhands = {
+  // `outline` is deliberately absent: the focus ring belongs to the engine
+  // (check-a11y forbids routing an inline outline).
+  textIndent: 8,
+  wordSpacing: 4,
+  objectPosition: "50% 50%",
+  writingMode: "vertical-rl",
+  listStyleType: "square",
+  caretColor: "red",
+  tabSize: 4,
+  hyphens: "auto",
+  contain: "layout",
+  contentVisibility: "auto",
+  fontFeatureSettings: '"liga" 1',
+  textRendering: "optimizeLegibility",
+  float: "left",
+  clear: "both",
+  scrollBehavior: "smooth",
+  scrollMarginTop: 8,
+  scrollPaddingTop: 8,
+};
+for (const [name, value] of Object.entries(longhands)) {
+  check(getPropDefinition(name) !== null, `${name} is not in the prop database`);
+  const styled = WidgetFactory({ tag: "div", [name]: value });
+  check(
+    styled.style[name] !== "" && styled.style[name] !== undefined,
+    `${name} never reached the element`,
+  );
+}

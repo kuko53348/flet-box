@@ -326,6 +326,40 @@ export const ALL_PROPS = [
   { prop: "backdropBlur", domProp: "backdropFilter", type: "style", unit: "px", reactive: true },
 
   // ============================================================
+  // CSS LONGHANDS
+  // ============================================================
+  // These painted only through processProps' fallback: the declaration reached
+  // the element, but every use also warned UNKNOWN PROP in dev and no length got
+  // the framework unit. Registered, they are quiet and grow with the base font.
+  { prop: "textIndent", domProp: "textIndent", type: "style", unit: "rem", reactive: true },
+  { prop: "wordSpacing", domProp: "wordSpacing", type: "style", unit: "rem", reactive: true },
+  { prop: "objectPosition", domProp: "objectPosition", type: "style", unit: "none", reactive: true },
+  { prop: "writingMode", domProp: "writingMode", type: "style", unit: "none", reactive: true },
+  { prop: "listStyleType", domProp: "listStyleType", type: "style", unit: "none", reactive: true },
+  { prop: "listStylePosition", domProp: "listStylePosition", type: "style", unit: "none", reactive: true },
+  { prop: "caretColor", domProp: "caretColor", type: "style", unit: "none", reactive: true },
+  { prop: "tabSize", domProp: "tabSize", type: "style", unit: "none", reactive: true },
+  { prop: "hyphens", domProp: "hyphens", type: "style", unit: "none", reactive: true },
+  { prop: "contain", domProp: "contain", type: "style", unit: "none", reactive: true },
+  { prop: "contentVisibility", domProp: "contentVisibility", type: "style", unit: "none", reactive: true },
+  { prop: "fontFeatureSettings", domProp: "fontFeatureSettings", type: "style", unit: "none", reactive: true },
+  { prop: "textRendering", domProp: "textRendering", type: "style", unit: "none", reactive: true },
+  { prop: "float", domProp: "float", type: "style", unit: "none", reactive: true },
+  { prop: "clear", domProp: "clear", type: "style", unit: "none", reactive: true },
+  { prop: "scrollBehavior", domProp: "scrollBehavior", type: "style", unit: "none", reactive: true },
+  { prop: "scrollMargin", domProp: "scrollMargin", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollMarginTop", domProp: "scrollMarginTop", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollMarginRight", domProp: "scrollMarginRight", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollMarginBottom", domProp: "scrollMarginBottom", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollMarginLeft", domProp: "scrollMarginLeft", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollPadding", domProp: "scrollPadding", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollPaddingTop", domProp: "scrollPaddingTop", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollPaddingRight", domProp: "scrollPaddingRight", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollPaddingBottom", domProp: "scrollPaddingBottom", type: "style", unit: "rem", reactive: true },
+  { prop: "scrollPaddingLeft", domProp: "scrollPaddingLeft", type: "style", unit: "rem", reactive: true },
+  { prop: "background", domProp: "background", type: "style", unit: "none", reactive: true },
+
+  // ============================================================
   // ANIMATIONS & TRANSITIONS
   // ============================================================
   { prop: "transition", domProp: "transition", type: "style", unit: "none", reactive: true },
