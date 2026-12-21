@@ -561,4 +561,24 @@ const chart = Chart({
 });
 check(chart && chart.nodeType === 1, "Chart did not build");
 
+// Reactive state: the app root paints, a state change repaints it.
+const { runApp } = await import("../src/core/runApp.js");
+const { useState } = await import("../src/tools/useState.js");
+const appRoot = document.createElement("div");
+appRoot.id = "headless-root";
+document.body.appendChild(appRoot);
+let setLabel = null;
+const App = () => {
+  const [label, set] = useState("headless-state", "before");
+  setLabel = set;
+  return Text({ text: String(label) });
+};
+const app = runApp(App, "headless-root");
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(appRoot.textContent.includes("before"), `first paint: ${appRoot.textContent}`);
+setLabel("after");
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(appRoot.textContent.includes("after"), `no repaint: ${appRoot.textContent}`);
+if (app && typeof app.destroy === "function") app.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

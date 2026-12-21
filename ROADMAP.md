@@ -2798,3 +2798,8 @@ Cited by the plan but not in this framework (they came from the audited apps):
 - share / onNativeEvent (only media.js talks to a Capacitor plugin).
 - A Popover fixture in props-full (the widget is newer than that file).
 - KanbanBoard/NavigationRail/Stepper/CodeViewer/TreeView/Tabs fixtures now run headless.
+
+
+## Batch 216 - headless: reactive state (§9.1)
+
+The Node guard mounts a real app root (runApp in the minimal DOM), reads a useState value in the screen, changes it and asserts the repaint after the scheduled render. This is the first headless case that is state, not construction: it proves the render loop and the microtask rebuild work without a browser. First run was green. `npm test` exit 0.
