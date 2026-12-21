@@ -174,7 +174,23 @@ export const installNodeDom = () => {
     innerHeight: 768,
     devicePixelRatio: 1,
     location: { pathname: "/", search: "", hash: "" },
-    history: { pushState() {}, replaceState() {}, state: null },
+    // The router writes addresses through history: a no-op would leave
+    // location behind and the mode untestable.
+    history: {
+      state: null,
+      pushState(_state, _title, url) {
+        this.replaceState(_state, _title, url);
+      },
+      replaceState(_state, _title, url) {
+        if (typeof url !== "string" || !url) return;
+        this.state = _state;
+        const [pathAndSearch, hash] = url.split("#");
+        const [pathname, search] = pathAndSearch.split("?");
+        if (pathname) window.location.pathname = pathname;
+        window.location.search = search ? "?" + search : "";
+        window.location.hash = hash ? "#" + hash : "";
+      },
+    },
     matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
     getComputedStyle: () => ({ getPropertyValue: () => "", transitionDuration: "0s", overflowY: "visible" }),
     addEventListener() {},

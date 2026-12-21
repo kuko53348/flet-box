@@ -680,4 +680,20 @@ check(groupSeen[0] && groupSeen[0].join() === "A,B", `first ${groupSeen[0]}`);
 group.setValue(["C"]);
 check(group.getValue().join() === "C" && groupSeen.length === 1, "setValue is not silent");
 
+// Moved from the browser: hash mode reads and writes the hash, not the path.
+const { initRouter, goTo, getCurrentPath, clearRouter } = await import("../src/navigations/Router.js");
+const pathBefore = window.location.pathname;
+window.history.replaceState(null, "", "#/users");
+initRouter(
+  { "/": () => Text({ text: "h" }), "/users": () => Text({ text: "u" }), "/about": () => Text({ text: "a" }) },
+  null,
+  { hash: true },
+);
+check(getCurrentPath() === "/users", `initial ${getCurrentPath()}`);
+goTo("/about");
+check(window.location.hash === "#/about", `hash ${window.location.hash}`);
+check(window.location.pathname === pathBefore, `the path moved to ${window.location.pathname}`);
+clearRouter();
+window.history.replaceState(null, "", pathBefore);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

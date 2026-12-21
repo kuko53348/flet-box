@@ -2833,3 +2833,8 @@ Moved from the browser regression harness to Node: a disabled rating announces a
 ## Batch 222 - headless: the CheckboxGroup guard (§9.1)
 
 Moved from the browser regression harness to Node: three options render as checkboxes, clicking one reports the whole list in item order, and setValue moves the selection silently. Same assertions, no browser needed. First run green. `npm test` exit 0.
+
+
+## Batch 223 - headless: hash mode (§9.1)
+
+Moved from the browser: initRouter in hash mode reads the route from the hash, goTo writes it back, and the pathname never moves. It needed a real history in the minimal DOM (pushState/replaceState used to be no-ops), which now parses the URL into location. First run green after that. `npm test` exit 0. The full browser suite run after this printed nothing, so its last verified count (1276 OK) stands.
