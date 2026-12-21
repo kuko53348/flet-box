@@ -2744,3 +2744,8 @@ The Node guard builds `NavigationRail` with its documented props (items with a b
 ## Batch 209 - headless: the Stepper fixture (§9.1)
 
 The Node guard builds `Stepper` with its documented props (two steps with descriptions, active step, orientation, circular variant, navigation labels and callbacks, the box styling). No new gap in the minimal DOM. `npm test` exit 0.
+
+
+## Batch 210 - headless: the FloatingActionButton fixture (§9.1)
+
+The Node guard builds `FloatingActionButton` with its documented props and presses it (a click event on a mounted element runs `onPress`). No new gap. `npm test` exit 0.

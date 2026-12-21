@@ -476,4 +476,26 @@ const stepper = Stepper({
 });
 check(stepper && stepper.nodeType === 1, "Stepper did not build");
 
+// The floating action is a pressable like any other.
+const { FloatingActionButton } = await import("../src/widgets/FloatingActionButton.js");
+let fabPressed = 0;
+const fab = FloatingActionButton({
+  icon: "add",
+  label: "create",
+  onPress: () => { fabPressed += 1; },
+  backgroundColor: "#3366ff",
+  foregroundColor: "#fff",
+  elevation: 6,
+  borderRadius: 48,
+  padding: 12,
+  mini: false,
+  extended: false,
+  disabled: false,
+  margin: 16,
+});
+check(fab && fab.nodeType === 1, "FloatingActionButton did not build");
+document.body.appendChild(fab);
+fab.dispatchEvent(new Event("click"));
+check(fabPressed === 1, `the FAB press did not run (${fabPressed})`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
