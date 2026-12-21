@@ -2734,3 +2734,8 @@ The Node guard builds `KanbanBoard` with its documented props (two columns, one 
 ## Batch 207 - headless: Enter presses a button (§9.1)
 
 The Node guard dispatches a keydown Enter on a mounted `Button` and expects `onPress` to run. Two attempts were reverted before this one; the diagnosis was that a native `<button>` is pressed by the *browser* turning Enter into a click, so the minimal DOM had to reproduce that native activation (plus `click()` and a `KeyboardEvent` class). With that, the guard is green. `npm test` exit 0.
+
+
+## Batch 208 - headless: the NavigationRail fixture (§9.1)
+
+The Node guard builds `NavigationRail` with its documented props (items with a badge and a disabled one, selected index, extended label, header/footer null, the colour family). It is a widgets/ widget, not a navigations/ one -- the first import guessed wrongly and the fixture list was the truth. No new gap in the minimal DOM. `npm test` exit 0.

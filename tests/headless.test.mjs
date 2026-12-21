@@ -427,4 +427,24 @@ document.body.appendChild(keyButton);
 keyButton.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 check(keyed === 1, `Enter did not press (${keyed})`);
 
+// A rail is the vertical sibling of the bottom bar.
+const { NavigationRail } = await import("../src/widgets/NavigationRail.js");
+const rail = NavigationRail({
+  items: [
+    { icon: "home", label: "Home", badge: 2 },
+    { icon: "settings", label: "Settings", disabled: true },
+  ],
+  selectedIndex: 1,
+  onSelect: () => {},
+  extended: true,
+  label: "Main sections",
+  width: 240,
+  header: null,
+  footer: null,
+  color: "#555",
+  activeColor: "#3366ff",
+  activeBgColor: "#e0e7ff",
+});
+check(rail && rail.nodeType === 1, "NavigationRail did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
