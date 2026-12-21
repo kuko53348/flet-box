@@ -28,7 +28,7 @@ const usage = Gauge({ value: 62 });
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `trackColor` | `Color` | Color of the slider track. |
 | `showValue` | `boolean` | Shows the numeric value next to the indicator. |
-| `suffix` | `string` | The `suffix` value for the widget. |
+| `suffix` | `string` | Widget rendered inside the field, after the native input. |
 | `label` | `string \| null` | Label or caption shown near the control. |
 
 ### Common props

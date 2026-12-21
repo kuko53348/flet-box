@@ -34,7 +34,7 @@ const table = DataTable({
 | `emptyText` | `string` | Text for the empty. |
 | `selectable` | `boolean` | Lets the user select a tree node. |
 | `selectedRows` | `number[]` | The `selectedRows` value for the widget. |
-| `onSelectionChange` | `(indices: number[]) => void` | Event handler for the `onSelectionChange` event. |
+| `onSelectionChange` | `(indices: number[]) => void` | Fired with `{ start, end, value }` whenever the field's selection can change. |
 | `headerBgColor` | `Color` | Background color of the header row. |
 | `headerTextColor` | `Color` | Text color of the header row. |
 | `headerFontWeight` | `string` | The `headerFontWeight` value for the widget. |

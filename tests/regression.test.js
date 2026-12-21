@@ -3601,6 +3601,35 @@ async function run() {
     field.remove();
   });
 
+  await t("Input: prefix/suffix slots and onSelectionChange follow the field", async() => {
+    // Ported from Flet's TextField (prefix / suffix / on_selection_change):
+    // arbitrary widgets around the native field, and the selection as data.
+    const selections = [];
+    const field = mount(W.Input({
+      value: "hello world",
+      prefix: W.Text({ text: "kg" }),
+      suffix: W.Text({ text: "cm" }),
+      onSelectionChange: (selection) => selections.push(selection),
+    }));
+    const prefix = field.querySelector("[data-fb-prefix]");
+    const suffix = field.querySelector("[data-fb-suffix]");
+    ok(prefix !== null && suffix !== null, "prefix/suffix slots missing");
+    ok(prefix.textContent === "kg", `prefix "${prefix.textContent}"`);
+    ok(suffix.textContent === "cm", `suffix "${suffix.textContent}"`);
+
+    field._input.setSelectionRange(0, 5);
+    field._input.dispatchEvent(new Event("select"));
+    ok(selections.length === 1, `selection events ${selections.length}`);
+    ok(
+      selections[0].start === 0 && selections[0].end === 5 && selections[0].value === "hello",
+      `selection ${JSON.stringify(selections[0])}`,
+    );
+
+    field.update({ suffix: W.Text({ text: "mm" }) });
+    ok(suffix.textContent === "mm", `suffix after update "${suffix.textContent}"`);
+    field.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

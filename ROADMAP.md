@@ -2726,7 +2726,7 @@ needs one:
 
 | Flet | FletBox | Next step |
 |---|---|---|
-| `TextField` helper / counter / prefix / suffix | `Input` | helper + counter ✅ Batch 301; prefix/suffix slots and `onSelectionChange` next |
+| `TextField` helper / counter / prefix / suffix | `Input` | helper/counter ✅ 301; prefix/suffix slots and `onSelectionChange` ✅ 302 |
 | `Slider` divisions / label | `Slider` | snap to `divisions`, optional value bubble |
 | `Switch` label_position / thumb_icon | `Switch` | label side, glyph in the thumb |
 | `NavigationRail` extended / label_type / leading | `NavigationRail` | extended mode, label type, leading/trailing |
@@ -3162,6 +3162,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 302 - Input's prefix/suffix slots and onSelectionChange (Flet parity)
+
+Flet's TextField puts arbitrary widgets around the text (`prefix`/`suffix`) and reports the selection (`on_selection_change`). `Input` now keeps two slots in its wrapper (after `iconLeft`, before the native field; and after it, before the trailing controls), fills them from the new props, and swaps them in place on `update()`. `onSelectionChange` receives `{ start, end, value }` on every event that can move the selection (select, keyup, mouseup, touchend, input). Guard proven red first (`prefix/suffix slots missing`), then green. npm test exit 0; browser suite 1284 OK, 0 fallos; bundle baseline accepted (+1,141 B raw).
 
 ## Batch 301 - Flet parity audit and Input's helper/counter
 

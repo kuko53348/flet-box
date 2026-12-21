@@ -1620,6 +1620,12 @@ declare module 'flet-box' {
     onIconPress?: () => void;
     clearable?: boolean;
     passwordToggle?: boolean;
+    /** Widget rendered inside the field, before the native input. */
+    prefix?: Widget;
+    /** Widget rendered inside the field, after the native input. */
+    suffix?: Widget;
+    /** Fired with the current selection whenever it can change. */
+    onSelectionChange?: (selection: { start: number; end: number; value: string }) => void;
     showValidationMessage?: boolean;
     showValidationIcon?: boolean;
     /** Permanent hint below the field; an error message takes its place. */

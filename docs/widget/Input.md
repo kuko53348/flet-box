@@ -45,6 +45,9 @@ const name = Input({
 | `onIconPress` | `() => void` | Fired when a field icon is pressed. |
 | `clearable` | `boolean` | Shows a button that clears the field. |
 | `passwordToggle` | `boolean` | Shows a button that reveals or hides a password. |
+| `prefix` | `Widget` | Widget rendered inside the field, before the native input. |
+| `suffix` | `Widget` | Widget rendered inside the field, after the native input. |
+| `onSelectionChange` | `(selection: { start: number; end: number; value: string }) => void` | Fired with `{ start, end, value }` whenever the field's selection can change. |
 | `showValidationMessage` | `boolean` | Shows the validation message under the field. |
 | `showValidationIcon` | `boolean` | Shows a valid/invalid icon inside the field. |
 | `helper` | `string` | Permanent hint shown below the field; an error message takes its place. |

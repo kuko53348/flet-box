@@ -41,6 +41,9 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @property {boolean} [showValidationIcon=true] - Whether to show the ✓/✗ icon inside the input.
  * @property {string} [helper] - Permanent hint below the field; an error message takes its place.
  * @property {boolean} [showCounter=false] - Shows the current/max character count when `maxLength` is set.
+ * @property {*} [prefix] - Widget rendered inside the field, before the native input.
+ * @property {*} [suffix] - Widget rendered inside the field, after the native input.
+ * @property {Function} [onSelectionChange] - Called with `{ start, end, value }` whenever the selection can change.
  * @property {Function} [onInput] - Called with (value, event) on every keystroke.
  * @property {Function} [onChange] - Called with (value, event) after filtering/validation.
  * @property {Function} [onFocus] - Called when the input receives focus.
@@ -105,6 +108,9 @@ export const Input = (props = {}) => {
     showValidationIcon = true,
     helper,
     showCounter = false,
+    prefix,
+    suffix,
+    onSelectionChange,
 
     // Off by default: without it the browser offers previously typed
     // values ("something old from memory") that append to what the user
@@ -152,6 +158,9 @@ export const Input = (props = {}) => {
   let helperElement = null;
   let counterElement = null;
   let helperRow = null;
+  // Slots stay in the wrapper so an update can swap their widget in place.
+  let prefixSlot = null;
+  let suffixSlot = null;
 
   // DOM element references — populated during the build phase below
   let inputElement = null;
@@ -382,6 +391,20 @@ export const Input = (props = {}) => {
     }
   };
 
+  /**
+   * Replaces a slot's content with one widget (or its text form).
+   * @param {HTMLElement|null} slot
+   * @param {*} content
+   * @returns {void}
+   */
+  const fillSlot = (slot, content) => {
+    if (!slot) return;
+    slot.replaceChildren();
+    if (content === null || content === undefined) return;
+    const isNode = content && typeof content === "object" && "nodeType" in content;
+    slot.appendChild(isNode ? content : document.createTextNode(String(content)));
+  };
+
   // External value sync (update({ value }) / setValue / direct assignment):
   // the container is a <div>, so the factory's `value` handling never
   // reaches the native input — without this, controlled updates were
@@ -467,7 +490,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -530,6 +553,20 @@ export const Input = (props = {}) => {
         maxLength = props.maxLength;
         updateValidationUI(isValid);
         delete container._originalProps.maxLength;
+      }
+      if (props.prefix !== undefined) {
+        prefix = props.prefix;
+        fillSlot(prefixSlot, prefix);
+        delete container._originalProps.prefix;
+      }
+      if (props.suffix !== undefined) {
+        suffix = props.suffix;
+        fillSlot(suffixSlot, suffix);
+        delete container._originalProps.suffix;
+      }
+      if (props.onSelectionChange !== undefined) {
+        onSelectionChange = props.onSelectionChange;
+        delete container._originalProps.onSelectionChange;
       }
     },
   );
@@ -607,6 +644,15 @@ export const Input = (props = {}) => {
     inputWrapper.appendChild(iconEl);
   }
 
+  // --- Widget slots around the native input (Flet's prefix/suffix) ---
+  prefixSlot = document.createElement("span");
+  prefixSlot.setAttribute("data-fb-prefix", "");
+  prefixSlot.style.display = "flex";
+  prefixSlot.style.alignItems = "center";
+  prefixSlot.style.flexShrink = "0";
+  inputWrapper.appendChild(prefixSlot);
+  fillSlot(prefixSlot, prefix);
+
   // --- Native <input> element ---
   // Using a real <input> (not a div) is critical for:
   //   - Mobile keyboard triggering
@@ -673,6 +719,26 @@ export const Input = (props = {}) => {
   });
 
   inputWrapper.appendChild(inputElement);
+
+  suffixSlot = document.createElement("span");
+  suffixSlot.setAttribute("data-fb-suffix", "");
+  suffixSlot.style.display = "flex";
+  suffixSlot.style.alignItems = "center";
+  suffixSlot.style.flexShrink = "0";
+  inputWrapper.appendChild(suffixSlot);
+  fillSlot(suffixSlot, suffix);
+
+  // The selection is data an app can react to (a token field, a markdown
+  // toolbar). Every event that can move it reports the current range.
+  const emitSelection = () => {
+    if (typeof onSelectionChange !== "function" || !inputElement) return;
+    const start = inputElement.selectionStart ?? 0;
+    const end = inputElement.selectionEnd ?? start;
+    onSelectionChange({ start, end, value: inputElement.value.slice(start, end) });
+  };
+  for (const eventName of ["select", "keyup", "mouseup", "touchend", "input"]) {
+    inputElement.addEventListener(eventName, emitSelection);
+  }
 
   inputElement.addEventListener("keydown", (e) => {
     // Enter is not a DOM event of its own: the callback receives the value the
