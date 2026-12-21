@@ -753,4 +753,12 @@ bar.update({ indeterminate: false });
 check(bar.getAttribute("aria-valuenow") === "40", `back ${bar.getAttribute("aria-valuenow")}`);
 check(barFill.style.width === "40%", `width back ${barFill.style.width}`);
 
+// Moved from the browser: a switch announces and flips its state.
+const { Switch } = await import("../src/widgets/Switch.js");
+const flips = [];
+const toggle = Switch({ value: true, label: "Email", onPress: (value) => flips.push(value) });
+check(toggle.getAttribute("aria-checked") === "true", `checked ${toggle.getAttribute("aria-checked")}`);
+toggle.dispatchEvent(new Event("click"));
+check(flips[0] === false, `flip ${flips[0]}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
