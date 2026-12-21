@@ -859,4 +859,24 @@ check(mixed.getAttribute("aria-checked") === "mixed", `checked ${mixed.getAttrib
 mixed.setIndeterminate(false);
 check(mixed.getAttribute("aria-checked") === "false", `after ${mixed.getAttribute("aria-checked")}`);
 
+// Moved from the browser: a long pull refreshes, a short one springs back.
+const { PullToRefresh } = await import("../src/widgets/PullToRefresh.js");
+let loads = 0;
+const pull = PullToRefresh({ onRefresh: () => { loads += 1; }, child: Text({ text: "lista" }) });
+const pullScroller = pull.querySelector("[data-scroller]");
+check(pullScroller, "no scroller");
+const firePull = (type, y) => {
+  const event = new Event(type, { bubbles: true });
+  Object.defineProperty(event, "touches", { value: type === "touchend" ? [] : [{ clientX: 0, clientY: y }] });
+  pullScroller.dispatchEvent(event);
+};
+firePull("touchstart", 0);
+firePull("touchmove", 40);
+firePull("touchend", 40);
+check(loads === 0, `a short pull refreshed (${loads})`);
+firePull("touchstart", 0);
+firePull("touchmove", 120);
+firePull("touchend", 120);
+check(loads === 1, `a long pull did not refresh (${loads})`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
