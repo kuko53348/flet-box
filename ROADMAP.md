@@ -2958,3 +2958,8 @@ Moved from the browser: five radio stars, pressing the fourth reports the score 
 ## Batch 247 - headless: ListTile press (§9.1)
 
 Moved from the browser: a mounted tile is a pressable row and one click runs onPress once. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 248 - headless: pressable Icon (§9.1)
+
+Moved from the browser: an icon with onPress is a control, and one click runs it once. First run green. `npm test` exit 0 and the full browser suite exit 0.

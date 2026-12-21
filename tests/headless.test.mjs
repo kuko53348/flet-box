@@ -967,4 +967,11 @@ document.body.appendChild(tile);
 tile.dispatchEvent(new Event("click"));
 check(tilePresses.length === 1, `tile presses ${tilePresses.length}`);
 
+// Moved from the browser: an icon with onPress is a control.
+const iconPresses = [];
+const pressableIcon = W.Icon({ name: "home", onPress: () => iconPresses.push(1) });
+document.body.appendChild(pressableIcon);
+pressableIcon.dispatchEvent(new Event("click"));
+check(iconPresses.length === 1, `icon presses ${iconPresses.length}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
