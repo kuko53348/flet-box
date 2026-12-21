@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 681909,
-    "gzip": 213934,
-    "brotli": 177705,
+    "raw": 681855,
+    "gzip": 213922,
+    "brotli": 177611,
     "modules": {
       "src/widget-factory/translateProps.js": 50658,
       "src/widgets/Markdown.js": 23414,
@@ -12,6 +12,7 @@
       "src/animations/AnimatedBox.js": 13424,
       "src/widgets/Slider.js": 12272,
       "src/widgets/Chart.js": 11596,
+      "src/widgets/ListView.js": 9996,
       "src/navigations/Scaffold.js": 9423,
       "src/navigations/Router.js": 9241,
       "src/widgets/CircularChart.js": 9194,
@@ -20,7 +21,6 @@
       "src/widgets/SettingsScreen.js": 8648,
       "src/widgets/Input.js": 8471,
       "src/widgets/Modal.js": 8186,
-      "src/widgets/ListView.js": 7807,
       "src/tools/time.js": 7322,
       "src/widgets/Accordion.js": 6818,
       "src/widgets/Button.js": 6679,
@@ -92,7 +92,6 @@
       "src/utils/navigation.js": 2529,
       "src/widget-factory/effects.js": 2483,
       "src/animations/motion.js": 2458,
-      "src/widgets/GridView.js": 2433,
       "src/widgets/TransferList.js": 2399,
       "src/widgets/Switch.js": 2383,
       "src/widgets/ButtonGroup.js": 2373,
@@ -232,6 +231,7 @@
       "src/tools/border.js": 226,
       "src/helpers/originStorage.js": 211,
       "src/widget-factory/createWidget.js": 207,
+      "src/widgets/GridView.js": 190,
       "src/tools/transition.js": 178,
       "src/utils/getWidgetProps.js": 142,
       "src/tools/flex.js": 140,
@@ -251,7 +251,7 @@
   },
   "demo": {
     "raw": 162701,
-    "gzip": 46611,
-    "brotli": 40344
+    "gzip": 46606,
+    "brotli": 40358
   }
 }

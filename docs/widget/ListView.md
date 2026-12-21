@@ -340,6 +340,7 @@ const list = ListView({
 
 - The element exposes `updateData()`, `scrollToIndex()`, `scrollToStart()`, `scrollToEnd()`, and reactive `data` and `refreshing` properties.
 - Rendered rows are cached by index (capped) and offscreen ones are removed; unmount clears listeners and the cache.
+- With `wrapItems: true` ListView switches to GridView's shared CSS grid engine (`crossAxisCount` columns, every cell in the DOM, page scrolling) instead of virtualizing rows.
 
 ## Related widgets
 

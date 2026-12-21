@@ -319,6 +319,7 @@ WIDGET_DOCS = {
         "behavior": [
             "The element exposes `updateData()`, `scrollToIndex()`, `scrollToStart()`, `scrollToEnd()`, and reactive `data` and `refreshing` properties.",
             "Rendered rows are cached by index (capped) and offscreen ones are removed; unmount clears listeners and the cache.",
+            "With `wrapItems: true` ListView switches to GridView's shared CSS grid engine (`crossAxisCount` columns, every cell in the DOM, page scrolling) instead of virtualizing rows.",
         ],
         "basic": '''const list = ListView({
   data: ["One", "Two", "Three"],
@@ -360,11 +361,11 @@ WIDGET_DOCS = {
             "Announce the grid's purpose with a heading and keep each tile's tap target large enough to hit.",
         ],
         "behavior": [
-            "GridView is a plain CSS grid: every cell stays in the DOM, in flow, so the page (or whatever scrolls it) owns the scrolling.",
+            "GridView is ListView in grid mode (`wrapItems: true`): one shared engine, a plain CSS grid where every cell stays in the DOM, in flow, so the page (or whatever scrolls it) owns the scrolling.",
             "Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.",
             "A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.",
             "A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.",
-            "`update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The virtualization props of the old ListView-backed implementation (`bufferSize`, `onEndReached`, pull-to-refresh…) no longer apply.",
+            "`update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The virtualization props of ListView's list mode (`bufferSize`, `onEndReached`, pull-to-refresh…) do not apply in grid mode.",
         ],
         "basic": '''const grid = GridView({
   data: ["A", "B", "C", "D"],

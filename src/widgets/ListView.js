@@ -8,6 +8,7 @@ import { markMotionLoop } from "../animations/motion.js";
 import { toREM, getBaseFontSize } from "../utils/units.js";
 import { watchResize } from "../utils/resizeWatcher.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { releaseGridLayout, retainGridLayout } from "../utils/gridLayout.js";
 
 /**
  * @typedef {Object} ListViewProps
@@ -58,7 +59,202 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @param {ListViewProps} props
  * @returns {HTMLElement} The list container element.
  */
-export const ListView = (props = {}) => {
+/**
+ * Number of columns -> `grid-template-columns`. A string is used verbatim, so
+ * `repeat(auto-fill, minmax(160px, 1fr))` and friends stay available for a
+ * responsive track list instead of a fixed count.
+ */
+const gridTemplateFor = (columns) => {
+  if (typeof columns === "string" && columns.trim()) return columns;
+  const count = Math.max(1, Math.floor(Number(columns) || 1));
+  return "repeat(" + count + ", minmax(0, 1fr))";
+};
+
+/**
+ * Whether rows are pinned to one height. `undefined`, `null`, `""`, `"auto"`
+ * and `0` all mean natural rows: each row is as tall as its tallest cell.
+ */
+const gridHasRowHeight = (itemHeight) =>
+  itemHeight != null && itemHeight !== "" && itemHeight !== "auto" && itemHeight !== 0;
+
+/**
+ * The grid layout of ListView: a plain `display: grid` container where every
+ * cell is in the DOM and the page owns scrolling. `GridView` is this function
+ * with the widget name `GridView` and `wrapItems: true`.
+ *
+ * The parameter is named `gridSpec` on purpose: the API scanner only treats a
+ * destructuring of a `props`-like name as a widget prop read, so grid-only
+ * aliases stay on GridView's surface instead of leaking into ListView's prop table.
+ */
+const renderGrid = (gridSpec = {}, widgetName = "GridView") => {
+  const {
+    columns,
+    crossAxisCount,
+    spacing,
+    gap: gapProp,
+    itemHeight,
+    itemSize,
+    itemAspectRatio,
+    childAspectRatio,
+    data,
+    renderItem,
+    children,
+    child,
+    gridAutoRows,
+    display = "grid",
+    width = "100%",
+    height = "auto",
+    boxSizing = "border-box",
+    wrapItems: _wrapItems,
+    ...rest
+  } = gridSpec;
+
+  const state = {
+    columns: columns ?? crossAxisCount ?? 2,
+    gap: gapProp ?? spacing ?? (widgetName === "GridView" ? 8 : 0),
+    itemHeight: itemHeight ?? itemSize,
+    itemAspectRatio: itemAspectRatio ?? childAspectRatio,
+    gridAutoRows: gridAutoRows ?? null,
+    data: data ?? null,
+    renderItem: renderItem ?? null,
+    children: children ?? child,
+  };
+
+  const buildCells = () => {
+    const source =
+      state.data ??
+      (state.children == null ? [] : Array.isArray(state.children) ? state.children : [state.children]);
+    const list = Array.isArray(source) ? source : [source];
+    return state.renderItem ? list.map((item, index) => state.renderItem(item, index)) : list;
+  };
+
+  const rowHeightValue = () =>
+    gridHasRowHeight(state.itemHeight) ? state.itemHeight : (state.gridAutoRows ?? undefined);
+  const applyAspect = () => {
+    const ratio = Number(state.itemAspectRatio);
+    if (ratio > 0) grid.style.setProperty("--fb-grid-cell-aspect", String(ratio));
+    else grid.style.removeProperty("--fb-grid-cell-aspect");
+  };
+
+  const initialRowHeight = rowHeightValue();
+  const grid = WidgetFactory({
+    tag: "div",
+    widgetName,
+    display,
+    width,
+    height,
+    boxSizing,
+    gridTemplateColumns: gridTemplateFor(state.columns),
+    gap: state.gap,
+    ...(initialRowHeight != null ? { gridAutoRows: initialRowHeight } : {}),
+    ...rest,
+    children: buildCells(),
+  });
+  retainGridLayout();
+  grid.setAttribute("data-fb-grid", "");
+  applyAspect();
+  if (typeof grid.onUnmount === "function") grid.onUnmount(releaseGridLayout);
+
+  const rebuildCells = () => {
+    grid.replaceChildren(...buildCells());
+  };
+
+  const applyGrid = (patch = {}) => {
+    if (patch.columns !== undefined) state.columns = patch.columns;
+    else if (patch.crossAxisCount !== undefined) state.columns = patch.crossAxisCount;
+    if (patch.gap !== undefined) state.gap = patch.gap;
+    else if (patch.spacing !== undefined) state.gap = patch.spacing;
+    if (patch.itemHeight !== undefined) state.itemHeight = patch.itemHeight;
+    else if (patch.itemSize !== undefined) state.itemHeight = patch.itemSize;
+    if (patch.itemAspectRatio !== undefined) state.itemAspectRatio = patch.itemAspectRatio;
+    else if (patch.childAspectRatio !== undefined) state.itemAspectRatio = patch.childAspectRatio;
+    if (patch.gridAutoRows !== undefined) state.gridAutoRows = patch.gridAutoRows;
+
+    let cellsChanged = false;
+    if ("data" in patch && patch.data !== undefined) {
+      state.data = patch.data;
+      cellsChanged = true;
+    }
+    if ("renderItem" in patch && patch.renderItem !== undefined) {
+      state.renderItem = patch.renderItem;
+      cellsChanged = true;
+    }
+    if ("children" in patch && patch.children !== undefined) {
+      state.children = patch.children;
+      state.data = null;
+      cellsChanged = true;
+    } else if ("child" in patch && patch.child !== undefined) {
+      state.children = patch.child;
+      state.data = null;
+      cellsChanged = true;
+    }
+
+    grid.style.gridTemplateColumns = gridTemplateFor(state.columns);
+    grid.style.gap = typeof state.gap === "number" ? toREM(state.gap) : state.gap;
+    const rowHeight = rowHeightValue();
+    grid.style.gridAutoRows =
+      rowHeight == null ? "" : typeof rowHeight === "number" ? toREM(rowHeight) : String(rowHeight);
+    applyAspect();
+
+    if (cellsChanged) rebuildCells();
+  };
+
+  composeUpdate(
+    grid,
+    [
+      "columns",
+      "crossAxisCount",
+      "spacing",
+      "gap",
+      "itemHeight",
+      "itemSize",
+      "itemAspectRatio",
+      "childAspectRatio",
+      "gridAutoRows",
+      "data",
+      "renderItem",
+      "children",
+      "child",
+    ],
+    applyGrid,
+  );
+
+  Object.defineProperty(grid, "data", {
+    configurable: true,
+    get: () => state.data ?? [],
+    set: (value) => {
+      state.data = value;
+      rebuildCells();
+    },
+  });
+  grid.updateData = (nextData) => {
+    state.data = nextData;
+    rebuildCells();
+  };
+
+  return grid;
+};
+
+export const ListView = (props = {}, options = {}) => {
+  // Grid mode is this same widget laid out as a CSS grid; GridView calls it
+  // with wrapItems: true and its own widget name.
+  if (props && props.wrapItems) {
+    const widgetName = options && typeof options.widgetName === "string" ? options.widgetName : "ListView";
+    const {
+      bufferSize: _bufferSize,
+      showsScrollIndicator: _showsScrollIndicator,
+      onEndReached: _onEndReached,
+      onEndReachedThreshold: _onEndReachedThreshold,
+      onVisibleRangeChange: _onVisibleRangeChange,
+      onRefresh: _onRefresh,
+      refreshing: _refreshingProp,
+      ListHeaderComponent: _ListHeaderComponent,
+      ListFooterComponent: _ListFooterComponent,
+      ListEmptyComponent: _ListEmptyComponent,
+      ...gridProps
+    } = props;
+    return renderGrid(gridProps, widgetName);
+  }
   let {
     data = [],
     renderItem,
@@ -70,8 +266,8 @@ export const ListView = (props = {}) => {
     gap = 0,
     bufferSize = 5,
     showsScrollIndicator = true,
-    wrapItems = false,
-    crossAxisCount = 2,
+    wrapItems: _wrapItems,
+    crossAxisCount: _crossAxisCount,
     onEndReached,
     onEndReachedThreshold = 0.5,
     // Fired with { start, end } every time the virtual window moves: an app
@@ -161,7 +357,6 @@ export const ListView = (props = {}) => {
   else gap = Number(gap);
   if (!Number.isFinite(Number(bufferSize)) || Number(bufferSize) < 0) bufferSize = 5;
   else bufferSize = Math.floor(Number(bufferSize));
-  crossAxisCount = Math.max(1, Math.floor(Number(crossAxisCount)) || 1);
   let _refreshing = false;
   let itemCache = new Map(); // index → rendered element, capped to avoid unbounded growth
   let visibleStart = 0,
@@ -175,8 +370,6 @@ export const ListView = (props = {}) => {
     emptyElement = null;
   let refreshIndicator = null;
   let ptrHandlers = null;
-  let isGridMode = wrapItems;
-  let cols = isGridMode ? Math.max(1, crossAxisCount) : 1;
 
   // ---- Helper functions ----
 
@@ -197,8 +390,8 @@ export const ListView = (props = {}) => {
   const slotHeight = () => Math.max(1, (itemSize + gap) * unitPx());
   const gapHeight = () => gap * unitPx();
 
-  /** @returns {number} Total number of rows (accounting for grid columns). */
-  const getTotalRows = () => Math.ceil(_data.length / cols);
+  /** @returns {number} Total number of rows. */
+  const getTotalRows = () => _data.length;
 
   /** @returns {number} Height the header occupies inside the scroll container. */
   const getHeaderHeight = () => headerElement?.offsetHeight || 0;
@@ -214,10 +407,7 @@ export const ListView = (props = {}) => {
    * @param {number} index - Zero-based item index.
    * @returns {number} Top position in pixels.
    */
-  const getItemTop = (index) => {
-    const row = Math.floor(index / cols);
-    return row * slotHeight();
-  };
+  const getItemTop = (index) => index * slotHeight();
 
   /**
    * Calculates the logical height of the virtual item area. Header and footer are
@@ -234,7 +424,6 @@ export const ListView = (props = {}) => {
   const getTotalHeight = () => {
     const rows = getTotalRows();
     if (rows === 0) return 0;
-    if (isGridMode) return rows * slotHeight();
     return Math.max(0, rows * slotHeight() - gapHeight());
   };
 
@@ -266,8 +455,8 @@ export const ListView = (props = {}) => {
       Math.ceil((itemsTop + viewportH) / itemTotalH) + bufferSize,
     );
 
-    let start = startRow * cols;
-    let end = Math.min(_data.length, endRow * cols);
+    let start = startRow;
+    let end = Math.min(_data.length, endRow);
 
     // Nothing changed — skip the DOM update entirely
     if (start === visibleStart && end === visibleEnd) return;
@@ -311,36 +500,17 @@ export const ListView = (props = {}) => {
       const wrapper = document.createElement("div");
       wrapper.style.position = "absolute";
       wrapper.style.top = `${getItemTop(i)}px`;
-      if (isGridMode) {
-        const col = i % cols;
-        wrapper.style.left = `${(col / cols) * 100}%`;
-        wrapper.style.width = `${100 / cols}%`;
-        // The slot is the cell: `itemSize` tall, with `gap` split across the four
-        // sides so two neighbours meet at exactly one gutter. Without the height the
-        // wrapper was only as tall as its content, so `itemSize` reserved the row but
-        // never sized the cell — a grid of labels floating at the top of their rows.
-        // Written in framework units, like the `getItemTop` pitch it must match.
-        wrapper.style.height = toREM(itemSize + gap);
-        wrapper.style.padding = toREM(gap / 2);
-        wrapper.style.boxSizing = "border-box";
-        // The cell fills its slot by being stretched, not by writing a height into
-        // the element the caller handed over: their node stays theirs, and a cell
-        // that asked for its own height still keeps it.
-        wrapper.style.display = "grid";
-        wrapper.style.gridTemplateRows = "minmax(0, 1fr)";
-      } else {
-        wrapper.style.left = "0";
-        wrapper.style.right = "0";
-        wrapper.style.padding = `0 ${toREM(gap)}`;
-        // List rows are bounded like grid cells: the slot is `itemSize`
-        // tall on the fixed pitch, and taller content clips to it instead
-        // of painting over the following rows.
-        wrapper.style.height = toREM(itemSize);
-        wrapper.style.boxSizing = "border-box";
-        wrapper.style.overflow = "hidden";
-        wrapper.style.display = "grid";
-        wrapper.style.gridTemplateRows = "minmax(0, 1fr)";
-      }
+      wrapper.style.left = "0";
+      wrapper.style.right = "0";
+      wrapper.style.padding = `0 ${toREM(gap)}`;
+      // List rows are bounded like cells: the slot is `itemSize`
+      // tall on the fixed pitch, and taller content clips to it instead
+      // of painting over the following rows.
+      wrapper.style.height = toREM(itemSize);
+      wrapper.style.boxSizing = "border-box";
+      wrapper.style.overflow = "hidden";
+      wrapper.style.display = "grid";
+      wrapper.style.gridTemplateRows = "minmax(0, 1fr)";
       // renderItem/children can hand back a string or number; appendChild on
       // a non-Node throws and took the whole window down with it.
       const isNode = itemEl && typeof itemEl === "object" && "nodeType" in itemEl;
@@ -608,8 +778,8 @@ export const ListView = (props = {}) => {
   composeUpdate(
     element,
     [
-      "data", "renderItem", "itemSize", "gap", "bufferSize", "wrapItems",
-      "crossAxisCount", "showsScrollIndicator", "onEndReached",
+      "data", "renderItem", "itemSize", "gap", "bufferSize",
+      "showsScrollIndicator", "onEndReached",
       "onEndReachedThreshold", "onRefresh", "ListHeaderComponent",
       "ListFooterComponent", "ListEmptyComponent", "children", "child",
     ],
@@ -631,14 +801,6 @@ export const ListView = (props = {}) => {
       }
       if (next.bufferSize !== undefined && next.bufferSize !== null && Number.isFinite(Number(next.bufferSize))) {
         bufferSize = Math.max(0, Math.floor(Number(next.bufferSize)));
-        layoutChanged = true;
-      }
-      if (next.wrapItems !== undefined || next.crossAxisCount !== undefined) {
-        if (next.wrapItems !== undefined) isGridMode = Boolean(next.wrapItems);
-        if (next.crossAxisCount !== undefined) {
-          crossAxisCount = Math.max(1, Math.floor(Number(next.crossAxisCount)) || 1);
-        }
-        cols = isGridMode ? Math.max(1, crossAxisCount) : 1;
         layoutChanged = true;
       }
       if (next.showsScrollIndicator !== undefined) {

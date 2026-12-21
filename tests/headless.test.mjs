@@ -1336,3 +1336,13 @@ try {
   prefixParamThrew = /idx/.test(String(error && error.message));
 }
 check(prefixParamThrew, "buildUrl replaced :id inside :idx instead of failing");
+
+// GridView is ListView in grid mode: one engine, one element contract.
+const gridViaList = W.ListView({ wrapItems: true, crossAxisCount: 3, gap: 12, children: [W.Text({ text: "a" }), W.Text({ text: "b" })] });
+check(gridViaList.style.display === "grid", "ListView grid mode is not a CSS grid: " + gridViaList.style.display);
+check(gridViaList.style.gridTemplateColumns.includes("repeat(3"), "ListView grid columns: " + gridViaList.style.gridTemplateColumns);
+const gridPreset = W.GridView({ columns: 2, spacing: 8, children: [W.Text({ text: "x" }), W.Text({ text: "y" })] });
+check(gridPreset.style.display === "grid" && gridPreset.hasAttribute("data-fb-grid"), "GridView is not a CSS grid");
+gridPreset.update({ columns: 4 });
+check(gridPreset.style.gridTemplateColumns.includes("repeat(4"), "GridView update columns: " + gridPreset.style.gridTemplateColumns);
+check(gridViaList.children.length === 2 && gridPreset.children.length === 2, "grid cells missing");

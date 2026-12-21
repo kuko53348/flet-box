@@ -2433,7 +2433,7 @@ letters `aria-hidden`), a stagger cap and milliseconds everywhere.
 - `Icon.icon`/`name`; `readOnly`/`readonly`; `DraggBox`/`DroppBox` (breaking,
   with a migration table).
 - `RangeInput` merged into `Slider({ native: true })` (Batch 288, removed
-  before release); `GridView` duplicates ListView's grid mode;
+  before release); `GridView` consolidated into ListView's grid mode (Batch 290);
   `ButtonGroup` and `JoinedGroup` share radius constants; `ThemePicker` and
   `ThemeSystem` are two accent pickers.
 
@@ -2787,7 +2787,8 @@ Verified in this session (do not re-open them):
 - §5.1 SearchBar: removed - Input ships iconLeft + clearable + onEnter.
 - §5.1 SegmentedControl: removed - ButtonGroup covers it.
 - §5.1 Thumbnail/MediaTile: Image.fallback covers it.
-- §5.3 GridView -> ListView: rejected - different engines (free CSS tracks vs virtualized rows).
+- §5.3 GridView -> ListView: executed in Batch 290 - the CSS-grid engine moved
+  into ListView's grid mode and GridView is a thin preset over it.
 - §6 layout routes, hash mode, embeddable router, per-route title, keepAlive,
   scroll restoration + screen announcement, active tab prefix, AppBar hideOnScroll:
   all implemented.
@@ -3134,6 +3135,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 290 - GridView is ListView in grid mode (§5.3)
+
+`GridView` and `ListView` had two grid implementations: GridView was its own 223-line CSS-grid widget and ListView carried a second, virtualized grid mode. Per the framework rule "one engine, GridView is a ListView instance in grid mode", the CSS-grid engine moved into `ListView` (the `renderGrid` path selected by `wrapItems: true`) and `GridView` is now a thin preset that forwards every grid prop to `ListView` with its own widget name, `data`/`updateData` and `update()` contract intact. GridView's public props, methods and CSS-grid rendering are unchanged and every existing GridView test passes; ListView list mode is untouched. Grid mode no longer virtualizes rows (grid virtualization props like `onEndReached`/`bufferSize` apply to list mode only), which matches GridView's documented behavior. `ListView`'s legacy `wrapItems`/`crossAxisCount` props now select the same CSS-grid engine instead of the old virtualized grid. Headless guard added (ListView grid mode + GridView preset); `unpack --all --diff` 0/119; check-docs-props/prop-registry/api-contract 0 findings; docs regenerated; npm test exit 0; browser suite 1278 OK, 0 fallos; bundle ceiling lowered (net -54 B raw).
 
 ## Batch 289 - Router buildUrl fills every segment and fails loudly (§2.2)
 
