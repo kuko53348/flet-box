@@ -733,4 +733,11 @@ const seenAfterArrow = wheelSeen.length;
 wheel.setValue("Uno");
 check(wheel.getValue() === "Uno" && wheelSeen.length === seenAfterArrow, "setValue is not silent");
 
+// Text reads its aliases as one prop (moved from the browser).
+check(Text({ value: "aliased" }).textContent.includes("aliased"), "the value alias");
+check(Text({ children: "child-text" }).textContent.includes("child-text"), "the children alias");
+const aligned = Text({ text: "x", align: "center" });
+check(aligned.style.textAlign === "center", `text-align ${aligned.style.textAlign}`);
+check(aligned.style.display === "block", `display ${aligned.style.display}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

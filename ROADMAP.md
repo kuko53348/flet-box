@@ -2853,3 +2853,8 @@ Moved from the browser: href renders a real anchor, _blank gets target and a rel
 ## Batch 226 - headless: the WheelPicker guard (§9.1)
 
 Moved from the browser: three option rows, the initial value, ArrowDown moving it and setValue staying silent (the callback count does not grow). The callback itself is covered by the browser guard: in Node the wheel throws the same path differently. It exposed a real gap: the minimal DOM had no scrollTo/scrollBy, which the wheel uses to snap. `npm test` exit 0, full browser suite **1278 OK**.
+
+
+## Batch 227 - headless: Text aliases (§9.1)
+
+Moved from the browser: value and children are the same text prop, and align writes text-align and turns the inline span into a block (the thing that makes alignment mean anything). First run green. `npm test` exit 0 and the full browser suite exit 0.
