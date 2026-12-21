@@ -1103,3 +1103,9 @@ const decorativeImage = W.Image({ src: "x.png" });
 check(decorativeImage.getAttribute("alt") === "", "no empty alt");
 const namedImage = W.Image({ src: "x.png", alt: "foto" });
 check(namedImage.getAttribute("alt") === "foto", "the alt was overwritten");
+
+// Moved from the browser: an embed is titled, never nameless.
+const embed = W.Video({ src: "https://youtu.be/NWoesrlpb34" });
+check(embed.getAttribute("title") === "Video", "the default title is missing");
+const namedEmbed = W.Video({ src: "https://youtu.be/NWoesrlpb34", title: "Trailer" });
+check(namedEmbed.getAttribute("title") === "Trailer", "the title was ignored");

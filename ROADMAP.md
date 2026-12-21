@@ -3048,3 +3048,7 @@ Moved from the browser: name and icon are the same glyph, rendered as its ligatu
 ## Batch 267 - headless: Image alt (§9.1)
 
 Moved from the browser: an image without alt is decorative (alt empty) and a named one keeps its alt. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 268 - headless: embed title (§9.1)
+
+Moved from the browser: a YouTube src becomes an iframe with a title (default Video, or the one given). First run green. npm test exit 0 and the full browser suite exit 0.
