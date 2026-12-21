@@ -581,4 +581,24 @@ await new Promise((resolve) => setTimeout(resolve, 30));
 check(appRoot.textContent.includes("after"), `no repaint: ${appRoot.textContent}`);
 if (app && typeof app.destroy === "function") app.destroy();
 
+// The whole loop: a press changes state and the screen repaints.
+const pressRoot = document.createElement("div");
+pressRoot.id = "headless-press";
+document.body.appendChild(pressRoot);
+const PressApp = () => {
+  const [count, setCount] = useState("headless-press", 0);
+  return Button({
+    text: `count ${String(count)}`,
+    onPress: () => setCount((previous) => Number(previous) + 1),
+  });
+};
+const pressApp = runApp(PressApp, "headless-press");
+await new Promise((resolve) => setTimeout(resolve, 30));
+const pressButton = pressRoot.querySelector("button");
+check(pressButton && pressButton.textContent.includes("count 0"), `initial: ${pressRoot.textContent}`);
+pressButton.dispatchEvent(new Event("click"));
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(pressRoot.textContent.includes("count 1"), `no repaint after press: ${pressRoot.textContent}`);
+if (pressApp && typeof pressApp.destroy === "function") pressApp.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

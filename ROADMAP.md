@@ -2803,3 +2803,8 @@ Cited by the plan but not in this framework (they came from the audited apps):
 ## Batch 216 - headless: reactive state (§9.1)
 
 The Node guard mounts a real app root (runApp in the minimal DOM), reads a useState value in the screen, changes it and asserts the repaint after the scheduled render. This is the first headless case that is state, not construction: it proves the render loop and the microtask rebuild work without a browser. First run was green. `npm test` exit 0.
+
+
+## Batch 217 - headless: press drives state (§9.1)
+
+The Node guard closes the loop: an app root renders a Button whose text reads a useState value, the guard dispatches a click, and the screen repaints to the next value. Event -> state -> render, all without a browser. First run green. `npm test` exit 0.
