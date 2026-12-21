@@ -2843,3 +2843,8 @@ Moved from the browser: initRouter in hash mode reads the route from the hash, g
 ## Batch 224 - headless: TagInput adds on Enter (§9.1)
 
 Moved from the browser: typing into the tag field and pressing Enter reports the list with the new tag appended. The minimal DOM already had the keyboard event class from the button batch. First run green. `npm test` exit 0.
+
+
+## Batch 225 - headless: the link Button (§9.1)
+
+Moved from the browser: href renders a real anchor, _blank gets target and a rel with noopener, and a disabled link loses its href and carries aria-disabled. First run green. `npm test` exit 0, and the full browser suite was re-run in this batch: **1278 OK** (it had not printed since 1276).

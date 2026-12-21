@@ -706,4 +706,14 @@ tagInput.value = "dos";
 tagInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 check(tagsSeen[0] && tagsSeen[0].join() === "uno,dos", `tags ${tagsSeen[0]}`);
 
+// Moved from the browser: href makes a real link.
+const linkButton = Button({ text: "Docs", href: "https://example.com" });
+check(linkButton.tagName === "A", `tag ${linkButton.tagName}`);
+check(linkButton.getAttribute("href") === "https://example.com", "no href");
+const blankButton = Button({ text: "Fuera", href: "https://example.com", target: "_blank" });
+check(blankButton.getAttribute("target") === "_blank", "no target");
+check(/noopener/.test(blankButton.getAttribute("rel") || ""), "no rel");
+const offLink = Button({ text: "No", href: "/x", disabled: true });
+check(!offLink.hasAttribute("href") && offLink.getAttribute("aria-disabled") === "true", "a disabled link still navigates");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
