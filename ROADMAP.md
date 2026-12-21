@@ -2963,3 +2963,8 @@ Moved from the browser: a mounted tile is a pressable row and one click runs onP
 ## Batch 248 - headless: pressable Icon (§9.1)
 
 Moved from the browser: an icon with onPress is a control, and one click runs it once. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 249 - headless: Checkbox toggles (§9.1)
+
+Moved from the browser: one press reports true and the next false, so the state round-trips through the callback. First run green. `npm test` exit 0 and the full browser suite exit 0.

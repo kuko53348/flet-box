@@ -974,4 +974,12 @@ document.body.appendChild(pressableIcon);
 pressableIcon.dispatchEvent(new Event("click"));
 check(iconPresses.length === 1, `icon presses ${iconPresses.length}`);
 
+// Moved from the browser: a checkbox reports the new state on every press.
+const checkSeen = [];
+const plainCheck = Checkbox({ label: "Acepto", onPress: (value) => checkSeen.push(value) });
+plainCheck.dispatchEvent(new Event("click"));
+check(checkSeen[0] === true, `pressed ${checkSeen[0]}`);
+plainCheck.dispatchEvent(new Event("click"));
+check(checkSeen[1] === false, `second ${checkSeen[1]}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
