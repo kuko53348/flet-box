@@ -3096,3 +3096,7 @@ Moved from the browser: an invalid value paints a non-empty message when validat
 ## Batch 279 - headless: typography props (§9.1)
 
 Moved from the browser: lineHeight and letterSpacing reach the element style. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 280 - headless: handlers survive update and reactive setters (§9.1)
+
+Moved from the browser: Checkbox, Switch and Radio keep toggling after update() and after a reactive setter. First run green. npm test exit 0 and the full browser suite exit 0.

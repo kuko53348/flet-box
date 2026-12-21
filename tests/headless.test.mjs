@@ -1182,3 +1182,30 @@ check(messageAfter.length > 0 && messageAfter !== messageBefore, `no message (${
 const spacedText = Text({ text: "x", lineHeight: 1.4, letterSpacing: 0.4 });
 check(spacedText.style.lineHeight !== "", "lineHeight not applied");
 check(spacedText.style.letterSpacing !== "", "letterSpacing not applied");
+
+// Moved from the browser: handlers survive update() and reactive setters.
+const survivingBox = Checkbox({});
+document.body.appendChild(survivingBox);
+survivingBox.dispatchEvent(new Event("click"));
+check(survivingBox.getChecked() === true, "checkbox did not toggle");
+survivingBox.update({ opacity: 0.5 });
+survivingBox.dispatchEvent(new Event("click"));
+check(survivingBox.getChecked() === false, "checkbox stopped toggling after update()");
+survivingBox.opacity = 0.9;
+survivingBox.dispatchEvent(new Event("click"));
+check(survivingBox.getChecked() === true, "checkbox stopped responding after a reactive setter");
+const survivingSwitch = Switch({});
+document.body.appendChild(survivingSwitch);
+survivingSwitch.update({ opacity: 0.5 });
+survivingSwitch.dispatchEvent(new Event("click"));
+check(survivingSwitch.getValue() === true, "switch did not respond after update()");
+survivingSwitch.opacity = 0.9;
+survivingSwitch.dispatchEvent(new Event("click"));
+check(survivingSwitch.getValue() === false, "switch stopped responding after a reactive setter");
+const survivingPicks = [];
+const survivingRadio = Radio({ name: "surviving-group", value: "a", onPress: (v) => survivingPicks.push(v) });
+document.body.appendChild(survivingRadio);
+survivingRadio.update({ opacity: 0.5 });
+survivingRadio.dispatchEvent(new Event("click"));
+check(survivingRadio.isSelected() === true, "radio did not select after update()");
+check(survivingPicks.length === 1, `onPress fired ${survivingPicks.length} times`);
