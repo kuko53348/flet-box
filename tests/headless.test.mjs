@@ -1170,3 +1170,10 @@ const labelledField = Input({ label: "Email", value: "" });
 check(labelledField.textContent.includes("Email"), "the label is missing");
 const disabledField = Input({ value: "x", disabled: true });
 check(disabledField._input.disabled === true, "the native field is not disabled");
+
+// Moved from the browser: an invalid value paints its message.
+const judgedField = Input({ value: "abc", validation: "numbers" });
+const messageBefore = judgedField.textContent.trim();
+judgedField.validate();
+const messageAfter = judgedField.textContent.trim();
+check(messageAfter.length > 0 && messageAfter !== messageBefore, `no message (${messageAfter})`);

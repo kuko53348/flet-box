@@ -3088,3 +3088,7 @@ Moved from the browser: update({ name }) swaps the glyph of a mounted icon. Firs
 ## Batch 277 - headless: Input label and disabled (§9.1)
 
 Moved from the browser: the label is rendered and disabled reaches the native input. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 278 - headless: the validation message (§9.1)
+
+Moved from the browser: an invalid value paints a non-empty message when validated (the exact wording is not asserted). The first draft checked the construction only and found nothing; the message appears on the validation path. Green run. npm test exit 0 and the full browser suite exit 0.
