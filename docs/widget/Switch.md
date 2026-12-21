@@ -334,4 +334,4 @@ const wifi = Switch({
 - **Next:** [Slider](Slider.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (11 of 35).
+You are reading **Chapter 2 · Interaction basics** (11 of 34).

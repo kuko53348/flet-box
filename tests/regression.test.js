@@ -6655,7 +6655,7 @@ async function run() {
     ok(formatDate(parseDate("20240115", "YYYYMMDD")) === "2024-01-15", "adjacent tokens did not parse");
   });
 
-  // -------------------------------------- Canvas and RangeInput (restored exports)
+  // -------------------------------------- Canvas and native Slider (restored exports)
   await t("Canvas: number sizes the buffer, strings size the box, buffer stays put on unrelated updates", () => {
     const sized = mount(W.Canvas({ width: 300, height: 150 }));
     ok(sized.width === 300 && sized.height === 150, `buffer is ${sized.width}x${sized.height}`);
@@ -6674,23 +6674,33 @@ async function run() {
     fluid.remove();
   });
 
-  await t("RangeInput: native value/events and live update() of value, bounds and handlers", () => {
+  await t("Slider: native mode is the browser's range with Slider callbacks", () => {
     const seen = [];
-    const range = mount(W.RangeInput({ value: 40, min: 0, max: 100, step: 5, onInput: (e) => seen.push(e.target.value) }));
-    ok(range.tagName === "INPUT" && range.type === "range", `not a native range: ${range.tagName}/${range.type}`);
-    ok(range.value === "40", `initial value is ${range.value}`);
-    range.value = "55";
-    range.dispatchEvent(new Event("input", { bubbles: true }));
-    ok(seen.length === 1 && seen[0] === "55", `onInput saw ${JSON.stringify(seen)}`);
-    range.update({ value: 70, max: 200 });
-    ok(range.value === "70" && range.getAttribute("max") === "200", `live value/max are ${range.value}/${range.getAttribute("max")}`);
+    const nativeSlider = mount(W.Slider({
+      native: true,
+      value: 40,
+      min: 0,
+      max: 100,
+      step: 5,
+      onPress: (v) => seen.push(["press", v]),
+      onChangeEnd: (v) => seen.push(["end", v]),
+    }));
+    ok(nativeSlider.tagName === "INPUT" && nativeSlider.type === "range", "native slider is " + nativeSlider.tagName + "/" + nativeSlider.type);
+    ok(nativeSlider.value === "40", "native value is " + nativeSlider.value);
+    nativeSlider.value = "55";
+    nativeSlider.dispatchEvent(new Event("input", { bubbles: true }));
+    nativeSlider.dispatchEvent(new Event("change", { bubbles: true }));
+    ok(seen[0] && seen[0][0] === "press" && seen[0][1] === 55, "native onPress saw " + JSON.stringify(seen[0]));
+    ok(seen[1] && seen[1][0] === "end" && seen[1][1] === 55, "native onChangeEnd saw " + JSON.stringify(seen[1]));
+    nativeSlider.update({ value: 70, max: 200 });
+    ok(nativeSlider.value === "70" && nativeSlider.getAttribute("max") === "200", "native update is " + nativeSlider.value + "/" + nativeSlider.getAttribute("max"));
     const replaced = [];
-    range.update({ onInput: (e) => replaced.push(e.target.value) });
-    range.dispatchEvent(new Event("input", { bubbles: true }));
-    ok(replaced.length === 1 && seen.length === 1, `handler swap fired old=${seen.length} new=${replaced.length}`);
-    range.update({ disabled: true });
-    ok(range.disabled === true, "live disabled did not apply");
-    range.remove();
+    nativeSlider.update({ onPress: () => replaced.push("new") });
+    nativeSlider.dispatchEvent(new Event("input", { bubbles: true }));
+    ok(replaced.length === 1, "handler swap fired " + replaced.length);
+    nativeSlider.update({ disabled: true });
+    ok(nativeSlider.disabled === true, "live disabled did not apply");
+    nativeSlider.remove();
   });
 
   // -------------------------------------- AdSense, Menu, groups, BlurContainer, CodeEditor
@@ -10460,7 +10470,7 @@ async function run() {
 
   // ------------------------------------------------- audit batch 85 (2026-12)
   await t("RangeSlider: two thumbs stay ordered and report the pair", () => {
-    // RangeInput was a styled native input: no two thumbs, no live pair.
+    // RangeSlider is its own control: two thumbs and a live pair, not Slider.
     const changes = [];
     const slider = mount(
       W.RangeSlider({ min: 0, max: 100, value: [20, 80], onChange: (v) => changes.push(v) }),

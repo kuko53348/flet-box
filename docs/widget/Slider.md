@@ -48,6 +48,7 @@ const volume = Slider({
 | `onChanged` | `(value: number) => void` | Deprecated alias of `onPress`. |
 | `onChangeEnd` | `(value: number) => void` | Event handler for the `onChangeEnd` event. |
 | `silent` | `boolean` | The `silent` value for the widget. |
+| `native` | `boolean` | Renders the browser's own `<input type='range'>` instead of the painted slider, for heavily CSS-styled native ranges. `onPress` and `onChangeEnd` still receive numbers. |
 
 ### Common props
 
@@ -339,6 +340,7 @@ const price = Slider({
 - onPress fires continuously while dragging; use onChangeEnd for the value to commit, such as a filter request.
 - Set step to snap to meaningful increments instead of every integer.
 - On a vertical slider, width is the rail's length and height its thickness.
+- Pass native: true to render the browser's own <input type='range'> when you need native theming or form semantics.
 
 ## Accessibility
 
@@ -349,6 +351,7 @@ const price = Slider({
 - Dragging the track or thumb updates the value and fires onPress; releasing fires onChangeEnd once.
 - The returned element exposes value, min, max, step, setValue() and getValue(), and disconnects its ResizeObserver on unmount.
 - During a drag the fill follows the pointer with no easing; the 0.1s ease belongs to a value that changes by itself, from a key press or setValue().
+- With native: true the element is an <input type='range'> and onPress/onChangeEnd receive numbers, not events.
 
 ## Related widgets
 
@@ -364,4 +367,4 @@ const price = Slider({
 - **Next:** [RangeSlider](RangeSlider.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (12 of 35).
+You are reading **Chapter 2 · Interaction basics** (12 of 34).

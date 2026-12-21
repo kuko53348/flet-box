@@ -1290,3 +1290,25 @@ const failingAudio = Audio({
 });
 failingAudio.dispatchEvent(new Event("error"));
 check(audioErrors[0] === "error", "audio error " + audioErrors[0]);
+
+// Slider native mode: the browser's own <input type="range"> behind Slider's callbacks.
+const nativeSeen = [];
+const nativeSlider = Slider({
+  native: true,
+  value: 40,
+  min: 0,
+  max: 100,
+  step: 5,
+  onPress: (v) => nativeSeen.push(["press", v]),
+  onChangeEnd: (v) => nativeSeen.push(["end", v]),
+});
+check(nativeSlider.tagName === "INPUT" && nativeSlider.getAttribute("type") === "range", "native slider is " + nativeSlider.tagName + "/" + nativeSlider.getAttribute("type"));
+check(nativeSlider.value === "40", "native slider value " + nativeSlider.value);
+nativeSlider.value = "55";
+nativeSlider.dispatchEvent(new Event("input", { bubbles: true }));
+nativeSlider.dispatchEvent(new Event("change", { bubbles: true }));
+check(nativeSeen[0] && nativeSeen[0][0] === "press" && nativeSeen[0][1] === 55, "native press " + JSON.stringify(nativeSeen[0]));
+check(nativeSeen[1] && nativeSeen[1][0] === "end" && nativeSeen[1][1] === 55, "native end " + JSON.stringify(nativeSeen[1]));
+nativeSlider.update({ value: 70, max: 200 });
+check(nativeSlider.value === "70" && nativeSlider.getAttribute("max") === "200", "native update " + nativeSlider.value + "/" + nativeSlider.getAttribute("max"));
+check(W.RangeInput === undefined, "RangeInput should be gone from the public widgets");

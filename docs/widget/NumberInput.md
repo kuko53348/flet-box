@@ -325,7 +325,6 @@ price.setValue(12);
 
 - [Input](Input.md)
 - [Slider](Slider.md)
-- [RangeInput](RangeInput.md)
 
 ---
 
@@ -335,4 +334,4 @@ price.setValue(12);
 - **Next:** [ThemeProvider](ThemeProvider.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (34 of 35).
+You are reading **Chapter 2 · Interaction basics** (33 of 34).

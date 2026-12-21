@@ -329,7 +329,6 @@ const range = RangeSlider({
 ## Related widgets
 
 - [Slider](Slider.md)
-- [RangeInput](RangeInput.md)
 - [NumberInput](NumberInput.md)
 
 ---
@@ -337,7 +336,7 @@ const range = RangeSlider({
 ## Continue reading
 
 - **Previous:** [Slider](Slider.md)
-- **Next:** [RangeInput](RangeInput.md)
+- **Next:** [Dropdown](Dropdown.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (13 of 35).
+You are reading **Chapter 2 · Interaction basics** (13 of 34).

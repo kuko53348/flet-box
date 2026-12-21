@@ -330,4 +330,4 @@ const recipients = TagInput({
 - **Next:** [OTP](OTP.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (4 of 35).
+You are reading **Chapter 2 · Interaction basics** (4 of 34).

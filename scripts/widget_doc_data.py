@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "TextArea", "TagInput", "OTP", "FilePicker", "Checkbox", "Radio", "RadioGroup", "CheckboxGroup", "Switch", "Slider", "RangeSlider", "RangeInput", "Dropdown", "MultiSelect", "TransferList", "Splitter", "CommandPalette", "PullToRefresh", "SignaturePad", "Hero", "Autocomplete", "DatePicker", "TimePicker", "WheelPicker", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ColorPicker", "ButtonGroup", "JoinedGroup", "NumberInput", "ThemeProvider"],
+        ["Button", "Input", "TextArea", "TagInput", "OTP", "FilePicker", "Checkbox", "Radio", "RadioGroup", "CheckboxGroup", "Switch", "Slider", "RangeSlider", "Dropdown", "MultiSelect", "TransferList", "Splitter", "CommandPalette", "PullToRefresh", "SignaturePad", "Hero", "Autocomplete", "DatePicker", "TimePicker", "WheelPicker", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ColorPicker", "ButtonGroup", "JoinedGroup", "NumberInput", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",
@@ -594,6 +594,7 @@ WIDGET_DESC = {
     "Slider": {
         "onPress": "Called with the new value while the thumb moves.",
         "onChanged": "Deprecated alias of `onPress`.",
+        "native": "Renders the browser's own `<input type='range'>` instead of the painted slider, for heavily CSS-styled native ranges. `onPress` and `onChangeEnd` still receive numbers.",
     },
     # `Scaffold` is not here: its page is hand-written (chapter 8), so the
     # generator never reads a blurb for it.

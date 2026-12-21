@@ -340,4 +340,4 @@ const stack = JoinedGroup({
 - **Next:** [NumberInput](NumberInput.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (33 of 35).
+You are reading **Chapter 2 · Interaction basics** (32 of 34).

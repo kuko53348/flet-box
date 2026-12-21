@@ -329,4 +329,4 @@ const goDetail = async () => {
 - **Next:** [Autocomplete](Autocomplete.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (22 of 35).
+You are reading **Chapter 2 · Interaction basics** (21 of 34).

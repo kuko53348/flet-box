@@ -617,40 +617,6 @@ WIDGET_DOCS = {
   },
 });''',
     },
-    "RangeInput": {
-        "summary": "A native `<input type=\"range\">` for the cases where the custom Slider's "
-                   "styling does not fit, such as a heavily CSS-styled native range.",
-        "when": "Reach for it when you need the browser's own range control — its theming, "
-                "its keyboard behaviour and its form semantics — instead of a painted one.",
-        "related": ["Slider", "Input"],
-        "tips": [
-            "value, min, max and step are live through update(); onInput/onChange can be replaced the same way.",
-            "The returned element is the input itself, so standard range properties (valueAsNumber, stepUp) just work.",
-        ],
-        "accessibility": [
-            "A native range is focusable and arrow-key operable as-is; give it an aria-label when there is no visible label for it.",
-        ],
-        "behavior": [
-            "onInput fires on every movement; onChange fires when the value commits, exactly like the native control.",
-            "disabled renders the range inert, as the native attribute does.",
-        ],
-        "basic": '''const volume = RangeInput({ value: 40, min: 0, max: 100 });''',
-        "normal": '''const volume = RangeInput({
-  value: 40,
-  min: 0,
-  max: 100,
-  step: 5,
-  onInput: (event) => console.log("level", event.target.value),
-});''',
-        "full": '''const volume = RangeInput({
-  value: 40,
-  min: 0,
-  max: 100,
-  step: 5,
-  width: 220,
-  onChange: (event) => console.log("committed", event.target.valueAsNumber),
-});''',
-    },
     "Accordion": {
         "summary": "A collapsible panel that hides a title bar with expandable content beneath it. "
                    "It animates open and closed and can report its state.",
@@ -766,7 +732,7 @@ WIDGET_DOCS = {
     "NumberInput": {
         "summary": "A numeric field with minus/plus steppers, clamped to a range and rounded to the step.",
         "when": "Use it for a quantity the reader adjusts a little (items, guests, copies); for a long number use Input with a numeric keyboard.",
-        "related": ["Input", "Slider", "RangeInput"],
+        "related": ["Input", "Slider"],
         "tips": [
             "Give min and max: the steppers then disable at the bounds instead of silently ignoring the press.",
             "A fractional step (0.5) is also the precision: the value never drifts into 0.30000000000000004.",

@@ -8165,34 +8165,6 @@
       "})"
     ]
   },
-  "FletBox widgets RangeInput.basic": {
-    "prefix": "RangeInput.basic",
-    "description": "Make a FletBox widgets RangeInput.basic widget",
-    "body": [
-      "RangeInput({ value: 40, min: 0, max: 100 })"
-    ]
-  },
-  "FletBox widgets RangeInput.normal": {
-    "prefix": "RangeInput.normal",
-    "description": "Make a FletBox widgets RangeInput.normal widget",
-    "body": [
-      "RangeInput({ value: 40, min: 0, max: 100, step: 5, onInput: (event) => console.log(\"level\", event.target.value) })"
-    ]
-  },
-  "FletBox widgets RangeInput.full": {
-    "prefix": "RangeInput.full",
-    "description": "Make a FletBox widgets RangeInput.full widget",
-    "body": [
-      "RangeInput({",
-      "    value: 40,",
-      "    min: 0,",
-      "    max: 100,",
-      "    step: 5,",
-      "    width: 220,",
-      "    onChange: (event) => console.log(\"committed\", event.target.valueAsNumber),",
-      "})"
-    ]
-  },
   "FletBox widgets Slider.basic": {
     "prefix": "Slider.basic",
     "description": "Make a FletBox widgets Slider.basic widget",

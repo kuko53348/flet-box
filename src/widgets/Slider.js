@@ -35,7 +35,83 @@ const SLIDER_PROP_KEYS = [
 // the whole drag chasing the thumb instead of moving with it.
 const FILL_EASE = "width 0.1s ease, height 0.1s ease";
 
+/**
+ * Builds the browser's own <input type="range"> with live value/min/max/step/disabled
+ * and the two native callbacks. Slider's native mode sits on top of this.
+ */
+const createNativeRange = (props = {}) => {
+  let {
+    value = 0,
+    min = 0,
+    max = 100,
+    step = 1,
+    disabled = false,
+    ref,
+    ...rest
+  } = props;
+
+  const input = WidgetFactory({
+    tag: "input",
+    widgetName: "Slider",
+    type: "range",
+    min: String(min),
+    max: String(max),
+    step: String(step),
+    value: String(value),
+    disabled: Boolean(disabled),
+    ...rest,
+  });
+
+  composeUpdate(
+    input,
+    ["value", "min", "max", "step", "disabled"],
+    (next) => {
+      if (next.value !== undefined) input.value = String(next.value ?? "");
+      if (next.min !== undefined) input.setAttribute("min", String(next.min));
+      if (next.max !== undefined) input.setAttribute("max", String(next.max));
+      if (next.step !== undefined) input.setAttribute("step", String(next.step));
+      if (next.disabled !== undefined) input.disabled = Boolean(next.disabled);
+    },
+  );
+
+  if (typeof ref === "function") ref(input);
+  return input;
+};
+
+/**
+ * Renders the browser's own <input type="range"> through Slider's contract:
+ * `onPress(number)` while it moves, `onChangeEnd(number)` when it commits.
+ */
+const nativeSlider = (props = {}) => {
+  let { native: _native, onPress, onChanged, onChangeEnd, silent: _silent, ...rangeProps } = props;
+  const input = createNativeRange(rangeProps);
+  const numberOf = (event) => {
+    const raw = event && event.target ? event.target.value : input.value;
+    const number = Number(raw);
+    return Number.isFinite(number) ? number : 0;
+  };
+  let pressHandler = typeof onPress === "function" ? onPress : (typeof onChanged === "function" ? onChanged : null);
+  let endHandler = typeof onChangeEnd === "function" ? onChangeEnd : null;
+  input.addEventListener("input", (event) => {
+    if (pressHandler) pressHandler(numberOf(event));
+  });
+  input.addEventListener("change", (event) => {
+    if (endHandler) endHandler(numberOf(event));
+  });
+  composeUpdate(input, ["onPress", "onChanged", "onChangeEnd", "native", "silent"], (next) => {
+    if ("onPress" in next) pressHandler = typeof next.onPress === "function" ? next.onPress : pressHandler;
+    if ("onChanged" in next) pressHandler = typeof next.onChanged === "function" ? next.onChanged : pressHandler;
+    if ("onChangeEnd" in next) endHandler = typeof next.onChangeEnd === "function" ? next.onChangeEnd : endHandler;
+  });
+  input.getValue = () => Number(input.value);
+  input.setValue = (value) => {
+    input.value = String(value);
+  };
+  return input;
+};
+
 export const Slider = (props = {}) => {
+  if (props.native) return nativeSlider(props);
   let {
     // Basic values
     value = 0,
@@ -43,6 +119,7 @@ export const Slider = (props = {}) => {
     max = 100,
     step = 1,
     disabled = false,
+    native: _native,
     // Appearance
     width = "100%",
     height = 4,

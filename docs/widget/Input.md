@@ -371,4 +371,4 @@ const password = Input({
 - **Next:** [TextArea](TextArea.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (2 of 35).
+You are reading **Chapter 2 · Interaction basics** (2 of 34).

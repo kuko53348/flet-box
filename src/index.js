@@ -368,7 +368,6 @@ export {
   Heatmap,
   Markdown,
   Canvas,
-  RangeInput,
   SettingsScreen,
 } from "./widgets/index.js";
 

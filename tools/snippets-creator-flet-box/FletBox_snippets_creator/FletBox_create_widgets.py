@@ -400,17 +400,6 @@ Column({
     id: "status-dropdown"
 })''',
 
-'RangeInput.basic': 'RangeInput({ value: 40, min: 0, max: 100 })',
-'RangeInput.normal': 'RangeInput({ value: 40, min: 0, max: 100, step: 5, onInput: (event) => console.log("level", event.target.value) })',
-'RangeInput.full': '''RangeInput({
-    value: 40,
-    min: 0,
-    max: 100,
-    step: 5,
-    width: 220,
-    onChange: (event) => console.log("committed", event.target.valueAsNumber),
-})''',
-
 'Slider.basic': 'Slider({ value: 50 })',
 'RangeSlider.basic': 'RangeSlider({ min: 0, max: 100, value: [20, 80] })',
 'RangeSlider.normal': 'RangeSlider({ min: 0, max: 500, step: 10, value: [100, 300], onChange: ([low, high]) => console.log(low, high) })',

@@ -1439,6 +1439,8 @@ declare module 'flet-box' {
     onChangeEnd?: (value: number) => void;
     /** Only read by `update()`: paint the value without firing the change callback. */
     silent?: boolean;
+    /** Render the browser's own `<input type="range">` instead of the painted slider; onPress and onChangeEnd still receive numbers. */
+    native?: boolean;
   }
   export function Slider(props: SliderProps): FletWidget & {
     value: number;
@@ -1450,20 +1452,6 @@ declare module 'flet-box' {
     update(props: Partial<SliderProps>): void;
   };
 
-  export interface RangeInputProps extends Omit<CommonProps, 'size'> {
-    /** Current value of the native range. */
-    value?: number | string;
-    min?: number | string;
-    max?: number | string;
-    step?: number | string;
-    disabled?: boolean;
-    onInput?: (event: Event) => void;
-    onChange?: (event: Event) => void;
-    ref?: (input: HTMLInputElement) => void;
-  }
-  /** A native `<input type="range">` for cases where the custom Slider's
-   *  styling does not fit (heavily CSS-styled native ranges). */
-  export function RangeInput(props: RangeInputProps): FletWidget & HTMLInputElement;
 
   export interface AccordionProps extends Omit<CommonProps, 'onPress'> {
     title: string | Widget;

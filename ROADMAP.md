@@ -2432,7 +2432,8 @@ letters `aria-hidden`), a stagger cap and milliseconds everywhere.
 - `ListTile.leftItem/rightItem` → `leading`/`trailing` (breaking, deprecated).
 - `Icon.icon`/`name`; `readOnly`/`readonly`; `DraggBox`/`DroppBox` (breaking,
   with a migration table).
-- `RangeInput` duplicates `Slider`; `GridView` duplicates ListView's grid mode;
+- `RangeInput` merged into `Slider({ native: true })` (Batch 288, removed
+  before release); `GridView` duplicates ListView's grid mode;
   `ButtonGroup` and `JoinedGroup` share radius constants; `ThemePicker` and
   `ThemeSystem` are two accent pickers.
 
@@ -3133,3 +3134,8 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 288 - Slider native mode replaces RangeInput (§5.3)
+
+RangeInput was a thin native <input type="range"> next to the custom Slider and was never published, so it is removed outright rather than deprecated. Slider({ native: true }) now builds the browser range with live value/min/max/step/disabled, onPress(number) on input and onChangeEnd(number) on change, handler swapping through update(), getValue()/setValue(), and disabled support; the painted slider is unchanged. RangeInput deleted from src, exports, types, snippets, docs and tests. Headless and browser guards cover native mode (1277 OK, 0 fallos); unpack --diff 0/119; check-docs-props 0; generator current; bundle baseline accepted (+252 B net). npm test exit 0.
+

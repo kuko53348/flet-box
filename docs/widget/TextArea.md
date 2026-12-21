@@ -336,4 +336,4 @@ const notes = TextArea({
 - **Next:** [TagInput](TagInput.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (3 of 35).
+You are reading **Chapter 2 · Interaction basics** (3 of 34).
