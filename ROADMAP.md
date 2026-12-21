@@ -2774,3 +2774,27 @@ The Node guard builds `QRCode` with its documented props (value, size, the two c
 ## Batch 215 - headless: the Chart fixture (§9.1)
 
 The Node guard builds `Chart` with its documented props (bar data and labels, size, colours, grid/labels/values) on the minimal 2d context with zero geometry. No new gap. `npm test` exit 0.
+
+
+## Audit 2026-12-21 - what the plan still lists as pending but is done
+
+Verified in this session (do not re-open them):
+
+- §5.2 Waveform keyboard: already implemented (tab stop + arrows when it has a label).
+- §5.2 Drawer.updateContent: already implemented and exposed.
+- §5.2 formatMediaTime options: already had pad/hours/empty.
+- §5.1 SearchBar: removed - Input ships iconLeft + clearable + onEnter.
+- §5.1 SegmentedControl: removed - ButtonGroup covers it.
+- §5.1 Thumbnail/MediaTile: Image.fallback covers it.
+- §5.3 GridView -> ListView: rejected - different engines (free CSS tracks vs virtualized rows).
+- §6 layout routes, hash mode, embeddable router, per-route title, keepAlive,
+  scroll restoration + screen announcement, active tab prefix, AppBar hideOnScroll:
+  all implemented.
+- §7 Session is one createStorage instance over sessionStorage; the props-typed
+  baseline is empty; the formatter/parser are package API.
+
+Cited by the plan but not in this framework (they came from the audited apps):
+
+- share / onNativeEvent (only media.js talks to a Capacitor plugin).
+- A Popover fixture in props-full (the widget is newer than that file).
+- KanbanBoard/NavigationRail/Stepper/CodeViewer/TreeView/Tabs fixtures now run headless.
