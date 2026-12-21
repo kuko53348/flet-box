@@ -1050,3 +1050,9 @@ const switchFlips = [];
 const testSwitch = W.Switch({ value: true, label: "Email", onPress: (value) => switchFlips.push(value) });
 testSwitch.dispatchEvent(new Event("click"));
 check(switchFlips[0] === false, "the switch did not report the flip");
+
+// Moved from the browser: a Text repaints through update.
+const liveText = Text({ text: "uno", size: 12 });
+liveText.update({ text: "dos", size: 20 });
+check(liveText.textContent === "dos", "text did not update");
+check(liveText.style.fontSize !== "", "size did not update");

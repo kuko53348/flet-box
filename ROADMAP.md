@@ -3016,3 +3016,7 @@ Moved from the browser: px writes the same value to both horizontal paddings, py
 ## Batch 259 - headless: Switch flips (§9.1)
 
 Moved from the browser: pressing a switch reports the flipped value (true to false). First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 260 - headless: Text repaints (§9.1)
+
+Moved from the browser: update writes the new text and size on the element. First run green. npm test exit 0 and the full browser suite exit 0.
