@@ -788,4 +788,18 @@ check(keyboardSlider.getValue() === 4, `ArrowRight gave ${keyboardSlider.getValu
 keyboardSlider.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true }));
 check(keyboardSlider.getValue() === 3, `ArrowLeft gave ${keyboardSlider.getValue()}`);
 
+// Moved from the browser: the date field opens its calendar and picks a day.
+const { DatePicker } = await import("../src/widgets/DatePicker.js");
+const dateSeen = [];
+const datePicker = DatePicker({ value: "2026-12-20", onChange: (iso) => dateSeen.push(iso) });
+const dateInput = datePicker.querySelector("input");
+check(dateInput && dateInput.value === "20/12/2026", `field ${dateInput && dateInput.value}`);
+datePicker.open();
+const day = datePicker.querySelector("[data-date='2026-12-15']");
+check(day, "no day cell");
+day.dispatchEvent(new Event("click"));
+check(dateSeen[0] === "2026-12-15", `picked ${dateSeen[0]}`);
+datePicker.setValue("2027-01-01");
+check(datePicker.getValue() === "2027-01-01" && dateSeen.length === 1, "setValue is not silent");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

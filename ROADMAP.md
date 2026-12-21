@@ -2883,3 +2883,8 @@ Moved from the browser: four boxes, a typed digit becomes part of the value, and
 ## Batch 232 - headless: Slider keyboard (§9.1)
 
 Moved from the browser: ArrowRight raises the value by one step and ArrowLeft lowers it, read through getValue(). First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 233 - headless: the DatePicker guard (§9.1)
+
+Moved from the browser: the field prints the formatted date, open() renders the calendar, clicking a day reports its ISO value, and setValue stays silent. First run green. `npm test` exit 0 and the full browser suite exit 0.
