@@ -1079,3 +1079,9 @@ check(numericField.isValid() === false, "a letter passed the numbers rule");
 check(W.Column({ gap: 12, children: [] }).style.gap === "0.75rem", "gap is not rem");
 check(W.Container({ paddingTop: 16 }).style.paddingTop === "1rem", "padding is not rem");
 check(W.Container({ marginLeft: 8 }).style.marginLeft === "0.5rem", "margin is not rem");
+
+// Moved from the browser: Enter in the field is reported with its value.
+const enterSeen = [];
+const enterField = Input({ value: "hola", onEnter: (value) => enterSeen.push(value) });
+enterField._input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+check(enterSeen[0] === "hola", "onEnter did not run");
