@@ -3076,3 +3076,7 @@ Moved from the browser: typing past the cap leaves at most maxLength characters.
 ## Batch 274 - headless: Input focus and blur (§9.1)
 
 Moved from the browser: the native field forwards focus and blur to the callbacks, in order. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 275 - headless: Input onChange (§9.1)
+
+Moved from the browser: an input event reports the filtered value through onChange. First run green. npm test exit 0 and the full browser suite exit 0.

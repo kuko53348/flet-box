@@ -1152,3 +1152,10 @@ const focusField = Input({ onFocus: () => focusSeen.push("focus"), onBlur: () =>
 focusField._input.dispatchEvent(new Event("focus"));
 focusField._input.dispatchEvent(new Event("blur"));
 check(focusSeen.join() === "focus,blur", `seen ${focusSeen.join()}`);
+
+// Moved from the browser: typing reports the filtered value.
+const typedSeen = [];
+const typedField = Input({ onChange: (value) => typedSeen.push(value) });
+typedField._input.value = "hola";
+typedField._input.dispatchEvent(new Event("input", { bubbles: true }));
+check(typedSeen[0] === "hola", `reported ${typedSeen[0]}`);
