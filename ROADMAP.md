@@ -3064,3 +3064,7 @@ Moved from the browser: picking a row on the left and pressing the right arrow r
 ## Batch 271 - headless: Badge value (§9.1)
 
 Moved from the browser: the badge renders its value and keeps its child. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 272 - headless: readonly Input (§9.1)
+
+Moved from the browser: readonly reaches the native field, which keeps its value, and the default field stays editable. First run green. npm test exit 0 and the full browser suite exit 0.

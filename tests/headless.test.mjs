@@ -1132,3 +1132,10 @@ check(transferSeen[0] && transferSeen[0].join() === "A,B", "the move was not rep
 const countedBadge = W.Badge({ value: 5, child: Text({ text: "inbox" }) });
 check(countedBadge.textContent.includes("5"), "badge value missing");
 check(countedBadge.textContent.includes("inbox"), "the child is missing");
+
+// Moved from the browser: a read-only field keeps its value and cannot be edited.
+const readOnlyField = Input({ value: "fijo", readonly: true });
+check(readOnlyField._input.readOnly === true || readOnlyField._input.hasAttribute("readonly"), "not read-only");
+check(readOnlyField.getValue() === "fijo", "lost the value");
+const editableField = Input({ value: "abierto" });
+check(editableField._input.readOnly !== true, "an editable field is read-only");
