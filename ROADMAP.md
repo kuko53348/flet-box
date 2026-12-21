@@ -2993,3 +2993,8 @@ Moved from the browser: Backspace on the empty field removes the last tag and re
 ## Batch 254 - headless: Text named styles (§9.1)
 
 Moved from the browser: the underline style reaches the tree as text-decoration. The bold style is not observable as font-weight 700 in the minimal DOM (it may ride the wrapper's tag), so the guard says so and leaves it to the browser one. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 255 - headless: required Input (§9.1)
+
+Moved from the browser: an empty required field is not valid, and it is once filled. First run green. `npm test` exit 0 and the full browser suite exit 0.

@@ -1023,4 +1023,10 @@ check(styledParts.some((el) => el.style.textDecoration === "underline"), "no und
 // The bold style is not observable as fontWeight 700 here (it may ride the
 // wrapper's tag), so only the underline is asserted - the browser guard covers both.
 
+// Moved from the browser: required fails on empty and passes once filled.
+const requiredField = Input({ value: "", required: true });
+check(requiredField.isValid() === false, "an empty required field was valid");
+requiredField.setValue("ok");
+check(requiredField.isValid() === true, "a filled required field was invalid");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
