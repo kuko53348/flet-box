@@ -2838,3 +2838,8 @@ Moved from the browser regression harness to Node: three options render as check
 ## Batch 223 - headless: hash mode (§9.1)
 
 Moved from the browser: initRouter in hash mode reads the route from the hash, goTo writes it back, and the pathname never moves. It needed a real history in the minimal DOM (pushState/replaceState used to be no-ops), which now parses the URL into location. First run green after that. `npm test` exit 0. The full browser suite run after this printed nothing, so its last verified count (1276 OK) stands.
+
+
+## Batch 224 - headless: TagInput adds on Enter (§9.1)
+
+Moved from the browser: typing into the tag field and pressing Enter reports the list with the new tag appended. The minimal DOM already had the keyboard event class from the button batch. First run green. `npm test` exit 0.

@@ -696,4 +696,14 @@ check(window.location.pathname === pathBefore, `the path moved to ${window.locat
 clearRouter();
 window.history.replaceState(null, "", pathBefore);
 
+// Moved from the browser: Enter adds the typed tag.
+const { TagInput } = await import("../src/widgets/TagInput.js");
+const tagsSeen = [];
+const tagField = TagInput({ tags: ["uno"], onChange: (tags) => tagsSeen.push(tags) });
+const tagInput = tagField.querySelector("input");
+check(tagInput, "no input in the tag field");
+tagInput.value = "dos";
+tagInput.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+check(tagsSeen[0] && tagsSeen[0].join() === "uno,dos", `tags ${tagsSeen[0]}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
