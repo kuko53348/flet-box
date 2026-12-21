@@ -447,4 +447,33 @@ const rail = NavigationRail({
 });
 check(rail && rail.nodeType === 1, "NavigationRail did not build");
 
+// A stepper moves between steps and can finish.
+const { Stepper } = await import("../src/widgets/Stepper.js");
+const stepper = Stepper({
+  steps: [
+    { label: "one", description: "d1" },
+    { label: "two", description: "d2" },
+  ],
+  activeStep: 0,
+  onStepChange: () => {},
+  orientation: "horizontal",
+  variant: "circular",
+  showLabels: true,
+  showNavigation: true,
+  nextLabel: "next",
+  backLabel: "back",
+  finishLabel: "done",
+  onFinish: () => {},
+  bgColor: "#fff",
+  borderRadius: 10,
+  border: false,
+  borderColor: "#eee",
+  borderWidth: 1,
+  shadow: false,
+  padding: 10,
+  margin: 0,
+  width: 320,
+});
+check(stepper && stepper.nodeType === 1, "Stepper did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

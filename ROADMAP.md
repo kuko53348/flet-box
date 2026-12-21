@@ -2739,3 +2739,8 @@ The Node guard dispatches a keydown Enter on a mounted `Button` and expects `onP
 ## Batch 208 - headless: the NavigationRail fixture (§9.1)
 
 The Node guard builds `NavigationRail` with its documented props (items with a badge and a disabled one, selected index, extended label, header/footer null, the colour family). It is a widgets/ widget, not a navigations/ one -- the first import guessed wrongly and the fixture list was the truth. No new gap in the minimal DOM. `npm test` exit 0.
+
+
+## Batch 209 - headless: the Stepper fixture (§9.1)
+
+The Node guard builds `Stepper` with its documented props (two steps with descriptions, active step, orientation, circular variant, navigation labels and callbacks, the box styling). No new gap in the minimal DOM. `npm test` exit 0.
