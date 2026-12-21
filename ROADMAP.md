@@ -3092,3 +3092,7 @@ Moved from the browser: the label is rendered and disabled reaches the native in
 ## Batch 278 - headless: the validation message (§9.1)
 
 Moved from the browser: an invalid value paints a non-empty message when validated (the exact wording is not asserted). The first draft checked the construction only and found nothing; the message appears on the validation path. Green run. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 279 - headless: typography props (§9.1)
+
+Moved from the browser: lineHeight and letterSpacing reach the element style. First run green. npm test exit 0 and the full browser suite exit 0.

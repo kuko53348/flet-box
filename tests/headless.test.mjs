@@ -1177,3 +1177,8 @@ const messageBefore = judgedField.textContent.trim();
 judgedField.validate();
 const messageAfter = judgedField.textContent.trim();
 check(messageAfter.length > 0 && messageAfter !== messageBefore, `no message (${messageAfter})`);
+
+// Moved from the browser: typography props reach the style.
+const spacedText = Text({ text: "x", lineHeight: 1.4, letterSpacing: 0.4 });
+check(spacedText.style.lineHeight !== "", "lineHeight not applied");
+check(spacedText.style.letterSpacing !== "", "letterSpacing not applied");
