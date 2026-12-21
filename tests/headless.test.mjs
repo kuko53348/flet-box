@@ -939,4 +939,17 @@ const filledStars = [...rated.querySelectorAll(".material-icons")].filter(
 ).length;
 check(filledStars === 3, `filled ${filledStars}`);
 
+// Moved from the browser: focus shows the bubble after its delay (the hover
+// path needs matchMedia("(hover: hover)"), which the minimal DOM does not claim).
+const { Tooltip } = await import("../src/widgets/Tooltip.js");
+const tip = Tooltip({ text: "ayuda", delay: 0, child: Text({ text: "ancla" }) });
+document.body.appendChild(tip);
+const tipTrigger =
+  [...tip.querySelectorAll("*")].find((el) => el.children.length === 0 && el.textContent === "ancla") || tip;
+tipTrigger.dispatchEvent(new Event("focus"));
+await new Promise((resolve) => setTimeout(resolve, 100));
+const bubble = document.querySelector("[role='tooltip']");
+check(bubble, "no bubble");
+check(bubble.textContent.includes("ayuda"), `bubble ${bubble && bubble.textContent}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
