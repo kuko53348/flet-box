@@ -960,4 +960,11 @@ check(liveStars.length === 5, `stars ${liveStars.length}`);
 liveStars[3].dispatchEvent(new Event("click"));
 check(ratingPicks[0] === 4, `picked ${ratingPicks[0]}`);
 
+// Moved from the browser: a tile is a pressable row.
+const tilePresses = [];
+const tile = W.ListTile({ title: "Fila", onPress: () => tilePresses.push(1) });
+document.body.appendChild(tile);
+tile.dispatchEvent(new Event("click"));
+check(tilePresses.length === 1, `tile presses ${tilePresses.length}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
