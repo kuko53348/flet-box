@@ -5665,6 +5665,41 @@ async function run() {
     );
   });
 
+  await t("Tabs: alignment anchors a bar whose tabs hug their content", () => {
+    // alignment was accepted and ignored. With fullWidth false the tabs hug
+    // their content, so the bar has room to sit left, centred or right.
+    const read = (alignment) => {
+      const tabs = mount(
+        Tabs({
+          tabs: ["a", "b", "c"],
+          fullWidth: false,
+          alignment,
+          children: [W.Text({ text: "1" }), W.Text({ text: "2" }), W.Text({ text: "3" })],
+        })
+      );
+      const els = [...tabs.querySelectorAll('[role="tab"]')];
+      const shape = {
+        firstLeft: els[0].style.marginLeft,
+        lastRight: els[els.length - 1].style.marginRight,
+      };
+      tabs._cleanup();
+      tabs.remove();
+      return shape;
+    };
+    const left = read("left");
+    ok(left.firstLeft !== "auto", "left touched the first tab: " + JSON.stringify(left));
+    const center = read("center");
+    ok(
+      center.firstLeft === "auto" && center.lastRight === "auto",
+      "center gave " + JSON.stringify(center)
+    );
+    const right = read("right");
+    ok(
+      right.firstLeft === "auto" && right.lastRight !== "auto",
+      "right gave " + JSON.stringify(right)
+    );
+  });
+
   await t("DrawerItem: onSelect marks the transition, onPress every tap", () => {
     // Both callbacks ran on every tap, so a screen that counted "opened"
     // counted one per tap while its own doc page promised the first only.

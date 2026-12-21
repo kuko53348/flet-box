@@ -1254,3 +1254,17 @@ const drawerPresses = drawerSeen.filter((entry) => entry === "press").length;
 check(drawerSelects === 1, `onSelect fired ${drawerSelects} times`);
 check(drawerPresses === 3, `onPress fired ${drawerPresses} times`);
 check(drawerSeen.join(",") === "select,press,press,press", `unexpected order: ${drawerSeen.join(",")}`);
+
+// A bar whose tabs hug their content sits left, centred or right.
+const centeredTabs = Tabs({ tabs: ["a", "b", "c"], children: [Text({ text: "A" }), Text({ text: "B" }), Text({ text: "C" })], fullWidth: false, alignment: "center" });
+const centeredEls = centeredTabs.querySelectorAll("[role='tab']");
+check(centeredEls.length === 3, `tabs ${centeredEls.length}`);
+check(centeredEls[0].style.marginLeft === "auto" && centeredEls[2].style.marginRight === "auto", `center margins ${centeredEls[0].style.marginLeft}/${centeredEls[2].style.marginRight}`);
+const rightTabs = Tabs({ tabs: ["a", "b"], children: [Text({ text: "A" }), Text({ text: "B" })], fullWidth: false, alignment: "right" });
+const rightEls = rightTabs.querySelectorAll("[role='tab']");
+check(rightEls[0].style.marginLeft === "auto" && rightEls[1].style.marginRight !== "auto", `right margins ${rightEls[0].style.marginLeft}/${rightEls[1].style.marginRight}`);
+const leftTabs = Tabs({ tabs: ["a", "b"], children: [Text({ text: "A" }), Text({ text: "B" })], fullWidth: false, alignment: "left" });
+const leftEls = leftTabs.querySelectorAll("[role='tab']");
+check(leftEls[0].style.marginLeft !== "auto", `left margin ${leftEls[0].style.marginLeft}`);
+const fullTabs = Tabs({ tabs: ["a", "b"], children: [Text({ text: "A" }), Text({ text: "B" })], alignment: "right" });
+check(fullTabs.querySelectorAll("[role='tab']")[0].style.marginLeft !== "auto", "full width should not push tabs");

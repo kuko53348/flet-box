@@ -3112,3 +3112,7 @@ Moved from the browser: a named bgColor paints the inner pill and never the wrap
 ## Batch 283 - headless: DrawerItem onSelect and onPress (§9.1)
 
 Moved from the browser: onSelect fires once on the transition to selected and onPress fires on every tap, in that order. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 284 - Tabs.alignment anchors a hugging bar (§2.6, §5.2)
+
+`Tabs({ fullWidth: false, alignment: "center" | "right" })` used to accept the prop and ignore it. The bar now anchors its tabs with auto margins (left / center / right), which keeps a scrolling bar able to reach its own start; a full-width bar still fills the row. Guard added to the headless harness and to the browser regression suite (1279 OK, 0 fallos). Docs and JSDoc updated, bundle baseline accepted (+180 B in Tabs.js). npm test exit 0.

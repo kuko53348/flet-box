@@ -50,7 +50,7 @@ Tabs({
 | `iconPosition` | `'left'`/`'right'`/`'top'`/`'bottom'` | `'left'` | Where the icon sits: `'left'` before the label, `'right'` after it, `'top'`/`'bottom'` stacked above/below the label row. |
 | `iconSize` | number | `18` | Icon size in pixels. |
 | `badges` | array | `[]` | Badge values per tab (`badges[i]`), or set them inline via `{ badge }`. |
-| `alignment` | `'left'`/`'center'`/`'right'` | `'left'` | Accepted for API compatibility; currently has no visual effect. |
+| `alignment` | `'left'`/`'center'`/`'right'` | `'left'` | Where the bar sits when `fullWidth` is false: left, centered or right. A full-width bar fills the row, so alignment has no visible effect there. |
 | `color` | Color | `colors.primary` | Accent: the `underline` indicator, the `pills` tint, and the default `buttonColor`. |
 
 These are the props specific to `Tabs`. It also accepts every [common prop](COMMON_PROPS.md).

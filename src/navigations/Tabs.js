@@ -31,7 +31,7 @@ import { PILL } from "../tools/index.js";
  * @property {string} [activeTextColor] - Label color for the active tab.
  * @property {string} [bgColor] - Background fill of the tab bar (slider/filled variants).
  * @property {string} [buttonColor] - Slider thumb color (slider variant).
- * @property {"left"|"center"|"right"} [alignment="left"] - Alignment hint (not yet fully applied).
+ * @property {"left"|"center"|"right"} [alignment="left"] - Where the bar sits when `fullWidth` is false: left, centered or right. A full-width bar fills the row, so alignment has no visible effect there.
  * @property {boolean} [fullWidth=true] - Whether tabs stretch to fill the available width.
  * @property {boolean} [showDivider=true] - Whether to show a bottom border on the underline variant.
  * @property {string} [dividerColor] - Color of the underline divider.
@@ -189,6 +189,18 @@ export const Tabs = (props = {}) => {
 
   const tabButtons = [];
 
+  // alignment anchors the bar when the tabs hug their content (fullWidth:
+  // false): auto margins push the row to the centre or right and still let a
+  // scrolling bar reach its own start, which justifyContent would clip.
+  const align = alignment === "center" || alignment === "right" ? alignment : "left";
+  const alignmentMargins = (idx) => {
+    if (fullWidth || align === "left") return {};
+    return {
+      ...(idx === 0 ? { marginLeft: "auto" } : {}),
+      ...(align === "center" && idx === tabs.length - 1 ? { marginRight: "auto" } : {}),
+    };
+  };
+
   /**
    * Activate a tab and, when asked, hand it the keyboard.
    *
@@ -289,6 +301,7 @@ export const Tabs = (props = {}) => {
       transition: "all 0.2s",
       flex: fullWidth ? 1 : "0 0 auto",
       whiteSpace: "nowrap",
+      ...alignmentMargins(idx),
       // Subtract the slider's internal padding so buttons don't overflow it.
       minHeight: sz.h - (variant === "slider" ? 8 : 0),
       zIndex: 2,
