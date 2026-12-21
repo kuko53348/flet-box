@@ -9541,6 +9541,20 @@ async function run() {
     ok(buildQuery({ a: 1, b: null, c: undefined }) === "a=1", "empty values were written");
   });
 
+  await t("tools: buildUrl fills every segment, shares the query codec and throws on a missing param", async() => {
+    const { buildUrl } = await import("../src/navigations/Router.js");
+    const url = buildUrl("/org/:org/user/:id", { org: "acme", id: "a b" }, { tag: ["x", "y"], skip: null });
+    ok(url === "/org/acme/user/a%20b?tag=x&tag=y", "built " + url);
+    ok(buildUrl("/a/:id/b/:id", { id: 5 }) === "/a/5/b/5", "repeated segment " + buildUrl("/a/:id/b/:id", { id: 5 }));
+    let threw = false;
+    try { buildUrl("/users/:id", {}); } catch (error) { threw = /missing.*id/i.test(String(error.message)); }
+    ok(threw, "a missing param did not throw");
+    threw = false;
+    try { buildUrl("/list/:idx", { id: 5 }); } catch (error) { threw = /idx/.test(String(error.message)); }
+    ok(threw, ":id replaced the :idx prefix instead of failing");
+  });
+
+
   // ------------------------------------------------- audit batch 47 (2026-12)
   await t("tools: useBreakpoint/useAtLeast follow the breakpoint table", async() => {
     // Every app hand-copied `useState(name) + onBreakpointChange(setName)` and

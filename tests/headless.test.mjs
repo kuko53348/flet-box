@@ -1312,3 +1312,27 @@ check(nativeSeen[1] && nativeSeen[1][0] === "end" && nativeSeen[1][1] === 55, "n
 nativeSlider.update({ value: 70, max: 200 });
 check(nativeSlider.value === "70" && nativeSlider.getAttribute("max") === "200", "native update " + nativeSlider.value + "/" + nativeSlider.getAttribute("max"));
 check(W.RangeInput === undefined, "RangeInput should be gone from the public widgets");
+
+// buildUrl: every occurrence of a dynamic segment is filled, arrays serialize
+// through the shared query codec, and a missing param fails loudly.
+const { buildUrl } = await import("../src/navigations/Router.js");
+check(
+  buildUrl("/org/:org/user/:id", { org: "acme", id: "a b" }, { tag: ["x", "y"], skip: null }) ===
+    "/org/acme/user/a%20b?tag=x&tag=y",
+  "buildUrl query/array/space: " + buildUrl("/org/:org/user/:id", { org: "acme", id: "a b" }, { tag: ["x", "y"], skip: null }),
+);
+check(buildUrl("/a/:id/b/:id", { id: 5 }) === "/a/5/b/5", "buildUrl repeated segment: " + buildUrl("/a/:id/b/:id", { id: 5 }));
+let missingParamThrew = false;
+try {
+  buildUrl("/users/:id", {});
+} catch (error) {
+  missingParamThrew = /missing.*id/i.test(String(error && error.message));
+}
+check(missingParamThrew, "buildUrl did not throw on a missing param");
+let prefixParamThrew = false;
+try {
+  buildUrl("/list/:idx", { id: 5 });
+} catch (error) {
+  prefixParamThrew = /idx/.test(String(error && error.message));
+}
+check(prefixParamThrew, "buildUrl replaced :id inside :idx instead of failing");

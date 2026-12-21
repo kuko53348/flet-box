@@ -118,6 +118,8 @@ const url = buildUrl(
 // /users/42?tab=profile
 ```
 
+Every occurrence of a segment is filled, and a missing or null value throws instead of leaving a literal `:id` in the URL. The query uses the same codec as `parseQuery`: arrays repeat the key (`?tag=a&tag=b`) and null/undefined values are skipped.
+
 ## Go back and forward
 
 ```javascript

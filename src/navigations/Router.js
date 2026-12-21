@@ -893,26 +893,27 @@ export const isActive = (path, exact = true) =>
  * Build a URL from a pattern with dynamic segments, filling in params and
  * appending a query string.
  *
+ * Every occurrence of a segment is filled, and a segment with no value (or an
+ * undefined/null one) throws instead of leaving a literal `:name` in the URL.
+ * The query is serialized by `buildQuery`, so arrays repeat the key and
+ * null/undefined values are skipped, matching what `parseQuery` reads back.
+ *
  * @param {string} pattern - Route pattern, e.g. "/user/:id".
  * @param {Object.<string, string>} [params={}] - Values for dynamic segments.
  * @param {Object.<string, string>} [query={}] - Query string params to append.
  * @returns {string} The resolved URL.
  */
 export const buildUrl = (pattern, params = {}, query = {}) => {
-  let url = pattern;
-  Object.entries(params).forEach(([key, value]) => {
-    url = url.replace(`:${key}`, encodeURIComponent(value));
+  const values = params && typeof params === "object" ? params : {};
+  const url = String(pattern ?? "").replace(/:([A-Za-z0-9_]+)/g, (_match, key) => {
+    const value = values[key];
+    if (value === undefined || value === null) {
+      throw new Error(`buildUrl: missing param "${key}" for pattern "${pattern}"`);
+    }
+    return encodeURIComponent(String(value));
   });
-  const queryKeys = Object.keys(query);
-  if (queryKeys.length > 0) {
-    const queryString = queryKeys
-      .map(
-        (key) => `${encodeURIComponent(key)}=${encodeURIComponent(query[key])}`,
-      )
-      .join("&");
-    url += `?${queryString}`;
-  }
-  return url;
+  const search = buildQuery(query);
+  return search ? `${url}?${search}` : url;
 };
 
 // ========== SUBSCRIPTIONS ==========
