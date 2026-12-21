@@ -952,4 +952,12 @@ const bubble = document.querySelector("[role='tooltip']");
 check(bubble, "no bubble");
 check(bubble.textContent.includes("ayuda"), `bubble ${bubble && bubble.textContent}`);
 
+// Moved from the browser: picking a star reports the score.
+const ratingPicks = [];
+const liveRating = Rating({ value: 2, onChange: (value) => ratingPicks.push(value) });
+const liveStars = liveRating.querySelectorAll("[role='radio']");
+check(liveStars.length === 5, `stars ${liveStars.length}`);
+liveStars[3].dispatchEvent(new Event("click"));
+check(ratingPicks[0] === 4, `picked ${ratingPicks[0]}`);
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

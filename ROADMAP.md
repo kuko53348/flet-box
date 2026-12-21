@@ -2948,3 +2948,8 @@ Moved from the browser: a value of 3 over max 5 paints exactly three filled star
 ## Batch 245 - headless: the Tooltip guard (§9.1)
 
 Moved from the browser through the focus path: focusing the trigger shows the bubble (role tooltip) with its text after the delay. The hover path cannot be proven in the minimal DOM because canHover reads matchMedia("(hover: hover)"), which the shim does not claim - the guard says so in a comment. Two earlier attempts were reverted before this one (the trigger was the wrong element, then the hover listener was never attached). `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 246 - headless: interactive Rating (§9.1)
+
+Moved from the browser: five radio stars, pressing the fourth reports the score 4 through onChange. First run green. `npm test` exit 0 and the full browser suite exit 0.
