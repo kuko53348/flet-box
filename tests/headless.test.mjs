@@ -1044,3 +1044,9 @@ const spaced = W.Container({ px: 8, py: 4 });
 check(spaced.style.paddingLeft === spaced.style.paddingRight, "px sides differ");
 check(spaced.style.paddingTop === spaced.style.paddingBottom, "py");
 check(spaced.style.paddingLeft !== spaced.style.paddingTop, "px and py collapsed into one value");
+
+// Moved from the browser: a switch flips and reports the new value.
+const switchFlips = [];
+const testSwitch = W.Switch({ value: true, label: "Email", onPress: (value) => switchFlips.push(value) });
+testSwitch.dispatchEvent(new Event("click"));
+check(switchFlips[0] === false, "the switch did not report the flip");

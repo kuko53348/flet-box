@@ -3012,3 +3012,7 @@ Moved from the browser: Row lays out as a row and Column as a column (their flex
 ## Batch 258 - headless: the px/py fan-out (§9.1)
 
 Moved from the browser: px writes the same value to both horizontal paddings, py to both vertical ones, and the two do not collapse into one. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 259 - headless: Switch flips (§9.1)
+
+Moved from the browser: pressing a switch reports the flipped value (true to false). First run green. npm test exit 0 and the full browser suite exit 0.
