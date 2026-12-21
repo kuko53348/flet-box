@@ -2923,3 +2923,8 @@ Moved from the browser: a short touch pull springs back (no refresh) and a long 
 ## Batch 240 - headless: the Accordion guard (§9.1)
 
 Moved from the browser: the header is a button, opening reports true and closing false. It exposed a real gap: the minimal DOM had no cloneNode, which the widget uses when toggling (it was added). First green run after it. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 241 - headless: the Tabs keyboard (§9.1)
+
+Moved from the browser: ArrowRight on the focused tab reports index 1, activeIndex reflects it, and its setter moves back to 0. The first draft dispatched the key on the root, where no handler sees it; it must target the tab. First green run after that. `npm test` exit 0 and the full browser suite exit 0.

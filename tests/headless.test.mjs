@@ -894,4 +894,18 @@ check(toggles[0] === true, `toggle ${toggles[0]}`);
 accordionHeader.dispatchEvent(new Event("click"));
 check(toggles[1] === false, `second toggle ${toggles[1]}`);
 
+// Moved from the browser: arrows move the active tab.
+const tabSeen = [];
+const tabBar = Tabs({
+  tabs: ["a", "b"],
+  children: [Text({ text: "A" }), Text({ text: "B" })],
+  onChange: (index) => tabSeen.push(index),
+});
+const firstTab = tabBar.querySelector("[role='tab']") || tabBar.firstElementChild;
+firstTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }));
+check(tabSeen[0] === 1, `after arrow ${tabSeen[0]}`);
+check(tabBar.activeIndex === 1, `activeIndex ${tabBar.activeIndex}`);
+tabBar.activeIndex = 0;
+check(tabBar.activeIndex === 0, "the setter did not move back");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
