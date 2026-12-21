@@ -2144,17 +2144,17 @@ Pure fixes: same API, same intended behaviour, one guard per bug in
 | What | Evidence |
 |---|---|
 | A `reverse` step ends on `from` (it stays invisible under reduced motion) | `AnimatedBox.js:587-593` ✅ |
-| `writeStartValues` keeps only the last step per effect (`shakeX` starts at 6, not 0) | `AnimatedBox.js:501-533` |
-| `fillMode: "none"` leaves the `from` values inline forever | `AnimatedBox.js:904-908` |
-| `AnimatedText` overwrites each step's own `delay`; `delayBetween` is in seconds while everything else is ms; no stagger cap | `AnimatedText.js:94-100` |
+| `writeStartValues` keeps only the last step per effect (`shakeX` starts at 6, not 0) | `AnimatedBox.js:534-545` ✅ (first `from` per effect wins; regression guard) |
+| `fillMode: "none"` leaves the `from` values inline forever | `AnimatedBox.js:1009,1108` ✅ (`restoreStartValues`; regression guard) |
+| `AnimatedText` overwrites each step's own `delay`; `delayBetween` is in seconds while everything else is ms; no stagger cap | `AnimatedText.js:121-132` ✅ (step delay added, seconds converted, stagger capped at 8) |
 | `spring` with overdamping flips the sign of `initialVelocity` | `easings.js:245-250` ✅ (x'(0) = −v0; the other branches give +v0) |
-| Zero duration can write `NaN` when the first timestamp equals the start time | `animate.js:396-401` |
+| Zero duration can write `NaN` when the first timestamp equals the start time | `animate.js:439` ✅ (duration sanitised; regression guard) |
 | `transform` state is never cleared: it clobbers the widget's initial transform | `animate.js` ✅ Batch 292: parts seeded from the element's transform, re-read when it changes |
-| `animate` cannot animate custom properties (`--x`) | `animate.js:266-273` |
-| `ParallaxBox` patches `_cleanup` (which the app contract forbids) and does not listen to motion-mode changes | `ParallaxBox.js:381-384`, `:107-113` |
-| `ProgressBar` indeterminate mode overwrites its stripes animation | `ProgressBar.js:60-80` |
-| `Skeleton` with a numeric duration invalidates the whole shorthand | `Skeleton.js:28-29,76-91` |
-| `Carousel.onPress` receives the index when `onIndexChange` is missing | `Carousel.js:87-90` |
+| `animate` cannot animate custom properties (`--x`) | `animate.js:235,321` ✅ (`setProperty`; regression guard) |
+| `ParallaxBox` patches `_cleanup` (which the app contract forbids) and does not listen to motion-mode changes | `ParallaxBox.js:302,388` ✅ (`onUnmount` + motion subscription) |
+| `ProgressBar` indeterminate mode overwrites its stripes animation | `ProgressBar.js:88` ✅ (animations joined; regression guard) |
+| `Skeleton` with a numeric duration invalidates the whole shorthand | `Skeleton.js:78-85` ✅ (`timeOf` adds `ms`; regression guard) |
+| `Carousel.onPress` receives the index when `onIndexChange` is missing | `Carousel.js:105-108` ✅ (only `onIndexChange` hears the index) |
 | The reduced-motion rule reaches `animation` only, never `transition` | `animations/motion.js:169-180` ✅ (there is no `transitionend` anywhere in `src/`) |
 
 ### 2.5 Widgets
@@ -3135,6 +3135,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 293 - §2.4 audit: every motion row verified against the source
+
+Re-checked every remaining §2.4 row against the code and its guard. All of them were already fixed: `writeStartValues` keeps the first `from` per effect, `fillMode: "none"` restores the inline values on animation end, `AnimatedText` adds each step's delay and caps the stagger, zero duration is sanitised, custom properties are written with `setProperty`, `ParallaxBox` disposes through `onUnmount` and follows the motion mode, `ProgressBar` joins its stripe and indeterminate animations, `Skeleton` adds `ms` to numeric durations, and `Carousel` only hands the index to `onIndexChange`. Each is marked ✅ with the line that proves it and, where one exists, its regression guard. No code changed: §2.4 now has no open row.
 
 ## Batch 292 - animate() keeps the transform already on the element (§2.4)
 
