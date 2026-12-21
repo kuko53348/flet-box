@@ -533,4 +533,9 @@ const sound = Audio({
 });
 check(sound && sound.tagName === "AUDIO", "Audio did not build an audio element");
 
+// A QR code paints on a canvas: no pixels are checked here, only that it builds.
+const { QRCode } = await import("../src/widgets/QRCode.js");
+const qr = QRCode({ value: "https://flet-box.dev", size: 120, bgColor: "#fff", fgColor: "#000", errorCorrection: "M", margin: 4 });
+check(qr && qr.nodeType === 1, "QRCode did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

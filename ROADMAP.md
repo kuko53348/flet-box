@@ -2764,3 +2764,8 @@ The Node guard builds `Video` from a local src and checks it is a real `<video>`
 ## Batch 213 - headless: the Audio fixture (§9.1)
 
 The Node guard builds `Audio` with its documented props (src, media options, volume, the four callbacks) and checks the element is an `<audio>`. It exposed a real gap: the widget binds `audio.play`/`audio.pause`, so the minimal DOM now has them (play resolves). `npm test` exit 0.
+
+
+## Batch 214 - headless: the QRCode fixture (§9.1)
+
+The Node guard builds `QRCode` with its documented props (value, size, the two colours, error correction, margin). It paints on a canvas, and the minimal 2d context accepts the drawing calls; no pixels are asserted here (that is a browser test). No new gap. `npm test` exit 0.
