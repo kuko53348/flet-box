@@ -3044,3 +3044,7 @@ Moved from the browser: the multiline field renders a real textarea and keeps it
 ## Batch 266 - headless: Icon aliases (§9.1)
 
 Moved from the browser: name and icon are the same glyph, rendered as its ligature. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 267 - headless: Image alt (§9.1)
+
+Moved from the browser: an image without alt is decorative (alt empty) and a named one keeps its alt. First run green. npm test exit 0 and the full browser suite exit 0.

@@ -1097,3 +1097,9 @@ const glyphA = W.Icon({ name: "home" });
 const glyphB = W.Icon({ icon: "home" });
 check(glyphA.textContent === glyphB.textContent, "the two spellings differ");
 check(glyphA.textContent.includes("home"), "the glyph is not the ligature");
+
+// Moved from the browser: a decorative image says alt empty, a named one keeps it.
+const decorativeImage = W.Image({ src: "x.png" });
+check(decorativeImage.getAttribute("alt") === "", "no empty alt");
+const namedImage = W.Image({ src: "x.png", alt: "foto" });
+check(namedImage.getAttribute("alt") === "foto", "the alt was overwritten");
