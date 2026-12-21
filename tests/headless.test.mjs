@@ -802,4 +802,18 @@ check(dateSeen[0] === "2026-12-15", `picked ${dateSeen[0]}`);
 datePicker.setValue("2027-01-01");
 check(datePicker.getValue() === "2027-01-01" && dateSeen.length === 1, "setValue is not silent");
 
+// Moved from the browser: the time field and its wheels agree.
+const { TimePicker } = await import("../src/widgets/TimePicker.js");
+const timeSeen = [];
+const timePicker = TimePicker({ value: "09:30", minuteStep: 15, onChange: (value) => timeSeen.push(value) });
+const timeInput = timePicker.querySelector("input");
+check(timeInput && timeInput.value === "09:30", `field ${timeInput && timeInput.value}`);
+timePicker.open();
+const timeWheels = timePicker.querySelectorAll("[role='listbox']");
+check(timeWheels.length === 2, `wheels ${timeWheels.length}`);
+timeWheels[0].querySelectorAll("[role='option']")[10].dispatchEvent(new Event("click"));
+check(timeSeen[0] === "10:30", `after hour ${timeSeen[0]}`);
+timePicker.setValue("07:15");
+check(timePicker.getValue() === "07:15" && timeSeen.length === 1, "setValue is not silent");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

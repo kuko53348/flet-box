@@ -2888,3 +2888,8 @@ Moved from the browser: ArrowRight raises the value by one step and ArrowLeft lo
 ## Batch 233 - headless: the DatePicker guard (§9.1)
 
 Moved from the browser: the field prints the formatted date, open() renders the calendar, clicking a day reports its ISO value, and setValue stays silent. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 234 - headless: the TimePicker guard (§9.1)
+
+Moved from the browser: the field prints 09:30, open() gives the two wheels, picking an hour reports 10:30 (the minute kept) and setValue stays silent. First run green. `npm test` exit 0 and the full browser suite exit 0.
