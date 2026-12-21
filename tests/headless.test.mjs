@@ -1223,3 +1223,16 @@ const activeSwitch = Switch({ value: true, activeColor: "rgb(124, 58, 237)" });
 check(activeSwitch.firstElementChild.style.backgroundColor === "rgb(124, 58, 237)", `Switch ${activeSwitch.firstElementChild.style.backgroundColor}`);
 activeSwitch.updateValue(false);
 check(activeSwitch.firstElementChild.style.backgroundColor !== "rgb(124, 58, 237)", "the off state kept the active color");
+
+// Moved from the browser: the named background paints the pill, not a plate behind it.
+const namedChip = Chip({ label: "12 XP", bgColor: "#123456" });
+const pillEl = namedChip.firstElementChild;
+check(pillEl, "Chip rendered no inner pill");
+const namedBg = (el) => el.style.backgroundColor === "#123456" || el.style.backgroundColor === "rgb(18, 52, 86)";
+check(!namedBg(namedChip), `bgColor reaches the wrapper: ${namedChip.style.backgroundColor}`);
+check(namedBg(pillEl), `pill background is "${pillEl.style.backgroundColor}"`);
+check(pillEl.style.borderRadius !== "" && pillEl.style.borderRadius !== undefined, "the pill has no radius");
+// Moved from the browser: an outlined chip stays transparent on both layers.
+const outlinedChip = Chip({ label: "draft", variant: "outlined", bgColor: "#123456" });
+check(outlinedChip.firstElementChild.style.backgroundColor === "transparent", `outlined pill filled with "${outlinedChip.firstElementChild.style.backgroundColor}"`);
+check(!namedBg(outlinedChip), "an outlined chip painted its wrapper");

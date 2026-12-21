@@ -3104,3 +3104,7 @@ Moved from the browser: Checkbox, Switch and Radio keep toggling after update() 
 ## Batch 281 - headless: activeColor paints the active state (§9.1)
 
 Moved from the browser: Checkbox rim, Radio paint and Switch track honour activeColor on both states, checked inline because the node DOM has no computed style. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 282 - headless: Chip bgColor and outlined (§9.1)
+
+Moved from the browser: a named bgColor paints the inner pill and never the wrapper; the outlined variant stays transparent on both layers. The hex is compared raw or rgb, since the node DOM does not normalise colours. First run green. npm test exit 0 and the full browser suite exit 0.
