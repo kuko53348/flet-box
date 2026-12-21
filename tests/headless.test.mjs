@@ -1029,4 +1029,8 @@ check(requiredField.isValid() === false, "an empty required field was valid");
 requiredField.setValue("ok");
 check(requiredField.isValid() === true, "a filled required field was invalid");
 
+// Moved from the browser: the heading types are the tags they name.
+check(Text({ text: "t", type: "h2" }).tagName === "H2", "h2 is not an h2");
+check(Text({ text: "t", type: "p" }).tagName === "P", "p is not a p");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

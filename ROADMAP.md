@@ -2998,3 +2998,8 @@ Moved from the browser: the underline style reaches the tree as text-decoration.
 ## Batch 255 - headless: required Input (§9.1)
 
 Moved from the browser: an empty required field is not valid, and it is once filled. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 256 - headless: Text types are tags (§9.1)
+
+Moved from the browser: type h2 renders an H2 and type p a P (the semantic tag, not only the style). First run green. `npm test` exit 0 and the full browser suite exit 0.
