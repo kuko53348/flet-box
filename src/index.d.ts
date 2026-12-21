@@ -1486,6 +1486,8 @@ declare module 'flet-box' {
     min?: number;
     max?: number;
     step?: number;
+    /** Snap to this many equal parts of the range; wins over `step` while positive. */
+    divisions?: number;
     disabled?: boolean;
     width?: number | string;
     height?: number;
@@ -1497,6 +1499,8 @@ declare module 'flet-box' {
     orientation?: 'horizontal' | 'vertical';
     inverted?: boolean;
     showValue?: boolean;
+    /** Value bubble over the thumb while dragging: `true` for the live value, or the text to show. */
+    valueLabel?: boolean | string;
     valuePrefix?: string;
     valueSuffix?: string;
     showMarks?: boolean;

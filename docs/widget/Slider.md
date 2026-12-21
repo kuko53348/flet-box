@@ -26,6 +26,7 @@ const volume = Slider({
 | `min` | `number` | Minimum allowed value. |
 | `max` | `number` | Maximum value used to compute the ratio. |
 | `step` | `number` | Increment between allowed slider values. |
+| `divisions` | `number` | Snap the value to this many equal parts of the range. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `height` | `number` | Height of the widget. A number is pixels; a string uses any CSS unit. |
@@ -36,6 +37,7 @@ const volume = Slider({
 | `orientation` | `'horizontal' \| 'vertical'` | Orientation of the widget or control. |
 | `inverted` | `boolean` | Reverses the direction of the control. |
 | `showValue` | `boolean` | Shows the numeric value next to the indicator. |
+| `valueLabel` | `boolean \| string` | Value bubble over the thumb while dragging: `true` for the live value, or the text to show. |
 | `valuePrefix` | `string` | Text prepended before the displayed value. |
 | `valueSuffix` | `string` | Text appended after the displayed value. |
 | `showMarks` | `boolean` | Controls whether the marks is shown. |

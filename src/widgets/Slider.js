@@ -118,6 +118,7 @@ export const Slider = (props = {}) => {
     min = 0,
     max = 100,
     step = 1,
+    divisions = 0,
     disabled = false,
     native: _native,
     // Appearance
@@ -131,6 +132,7 @@ export const Slider = (props = {}) => {
     inverted = false,
     // Text and marks
     showValue = false,
+    valueLabel,
     valuePrefix = "",
     valueSuffix = "",
     showMarks = false,
@@ -160,6 +162,15 @@ export const Slider = (props = {}) => {
   let currentMin = min;
   let currentMax = max;
   let currentStep = step;
+  // Flet's `divisions`: snap to that many equal parts, which is a step of
+  // (max - min) / divisions. It wins over `step` while it is positive.
+  let currentDivisions = Number(divisions) || 0;
+  const applyDivisions = () => {
+    if (currentDivisions > 0 && currentMax > currentMin) {
+      currentStep = (currentMax - currentMin) / currentDivisions;
+    }
+  };
+  applyDivisions();
 
   // Percentage (0..1) always in positive direction (not inverted)
   let rawPercent = (currentValue - currentMin) / (currentMax - currentMin);
@@ -273,6 +284,7 @@ export const Slider = (props = {}) => {
     borderRadius: trackLength,
     cursor: disabled ? "not-allowed" : "pointer",
   });
+  track.setAttribute("data-fb-slider-track", "");
   wrapper.appendChild(track);
 
   // ---------- Fill (progress) ----------
@@ -340,6 +352,35 @@ export const Slider = (props = {}) => {
         }),
   });
   wrapper.appendChild(thumb);
+
+  // ---------- Value bubble (Flet's `label`) ----------
+  // A pill over the thumb while the gesture lasts: `true` shows the live value,
+  // a string shows itself. It is decoration for the eye; the slider's
+  // aria-valuenow is the number a reader hears.
+  let valueBubble = null;
+  if (valueLabel !== undefined && valueLabel !== false && valueLabel !== null) {
+    valueBubble = WidgetFactory({
+      tag: "div",
+      position: "absolute",
+      display: "none",
+      padding: "4px 8px",
+      borderRadius: 8,
+      backgroundColor: color,
+      // The words on the brand fill follow the palette like every other label.
+      color: colors.onPrimary,
+      fontSize: 12,
+      fontWeight: 600,
+      whiteSpace: "nowrap",
+      pointerEvents: "none",
+      // A child of the thumb: it moves with it, so no position is copied
+      // from one element to another on every frame.
+      ...(isHorizontal
+        ? { left: "50%", bottom: "100%", marginBottom: 4, transform: "translateX(-50%)" }
+        : { top: "50%", right: "100%", marginRight: 4, transform: "translateY(-50%)" }),
+    });
+    valueBubble.setAttribute("data-fb-slider-bubble", "");
+    thumb.appendChild(valueBubble);
+  }
 
   // ---------- Marks ----------
   let marksContainer = null;
@@ -466,6 +507,10 @@ export const Slider = (props = {}) => {
     if (valueDisplay) {
       valueDisplay.textContent = `${valuePrefix}${currentValue}${valueSuffix}`;
     }
+    if (valueBubble) {
+      valueBubble.textContent =
+        valueLabel === true ? `${valuePrefix}${currentValue}${valueSuffix}` : String(valueLabel);
+    }
     if (showMarks && marksContainer) {
       renderMarks();
     }
@@ -553,6 +598,7 @@ export const Slider = (props = {}) => {
 
   const onMove = (e) => {
     if (!dragging) return;
+    if (valueBubble) valueBubble.style.display = "block";
     e.preventDefault();
     let clientX, clientY;
     if (e.clientX !== undefined) {
@@ -570,6 +616,7 @@ export const Slider = (props = {}) => {
   const onEnd = () => {
     if (!dragging) return;
     dragging = false;
+    if (valueBubble) valueBubble.style.display = "none";
     if (currentPointerId !== null) {
       // Best-effort: releasing a capture that was never taken (synthetic
       // pointer, or the browser already dropped it) throws NotFoundError
@@ -618,6 +665,7 @@ export const Slider = (props = {}) => {
     dragging = true;
     hasMoved = false;
     dragRect = track.getBoundingClientRect();
+    if (valueBubble) valueBubble.style.display = "block";
     // Before the first value write: with the ease still on, the jump to the press
     // point animates and every later move restarts that animation.
     fill.style.transition = "none";
@@ -742,6 +790,13 @@ export const Slider = (props = {}) => {
       currentStep = newProps.step;
       needsUpdate = true;
     }
+    if (newProps.divisions !== undefined) {
+      currentDivisions = Number(newProps.divisions) || 0;
+      needsUpdate = true;
+    }
+    if (newProps.min !== undefined || newProps.max !== undefined || newProps.divisions !== undefined) {
+      applyDivisions();
+    }
     // Every other owned key repaints too: they were stripped by composeUpdate
     // and then ignored, so update({disabled:true}) left the slider draggable.
     const assign = (key, apply) => {
@@ -773,6 +828,13 @@ export const Slider = (props = {}) => {
     assign("orientation", (v) => { orientation = v; });
     assign("inverted", (v) => { inverted = v; });
     assign("showValue", (v) => { showValue = v; });
+    assign("valueLabel", (v) => {
+      valueLabel = v;
+      if (valueBubble) {
+        valueBubble.textContent =
+          valueLabel === true ? String(valuePrefix) + currentValue + valueSuffix : String(valueLabel);
+      }
+    });
     assign("valuePrefix", (v) => { valuePrefix = v; });
     assign("valueSuffix", (v) => { valueSuffix = v; });
     assign("showMarks", (v) => { showMarks = v; });

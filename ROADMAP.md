@@ -2727,7 +2727,7 @@ needs one:
 | Flet | FletBox | Next step |
 |---|---|---|
 | `TextField` helper / counter / prefix / suffix | `Input` | helper/counter ✅ 301; prefix/suffix slots and `onSelectionChange` ✅ 302 |
-| `Slider` divisions / label | `Slider` | snap to `divisions`, optional value bubble |
+| `Slider` divisions / label | `Slider` | `divisions` snap and `valueLabel` bubble ✅ 303 |
 | `Switch` label_position / thumb_icon | `Switch` | label side, glyph in the thumb |
 | `NavigationRail` extended / label_type / leading | `NavigationRail` | extended mode, label type, leading/trailing |
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | keep state when collapsed, collapsed palette |
@@ -3162,6 +3162,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 303 - Slider's divisions and value bubble (Flet parity)
+
+Flet's Slider snaps to `divisions` and shows a `label` near the thumb while it moves. `Slider` now accepts `divisions` (equal parts of the range; it wins over `step` while positive, and is recalculated when min/max change) and `valueLabel` (`true` renders the live value with its prefix/suffix, a string renders itself). The bubble is a child of the thumb, so it moves with it without copying positions, appears on press/drag and hides on release. Guard proven red first (`step 1 for 10 over 5 divisions`), then green. npm test exit 0; browser suite 1285 OK, 0 fallos; bundle baseline accepted (+894 B raw).
 
 ## Batch 302 - Input's prefix/suffix slots and onSelectionChange (Flet parity)
 

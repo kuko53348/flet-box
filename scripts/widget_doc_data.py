@@ -164,6 +164,8 @@ DESC = {
     "renderItem": "Builds one child from an item: `(item, index) => Widget`.",
     "itemSize": "Height of each list item.",
     "helper": "Permanent hint shown below the field; an error message takes its place.",
+    "divisions": "Snap the value to this many equal parts of the range.",
+    "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
     "prefix": "Widget rendered inside the field, before the native input.",
     "suffix": "Widget rendered inside the field, after the native input.",
     "onSelectionChange": "Fired with `{ start, end, value }` whenever the field's selection can change.",

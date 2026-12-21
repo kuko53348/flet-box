@@ -3630,6 +3630,30 @@ async function run() {
     field.remove();
   });
 
+  await t("Slider: divisions snaps to equal parts and valueLabel shows the value", async() => {
+    // Ported from Flet's Slider (divisions / label): the snap grid is a count,
+    // and the value indicator follows the thumb while the gesture lasts.
+    const slider = mount(W.Slider({ min: 0, max: 10, divisions: 5, valueLabel: true }));
+    ok(slider.step === 2, `step ${slider.step} for 10 over 5 divisions`);
+    const bubble = slider.querySelector("[data-fb-slider-bubble]");
+    const track = slider.querySelector("[data-fb-slider-track]");
+    ok(bubble !== null && track !== null, "bubble/track missing");
+    ok(bubble.style.display === "none", "bubble visible before the gesture");
+
+    const box = track.getBoundingClientRect();
+    track.dispatchEvent(new MouseEvent("mousedown", {
+      clientX: box.left + box.width,
+      clientY: box.top + box.height / 2,
+      bubbles: true,
+    }));
+    ok(bubble.style.display !== "none", "bubble did not appear on press");
+    ok(bubble.textContent === "10", `bubble "${bubble.textContent}" at the end`);
+
+    document.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
+    ok(bubble.style.display === "none", "bubble stayed after release");
+    slider.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
