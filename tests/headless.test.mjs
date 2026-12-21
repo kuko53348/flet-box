@@ -498,4 +498,17 @@ document.body.appendChild(fab);
 fab.dispatchEvent(new Event("click"));
 check(fabPressed === 1, `the FAB press did not run (${fabPressed})`);
 
+// The install button renders from the PWA state, which is absent in Node.
+const { InstallButton } = await import("../src/widgets/InstallButton.js");
+const install = InstallButton({
+  text: "install",
+  variant: "filled",
+  size: "medium",
+  borderRadius: 8,
+  padding: 8,
+  bottom: 16,
+  onInstalled: () => {},
+});
+check(install && install.nodeType === 1, "InstallButton did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

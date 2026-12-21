@@ -2749,3 +2749,8 @@ The Node guard builds `Stepper` with its documented props (two steps with descri
 ## Batch 210 - headless: the FloatingActionButton fixture (§9.1)
 
 The Node guard builds `FloatingActionButton` with its documented props and presses it (a click event on a mounted element runs `onPress`). No new gap. `npm test` exit 0.
+
+
+## Batch 211 - headless: the InstallButton fixture (§9.1)
+
+The Node guard builds `InstallButton` with its documented props. It renders from the PWA state (absent in Node), which the widget already handles. No new gap. `npm test` exit 0.
