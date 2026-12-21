@@ -2714,6 +2714,27 @@ non-obvious lesson.
 | `nuevoMilenio`, `bombotiki`, `musicUI`, `freePlayer`, `sabor-cubano`, `servicios-gastronomicos`, `leyes-de-transito`, `box-music` | Repeated patterns: persistent store (5 apps), navigation shell (7 of 8), i18n, toasts, page frame, music player (3), `useState` with `.valueOf()` (37 sites), system theme overriding brand |
 | `flet-showcase` (Flet, 81 examples) | The expected feature catalogue of a Flet-like UI: implicit animations, animated switcher, hero transitions, autocomplete, search bar, pull-to-refresh, swipe-to-dismiss, share sheet, save/open files, signature pad, barcode scanner, text-to-speech, notification actions, phone sensors, wheel picker, RTL, desktop context menus, open links |
 
+## Appendix C · Flet 0.86.5 control parity
+
+Located for this loop: the installed Flet package
+(`/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/site-packages/flet`,
+0.86.5), `~/Desktop/framework/custom_cards_widgets.py`,
+`~/Desktop/framework/flet-box-widgets-exemples`, and the Flet apps already
+audited in Appendix B. FletBox covers most of Flet's controls, so the backlog is
+prop-level improvements to existing widgets first; a new widget only when an app
+needs one:
+
+| Flet | FletBox | Next step |
+|---|---|---|
+| `TextField` helper / counter / prefix / suffix | `Input` | helper + counter ✅ Batch 301; prefix/suffix slots and `onSelectionChange` next |
+| `Slider` divisions / label | `Slider` | snap to `divisions`, optional value bubble |
+| `Switch` label_position / thumb_icon | `Switch` | label side, glyph in the thumb |
+| `NavigationRail` extended / label_type / leading | `NavigationRail` | extended mode, label type, leading/trailing |
+| `ExpansionTile` maintain_state / collapsed_* | `Accordion` | keep state when collapsed, collapsed palette |
+| `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
+| `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
+| `ReorderableListView`, `InteractiveViewer`, `SelectionArea`, `PageView` | none direct | build only if an app needs one |
+
 ## Batch 203 - headless: the Tabs fixture (§9.1)
 
 The Node guard builds the navigation `Tabs` widget with its whole documented prop
@@ -3141,6 +3162,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 301 - Flet parity audit and Input's helper/counter
+
+Located the Flet material (installed Flet 0.86.5, `custom_cards_widgets.py`, `flet-box-widgets-exemples`, the apps in Appendix B) and compared the control surfaces of Flet's `TextField`, `Slider`, `Switch`, `NavigationRail`, `ExpansionTile`, `Shimmer`, `ResponsiveRow`, `SelectionArea` and the rest against FletBox's 119 widgets. FletBox covers most of them, so the backlog (Appendix C) is prop-level ports first and new widgets only when an app needs one. First port: `Input` gains `helper` and `showCounter` from Flet's TextField: a permanent hint below the field that an error message replaces, and an `n/max` counter driven by `maxLength` that follows every value path (typing, `setValue`, `update`), both updatable and wired into `aria-describedby`. Guard proven red first (`helper/counter elements missing`), then green. npm test exit 0; browser suite 1283 OK, 0 fallos; bundle baseline accepted (+1,084 B in Input.js).
 
 ## Batch 300 - useState's tuple coerces to its state (§2.6)
 

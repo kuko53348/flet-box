@@ -1622,6 +1622,10 @@ declare module 'flet-box' {
     passwordToggle?: boolean;
     showValidationMessage?: boolean;
     showValidationIcon?: boolean;
+    /** Permanent hint below the field; an error message takes its place. */
+    helper?: string;
+    /** Shows the current/max character count when `maxLength` is set. */
+    showCounter?: boolean;
     customPattern?: string;
     onValidated?: (isValid: boolean, message: string) => void;
     onChange?: (value: string, event?: Event) => void;

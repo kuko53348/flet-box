@@ -3578,6 +3578,29 @@ async function run() {
     input.remove();
   });
 
+  await t("Input: helper and counter sit under the field and follow the value", async() => {
+    // Ported from Flet's TextField (helper / counter): the hint is permanent
+    // and the counter is the length budget, without the app rebuilding it.
+    const field = mount(W.Input({
+      label: "Name",
+      helper: "At least 8 characters",
+      maxLength: 20,
+      showCounter: true,
+    }));
+    const helper = field.querySelector("[data-fb-helper]");
+    const counter = field.querySelector("[data-fb-counter]");
+    ok(helper !== null && counter !== null, "helper/counter elements missing");
+    ok(helper.textContent === "At least 8 characters", `helper "${helper.textContent}"`);
+    ok(counter.textContent === "0/20", `counter "${counter.textContent}"`);
+    field.setValue("hello");
+    ok(counter.textContent === "5/20", `counter after setValue "${counter.textContent}"`);
+    field.update({ helper: "Updated hint" });
+    ok(helper.textContent === "Updated hint", `helper after update "${helper.textContent}"`);
+    field.update({ error: "Required" });
+    ok(helper.style.display === "none", "helper stayed visible under an error");
+    field.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

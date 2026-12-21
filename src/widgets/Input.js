@@ -39,6 +39,8 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @property {Function} [onValidated] - Called with (isValid, message) after every validation run.
  * @property {boolean} [showValidationMessage=true] - Whether to display the inline validation message below the input.
  * @property {boolean} [showValidationIcon=true] - Whether to show the ✓/✗ icon inside the input.
+ * @property {string} [helper] - Permanent hint below the field; an error message takes its place.
+ * @property {boolean} [showCounter=false] - Shows the current/max character count when `maxLength` is set.
  * @property {Function} [onInput] - Called with (value, event) on every keystroke.
  * @property {Function} [onChange] - Called with (value, event) after filtering/validation.
  * @property {Function} [onFocus] - Called when the input receives focus.
@@ -101,6 +103,8 @@ export const Input = (props = {}) => {
     onValidated,
     showValidationMessage = true,
     showValidationIcon = true,
+    helper,
+    showCounter = false,
 
     // Off by default: without it the browser offers previously typed
     // values ("something old from memory") that append to what the user
@@ -142,6 +146,12 @@ export const Input = (props = {}) => {
   // control that claims a description it does not have, so the reference and the
   // message appear and disappear together.
   const errorId = `${fieldId}-error`;
+  const helperId = `${fieldId}-helper`;
+  // Built below the field; updateValidationUI owns their text and visibility,
+  // so they are declared here where every closure can see them.
+  let helperElement = null;
+  let counterElement = null;
+  let helperRow = null;
 
   // DOM element references — populated during the build phase below
   let inputElement = null;
@@ -317,13 +327,33 @@ export const Input = (props = {}) => {
     // is the state, and the description is the reason, so they toggle together:
     // a field that is invalid with no message attached reads as a broken control.
     if (inputElement) {
-      if (messageToShow) {
-        inputElement.setAttribute("aria-invalid", "true");
-        inputElement.setAttribute("aria-describedby", errorId);
+      const describedBy = [];
+      if (messageToShow) describedBy.push(errorId);
+      else if (helper) describedBy.push(helperId);
+      if (describedBy.length) {
+        inputElement.setAttribute("aria-describedby", describedBy.join(" "));
       } else {
-        inputElement.removeAttribute("aria-invalid");
         inputElement.removeAttribute("aria-describedby");
       }
+      if (messageToShow) inputElement.setAttribute("aria-invalid", "true");
+      else inputElement.removeAttribute("aria-invalid");
+    }
+
+    // The helper is the field's permanent hint and the counter its length
+    // budget: the error message wins the helper's place, the counter stays.
+    const counterOn = Boolean(showCounter) && Boolean(maxLength);
+    if (helperElement) {
+      helperElement.textContent = helper || "";
+      helperElement.style.display = helper && !messageToShow ? "block" : "none";
+    }
+    if (counterElement) {
+      counterElement.style.display = counterOn ? "block" : "none";
+      if (counterOn) {
+        counterElement.textContent = `${String(currentValue ?? "").length}/${maxLength}`;
+      }
+    }
+    if (helperRow) {
+      helperRow.style.display = helper || counterOn ? "flex" : "none";
     }
   };
 
@@ -437,7 +467,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -485,6 +515,21 @@ export const Input = (props = {}) => {
         error = props.error;
         updateValidationUI(isValid);
         delete container._originalProps.error;
+      }
+      if (props.helper !== undefined) {
+        helper = props.helper == null ? "" : String(props.helper);
+        updateValidationUI(isValid);
+        delete container._originalProps.helper;
+      }
+      if (props.showCounter !== undefined) {
+        showCounter = Boolean(props.showCounter);
+        updateValidationUI(isValid);
+        delete container._originalProps.showCounter;
+      }
+      if (props.maxLength !== undefined) {
+        maxLength = props.maxLength;
+        updateValidationUI(isValid);
+        delete container._originalProps.maxLength;
       }
     },
   );
@@ -760,6 +805,31 @@ export const Input = (props = {}) => {
   errorMessageElement.style.marginTop = toREM(4);
   errorMessageElement.style.display = "none";
   container.appendChild(errorMessageElement);
+
+  // --- Helper text and character counter, below the field ---
+  helperRow = document.createElement("div");
+  helperRow.style.display = "none";
+  helperRow.style.alignItems = "baseline";
+  helperRow.style.gap = toREM(8);
+  helperRow.style.marginTop = toREM(4);
+  helperRow.style.fontSize = toREM(12);
+  helperRow.style.color = colors.textSecondary;
+
+  helperElement = document.createElement("span");
+  helperElement.id = helperId;
+  helperElement.setAttribute("data-fb-helper", "");
+  helperElement.textContent = helper || "";
+  helperRow.appendChild(helperElement);
+
+  counterElement = document.createElement("span");
+  counterElement.setAttribute("data-fb-counter", "");
+  counterElement.style.marginLeft = "auto";
+  helperRow.appendChild(counterElement);
+
+  container.appendChild(helperRow);
+  // Paint the initial hint and `0/max`; from here every value path already
+  // runs updateValidationUI.
+  updateValidationUI(isValid);
 
   // ========== FORCE FOCUS (mobile and desktop) ==========
   // Clicking anywhere in the wrapper (not just on the <input>) should focus it.

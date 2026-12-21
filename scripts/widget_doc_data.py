@@ -163,6 +163,8 @@ DESC = {
     "data": "Array of items rendered by the list.",
     "renderItem": "Builds one child from an item: `(item, index) => Widget`.",
     "itemSize": "Height of each list item.",
+    "helper": "Permanent hint shown below the field; an error message takes its place.",
+    "showCounter": "Shows the current/max character count when `maxLength` is set.",
     "wrapItems": "Enables grid wrapping of list items.",
     "crossAxisCount": "Number of items per row when wrapping.",
     "virtual": "In grid mode, renders only the visible rows inside a scroll viewport (virtualized) instead of every cell.",

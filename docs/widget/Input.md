@@ -47,6 +47,8 @@ const name = Input({
 | `passwordToggle` | `boolean` | Shows a button that reveals or hides a password. |
 | `showValidationMessage` | `boolean` | Shows the validation message under the field. |
 | `showValidationIcon` | `boolean` | Shows a valid/invalid icon inside the field. |
+| `helper` | `string` | Permanent hint shown below the field; an error message takes its place. |
+| `showCounter` | `boolean` | Shows the current/max character count when `maxLength` is set. |
 | `customPattern` | `string` | Regular expression used by `validation: "custom"`. |
 | `onValidated` | `(isValid: boolean, message: string) => void` | Fired with `(isValid, message)` after validation. |
 | `onChange` | `(value: string, event?: Event) => void` | Fired when the value changes. |
