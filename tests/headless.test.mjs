@@ -643,4 +643,16 @@ check(bindRoot.textContent.includes("two"), `not patched: ${bindRoot.textContent
 check(renders === rendersBefore, `a full rebuild happened (${renders - rendersBefore})`);
 if (bindApp && typeof bindApp.destroy === "function") bindApp.destroy();
 
+// Moved from the browser: a selected chip says so, a disabled one is inert.
+const { Chip } = await import("../src/widgets/Chip.js");
+const chipPresses = [];
+const chosen = Chip({ label: "Filtro", onPress: () => chipPresses.push(1), selected: true });
+check(chosen.getAttribute("aria-pressed") === "true", `pressed ${chosen.getAttribute("aria-pressed")}`);
+const off = Chip({ label: "No", onPress: () => chipPresses.push(2), disabled: true });
+check(off.getAttribute("aria-disabled") === "true", "no aria-disabled");
+off.dispatchEvent(new Event("click"));
+check(chipPresses.length === 0, "a disabled chip still pressed");
+chosen.dispatchEvent(new Event("click"));
+check(chipPresses[0] === 1, "the enabled chip did not press");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

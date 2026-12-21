@@ -2818,3 +2818,8 @@ The Node guard mounts a list screen whose rows come from a useState array, press
 ## Batch 219 - headless: a surgical state binding (§9.1)
 
 The Node guard builds a screen where useState is bound to one Text prop (no structural read of the value), presses the button that changes it, and asserts the text was patched AND the screen did not render again - the surgical path, moved from the browser. First run green. `npm test` exit 0.
+
+
+## Batch 220 - headless: the Chip state guard (§9.1)
+
+Moved from the browser regression harness to Node: a selected chip carries aria-pressed, a disabled one carries aria-disabled and swallows its click, and the enabled one still presses. Same assertions, no browser needed. First run green (after renaming a local that collided with the earlier press case). `npm test` exit 0.
