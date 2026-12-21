@@ -1109,3 +1109,12 @@ const embed = W.Video({ src: "https://youtu.be/NWoesrlpb34" });
 check(embed.getAttribute("title") === "Video", "the default title is missing");
 const namedEmbed = W.Video({ src: "https://youtu.be/NWoesrlpb34", title: "Trailer" });
 check(namedEmbed.getAttribute("title") === "Trailer", "the title was ignored");
+
+// Moved from the browser: the multiselect toggles and reports the list.
+const multiSeen = [];
+const multi = W.MultiSelect({ items: ["Uno", "Dos", "Tres"], value: ["Uno"], onChange: (values) => multiSeen.push(values) });
+multi.open();
+const multiOptions = multi.querySelectorAll("[role=option]");
+check(multiOptions.length === 3, "no options rendered");
+multiOptions[1].dispatchEvent(new Event("click"));
+check(multiSeen[0] && multiSeen[0].join() === "Uno,Dos", "the toggle was not reported");

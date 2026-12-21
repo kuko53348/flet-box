@@ -3052,3 +3052,7 @@ Moved from the browser: an image without alt is decorative (alt empty) and a nam
 ## Batch 268 - headless: embed title (§9.1)
 
 Moved from the browser: a YouTube src becomes an iframe with a title (default Video, or the one given). First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 269 - headless: MultiSelect toggle (§9.1)
+
+Moved from the browser: opening renders the options and toggling one reports the whole list in item order. First run green. npm test exit 0 and the full browser suite exit 0.
