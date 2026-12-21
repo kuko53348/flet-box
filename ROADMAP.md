@@ -3036,3 +3036,7 @@ Moved from the browser: gap, padding and margin are written in rem of the scale 
 ## Batch 264 - headless: Input onEnter (§9.1)
 
 Moved from the browser: Enter in the field calls onEnter with its value. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 265 - headless: TextArea (§9.1)
+
+Moved from the browser: the multiline field renders a real textarea and keeps its value. First run green. npm test exit 0 and the full browser suite exit 0.

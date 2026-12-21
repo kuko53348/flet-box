@@ -1085,3 +1085,9 @@ const enterSeen = [];
 const enterField = Input({ value: "hola", onEnter: (value) => enterSeen.push(value) });
 enterField._input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
 check(enterSeen[0] === "hola", "onEnter did not run");
+
+// Moved from the browser: the multiline field is a textarea that keeps its value.
+const area = W.TextArea({ value: "linea", rows: 3 });
+const areaField = area.tagName === "TEXTAREA" ? area : area.querySelector("textarea");
+check(areaField, "no textarea");
+check(areaField.value === "linea" || area.getValue() === "linea", "lost the value");
