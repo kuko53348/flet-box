@@ -1033,4 +1033,8 @@ check(requiredField.isValid() === true, "a filled required field was invalid");
 check(Text({ text: "t", type: "h2" }).tagName === "H2", "h2 is not an h2");
 check(Text({ text: "t", type: "p" }).tagName === "P", "p is not a p");
 
+// Moved from the browser: the layout primitives keep their axis.
+check(W.Row({ children: [Text({ text: "a" })] }).style.flexDirection === "row", "Row is not a row");
+check(W.Column({ children: [Text({ text: "b" })] }).style.flexDirection === "column", "Column is not a column");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
