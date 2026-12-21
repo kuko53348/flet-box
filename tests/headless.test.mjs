@@ -622,4 +622,25 @@ await new Promise((resolve) => setTimeout(resolve, 30));
 check(listRoot.textContent.includes("b"), `list did not repaint: ${listRoot.textContent}`);
 if (listApp && typeof listApp.destroy === "function") listApp.destroy();
 
+// A state bound to one widget prop patches that widget, without a rebuild.
+const bindRoot = document.createElement("div");
+bindRoot.id = "headless-bind";
+document.body.appendChild(bindRoot);
+let renders = 0;
+const BindApp = () => {
+  renders += 1;
+  const bound = Text({ text: "start" });
+  const [, setLabel] = useState("headless-bind", "one", bound, "text");
+  return Column({ children: [bound, Button({ text: "next", onPress: () => setLabel("two") })] });
+};
+const bindApp = runApp(BindApp, "headless-bind");
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(bindRoot.textContent.includes("one"), `initial: ${bindRoot.textContent}`);
+const rendersBefore = renders;
+bindRoot.querySelector("button").dispatchEvent(new Event("click"));
+await new Promise((resolve) => setTimeout(resolve, 30));
+check(bindRoot.textContent.includes("two"), `not patched: ${bindRoot.textContent}`);
+check(renders === rendersBefore, `a full rebuild happened (${renders - rendersBefore})`);
+if (bindApp && typeof bindApp.destroy === "function") bindApp.destroy();
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

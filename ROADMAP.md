@@ -2813,3 +2813,8 @@ The Node guard closes the loop: an app root renders a Button whose text reads a 
 ## Batch 218 - headless: a list repaints (§9.1)
 
 The Node guard mounts a list screen whose rows come from a useState array, presses the button that appends one and checks the new row appears after the rebuild. Structure, not only a scalar: the render maps state into children. First run green. `npm test` exit 0.
+
+
+## Batch 219 - headless: a surgical state binding (§9.1)
+
+The Node guard builds a screen where useState is bound to one Text prop (no structural read of the value), presses the button that changes it, and asserts the text was patched AND the screen did not render again - the surgical path, moved from the browser. First run green. `npm test` exit 0.
