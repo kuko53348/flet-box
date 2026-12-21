@@ -308,4 +308,33 @@ snack.show();
 check(snack.getElement() && snack.getElement().nodeType === 1, "no snack element");
 snack.close();
 
+// Tabs is a navigation widget: it measures its indicator, so it is the next
+// shape after the plain widgets.
+const { Tabs } = await import("../src/navigations/Tabs.js");
+const tabs = Tabs({
+  tabs: [
+    { label: "one", icon: "home", badge: 3 },
+    { label: "two" },
+  ],
+  children: [Text({ text: "p1" }), Text({ text: "p2" })],
+  activeIndex: 0,
+  onChange: () => {},
+  variant: "underline",
+  size: "medium",
+  color: "#3366ff",
+  textColor: "#444",
+  activeTextColor: "#fff",
+  bgColor: "#f2f2f2",
+  buttonColor: "#3366ff",
+  fullWidth: true,
+  showDivider: true,
+  dividerColor: "#e0e0e0",
+  showIcon: true,
+  iconPosition: "left",
+  iconSize: 18,
+  badges: [1, null],
+  alignment: "left",
+});
+check(tabs && tabs.nodeType === 1, "Tabs did not build");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

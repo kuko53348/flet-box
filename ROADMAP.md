@@ -2706,3 +2706,11 @@ non-obvious lesson.
 | `flet-box-widgets-exemples` | Widget gallery |
 | `nuevoMilenio`, `bombotiki`, `musicUI`, `freePlayer`, `sabor-cubano`, `servicios-gastronomicos`, `leyes-de-transito`, `box-music` | Repeated patterns: persistent store (5 apps), navigation shell (7 of 8), i18n, toasts, page frame, music player (3), `useState` with `.valueOf()` (37 sites), system theme overriding brand |
 | `flet-showcase` (Flet, 81 examples) | The expected feature catalogue of a Flet-like UI: implicit animations, animated switcher, hero transitions, autocomplete, search bar, pull-to-refresh, swipe-to-dismiss, share sheet, save/open files, signature pad, barcode scanner, text-to-speech, notification actions, phone sensors, wheel picker, RTL, desktop context menus, open links |
+
+## Batch 203 - headless: the Tabs fixture (§9.1)
+
+The Node guard builds the navigation `Tabs` widget with its whole documented prop
+set (tabs with icon and badge, children, active index, the colour family, icon
+position, per-tab badges). It measures its indicator with zero geometry, which
+the minimal DOM provides, so no new gap appeared. `npm test` exit 0. Last
+verified full browser suite: **1276 OK**.
