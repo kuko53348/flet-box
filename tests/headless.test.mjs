@@ -1000,4 +1000,12 @@ document.body.appendChild(pressableCard);
 pressableCard.dispatchEvent(new Event("click"));
 check(cardPresses.length === 1, `card presses ${cardPresses.length}`);
 
+// Moved from the browser: validation judges the value, reset clears it.
+const emailField = Input({ value: "not-an-email", validation: "email" });
+check(emailField.isValid() === false, "a wrong email was valid");
+emailField.setValue("ada@example.com");
+check(emailField.isValid() === true, "a right email was invalid");
+emailField.reset();
+check(emailField.getValue() === "", "reset did not clear");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

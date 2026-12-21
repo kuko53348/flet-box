@@ -2978,3 +2978,8 @@ Chasing the Input clear control exposed a shim bug: querySelectorAll("*") matche
 ## Batch 251 - headless: pressable Card (§9.1)
 
 Moved from the browser: a card with an action is pressable and one click runs onPress once. One detail worth knowing: a bare `div` in the shim is not an HTMLElement subclass instance check away from the widget's own guard - it built fine, so the widget accepts the minimal element too. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 252 - headless: Input validation (§9.1)
+
+Moved from the browser: an email validation judges a wrong value false and a right one true, and reset() empties the field. First run green. `npm test` exit 0 and the full browser suite exit 0.
