@@ -2719,3 +2719,8 @@ verified full browser suite: **1276 OK**.
 ## Batch 204 - headless: the TreeView fixture (§9.1)
 
 The Node guard builds `TreeView` with its whole documented prop set (nested nodes, expanded ids, selection, the colour family) and checks the `tree` role and at least three `treeitem` rows. It grew through real gaps in the minimal DOM: `contains` on an element and `document.activeElement` (the roving tab stop reads it). `npm test` exit 0.
+
+
+## Batch 205 - headless: the CodeViewer fixture (§9.1)
+
+The Node guard builds `CodeViewer` with its whole documented prop set (code, header, line numbers, the scroll cap) and updates it live (`fontSize`, `padding`, `maxHeight`). The assertion is construction, not painted text: the code arrives as highlighted HTML, which the minimal DOM cannot reproduce (it is a browser test). No new gap. `npm test` exit 0.

@@ -386,4 +386,23 @@ const tree = TreeView({
 check(tree && tree.getAttribute("role") === "tree", "TreeView did not build as a tree");
 check(tree.querySelectorAll("[role='treeitem']").length >= 3, "TreeView rendered no items");
 
+// A code viewer tokenizes its text and builds a header plus a scroll wrapper.
+const { CodeViewer } = await import("../src/widgets/CodeViewer.js");
+const viewer = CodeViewer({
+  code: "let a = 1;",
+  title: "code",
+  maxHeight: 160,
+  fontSize: 13,
+  backgroundColor: "#111",
+  padding: 10,
+  borderRadius: 8,
+  showHeader: true,
+  showLineNumbers: true,
+  startingLineNumber: 1,
+  lineNumberWidth: 32,
+  lineNumberColor: "#777",
+});
+check(viewer && viewer.nodeType === 1, "CodeViewer did not build");
+viewer.update({ fontSize: 15, padding: 12, maxHeight: 120 });
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
