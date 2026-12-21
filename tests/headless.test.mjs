@@ -834,4 +834,15 @@ check(picked[0] === "Mandarina", `picked ${picked[0]}`);
 auto.setValue("Pera");
 check(auto.getValue() === "Pera" && picked.length === 1, "setValue is not silent");
 
+// Moved from the browser: the group reports one value and moves with arrows.
+const { RadioGroup } = await import("../src/widgets/RadioGroup.js");
+const rgSeen = [];
+const rg = RadioGroup({ items: ["A", "B", "C"], value: "B", onChange: (value) => rgSeen.push(value) });
+const rgBoxes = rg.querySelectorAll("[role='radio']");
+check(rgBoxes.length === 3, `boxes ${rgBoxes.length}`);
+rg.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+check(rgSeen[0] === "C", `after arrow ${rgSeen[0]}`);
+rg.setValue("A");
+check(rg.getValue() === "A" && rgSeen.length === 1, "setValue is not silent");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);

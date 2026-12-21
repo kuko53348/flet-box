@@ -2898,3 +2898,8 @@ Moved from the browser: the field prints 09:30, open() gives the two wheels, pic
 ## Batch 235 - headless: the Autocomplete guard (§9.1)
 
 Moved from the browser: typing Man filters to two options, ArrowDown plus Enter picks Mandarina, and setValue stays silent. First run green after renaming a local that collided with an earlier case. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 236 - headless: the RadioGroup guard (§9.1)
+
+Moved from the browser: three radios, ArrowDown moves the selection from B to C (reported), and setValue stays silent. First run green. `npm test` exit 0 and the full browser suite exit 0.
