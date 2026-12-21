@@ -267,6 +267,13 @@
       "    scrollPaddingBottom: 8,",
       "    scrollPaddingLeft: 8,",
       "    background: \"linear-gradient(135deg, #667eea 0%, #764ba2 100%)\",",
+      "    backgroundRepeat: \"no-repeat\",",
+      "    columnGap: 8,",
+      "    rowGap: 8,",
+      "    marginInlineStart: 8,",
+      "    marginInlineEnd: 8,",
+      "    paddingInlineStart: 8,",
+      "    paddingInlineEnd: 8,",
       "    child: Text({ text: \"CSS longhands\" })",
       "})"
     ]

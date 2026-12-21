@@ -1380,3 +1380,23 @@ for (const [name, value] of Object.entries(longhands)) {
     `${name} never reached the element`,
   );
 }
+
+// §3.1: the canonical CSS name next to each alias (bgRepeat and friends had
+// only their short spelling, so the property warned under its own name).
+const canonicalNames = {
+  backgroundRepeat: "no-repeat",
+  columnGap: 8,
+  rowGap: 8,
+  marginInlineStart: 8,
+  marginInlineEnd: 8,
+  paddingInlineStart: 8,
+  paddingInlineEnd: 8,
+};
+for (const [name, value] of Object.entries(canonicalNames)) {
+  check(getPropDefinition(name) !== null, `${name} is not in the prop database`);
+  const styled = WidgetFactory({ tag: "div", [name]: value });
+  check(
+    styled.style[name] !== "" && styled.style[name] !== undefined,
+    `${name} never reached the element`,
+  );
+}

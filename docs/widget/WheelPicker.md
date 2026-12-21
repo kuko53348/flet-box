@@ -152,6 +152,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `py` | `Size` | The `py` value for the widget. |
 | `paddingStart` | `Size` | The `paddingStart` value for the widget. |
 | `paddingEnd` | `Size` | The `paddingEnd` value for the widget. |
+| `paddingInlineStart` | `Size` | The `paddingInlineStart` value for the widget. |
+| `paddingInlineEnd` | `Size` | The `paddingInlineEnd` value for the widget. |
 | `pt` | `Size` | Alias of `paddingTop`. |
 | `pr` | `Size` | Alias of `paddingRight`. |
 | `pb` | `Size` | Alias of `paddingBottom`. |
@@ -163,6 +165,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `marginLeft` | `Size` | Space outside the widget, on the left edge only. |
 | `marginStart` | `Size` | The `marginStart` value for the widget. |
 | `marginEnd` | `Size` | The `marginEnd` value for the widget. |
+| `marginInlineStart` | `Size` | The `marginInlineStart` value for the widget. |
+| `marginInlineEnd` | `Size` | The `marginInlineEnd` value for the widget. |
 | `mt` | `Size` | Alias of `marginTop`. |
 | `mr` | `Size` | Alias of `marginRight`. |
 | `mb` | `Size` | Alias of `marginBottom`. |
@@ -186,6 +190,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `bgSize` | `string` | How the background image fills its box (`cover`, `contain`, or a length). |
 | `bgPosition` | `string` | Where the background image is anchored (`center`, `top`, `50% 20%`). |
 | `bgRepeat` | `string` | Whether the background image tiles; `no-repeat` for a single cover. |
+| `backgroundRepeat` | `string` | The `backgroundRepeat` value for the widget. |
 | `bgBlur` | `number` | The `bgBlur` value for the widget. |
 | `blur` | `number` | The `blur` value for the widget. |
 | `backdropBlur` | `number` | The `backdropBlur` value for the widget. |
@@ -272,6 +277,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `order` | `number` | The `order` value for the widget. |
 | `gapX` | `Size` | The `gapX` value for the widget. |
 | `gapY` | `Size` | The `gapY` value for the widget. |
+| `columnGap` | `Size` | Space for the column. |
+| `rowGap` | `Size` | Space for the row. |
 | `backgroundClip` | `string` | The `backgroundClip` value for the widget. |
 | `textFillColor` | `Color` | Color used for the text fill. |
 | `visible` | `boolean` | Rows shown; keep it odd, the middle one is the value. |

@@ -219,6 +219,9 @@ declare module 'flet-box' {
     /** Logical paddings: they follow the element's `dir`. */
     paddingStart?: Size;
     paddingEnd?: Size;
+    /** Canonical names of `paddingStart`/`paddingEnd`. */
+    paddingInlineStart?: Size;
+    paddingInlineEnd?: Size;
     pt?: Size;
     pr?: Size;
     pb?: Size;
@@ -233,6 +236,9 @@ declare module 'flet-box' {
     /** Logical margins: they follow the element's `dir`. */
     marginStart?: Size;
     marginEnd?: Size;
+    /** Canonical names of `marginStart`/`marginEnd`. */
+    marginInlineStart?: Size;
+    marginInlineEnd?: Size;
     mt?: Size;
     mr?: Size;
     mb?: Size;
@@ -269,6 +275,8 @@ declare module 'flet-box' {
     bgSize?: string;
     bgPosition?: string;
     bgRepeat?: string;
+    /** Canonical name of `bgRepeat`. */
+    backgroundRepeat?: string;
     /** Blur applied to the background image only (children stay sharp). */
     bgBlur?: number;
     /** Blur applied to the widget itself (CSS filter). */
@@ -370,6 +378,9 @@ declare module 'flet-box' {
     order?: number;
     gapX?: Size;
     gapY?: Size;
+    /** Canonical names of `gapX`/`gapY`. */
+    columnGap?: Size;
+    rowGap?: Size;
     backgroundClip?: string;
     textFillColor?: Color;
     visible?: boolean;

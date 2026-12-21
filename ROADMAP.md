@@ -2203,7 +2203,8 @@ silent.
   `outline`, which `check-a11y` forbids routing (the focus ring belongs to the
   engine).
 - **Canonical names next to aliases**: `backgroundImage` as well as `bgImage`,
-  etc. **S**
+  etc. **S** ✅ Batch 297: `backgroundRepeat`, `columnGap`, `rowGap`,
+  `marginInlineStart/End` and `paddingInlineStart/End` join their aliases.
 - **Missing HTML attributes**: `multiple`, `accept`, `target`, `rel`,
   `download`, `loading`, `open`, `inert`, `contentEditable`, `playsInline`,
   `preload`, `srcSet`, `sizes`, `capture`, `enterKeyHint`, `autoCapitalize`,
@@ -3137,6 +3138,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 297 - Canonical CSS names next to their aliases (§3.1)
+
+Seven properties existed only under a short alias, so the canonical CSS spelling warned as an unknown prop and never got the framework unit: `backgroundRepeat` (bgRepeat), `columnGap`/`rowGap` (gapX/gapY) and `marginInlineStart/End`, `paddingInlineStart/End` (marginStart/End, paddingStart/End). Each is now its own registry row next to the alias, declared in CommonProps, covered by the existing Container.cssLonghands snippet, and the doc tables were regenerated (99 pages). Guard proven red first (`backgroundRepeat is not in the prop database`), then green. npm test exit 0; browser suite 1282 OK, 0 fallos; bundle baseline accepted (+594 B raw).
 
 ## Batch 296 - CSS longhands joined the registry (§3.1)
 

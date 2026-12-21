@@ -80,6 +80,12 @@ export const ALL_PROPS = [
   { prop: "paddingEnd", domProp: "paddingInlineEnd", type: "style", unit: "rem", reactive: true },
   { prop: "marginStart", domProp: "marginInlineStart", type: "style", unit: "rem", reactive: true },
   { prop: "marginEnd", domProp: "marginInlineEnd", type: "style", unit: "rem", reactive: true },
+  // Canonical names next to the aliases: the same property used to work under
+  // one spelling and warn as unknown under the other.
+  { prop: "paddingInlineStart", domProp: "paddingInlineStart", type: "style", unit: "rem", reactive: true },
+  { prop: "paddingInlineEnd", domProp: "paddingInlineEnd", type: "style", unit: "rem", reactive: true },
+  { prop: "marginInlineStart", domProp: "marginInlineStart", type: "style", unit: "rem", reactive: true },
+  { prop: "marginInlineEnd", domProp: "marginInlineEnd", type: "style", unit: "rem", reactive: true },
 
   // ============================================================
   // POSITION
@@ -262,6 +268,8 @@ export const ALL_PROPS = [
   { prop: "gridAutoFlow", domProp: "gridAutoFlow", type: "style", unit: "none", reactive: true },
   { prop: "gapX", domProp: "columnGap", type: "style", unit: "rem", reactive: true },
   { prop: "gapY", domProp: "rowGap", type: "style", unit: "rem", reactive: true },
+  { prop: "columnGap", domProp: "columnGap", type: "style", unit: "rem", reactive: true },
+  { prop: "rowGap", domProp: "rowGap", type: "style", unit: "rem", reactive: true },
   {
     prop: "backgroundClip",
     domProp: "backgroundClip",
@@ -314,6 +322,7 @@ export const ALL_PROPS = [
   { prop: "backgroundSize", domProp: "backgroundSize", type: "style", unit: "none", reactive: true },
   { prop: "backgroundPosition", domProp: "backgroundPosition", type: "style", unit: "none", reactive: true },
   { prop: "bgRepeat", domProp: "backgroundRepeat", type: "style", unit: "none", reactive: true },
+  { prop: "backgroundRepeat", domProp: "backgroundRepeat", type: "style", unit: "none", reactive: true },
   // Blur for the background IMAGE only. CSS cannot blur just the background,
   // so this is a special: assignProps moves bgImage/bgSize/bgPosition/
   // bgRepeat onto an absolutely-positioned layer behind the children.
