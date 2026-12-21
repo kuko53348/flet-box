@@ -3028,3 +3028,7 @@ Moved from the browser: opening the dropdown renders its options and picking the
 ## Batch 262 - headless: validation modes (§9.1)
 
 Moved from the browser: letters rejects digits and accepts letters, numbers rejects a letter. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 263 - headless: spacing is rem (§9.1)
+
+Moved from the browser: gap, padding and margin are written in rem of the scale (12 to 0.75rem, 16 to 1rem, 8 to 0.5rem). First run green. npm test exit 0 and the full browser suite exit 0.

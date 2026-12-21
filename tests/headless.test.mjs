@@ -1074,3 +1074,8 @@ lettersField.setValue("abc");
 check(lettersField.isValid() === true, "letters failed the letters rule");
 const numericField = Input({ value: "12a", validation: "numbers" });
 check(numericField.isValid() === false, "a letter passed the numbers rule");
+
+// Moved from the browser: the spacing props are rem of the scale.
+check(W.Column({ gap: 12, children: [] }).style.gap === "0.75rem", "gap is not rem");
+check(W.Container({ paddingTop: 16 }).style.paddingTop === "1rem", "padding is not rem");
+check(W.Container({ marginLeft: 8 }).style.marginLeft === "0.5rem", "margin is not rem");
