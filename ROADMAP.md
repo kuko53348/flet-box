@@ -2828,3 +2828,8 @@ Moved from the browser regression harness to Node: a selected chip carries aria-
 ## Batch 221 - headless: the Rating disabled guard (§9.1)
 
 Moved from the browser regression harness to Node: a disabled rating announces aria-disabled on its radiogroup, has no Tab stop, and a click on a star changes nothing. Same assertions, no browser needed. First run green. `npm test` exit 0.
+
+
+## Batch 222 - headless: the CheckboxGroup guard (§9.1)
+
+Moved from the browser regression harness to Node: three options render as checkboxes, clicking one reports the whole list in item order, and setValue moves the selection silently. Same assertions, no browser needed. First run green. `npm test` exit 0.

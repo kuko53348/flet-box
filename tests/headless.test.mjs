@@ -665,4 +665,19 @@ check(rating.querySelectorAll("[tabindex='0']").length === 0, "still a Tab stop"
 rating.querySelectorAll("[role='radio']")[3].dispatchEvent(new Event("click"));
 check(ratingSeen.length === 0, "a disabled star still changed the score");
 
+// Moved from the browser: the checkbox group reports the whole list.
+const { CheckboxGroup } = await import("../src/widgets/CheckboxGroup.js");
+const groupSeen = [];
+const group = CheckboxGroup({
+  items: ["A", "B", "C"],
+  value: ["B"],
+  onChange: (values) => groupSeen.push(values),
+});
+const boxes = group.querySelectorAll("[role='checkbox']");
+check(boxes.length === 3, `boxes ${boxes.length}`);
+boxes[0].dispatchEvent(new Event("click"));
+check(groupSeen[0] && groupSeen[0].join() === "A,B", `first ${groupSeen[0]}`);
+group.setValue(["C"]);
+check(group.getValue().join() === "C" && groupSeen.length === 1, "setValue is not silent");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
