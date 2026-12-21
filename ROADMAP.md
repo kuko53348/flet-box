@@ -2893,3 +2893,8 @@ Moved from the browser: the field prints the formatted date, open() renders the 
 ## Batch 234 - headless: the TimePicker guard (§9.1)
 
 Moved from the browser: the field prints 09:30, open() gives the two wheels, picking an hour reports 10:30 (the minute kept) and setValue stays silent. First run green. `npm test` exit 0 and the full browser suite exit 0.
+
+
+## Batch 235 - headless: the Autocomplete guard (§9.1)
+
+Moved from the browser: typing Man filters to two options, ArrowDown plus Enter picks Mandarina, and setValue stays silent. First run green after renaming a local that collided with an earlier case. `npm test` exit 0 and the full browser suite exit 0.

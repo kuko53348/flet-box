@@ -816,4 +816,22 @@ check(timeSeen[0] === "10:30", `after hour ${timeSeen[0]}`);
 timePicker.setValue("07:15");
 check(timePicker.getValue() === "07:15" && timeSeen.length === 1, "setValue is not silent");
 
+// Moved from the browser: filtering, arrows and Enter.
+const { Autocomplete } = await import("../src/widgets/Autocomplete.js");
+const picked = [];
+const auto = Autocomplete({
+  suggestions: ["Manzana", "Mandarina", "Melón", "Pera"],
+  onSelect: (value) => picked.push(value),
+});
+const autoField = auto.querySelector("input");
+autoField.value = "Man";
+autoField.dispatchEvent(new Event("input", { bubbles: true }));
+const autoOptions = auto.querySelectorAll("[role='option']");
+check(autoOptions.length === 2, `filtered ${autoOptions.length}`);
+auto.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+auto.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+check(picked[0] === "Mandarina", `picked ${picked[0]}`);
+auto.setValue("Pera");
+check(auto.getValue() === "Pera" && picked.length === 1, "setValue is not silent");
+
 console.log("headless: ok", mounted.tagName, mounted.textContent);
