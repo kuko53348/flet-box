@@ -32,8 +32,8 @@ const photo = Image({
 | `downloadable` | `boolean` | Makes a click on the image save it. |
 | `downloadFileName` | `string` | File name suggested when saving; defaults to the name in the URL. |
 | `fallback` | `Widget` | The `fallback` value for the widget. |
-| `onLoad` | `(widget: Widget) => void` | Fired when the media finishes loading. |
-| `onError` | `(widget: Widget) => void` | Fired when the media fails to load. |
+| `onLoad` | `(event: Event) => void` | Fired with the native DOM `load` event once the image decodes; the argument is the `Event`. |
+| `onError` | `(event: Event) => void` | Fired with the native DOM `error` event when the source fails to load; the argument is the `Event`. |
 | `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
 
 ### Common props

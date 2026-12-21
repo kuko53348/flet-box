@@ -1268,3 +1268,16 @@ const leftEls = leftTabs.querySelectorAll("[role='tab']");
 check(leftEls[0].style.marginLeft !== "auto", `left margin ${leftEls[0].style.marginLeft}`);
 const fullTabs = Tabs({ tabs: ["a", "b"], children: [Text({ text: "A" }), Text({ text: "B" })], alignment: "right" });
 check(fullTabs.querySelectorAll("[role='tab']")[0].style.marginLeft !== "auto", "full width should not push tabs");
+
+// Image event callbacks receive the DOM event, as typed.
+const imageEvents = [];
+const eventedImage = W.Image({
+  src: "x.png",
+  onLoad: (e) => imageEvents.push(["load", e && e.type]),
+  onError: (e) => imageEvents.push(["error", e && e.type]),
+});
+eventedImage.dispatchEvent(new Event("error", { bubbles: true }));
+check(
+  imageEvents[0] && imageEvents[0][0] === "error" && imageEvents[0][1] === "error",
+  "image event " + JSON.stringify(imageEvents[0]),
+);

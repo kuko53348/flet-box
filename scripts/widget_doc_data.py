@@ -436,6 +436,10 @@ DESCRIPTION_FALLBACKS = []
 # shared name needs the page that disagrees to say so here — otherwise writing
 # one widget's row silently rewrites every other page that uses the name.
 WIDGET_DESC = {
+    "Image": {
+        "onLoad": 'Fired with the native DOM `load` event once the image decodes; the argument is the `Event`.',
+        "onError": 'Fired with the native DOM `error` event when the source fails to load; the argument is the `Event`.',
+    },
     "CodeEditor": {
         "value": "Editable source text. Prefer value for controlled updates; code is an alias.",
         "code": "Alias for value, provided for code-viewer migration.",

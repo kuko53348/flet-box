@@ -866,8 +866,10 @@ declare module 'flet-box' {
     downloadFileName?: string;
     /** Layer shown when there is no usable source. Passing one makes the root a wrapper around the image. */
     fallback?: Widget;
-    onLoad?: (widget: Widget) => void;
-    onError?: (widget: Widget) => void;
+    /** Called with the native DOM `load` Event once the image decodes. */
+    onLoad?: (event: Event) => void;
+    /** Called with the native DOM `error` Event when the source fails to load. */
+    onError?: (event: Event) => void;
     onPress?: (event?: Event) => void;
   }
   export function Image(props: ImageProps): FletWidget;

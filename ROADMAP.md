@@ -2170,7 +2170,7 @@ Pure fixes: same API, same intended behaviour, one guard per bug in
 - **Module-scope tokens freeze the boot theme** (`const TONES = { bg: colors.card }`): live getters are needed, or a gate that flags it.
 - **`useState` returns a callable proxy**: 37 call sites across five apps unwrap it by hand with `.valueOf()`, and one broke by doing that on an array.
 - **`Audio` is a half-widget**: unclear method surface, apps drive the native element, no `onError`.
-- **`Image.onError` receives the DOM `Event`** even though docs/types say `Widget`.
+- **`Image.onError`** — fixed in Batch 286: docs and types now say `(event: Event) => void`, matching the DOM Event the engine passes.
 - **`SnackBar.show()` is single-shot**: a closed instance cannot be replayed.
 - **Paths without a trailing slash break relative asset URLs** (leyes-de-transito uses `<base href="./">`).
 - **`Card` has no `box-sizing: border-box`**: never give a padded Card `width:'100%'`.
@@ -3125,3 +3125,7 @@ Moved from the browser: onSelect fires once on the transition to selected and on
    /Users/maenysjavierquesadareyes/Desktop/framework/flet-box/.fletbox/api/api.json — the whole verified surface, for the AI agent inside this app
 
   🔬  0/120 widgets disagree with themselves ──────── went from 3/120 widgets with code-only props to 0/120. Added docs/widget/Reveal.md and docs/widget/SettingsScreen.md (previously documented only in guides or not at all), and declared width/maxWidth in BlurContainerProps with their page rows. check-docs-props: 0 findings; generator check: 106 pages current; npm test exit 0; browser suite 1279 OK, 0 fallos.\n
+
+## Batch 286 - Image event callback contract (§2.6)
+
+The engine passes the native DOM Event to onLoad and onError, but ImageProps and the doc table promised Widget. Types and docs now say (event: Event) => void, with the Image doc overrides in widget_doc_data; a headless guard asserts the callback receives the Event. npm test exit 0; browser suite 1279 OK, 0 fallos.
