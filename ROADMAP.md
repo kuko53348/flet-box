@@ -3080,3 +3080,7 @@ Moved from the browser: the native field forwards focus and blur to the callback
 ## Batch 275 - headless: Input onChange (§9.1)
 
 Moved from the browser: an input event reports the filtered value through onChange. First run green. npm test exit 0 and the full browser suite exit 0.
+
+## Batch 276 - headless: Icon update (§9.1)
+
+Moved from the browser: update({ name }) swaps the glyph of a mounted icon. First run green. npm test exit 0 and the full browser suite exit 0.

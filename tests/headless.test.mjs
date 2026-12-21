@@ -1159,3 +1159,8 @@ const typedField = Input({ onChange: (value) => typedSeen.push(value) });
 typedField._input.value = "hola";
 typedField._input.dispatchEvent(new Event("input", { bubbles: true }));
 check(typedSeen[0] === "hola", `reported ${typedSeen[0]}`);
+
+// Moved from the browser: an icon updates its glyph in place.
+const liveIcon = W.Icon({ name: "home", size: 20 });
+liveIcon.update({ name: "star" });
+check(liveIcon.textContent.includes("star"), `glyph ${liveIcon.textContent}`);
