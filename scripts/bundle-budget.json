@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 720232,
-    "gzip": 225546,
-    "brotli": 187095,
+    "raw": 720575,
+    "gzip": 225657,
+    "brotli": 187249,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -167,6 +167,7 @@
       "src/tools/csv.js": 957,
       "src/tools/breakpoints.js": 853,
       "src/utils/focusScope.js": 838,
+      "src/widgets/MenuBar.js": 831,
       "src/widgets/MediaHeader.js": 827,
       "src/tools/string.js": 826,
       "src/tools/array.js": 802,
@@ -212,7 +213,6 @@
       "src/tools/dimensions.js": 498,
       "src/helpers/afterTransition.js": 492,
       "src/tools/delay.js": 491,
-      "src/widgets/MenuBar.js": 488,
       "src/widgets/SafeArea.js": 458,
       "src/tools/grid.js": 417,
       "src/widgets/Card.js": 413,

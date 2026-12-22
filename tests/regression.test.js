@@ -4616,6 +4616,33 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("MenuBar: arrow keys move between triggers and open one", async() => {
+    // The menubar keyboard pattern: one Tab stop, arrows inside, Down opens.
+    const bar = mount(W.MenuBar({
+      menus: [
+        { label: "File", items: [{ text: "Open" }] },
+        { label: "Edit", items: [{ text: "Copy" }] },
+      ],
+    }));
+    const triggers = [...bar.querySelectorAll('[role="menuitem"]')];
+    ok(
+      triggers[0].tabIndex === 0 && triggers[1].tabIndex === -1,
+      `tabindex ${triggers.map((node) => node.tabIndex)}`,
+    );
+    triggers[0].focus();
+    triggers[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    ok(document.activeElement === triggers[1], "ArrowRight did not move the focus");
+    ok(
+      triggers[1].tabIndex === 0 && triggers[0].tabIndex === -1,
+      "the roving tabindex did not follow",
+    );
+    triggers[1].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(document.querySelector('[role="menu"]') !== null, "ArrowDown did not open the menu");
+    document.body.click();
+    bar.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
