@@ -4,6 +4,29 @@
 // reader flips the OS setting long after the element was built.
 import { markMotionLoop } from "../animations/motion.js";
 import { UNIT_MAP } from "./translateProps.js";
+import { toREM } from "./remTool.js";
+
+/**
+ * CSS properties whose numeric value is a count, a ratio or a multiplier, not
+ * a length: they must never receive a unit. The prop database covers the
+ * registered ones; this list is the rest of the CSS surface, so an unregistered
+ * property is not silently mistaken for a length.
+ *
+ * @type {Set<string>}
+ */
+const UNITLESS_PROPS = new Set([
+  "animationIterationCount", "aspectRatio", "borderImageOutset",
+  "borderImageSlice", "borderImageWidth", "boxFlex", "boxFlexGroup",
+  "boxOrdinalGroup", "columnCount", "columns", "flex", "flexGrow",
+  "flexPositive", "flexShrink", "flexNegative", "flexOrder", "gridArea",
+  "gridRow", "gridRowEnd", "gridRowSpan", "gridRowStart", "gridColumn",
+  "gridColumnEnd", "gridColumnSpan", "gridColumnStart", "fontWeight",
+  "lineClamp", "lineHeight", "opacity", "order", "orphans", "scale",
+  "tabSize", "widows", "zIndex", "zoom", "fillOpacity", "floodOpacity",
+  "stopOpacity", "strokeDasharray", "strokeDashoffset", "strokeMiterlimit",
+  "strokeOpacity", "strokeWidth", "rotate", "rotateX", "rotateY", "rotateZ",
+  "WebkitLineClamp", "webkitLineClamp",
+]);
 
 // ============================================================
 // ➕ CREATE / UPDATE: Assign styles
@@ -27,37 +50,21 @@ import { UNIT_MAP } from "./translateProps.js";
 const toCSSValue = (key, value) => {
   if (value === undefined || value === null) return null;
 
-  // Array → "12px 24px"
+  // Array → each item gets the same unit as a scalar would ("12px 24px").
   if (Array.isArray(value)) {
-    return value.map((v) => (typeof v === "number" ? `${v}px` : v)).join(" ");
+    return value.map((item) => toCSSValue(key, item)).join(" ");
   }
 
   // Number → apply unit or no unit
   if (typeof value === "number") {
-    // Props that must NOT receive a unit suffix
-    const noUnitProps = new Set([
-      "flex",
-      "flexGrow",
-      "flexShrink",
-      "order",
-      "zIndex",
-      "opacity",
-      "fontWeight",
-      "lineHeight",
-      "scale",
-      "rotate",
-      "rotateX",
-      "rotateY",
-      "rotateZ",
-    ]);
-
-    // The prop database is the source of truth for unitless CSS properties.
-    // The old whitelist below missed newer flat props such as WebkitLineClamp,
-    // which silently became "2px" and was dropped by the browser.
-    if (noUnitProps.has(key) || UNIT_MAP[key] === "none") {
-      return value; // No unit
-    }
-    return `${value}px`; // Add px
+    const unit = UNIT_MAP[key];
+    // The prop database is the source of truth for a registered property.
+    if (UNITLESS_PROPS.has(key) || unit === "none") return value;
+    if (unit === "px") return `${value}px`;
+    // Registered rem props are already strings by now; this branch is the
+    // unregistered fallback, which follows the same rem contract instead of
+    // guessing a pixel.
+    return toREM(value);
   }
 
   // String → keep as is

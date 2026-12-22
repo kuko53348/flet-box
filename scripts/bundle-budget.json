@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 693354,
-    "gzip": 216830,
-    "brotli": 180113,
+    "raw": 693948,
+    "gzip": 217034,
+    "brotli": 180287,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23414,
@@ -133,6 +133,7 @@
       "src/widgets/Canvas.js": 1564,
       "src/tools/useState.js": 1525,
       "src/widgets/MiniBars.js": 1521,
+      "src/widget-factory/tools.js": 1484,
       "src/widget-factory/reactivity.js": 1476,
       "src/widget-factory/deprecations.js": 1474,
       "src/widgets/Alert.js": 1331,
@@ -160,7 +161,6 @@
       "src/animations/color.js": 999,
       "src/tools/csv.js": 957,
       "src/tools/web.js": 956,
-      "src/widget-factory/tools.js": 890,
       "src/tools/breakpoints.js": 853,
       "src/utils/focusScope.js": 838,
       "src/widgets/MediaHeader.js": 827,
@@ -251,8 +251,8 @@
     }
   },
   "demo": {
-    "raw": 170022,
-    "gzip": 48151,
-    "brotli": 41635
+    "raw": 170616,
+    "gzip": 48354,
+    "brotli": 41817
   }
 }

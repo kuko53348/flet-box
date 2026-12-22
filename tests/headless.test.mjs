@@ -1501,3 +1501,23 @@ check(
   targetsOf("backdropBlur") === targetsOf("backdropFilter"),
   "backdropBlur targets " + targetsOf("backdropBlur") + " != backdropFilter " + targetsOf("backdropFilter"),
 );
+
+// §3.1: an unregistered numeric style prop follows the same rem contract as a
+// registered one; it used to get px while `padding: 8` became 0.5rem.
+const originalFallbackWarn = console.warn;
+console.warn = () => {};
+let unregisteredLength;
+try {
+  unregisteredLength = WidgetFactory({ tag: "div", borderSpacing: 8 });
+} finally {
+  console.warn = originalFallbackWarn;
+}
+check(
+  unregisteredLength.style.borderSpacing === "0.5rem",
+  "unregistered numeric prop: " + unregisteredLength.style.borderSpacing,
+);
+const registeredLength = WidgetFactory({ tag: "div", padding: 8 });
+check(
+  registeredLength.style.padding === "0.5rem",
+  "registered numeric prop: " + registeredLength.style.padding,
+);
