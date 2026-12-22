@@ -663,6 +663,45 @@ export const device = {
     };
   },
 
+  /**
+   * The speech voices the platform offers (empty where it has no speech
+   * synthesis). `speak(text, { voice })` takes one of these.
+   *
+   * @returns {Array<{name: string, lang: string, default: boolean, localService: boolean}>}
+   */
+  speechVoices: () => {
+    if (
+      typeof window === "undefined" ||
+      !window.speechSynthesis ||
+      typeof window.speechSynthesis.getVoices !== "function"
+    ) {
+      return [];
+    }
+    try {
+      return window.speechSynthesis.getVoices().map((voice) => ({
+        name: voice.name,
+        lang: voice.lang,
+        default: Boolean(voice.default),
+        localService: Boolean(voice.localService),
+      }));
+    } catch (error) {
+      return [];
+    }
+  },
+
+  /**
+   * Subscribes to the voice list changing (it often arrives asynchronously).
+   *
+   * @param {() => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onVoicesChange: (callback) => {
+    if (typeof window === "undefined" || !window.speechSynthesis) return () => {};
+    const handler = () => callback();
+    window.speechSynthesis.addEventListener("voiceschanged", handler);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", handler);
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

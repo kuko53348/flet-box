@@ -5397,6 +5397,41 @@ async function run() {
     }
   });
 
+  await t("tools: device.speechVoices lists the platform voices", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(window, "speechSynthesis");
+    const listeners = new Map();
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: {
+        getVoices: () => [{ name: "Ada", lang: "en-US", default: true, localService: true }],
+        addEventListener: (name, fn) => listeners.set(name, fn),
+        removeEventListener: (name, fn) => {
+          if (listeners.get(name) === fn) listeners.delete(name);
+        },
+      },
+    });
+    try {
+      const voices = device.speechVoices();
+      ok(
+        voices.length === 1 &&
+          voices[0].name === "Ada" &&
+          voices[0].lang === "en-US" &&
+          voices[0].default === true,
+        "voices " + JSON.stringify(voices),
+      );
+      let changes = 0;
+      const stop = device.onVoicesChange(() => { changes += 1; });
+      listeners.get("voiceschanged")();
+      stop();
+      listeners.get("voiceschanged")?.();
+      ok(changes === 1, `changes ${changes}`);
+    } finally {
+      if (descriptor) Object.defineProperty(window, "speechSynthesis", descriptor);
+      else delete window.speechSynthesis;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

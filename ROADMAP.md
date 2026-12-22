@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 393 - Speech voices
+
+`speak()` existed but there was no way to list or choose a voice: `speechVoices()` maps the platform's list to plain records (name, lang, default, localService) and answers an empty array without speech synthesis, while `onVoicesChange(callback)` subscribes to the asynchronous voiceschanged and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.speechVoices is not a function`), then green with a stubbed speechSynthesis (the list, one voice change and its release). npm test exit 0; browser suite 1386 OK, 0 fallos; bundle baseline accepted (+500 B).
+
 ## Batch 392 - Adaptive, documented everywhere
 
 The adaptive prop maps existed in code and type but not in the places a reader looks: COMMON_PROPS now has the canonical "Adaptive values" section (map syntax, the five widths, nearest-smaller inheritance, the object rule, `adaptive: false`, Row's `columns`/`col`), device.md's Breakpoints section links it, and the rules skill (R4), the design skill's phone-range rule, the app AGENTS template and AGENTS_FOR_CODE_GEN's phone rule each carry the short form. npm test exit 0; docs and skills gates pass; no runtime change.

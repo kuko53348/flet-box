@@ -4809,6 +4809,10 @@ declare module 'flet-box' {
     screenOrientation(): 'portrait' | 'landscape';
     /** CPU cores, memory in GB and touch points; a hidden field is 0. */
     hardware(): { cores: number; memory: number; touchPoints: number };
+    /** The speech voices the platform offers; empty without speech synthesis. */
+    speechVoices(): Array<{ name: string; lang: string; default: boolean; localService: boolean }>;
+    /** Subscribes to the voice list changing; returns the unsubscribe. */
+    onVoicesChange(callback: () => void): () => void;
     /** The connected gamepads with their axes and buttons; empty without the API. */
     gamepads(): Array<{
       index: number;
