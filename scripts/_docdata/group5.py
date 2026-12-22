@@ -316,6 +316,46 @@ player.play();
 player.goToAndPlay(12);
 player.setSpeed(0.8);''',
     },
+    "ReorderableList": {
+        "summary": "A vertical list whose rows can be dragged into a new order; the handle also moves a row with the arrow keys.",
+        "when": "Use it for a playlist queue, a task order, dashboard cards, or any list where the order is the data.",
+        "related": ["ListView", "DraggBox", "DroppBox"],
+        "tips": [
+            "The list is controlled: onReorder(from, to) tells the app, and the app re-renders with the new order. to is the final index after the move, like Array.splice.",
+            "Pass items + renderItem for values, or children for widgets already built.",
+            "The drag is vertical and the target is chosen by the row midpoints, so rows of different heights work.",
+            "A handle focused with Tab answers ArrowUp/ArrowDown: reordering is not pointer-only.",
+        ],
+        "accessibility": [
+            "Every handle is a button named Reordenar; give the row content its own label so the order is understandable.",
+        ],
+        "behavior": [
+            "While dragging, the row follows the pointer and an insertion line shows where it will land.",
+            "On pointer release the list does not mutate itself: it reports the indices and waits for the app.",
+        ],
+        "basic": '''const queue = ReorderableList({
+  items: ["Intro", "Chorus", "Bridge"],
+  renderItem: (item) => Text({ text: item }),
+  onReorder: (from, to) => move(from, to),
+});''',
+        "normal": '''const tasks = ReorderableList({
+  items: tasks,
+  gap: 12,
+  onReorder: (from, to) => {
+    const next = [...tasks];
+    next.splice(to, 0, ...next.splice(from, 1));
+    setTasks(next);
+  },
+});''',
+        "full": '''const rows = ReorderableList({
+  items: cards,
+  renderItem: (card, index) => Card({ child: Text({ text: card.title }) }),
+  gap: 8,
+  handleColor: colors.primary,
+  onReorder: (from, to) => console.log("moved", index, from, "->", to),
+  width: "100%",
+});''',
+    },
     "InteractiveViewer": {
         "summary": "A clipped pan/zoom surface: drag to move the content, wheel or pinch to scale it, with the transform readable from code.",
         "when": "Use it for a photo or map-like canvas the reader explores, a zoomable diagram, or any content that does not fit its box.",

@@ -256,6 +256,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [RadioGroup](RadioGroup.md)
 - [RangeSlider](RangeSlider.md)
 - [Rating](Rating.md)
+- [ReorderableList](ReorderableList.md)
 - [Rings](Rings.md)
 - [Row](Row.md)
 - [SafeArea](SafeArea.md)

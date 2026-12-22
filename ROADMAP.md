@@ -2756,7 +2756,7 @@ needs one:
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
-| `ReorderableListView`, `SelectionArea` | none direct | build only if an app needs one (`SelectionArea` is covered by `userSelect`) |
+| `ReorderableListView`, `SelectionArea` | `ReorderableList` ✅ 336; `SelectionArea` is covered by `userSelect` | - |
 | `PageView` | `Carousel` | `index` ✅ 331; `viewportFraction`/`padEnds` ✅ 332; vertical `orientation` ✅ 333; `reverse` ✅ 334 |
 | `InteractiveViewer` | none before | ✅ 325: pan/zoom primitive |
 | `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `movementDuration` ✅ 329; `onUpdate` ✅ 330 |
@@ -3210,6 +3210,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 336 - The ReorderableList primitive (Flet parity)
+
+`ReorderableListView` was the last named missing primitive. `ReorderableList` renders `items` + `renderItem` or prebuilt `children` as rows, each with a drag handle: a pointer drag moves the row and paints an insertion line at the target (chosen by row midpoints, so mixed heights work), and releasing reports `onReorder(from, to)` with `to` as the final index. The list stays controlled (it never mutates itself), the handle is a named button, and ArrowUp/ArrowDown reorder from the keyboard. Guard proven red first (`W.ReorderableList is not a function`), then green for pointer and keyboard. npm test exit 0; browser suite 1324 OK, 0 fallos; bundle baseline accepted (+3,264 B).
 
 ## Batch 335 - A throwing onMount no longer aborts the sweep (§2.3)
 

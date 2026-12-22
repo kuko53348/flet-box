@@ -771,6 +771,14 @@ const widgetConfigs = {
     onEnd: () => {},
     onLoad: () => {},
   }),
+  ReorderableList: () => ({
+    items: ["a", "b"],
+    children: [T("row")],
+    renderItem: (item) => T(String(item)),
+    onReorder: () => {},
+    gap: 8,
+    handleColor: "#333",
+  }),
   InteractiveViewer: () => ({
     child: T("zoomable"),
     scale: 1.5,

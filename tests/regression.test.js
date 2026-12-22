@@ -4060,6 +4060,47 @@ async function run() {
     el.remove();
   });
 
+  await t("ReorderableList: a dragged row reports its new index", async() => {
+    // Ported from Flet's ReorderableListView: the row follows the pointer, an
+    // insertion line shows the target, and the app hears (from, to).
+    const moves = [];
+    const list = mount(W.ReorderableList({
+      items: ["a", "b", "c"],
+      renderItem: (item) => W.Text({ text: item }),
+      onReorder: (from, to) => moves.push([from, to]),
+    }));
+    await wait(30);
+    const rows = [...list.querySelectorAll("[data-fb-reorder-row]")];
+    ok(rows.length === 3, `rows ${rows.length}`);
+    const rects = rows.map((row) => row.getBoundingClientRect());
+    const handle = rows[2].querySelector("[data-fb-reorder-handle]");
+    ok(handle !== null, "no drag handle");
+    const startY = rects[2].top + 5;
+    const delta = rects[0].top - rects[2].top - 1;
+    handle.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientY: startY, bubbles: true }));
+    handle.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientY: startY + delta, bubbles: true }));
+    ok(
+      list.querySelector("[data-fb-reorder-indicator]").style.display !== "none",
+      "no insertion indicator",
+    );
+    handle.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientY: startY + delta, bubbles: true }));
+    ok(moves.length === 1 && moves[0][0] === 2 && moves[0][1] === 0, `moves ${JSON.stringify(moves)}`);
+    list.remove();
+  });
+
+  await t("ReorderableList: the handle reorders from the keyboard", () => {
+    const moves = [];
+    const list = mount(W.ReorderableList({
+      items: ["a", "b", "c"],
+      renderItem: (item) => W.Text({ text: item }),
+      onReorder: (from, to) => moves.push([from, to]),
+    }));
+    const handles = [...list.querySelectorAll("[data-fb-reorder-handle]")];
+    handles[2].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true, cancelable: true }));
+    ok(moves.length === 1 && moves[0][0] === 2 && moves[0][1] === 1, `moves ${JSON.stringify(moves)}`);
+    list.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

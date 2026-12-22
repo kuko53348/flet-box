@@ -274,6 +274,7 @@ export {
   GridView,
   Lottie,
   InteractiveViewer,
+  ReorderableList,
   Text,
   Button,
   Icon,

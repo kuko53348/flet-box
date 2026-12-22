@@ -3748,6 +3748,22 @@ declare module 'flet-box' {
     getTransform(): { scale: number; x: number; y: number };
   };
 
+  export interface ReorderableListProps extends CommonProps {
+    /** Values laid out by `renderItem` (or widgets as-is). */
+    items?: any[];
+    /** Pre-rendered rows, used when `items` is empty. */
+    children?: Widget[];
+    renderItem?: (item: any, index: number) => Widget;
+    /** Called with `(from, to)` when a row is dropped elsewhere; `to` is the final index. */
+    onReorder?: (from: number, to: number) => void;
+    /** Space between rows. */
+    gap?: number;
+    /** Ink of the drag handle. */
+    handleColor?: Color;
+  }
+  /** A vertical list whose rows are dragged (or moved with the keyboard) into a new order. */
+  export function ReorderableList(props?: ReorderableListProps): FletWidget;
+
   export interface CircularBarProps extends Omit<CommonProps, 'onClick' | 'ref' | 'gradient'> {
     value?: number;
     max?: number;

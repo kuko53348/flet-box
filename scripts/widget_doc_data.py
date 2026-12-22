@@ -205,6 +205,9 @@ DESC = {
     "movementDuration": "Duration of the exit and the spring back, in milliseconds.",
     "onUpdate": "Called with direction, offset and progress during the drag.",
     "onTransform": "Called with { scale, x, y } after every change.",
+    "onReorder": "Called with the old and new index after a row is moved.",
+    "handleColor": "Ink of the drag handle.",
+
     "index": "The slide to show; an update moves the carousel.",
     "viewportFraction": "Share of the viewport one slide takes, from 0.05 to 1.",
     "padEnds": "With a fraction below 1, centre the first/last slide instead of flushing it.",

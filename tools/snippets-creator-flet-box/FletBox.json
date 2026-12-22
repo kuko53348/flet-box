@@ -9979,6 +9979,13 @@
       "InteractiveViewer({ child: Image({ src: \"photo.jpg\" }), height: 320 })"
     ]
   },
+  "FletBox widgets ReorderableList.basic": {
+    "prefix": "ReorderableList.basic",
+    "description": "Make a FletBox widgets ReorderableList.basic widget",
+    "body": [
+      "ReorderableList({ items: [\"a\", \"b\"], renderItem: (item) => Text({ text: item }), onReorder: (from, to) => console.log(from, to) })"
+    ]
+  },
   "FletBox widgets Audio.normal": {
     "prefix": "Audio.normal",
     "description": "Make a FletBox widgets Audio.normal widget",
