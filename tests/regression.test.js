@@ -4676,6 +4676,24 @@ async function run() {
     );
   });
 
+  await t("Accordion: canTapHeader false leaves the panel to the code", async() => {
+    // Ported from Flet's ExpansionTile (can_tap_header).
+    const accordion = mount(W.Accordion({
+      title: "Details",
+      children: W.Text({ text: "body" }),
+      canTapHeader: false,
+    }));
+    const header = accordion.querySelector('[role="button"]');
+    header.click();
+    await wait(400);
+    ok(header.getAttribute("aria-expanded") === "false", "a click expanded a non-tappable header");
+    accordion.update({ expanded: true });
+    await wait(400);
+    ok(header.getAttribute("aria-expanded") === "true", "update({ expanded }) could not open it");
+    ok(header.style.cursor === "default", `cursor "${header.style.cursor}"`);
+    accordion.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

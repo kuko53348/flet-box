@@ -199,6 +199,7 @@ DESC = {
     "collapsedBgColor": "Fill while collapsed in the contained variant; falls back to `bgColor`.",
     "dense": "Compact header; an explicit `titlePadding` still wins.",
     "minTileHeight": "Minimum height of the header, in framework units.",
+    "canTapHeader": "When false only the code opens and closes the panel.",
     "collapsedIconColor": "Icon color while collapsed; falls back to `iconColor`.",
     "maintainState": "Keep the panel content mounted while collapsed.",
 

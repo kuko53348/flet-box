@@ -2763,7 +2763,7 @@ needs one:
 | `Radio` label_position/toggleable | `Radio` | ✅ 343 |
 | `NavigationBar` | `BottomBar` | `labelBehavior` ✅ 344 |
 | `MenuBar` / `SubmenuButton` / `MenuItemButton` | `Menu` | item trailing icon + `closeOnClick` ✅ 339; nested submenus ✅ 342; top-level `MenuBar` ✅ 358 |
-| `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; `maintainState: false` with a children builder ✅ 357 |
+| `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; `maintainState: false` with a children builder ✅ 357; `canTapHeader` ✅ 362 |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
 | `ReorderableListView`, `SelectionArea` | `ReorderableList` ✅ 336; `SelectionArea` is covered by `userSelect` | - |
@@ -3221,6 +3221,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 362 - Accordion's canTapHeader
+
+The header was always the hinge. `Accordion` now accepts `canTapHeader` (default true): with false the header keeps its role and state but loses the press handler, the Tab stop and the pointer cursor, so only code opens or closes it (`update({ expanded })`, `setExpanded`) while `aria-disabled` says so out loud. It repaints live through `update()`. Guard proven red first (a click expanded a non-tappable header), then green. npm test exit 0; browser suite 1358 OK, 0 fallos; bundle baseline accepted (+183 B).
 
 ## Batch 361 - Device vibration and connectivity
 

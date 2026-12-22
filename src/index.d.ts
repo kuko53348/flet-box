@@ -1633,6 +1633,8 @@ declare module 'flet-box' {
     dense?: boolean;
     /** Minimum height of the header, in framework units. */
     minTileHeight?: number;
+    /** When false only the code opens and closes the panel. Default `true`. */
+    canTapHeader?: boolean;
     contentPadding?: string;
     iconCollapsed?: string;
     iconExpanded?: string;

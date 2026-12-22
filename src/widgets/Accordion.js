@@ -29,6 +29,7 @@ const ACCORDION_PROP_KEYS = [
   "iconCollapsed", "iconExpanded", "iconColor", "iconSize",
   "divider", "dividerColor", "disabled", "animate", "animationDuration",
   "elevation", "collapsedBgColor", "collapsedIconColor", "maintainState",
+  "canTapHeader",
 ];
 
 /**
@@ -119,6 +120,8 @@ export const Accordion = (props = {}) => {
     // When false the panel is emptied while shut and its children are built
     // again on open (children may be a builder for that).
     maintainState = true,
+    // When false only the code opens and closes the panel.
+    canTapHeader = true,
     ...rest
   } = props;
 
@@ -157,6 +160,7 @@ export const Accordion = (props = {}) => {
   let currentCollapsedBgColor = collapsedBgColor;
   let currentCollapsedIconColor = collapsedIconColor;
   let currentMaintainState = Boolean(maintainState);
+  let currentCanTapHeader = canTapHeader !== false;
   let currentAnimationDuration = animationDuration;
   let currentAnimate = animate;
   let currentOnPress = onPress;
@@ -252,7 +256,11 @@ export const Accordion = (props = {}) => {
     iconElement.style.fontSize = toREM(currentIconSize);
 
     // Title bar cursor and opacity reflect the disabled state
-    titleBar.style.cursor = currentDisabled ? "not-allowed" : "pointer";
+    titleBar.style.cursor = !currentCanTapHeader
+      ? "default"
+      : currentDisabled
+        ? "not-allowed"
+        : "pointer";
     titleBar.style.opacity = currentDisabled ? "0.5" : "1";
     titleBar.style.padding = toREM(effectiveTitlePadding());
     titleBar.style.minHeight =
@@ -264,8 +272,8 @@ export const Accordion = (props = {}) => {
     // header announces lives here: a `disabled: true` update has to take the
     // hinge off the Tab path, and an `expanded` change has to be answered.
     titleBar.setAttribute("aria-expanded", String(isExpanded));
-    titleBar.setAttribute("aria-disabled", String(Boolean(currentDisabled)));
-    titleBar.tabIndex = currentDisabled ? -1 : 0;
+    titleBar.setAttribute("aria-disabled", String(Boolean(currentDisabled) || !currentCanTapHeader));
+    titleBar.tabIndex = currentDisabled || !currentCanTapHeader ? -1 : 0;
 
     // Tint the title bar background slightly when expanded (contained only)
     if (currentVariant === "contained") {
@@ -548,15 +556,15 @@ export const Accordion = (props = {}) => {
     // The press is a prop, not an assignment made after `Row()` has returned:
     // the engine reads `widget.onclick` while the widget is built, and a header
     // wired afterwards is a hinge only a mouse can operate.
-    onPress: () => toggle(),
+    onPress: currentCanTapHeader ? () => toggle() : undefined,
     role: "button",
     id: headerId,
     // A disclosure has to say which way it opens. Without `aria-expanded` a reader
     // hears the same words for a closed section and an open one.
     "aria-expanded": String(isExpanded),
     "aria-controls": panelId,
-    "aria-disabled": String(Boolean(currentDisabled)),
-    tabIndex: currentDisabled ? -1 : 0,
+    "aria-disabled": String(Boolean(currentDisabled) || !currentCanTapHeader),
+    tabIndex: currentDisabled || !currentCanTapHeader ? -1 : 0,
     // A header spans the whole card; the 2% press scale would move the title and
     // the chevron with it.
     disableTransform: true,
@@ -564,7 +572,7 @@ export const Accordion = (props = {}) => {
     justifyContent: "space-between",
     gap: 8,
     padding: currentTitlePadding,
-    cursor: currentDisabled ? "not-allowed" : "pointer",
+    cursor: !currentCanTapHeader ? "default" : currentDisabled ? "not-allowed" : "pointer",
     opacity: currentDisabled ? 0.5 : 1,
     backgroundColor:
       isExpanded && currentVariant === "contained"
@@ -693,6 +701,10 @@ export const Accordion = (props = {}) => {
     if (newProps.elevation !== undefined) currentElevation = newProps.elevation;
     if (newProps.collapsedBgColor !== undefined)
       currentCollapsedBgColor = newProps.collapsedBgColor;
+    if (newProps.canTapHeader !== undefined) {
+      currentCanTapHeader = newProps.canTapHeader !== false;
+      titleBar.update({ onPress: currentCanTapHeader ? () => toggle() : null });
+    }
     if (newProps.maintainState !== undefined) {
       currentMaintainState = Boolean(newProps.maintainState);
       if (currentMaintainState) {
