@@ -5270,6 +5270,36 @@ async function run() {
     }
   });
 
+  await t("tools: device gamepads reports and notifies, or stays empty", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "getGamepads");
+    const pad = {
+      index: 0,
+      id: "Pad",
+      connected: true,
+      mapping: "standard",
+      axes: [0.5],
+      buttons: [{ pressed: true, value: 1 }],
+    };
+    Object.defineProperty(navigator, "getGamepads", { configurable: true, value: () => [pad] });
+    try {
+      const pads = device.gamepads();
+      ok(
+        pads.length === 1 && pads[0].id === "Pad" && pads[0].buttons[0].pressed === true,
+        "pads " + JSON.stringify(pads),
+      );
+      const seen = [];
+      const stop = device.onGamepadChange((next) => seen.push(next.length));
+      window.dispatchEvent(new Event("gamepadconnected"));
+      stop();
+      window.dispatchEvent(new Event("gamepadconnected"));
+      ok(seen.length === 1 && seen[0] === 1, "notified " + JSON.stringify(seen));
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, "getGamepads", descriptor);
+      else delete navigator.getGamepads;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

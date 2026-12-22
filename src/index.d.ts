@@ -4797,6 +4797,24 @@ declare module 'flet-box' {
     screenOrientation(): 'portrait' | 'landscape';
     /** CPU cores, memory in GB and touch points; a hidden field is 0. */
     hardware(): { cores: number; memory: number; touchPoints: number };
+    /** The connected gamepads with their axes and buttons; empty without the API. */
+    gamepads(): Array<{
+      index: number;
+      id: string;
+      connected: boolean;
+      mapping: string;
+      axes: number[];
+      buttons: Array<{ pressed: boolean; value: number }>;
+    }>;
+    /** Subscribes to gamepad connection changes; returns the unsubscribe. */
+    onGamepadChange(callback: (pads: Array<{
+      index: number;
+      id: string;
+      connected: boolean;
+      mapping: string;
+      axes: number[];
+      buttons: Array<{ pressed: boolean; value: number }>;
+    }>) => void): () => void;
     /** Subscribes to connection changes; returns the unsubscribe. */
     onNetworkChange(callback: (network: {
       effectiveType: string;

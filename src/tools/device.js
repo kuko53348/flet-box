@@ -599,6 +599,52 @@ export const device = {
       typeof navigator !== "undefined" && navigator.maxTouchPoints ? navigator.maxTouchPoints : 0,
   }),
 
+  /**
+   * The connected gamepads, as the platform reports them (axes and button
+   * states included). An empty array where there is no Gamepad API.
+   *
+   * @returns {Array<{index: number, id: string, connected: boolean, mapping: string, axes: number[], buttons: Array<{pressed: boolean, value: number}>}>}
+   */
+  gamepads: () => {
+    if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") {
+      return [];
+    }
+    try {
+      return Array.from(navigator.getGamepads())
+        .filter(Boolean)
+        .map((pad) => ({
+          index: pad.index,
+          id: pad.id,
+          connected: pad.connected,
+          mapping: pad.mapping,
+          axes: [...pad.axes],
+          buttons: [...pad.buttons].map((button) => ({
+            pressed: button.pressed,
+            value: button.value,
+          })),
+        }));
+    } catch (error) {
+      return [];
+    }
+  },
+
+  /**
+   * Subscribes to gamepad connection changes.
+   *
+   * @param {(pads: Array) => void} callback - Receives the fresh {@link device.gamepads} list.
+   * @returns {() => void} The unsubscribe.
+   */
+  onGamepadChange: (callback) => {
+    if (typeof window === "undefined") return () => {};
+    const handler = () => callback(device.gamepads());
+    window.addEventListener("gamepadconnected", handler);
+    window.addEventListener("gamepaddisconnected", handler);
+    return () => {
+      window.removeEventListener("gamepadconnected", handler);
+      window.removeEventListener("gamepaddisconnected", handler);
+    };
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

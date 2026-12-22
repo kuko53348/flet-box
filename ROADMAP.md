@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 388 - Gamepads
+
+A game on the web should be able to read a controller: `gamepads()` maps the platform's list to plain records (index, id, mapping, axes, button states) and answers an empty array where the Gamepad API is absent; `onGamepadChange(callback)` fires on gamepadconnected/gamepaddisconnected with the fresh list and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.gamepads is not a function`), then green with a stubbed pad and one dispatched connection event. npm test exit 0; browser suite 1382 OK, 0 fallos; bundle baseline accepted (+618 B).
+
 ## Batch 387 - Hardware hints, and the adoption contract confirmed
 
 `device.hardware()` reports the CPU cores, memory in GB and touch points the platform exposes (0 for a field it hides), the kind of number an app uses to lower a chart or a video quality. A method of `device`, so the helper count does not move. The subtree reconciler's open contract is confirmed for now: a node whose new props carry a live binding stays on the rebuild path (`reconcile.js` refuses it), because adopting it inside `update()` loses the reactive handle; changing that is a separate, future decision. Guard proven red first (`device.hardware is not a function`), then green for the exposed and the hidden case. npm test exit 0; browser suite 1381 OK, 0 fallos; bundle baseline accepted (+270 B).
