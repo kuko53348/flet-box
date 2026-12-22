@@ -5639,6 +5639,21 @@ async function run() {
     }
   });
 
+  await t("Switch: hoverColor tints the track on hover", () => {
+    const asCss = (value) => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = value;
+      return probe.style.backgroundColor;
+    };
+    const sw = mount(W.Switch({ value: true, activeColor: "#00ff00", hoverColor: "#ff0000" }));
+    const track = sw.querySelector("[data-fb-switch-track]");
+    track.dispatchEvent(new MouseEvent("mouseenter"));
+    ok(track.style.backgroundColor === asCss("#ff0000"), `hover "${track.style.backgroundColor}"`);
+    track.dispatchEvent(new MouseEvent("mouseleave"));
+    ok(track.style.backgroundColor === asCss("#00ff00"), `leave "${track.style.backgroundColor}"`);
+    sw.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

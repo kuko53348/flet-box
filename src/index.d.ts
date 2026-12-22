@@ -2109,6 +2109,8 @@ declare module 'flet-box' {
     trackOutlineColor?: Color;
     /** Outline width of the track, in framework units. */
     trackOutlineWidth?: number;
+    /** Track tint while the pointer is over the switch. */
+    hoverColor?: Color;
   }
   export function Switch(props: SwitchProps): FletWidget & {
     updateValue(value: boolean): void;

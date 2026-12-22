@@ -26,6 +26,8 @@ export const Switch = (props = {}) => {
     inactiveThumbColor = thumbColor,
     trackOutlineColor = "transparent",
     trackOutlineWidth = 0,
+    // Tint of the track while the pointer is over it.
+    hoverColor,
     label = null,
     // A switch with no words beside it is a real control (a settings row's
     // trailing toggle); the label is optional, not welded to the track.
@@ -122,6 +124,11 @@ export const Switch = (props = {}) => {
   });
   track.setAttribute("data-fb-switch-track", "");
   switchRef = track;
+  let currentHoverColor = hoverColor;
+  track.addEventListener("mouseenter", () => {
+    if (currentHoverColor) track.style.backgroundColor = currentHoverColor;
+  });
+  track.addEventListener("mouseleave", () => updateUI(internalValue));
 
   // The outline is an inset shadow, not a border: the knob's travel and the
   // track's padding are measured from the box, and a border would shrink it.
@@ -233,7 +240,8 @@ export const Switch = (props = {}) => {
     }
   };
 
-  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel", "labelPosition", "thumbIcon", "activeColor", "inactiveTrackColor", "thumbColor", "inactiveThumbColor", "trackOutlineColor", "trackOutlineWidth"], (next) => {
+  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel", "labelPosition", "thumbIcon", "activeColor", "inactiveTrackColor", "thumbColor", "inactiveThumbColor", "trackOutlineColor", "trackOutlineWidth", "hoverColor"], (next) => {
+    if (next.hoverColor !== undefined) currentHoverColor = next.hoverColor;
     if (next.value !== undefined) {
       internalValue = Boolean(next.value);
       updateUI(internalValue);

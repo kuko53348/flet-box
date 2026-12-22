@@ -218,6 +218,7 @@ DESC = {
     "inactiveThumbColor": "Knob colour when the switch is off; defaults to `thumbColor`.",
     "trackOutlineColor": "Outline colour of the track.",
     "trackOutlineWidth": "Outline width of the track, in framework units.",
+    "hoverColor": "Track tint while the pointer is over the switch.",
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
     "round": "Round the value the readout and the bubble show.",

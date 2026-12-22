@@ -39,7 +39,7 @@ const tile = ListTile({
 | `paddingVertical` | `number` | The `paddingVertical` value for the widget. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
 | `selectedBgColor` | `Color` | Background color for the selected. |
-| `hoverColor` | `Color` | Color used for the hover. |
+| `hoverColor` | `Color` | Track tint while the pointer is over the switch. |
 | `elevation` | `number` | Shadow depth, from 0 to 4. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
 

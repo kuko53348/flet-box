@@ -37,6 +37,7 @@ const darkMode = Switch({
 | `inactiveThumbColor` | `Color` | Knob colour when the switch is off; defaults to `thumbColor`. |
 | `trackOutlineColor` | `Color` | Outline colour of the track. |
 | `trackOutlineWidth` | `number` | Outline width of the track, in framework units. |
+| `hoverColor` | `Color` | Track tint while the pointer is over the switch. |
 
 ### Common props
 
