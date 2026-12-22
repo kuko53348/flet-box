@@ -4806,6 +4806,8 @@ declare module 'flet-box' {
       axes: number[];
       buttons: Array<{ pressed: boolean; value: number }>;
     }>;
+    /** The display's size and depth, plus the device pixel ratio; null without a screen. */
+    screen(): { width: number; height: number; availWidth: number; availHeight: number; colorDepth: number; pixelRatio: number } | null;
     /** Subscribes to gamepad connection changes; returns the unsubscribe. */
     onGamepadChange(callback: (pads: Array<{
       index: number;

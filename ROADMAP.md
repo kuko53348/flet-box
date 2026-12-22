@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 389 - Display information
+
+`device.screen()` reports the display's width, height, available area and colour depth, plus the device pixel ratio (null where there is no screen). It is the static counterpart of `dimensions` (the viewport) and what an app reads to pick an image size or a canvas resolution. A method of `device`, so the helper count does not move. Guard proven red first (`device.screen is not a function`), then green with stubbed screen fields and the real pixel ratio. npm test exit 0; browser suite 1383 OK, 0 fallos; bundle baseline accepted (+237 B).
+
 ## Batch 388 - Gamepads
 
 A game on the web should be able to read a controller: `gamepads()` maps the platform's list to plain records (index, id, mapping, axes, button states) and answers an empty array where the Gamepad API is absent; `onGamepadChange(callback)` fires on gamepadconnected/gamepaddisconnected with the fresh list and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.gamepads is not a function`), then green with a stubbed pad and one dispatched connection event. npm test exit 0; browser suite 1382 OK, 0 fallos; bundle baseline accepted (+618 B).

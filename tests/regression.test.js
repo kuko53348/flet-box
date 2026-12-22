@@ -5300,6 +5300,34 @@ async function run() {
     }
   });
 
+  await t("tools: device.screen reports the display and the pixel ratio", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const names = ["width", "height", "availWidth", "availHeight", "colorDepth"];
+    const descriptors = names.map((name) => Object.getOwnPropertyDescriptor(screen, name));
+    const values = { width: 1280, height: 800, availWidth: 1200, availHeight: 700, colorDepth: 24 };
+    names.forEach((name) =>
+      Object.defineProperty(screen, name, { configurable: true, value: values[name] }),
+    );
+    try {
+      const info = device.screen();
+      ok(
+        info &&
+          info.width === 1280 &&
+          info.height === 800 &&
+          info.availWidth === 1200 &&
+          info.availHeight === 700 &&
+          info.colorDepth === 24,
+        "screen " + JSON.stringify(info),
+      );
+      ok(info.pixelRatio === (window.devicePixelRatio || 1), "pixel ratio " + info.pixelRatio);
+    } finally {
+      names.forEach((name, index) => {
+        if (descriptors[index]) Object.defineProperty(screen, name, descriptors[index]);
+        else delete screen[name];
+      });
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

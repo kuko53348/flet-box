@@ -645,6 +645,24 @@ export const device = {
     };
   },
 
+  /**
+   * The display's size and depth, plus the device pixel ratio.
+   *
+   * @returns {{width: number, height: number, availWidth: number, availHeight: number, colorDepth: number, pixelRatio: number}|null}
+   *   null where there is no screen.
+   */
+  screen: () => {
+    if (typeof screen === "undefined") return null;
+    return {
+      width: screen.width || 0,
+      height: screen.height || 0,
+      availWidth: screen.availWidth || 0,
+      availHeight: screen.availHeight || 0,
+      colorDepth: screen.colorDepth || 0,
+      pixelRatio: typeof window !== "undefined" ? window.devicePixelRatio || 1 : 1,
+    };
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({
