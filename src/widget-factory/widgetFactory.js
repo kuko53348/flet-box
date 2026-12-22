@@ -144,14 +144,28 @@ const clearRemovedProp = (widget, key, claimed) => {
  * @returns {void}
  */
 const watchResponsiveProps = (widget) => {
-  if (widget._fbResponsiveWatched) return;
   const props = widget._originalProps || {};
+  const adaptiveOn = props.adaptive !== false;
   // Any routed prop can carry a breakpoint map, not only styles.
-  const responsive = Object.keys(props).some((key) => isBreakpointValue(props[key]));
-  if (!responsive) return;
-  widget._fbResponsiveWatched = true;
-  const unsubscribe = onBreakpointChange(() => widget.update({}));
-  widget.onUnmount(unsubscribe);
+  const responsive =
+    adaptiveOn &&
+    Object.keys(props).some((key) => key !== "adaptive" && isBreakpointValue(props[key]));
+  if (responsive && !widget._fbResponsiveStop) {
+    widget._fbResponsiveStop = onBreakpointChange(() => widget.update({}));
+    if (!widget._fbResponsiveUnmount) {
+      widget._fbResponsiveUnmount = true;
+      widget.onUnmount(() => {
+        if (widget._fbResponsiveStop) {
+          widget._fbResponsiveStop();
+          widget._fbResponsiveStop = null;
+        }
+      });
+    }
+  } else if (!responsive && widget._fbResponsiveStop) {
+    // `adaptive: false` after the fact stops the subscription too.
+    widget._fbResponsiveStop();
+    widget._fbResponsiveStop = null;
+  }
 };
 
 const bindReactiveProps = (widget, props) => {

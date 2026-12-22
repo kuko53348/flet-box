@@ -50,6 +50,8 @@ export const processProps = (props, tag = "div", widgetName = null) => {
 
   // Derive widget name from tag (e.g., 'div' → 'Div', 'span' → 'Span')
   const name = widgetName || tag.charAt(0).toUpperCase() + tag.slice(1);
+  // Adaptive is the default; a widget can switch it off and keep values fixed.
+  const adaptiveOn = props.adaptive !== false;
 
   // A for-in over the own keys, not Object.entries: entries builds one array
   // per prop (and one for the pairs) on every single widget.
@@ -65,7 +67,14 @@ export const processProps = (props, tag = "div", widgetName = null) => {
     // routes, not only styles: an attribute or a special written { xs, md }
     // follows the screen too, and watchResponsiveProps repaints it on a crossing.
     let value = resolveReactive(rawValue);
-    if (isBreakpointValue(value)) value = pick(value);
+    if (isBreakpointValue(value)) {
+      if (!adaptiveOn) {
+        // A map is not a fixed value: with adaptive off there is nothing to pick.
+        warnInvalidPropType(key, "a fixed value (adaptive is off)", value);
+        continue;
+      }
+      value = pick(value);
+    }
 
     // `style` is deliberately NOT part of the API: FletBox uses flat, aliased
     // CSS props. Fail loudly instead of silently ignoring the object.

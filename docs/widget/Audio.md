@@ -55,7 +55,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `center` | `boolean` | Centres the widget on both axes in stack mode. |
 | `centerY` | `boolean` | Centres the widget vertically in stack mode. |
 | `centerX` | `boolean` | Centres the widget horizontally in stack mode. |
-| `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
+| `zIndex` | `Adaptive<number>` | Stacking order: a widget with a higher value paints above lower ones. |
 | `col` | `number \| Partial<Record<'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl', number>>` | Column span this child takes in a Row with columns: a number or a breakpoint map. |
 | `z` | `number` | Alias of `zIndex`. |
 | `end` | `Size` | Logical alias of `right`, used by the stack placement shorthands. |
@@ -70,7 +70,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `letterSpace` | `number` | The `letterSpace` value for the widget. |
 | `justify` | `string` | The `justify` value for the widget. |
 | `fontWeight` | `number \| string` | The `fontWeight` value for the widget. |
-| `flexWrap` | `string` | The `flexWrap` value for the widget. |
+| `flexWrap` | `Adaptive<string>` | The `flexWrap` value for the widget. |
 | `columnCount` | `number` | Number of column. |
 | `roundedRight` | `Size` | The `roundedRight` value for the widget. |
 | `roundedLeft` | `Size` | The `roundedLeft` value for the widget. |
@@ -132,29 +132,29 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `dir` | `'ltr' \| 'rtl' \| 'auto' \| string` | The `dir` value for the widget. |
 | `caption` | `string` | The `caption` value for the widget. |
 | `buttonText` | `string` | Text for the button. |
-| `inset` | `Size` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
-| `left` | `Size` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
-| `bottom` | `Size` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |
-| `right` | `Size` | Offset from the right edge. A number is pixels; a string uses any CSS unit. |
-| `top` | `Size` | Offset from the top edge. A number is pixels; a string uses any CSS unit. |
+| `inset` | `Adaptive<Size>` | Shorthand for the four edge offsets (`top`/`right`/`bottom`/`left`). |
+| `left` | `Adaptive<Size>` | Offset from the left edge. A number is pixels; a string uses any CSS unit. |
+| `bottom` | `Adaptive<Size>` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |
+| `right` | `Adaptive<Size>` | Offset from the right edge. A number is pixels; a string uses any CSS unit. |
+| `top` | `Adaptive<Size>` | Offset from the top edge. A number is pixels; a string uses any CSS unit. |
 | `pos` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | Alias of `position`. |
 | `position` | `'static' \| 'relative' \| 'absolute' \| 'fixed' \| 'sticky' \| 'stack'` | CSS `position` value, or `stack` for centered stacking. |
-| `width` | `Size` | Width of the widget. A number is pixels; a string uses any CSS unit. |
-| `height` | `Size` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `width` | `Adaptive<Size>` | Width of the widget. A number is pixels; a string uses any CSS unit. |
+| `height` | `Adaptive<Size>` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `w` | `Size` | The `w` value for the widget. |
 | `h` | `Size` | The `h` value for the widget. |
 | `minW` | `Size` | The `minW` value for the widget. |
 | `maxW` | `Size` | The `maxW` value for the widget. |
 | `minH` | `Size` | The `minH` value for the widget. |
 | `maxH` | `Size` | The `maxH` value for the widget. |
-| `textAlign` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | The `textAlign` value for the widget. |
+| `textAlign` | `Adaptive<'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string>` | The `textAlign` value for the widget. |
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
 | `flexBasis` | `Size` | The `flexBasis` value for the widget. |
-| `minWidth` | `Size` | Width floor of the compact rail. |
-| `maxWidth` | `Size` | Maximum width the widget may grow to. |
-| `minHeight` | `Size` | Minimum height the widget may shrink to. |
-| `maxHeight` | `Size` | Maximum height the widget may grow to. |
+| `minWidth` | `Adaptive<Size>` | Width floor of the compact rail. |
+| `maxWidth` | `Adaptive<Size>` | Maximum width the widget may grow to. |
+| `minHeight` | `Adaptive<Size>` | Minimum height the widget may shrink to. |
+| `maxHeight` | `Adaptive<Size>` | Maximum height the widget may grow to. |
 | `border` | `string` | CSS `border` shorthand for all four edges: width, style and color in one string. |
 | `borderTop` | `string` | The top edge of the border alone, for a widget whose rim differs per side. |
 | `borderBottom` | `string` | The bottom edge of the border alone, for a widget whose rim differs per side. |
@@ -162,22 +162,22 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `borderRight` | `string` | The right edge of the border alone, for a widget whose rim differs per side. |
 | `cursor` | `string` | CSS `cursor` value: what the pointer becomes over the widget (`pointer`, `grab`, `not-allowed`). |
 | `pointerEvents` | `'auto' \| 'none' \| 'all' \| 'visible' \| 'painted' \| 'fill' \| 'stroke' \| string` | The `pointerEvents` value for the widget. |
-| `display` | `string` | CSS `display` value for the container. |
+| `display` | `Adaptive<string>` | CSS `display` value for the container. |
 | `boxSizing` | `'border-box' \| 'content-box'` | Which box `width` and `height` measure: `border-box` keeps the size you asked for and pushes padding inward. |
-| `flexDirection` | `'row' \| 'column' \| 'row-reverse' \| 'column-reverse'` | Main axis of a flex container: `row` places children side by side, `column` stacks them. |
+| `flexDirection` | `Adaptive<'row' \| 'column' \| 'row-reverse' \| 'column-reverse'>` | Main axis of a flex container: `row` places children side by side, `column` stacks them. |
 | `flexGrow` | `number` | Share of the leftover space this child takes, relative to its siblings. |
 | `flexShrink` | `number` | How readily the child gives space back when the row overflows; `0` keeps its size. |
-| `gap` | `number \| string` | Space between children along the layout axis. |
-| `alignItems` | `'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'` | Aligns children across the cross axis (CSS `align-items`). |
-| `justifyContent` | `'flex-start' \| 'center' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly'` | Aligns children along the main axis (CSS `justify-content`). |
-| `fontSize` | `number` | Size of the font. |
+| `gap` | `Adaptive<number \| string>` | Space between children along the layout axis. |
+| `alignItems` | `Adaptive<'flex-start' \| 'center' \| 'flex-end' \| 'start' \| 'end' \| 'baseline' \| 'stretch'>` | Aligns children across the cross axis (CSS `align-items`). |
+| `justifyContent` | `Adaptive<'flex-start' \| 'center' \| 'flex-end' \| 'space-between' \| 'space-around' \| 'space-evenly'>` | Aligns children along the main axis (CSS `justify-content`). |
+| `fontSize` | `Adaptive<number>` | Size of the font. |
 | `borderColor` | `Color` | Color used for the border. |
 | `borderWidth` | `number` | Width of the border. |
-| `padding` | `Padding` | Space inside the widget, between its content and its border. |
-| `paddingTop` | `Size` | Space inside the widget, on the top edge only. |
-| `paddingRight` | `Size` | Space inside the widget, on the right edge only. |
-| `paddingBottom` | `Size` | Space inside the widget, on the bottom edge only. |
-| `paddingLeft` | `Size` | Space inside the widget, on the left edge only. |
+| `padding` | `Adaptive<Padding>` | Space inside the widget, between its content and its border. |
+| `paddingTop` | `Adaptive<Size>` | Space inside the widget, on the top edge only. |
+| `paddingRight` | `Adaptive<Size>` | Space inside the widget, on the right edge only. |
+| `paddingBottom` | `Adaptive<Size>` | Space inside the widget, on the bottom edge only. |
+| `paddingLeft` | `Adaptive<Size>` | Space inside the widget, on the left edge only. |
 | `p` | `Padding` | The `p` value for the widget. |
 | `px` | `Size` | The `px` value for the widget. |
 | `py` | `Size` | The `py` value for the widget. |
@@ -189,11 +189,11 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `pr` | `Size` | Alias of `paddingRight`. |
 | `pb` | `Size` | Alias of `paddingBottom`. |
 | `pl` | `Size` | Alias of `paddingLeft`. |
-| `margin` | `Margin` | Space outside the widget, between it and its neighbors. |
-| `marginTop` | `Size` | Space outside the widget, on the top edge only. |
-| `marginRight` | `Size` | Space outside the widget, on the right edge only. |
-| `marginBottom` | `Size` | Space outside the widget, on the bottom edge only. |
-| `marginLeft` | `Size` | Space outside the widget, on the left edge only. |
+| `margin` | `Adaptive<Margin>` | Space outside the widget, between it and its neighbors. |
+| `marginTop` | `Adaptive<Size>` | Space outside the widget, on the top edge only. |
+| `marginRight` | `Adaptive<Size>` | Space outside the widget, on the right edge only. |
+| `marginBottom` | `Adaptive<Size>` | Space outside the widget, on the bottom edge only. |
+| `marginLeft` | `Adaptive<Size>` | Space outside the widget, on the left edge only. |
 | `marginStart` | `Size` | The `marginStart` value for the widget. |
 | `marginEnd` | `Size` | The `marginEnd` value for the widget. |
 | `marginInlineStart` | `Size` | The `marginInlineStart` value for the widget. |
@@ -207,11 +207,11 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `my` | `Size` | The `my` value for the widget. |
 | `marginVertical` | `Size` | The `marginVertical` value for the widget. |
 | `marginHorizontal` | `Size` | The `marginHorizontal` value for the widget. |
-| `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
+| `bgColor` | `Adaptive<Color>` | Background color. Alias: `backgroundColor`. |
 | `bg` | `Color` | The `bg` value for the widget. |
-| `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
-| `color` | `Color` | Foreground color, usually the text or icon color. |
-| `borderRadius` | `number \| string` | Rounds the corners of the widget. |
+| `backgroundColor` | `Adaptive<Color>` | Background color. Alias of `bgColor`. |
+| `color` | `Adaptive<Color>` | Foreground color, usually the text or icon color. |
+| `borderRadius` | `Adaptive<number \| string>` | Rounds the corners of the widget. |
 | `elevation` | `number \| string` | Shadow depth, from 0 to 4. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
 | `filter` | `string` | Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`. |
@@ -225,7 +225,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `bgBlur` | `number` | The `bgBlur` value for the widget. |
 | `blur` | `number` | The `blur` value for the widget. |
 | `backdropBlur` | `number` | The `backdropBlur` value for the widget. |
-| `opacity` | `number` | Opacity from 0 (invisible) to 1 (fully opaque). |
+| `opacity` | `Adaptive<number>` | Opacity from 0 (invisible) to 1 (fully opaque). |
 | `transition` | `string` | The `transition` value for the widget. |
 | `animation` | `string` | The `animation` value for the widget. |
 | `transform` | `string` | The `transform` value for the widget. |
@@ -336,6 +336,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
+| `adaptive` | `boolean` | Whether breakpoint maps on this widget resolve; false keeps the values fixed. |
 | `align` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | Horizontal text alignment. |
 | `alignContent` | `string` | The `alignContent` value for the widget. |
 | `alt` | `string` | Alternative text for an image, for accessibility. |
@@ -369,8 +370,8 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `onPlay` | `(...args: any[]) => void` | Fired when playback starts. |
 | `onProgress` | `(...args: any[]) => void` | Fired as the media buffers. |
 | `onTimeUpdate` | `(...args: any[]) => void` | Fired repeatedly as the playback position changes. |
-| `paddingHorizontal` | `Size` | The `paddingHorizontal` value for the widget. |
-| `paddingVertical` | `Size` | The `paddingVertical` value for the widget. |
+| `paddingHorizontal` | `Adaptive<Size>` | The `paddingHorizontal` value for the widget. |
+| `paddingVertical` | `Adaptive<Size>` | The `paddingVertical` value for the widget. |
 | `paintOrder` | `string` | The `paintOrder` value for the widget. |
 | `placeholder` | `string \| boolean` | Fallback text shown while the ad is unavailable. |
 | `readOnly` | `boolean` | Makes the control read-only. |

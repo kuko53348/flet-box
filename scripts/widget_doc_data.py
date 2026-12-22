@@ -127,6 +127,7 @@ DESC = {
     "spacing": "Space between grid items.",
     "columns": "Number of grid columns.",
     "col": "Column span this child takes in a Row with columns: a number or a breakpoint map.",
+    "adaptive": "Whether breakpoint maps on this widget resolve; false keeps the values fixed.",
     "itemHeight": "Height of each grid cell.",
     # The box model and the background, routed on every widget
     "boxSizing": "Which box `width` and `height` measure: `border-box` keeps the size you asked for and pushes padding inward.",

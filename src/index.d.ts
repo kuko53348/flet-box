@@ -63,11 +63,11 @@ declare module 'flet-box' {
     position?: 'static' | 'relative' | 'absolute' | 'fixed' | 'sticky' | 'stack';
     /** Alias of `position`. */
     pos?: 'static' | 'relative' | 'absolute' | 'fixed' | 'sticky' | 'stack';
-    top?: Size;
-    right?: Size;
-    bottom?: Size;
-    left?: Size;
-    inset?: Size;
+    top?: Adaptive<Size>;
+    right?: Adaptive<Size>;
+    bottom?: Adaptive<Size>;
+    left?: Adaptive<Size>;
+    inset?: Adaptive<Size>;
     /** Text aliases the registry routes as textContent on every widget. */
     buttonText?: string;
     caption?: string;
@@ -133,7 +133,7 @@ declare module 'flet-box' {
     roundedLeft?: Size;
     roundedRight?: Size;
     columnCount?: number;
-    flexWrap?: string;
+    flexWrap?: Adaptive<string>;
     fontWeight?: number | string;
     justify?: string;
     letterSpace?: number;
@@ -153,7 +153,7 @@ declare module 'flet-box' {
     z?: number;
     /** Column span inside a `Row` with `columns`: a number or a breakpoint map. */
     col?: number | Partial<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number>>;
-    zIndex?: number;
+    zIndex?: Adaptive<number>;
     centerX?: boolean;
     centerY?: boolean;
     center?: boolean;
@@ -166,8 +166,8 @@ declare module 'flet-box' {
   // Common props (inherited by every widget)
   // =========================================================================
   export interface CommonProps extends StackPositionProps {
-    width?: Size;
-    height?: Size;
+    width?: Adaptive<Size>;
+    height?: Adaptive<Size>;
     /** Alias of `width`. */
     w?: Size;
     /** Alias of `height`. */
@@ -179,7 +179,7 @@ declare module 'flet-box' {
     // The engine routes `textAlign` as plain style on every widget (it is in
     // the prop registry next to `align`), so leaving it out of the contract
     // made `Container({ textAlign: 'center' })` a false error in the editor.
-    textAlign?: 'left' | 'center' | 'right' | 'justify' | 'start' | 'end' | string;
+    textAlign?: Adaptive<'left' | 'center' | 'right' | 'justify' | 'start' | 'end' | string>;
     // `Size`, not `number`: for a Text this is a font size and for a Button it is
     // the `small | medium | large` preset — the widget decides which it reads.
     size?: Size;
@@ -188,10 +188,10 @@ declare module 'flet-box' {
     // recipe the design skill teaches — a false error in a JS editor.
     flex?: number;
     flexBasis?: Size;
-    minWidth?: Size;
-    maxWidth?: Size;
-    minHeight?: Size;
-    maxHeight?: Size;
+    minWidth?: Adaptive<Size>;
+    maxWidth?: Adaptive<Size>;
+    minHeight?: Adaptive<Size>;
+    maxHeight?: Adaptive<Size>;
     border?: string;
     borderTop?: string;
     borderBottom?: string;
@@ -204,32 +204,32 @@ declare module 'flet-box' {
     pointerEvents?: 'auto' | 'none' | 'all' | 'visible' | 'painted' | 'fill' | 'stroke' | string;
     // The engine routes `display` untouched; `Stack` sets it internally and an
     // app that overrides it is doing something the type must not forbid.
-    display?: string;
+    display?: Adaptive<string>;
     // The rest of the layout and border styles the engine already routes on
     // every widget (`translateProps.js`). Declaring them only on `Container`
     // made `Column({ flexDirection: "row", flexGrow: 1 })` — the recipe the
     // layout skill teaches — a false error in a JS editor.
     boxSizing?: 'border-box' | 'content-box';
-    flexDirection?: 'row' | 'column' | 'row-reverse' | 'column-reverse';
+    flexDirection?: Adaptive<'row' | 'column' | 'row-reverse' | 'column-reverse'>;
     flexGrow?: number;
     flexShrink?: number;
-    gap?: number | string;
+    gap?: Adaptive<number | string>;
     // Routed by the engine on every widget, like flexDirection/gap above:
     // declaring them only on ContainerProps made Card({ alignItems }) a
     // false type error even though the factory applies them.
-    alignItems?: 'flex-start' | 'center' | 'flex-end' | 'start' | 'end' | 'baseline' | 'stretch';
-    justifyContent?: 'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly';
-    fontSize?: number;
+    alignItems?: Adaptive<'flex-start' | 'center' | 'flex-end' | 'start' | 'end' | 'baseline' | 'stretch'>;
+    justifyContent?: Adaptive<'flex-start' | 'center' | 'flex-end' | 'space-between' | 'space-around' | 'space-evenly'>;
+    fontSize?: Adaptive<number>;
     borderColor?: Color;
     borderWidth?: number;
-    padding?: Padding;
+    padding?: Adaptive<Padding>;
     // The engine routes each padding side, and the `pt/pr/pb/pl` aliases, as rem
     // lengths on every widget, exactly like the margins below: `AppBar` reads
     // the top one to keep its title clear of a notch.
-    paddingTop?: Size;
-    paddingRight?: Size;
-    paddingBottom?: Size;
-    paddingLeft?: Size;
+    paddingTop?: Adaptive<Size>;
+    paddingRight?: Adaptive<Size>;
+    paddingBottom?: Adaptive<Size>;
+    paddingLeft?: Adaptive<Size>;
     /** Alias of \`padding\` (uniform). */
     p?: Padding;
     /** Alias of \`paddingLeft\` + \`paddingRight\`. */
@@ -246,13 +246,13 @@ declare module 'flet-box' {
     pr?: Size;
     pb?: Size;
     pl?: Size;
-    margin?: Margin;
+    margin?: Adaptive<Margin>;
     // The engine routes each margin side, and the `mt/mr/mb/ml` aliases, as rem
     // lengths on every widget: `Text({ marginTop: 4 })` is legal at runtime.
-    marginTop?: Size;
-    marginRight?: Size;
-    marginBottom?: Size;
-    marginLeft?: Size;
+    marginTop?: Adaptive<Size>;
+    marginRight?: Adaptive<Size>;
+    marginBottom?: Adaptive<Size>;
+    marginLeft?: Adaptive<Size>;
     /** Logical margins: they follow the element's `dir`. */
     marginStart?: Size;
     marginEnd?: Size;
@@ -271,14 +271,14 @@ declare module 'flet-box' {
     my?: Size;
     marginVertical?: Size;
     marginHorizontal?: Size;
-    bgColor?: Color;
+    bgColor?: Adaptive<Color>;
     /** Alias of `bgColor`. */
     bg?: Color;
     // Alias kept because the engine routes it and every generated template uses
     // it: `bgColor` is the short name for the same style.
-    backgroundColor?: Color;
-    color?: Color;
-    borderRadius?: number | string;
+    backgroundColor?: Adaptive<Color>;
+    color?: Adaptive<Color>;
+    borderRadius?: Adaptive<number | string>;
     elevation?: number | string;
     shadow?: string;
     // Glass and filters. A CSS value string, not an object: `backdropFilter` is
@@ -303,7 +303,7 @@ declare module 'flet-box' {
     blur?: number;
     /** Blur of whatever is behind the widget (CSS backdrop-filter). */
     backdropBlur?: number;
-    opacity?: number;
+    opacity?: Adaptive<number>;
     // CSS animation/transition/transform are routed by the engine like any
     // other flat style prop (`translateProps.js`), so the editor has to know
     // about them too. `Skeleton` narrows `animation` to its own presets while
@@ -452,6 +452,8 @@ declare module 'flet-box' {
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */
     pressEffect?: boolean;
+    /** Whether breakpoint maps resolve on this widget. Default `true`; `false` keeps values fixed. */
+    adaptive?: boolean;
     // The generic engine surface: names the registry routes on EVERY widget,
     // so they belong to CommonProps and not to one widget's interface (Batch
     // 315). A widget may narrow one with its own meaning (Button's `size`
@@ -492,8 +494,8 @@ declare module 'flet-box' {
     onPlay?: (...args: any[]) => void;
     onProgress?: (...args: any[]) => void;
     onTimeUpdate?: (...args: any[]) => void;
-    paddingHorizontal?: Size;
-    paddingVertical?: Size;
+    paddingHorizontal?: Adaptive<Size>;
+    paddingVertical?: Adaptive<Size>;
     paintOrder?: string;
     placeholder?: string | boolean;
     readOnly?: boolean;
@@ -524,6 +526,12 @@ declare module 'flet-box' {
     // every widget accepts it (the templates define their whole palette this way).
     [property: `--${string}`]: string | number | undefined;
   }
+
+  /**
+   * A value or its per-breakpoint map. The engine resolves a map for every
+   * prop it routes, so the layout props accept one anywhere.
+   */
+  export type Adaptive<T> = T | Partial<Record<Breakpoint, T>>;
 
   // =========================================================================
   // useState Hook (persistent across page reloads with RamStore)

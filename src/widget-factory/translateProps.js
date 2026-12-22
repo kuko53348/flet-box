@@ -1207,6 +1207,10 @@ export const ALL_PROPS = [
   // from the database, so any wrapper that forwards them through `...rest`
   // produced an "unknown prop" warning and an invalid inline style.
 
+  // ---- Adaptivity ----
+  // Whether breakpoint maps on this widget resolve; false keeps them fixed.
+  { prop: "adaptive", domProp: "adaptive", type: "special" },
+
   // ---- Row grid ----
   // Read by Row when it lays out columns; other widgets ignore it.
   { prop: "col", domProp: "col", type: "special" },

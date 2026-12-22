@@ -5382,6 +5382,14 @@ async function run() {
       ok(el.id === "narrow", `id after crossing: "${el.id}"`);
       ok(el.style.transition === "", `animate after crossing: "${el.style.transition}"`);
       el.remove();
+
+      // Adaptive is the default; a widget may switch it off and keep values fixed.
+      const fixed = WidgetFactory({
+        tag: "div",
+        id: { xs: "narrow", md: "wide" },
+        adaptive: false,
+      });
+      ok(fixed.id === "", `adaptive false applied a map: "${fixed.id}"`);
     } finally {
       if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
       else delete window.innerWidth;
