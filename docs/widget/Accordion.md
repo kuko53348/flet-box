@@ -24,7 +24,7 @@ const faq = Accordion({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `title` | `string \| Widget` | Title text shown in the header. |
-| `children` | `Widget` | An array of child widgets. Alias: `child` for a single child. |
+| `children` | `Widget \| (() => Widget)` | An array of child widgets. Alias: `child` for a single child. |
 | `expanded` | `boolean` | The `expanded` value for the widget. |
 | `onToggle` | `(expanded: boolean) => void` | Deprecated alias of `onPress`. |
 | `onPress` | `(expanded: boolean) => void` | Called with the new expanded state (`true` or `false`). |
@@ -51,6 +51,7 @@ const faq = Accordion({
 | `elevation` | `number` | Shadow depth, from 0 to 4. |
 | `collapsedBgColor` | `Color` | Fill while collapsed in the contained variant; falls back to `bgColor`. |
 | `collapsedIconColor` | `Color` | Icon color while collapsed; falls back to `iconColor`. |
+| `maintainState` | `boolean` | Keep the panel content mounted while collapsed. |
 
 ### Common props
 

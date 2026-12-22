@@ -1610,7 +1610,8 @@ declare module 'flet-box' {
 
   export interface AccordionProps extends Omit<CommonProps, 'onPress'> {
     title: string | Widget;
-    children: Widget;
+    /** The panel content, or a builder run again every time the panel opens when `maintainState` is false. */
+    children: Widget | (() => Widget);
     expanded?: boolean;
     /**
      * @deprecated Use `onPress` instead — it receives the same boolean.
@@ -1646,6 +1647,8 @@ declare module 'flet-box' {
     collapsedBgColor?: Color;
     /** Icon color while collapsed; falls back to `iconColor`. */
     collapsedIconColor?: Color;
+    /** Keep the panel content mounted while collapsed. Default `true`. */
+    maintainState?: boolean;
   }
   export function Accordion(props: AccordionProps): FletWidget & {
     expanded: boolean;

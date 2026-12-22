@@ -199,6 +199,7 @@ DESC = {
     "dense": "Compact header; an explicit `titlePadding` still wins.",
     "minTileHeight": "Minimum height of the header, in framework units.",
     "collapsedIconColor": "Icon color while collapsed; falls back to `iconColor`.",
+    "maintainState": "Keep the panel content mounted while collapsed.",
 
     "thumbIcon": "Material icon name painted inside the thumb.",
     "inactiveTrackColor": "Track colour when the switch is off.",

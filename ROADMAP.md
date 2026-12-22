@@ -2763,7 +2763,7 @@ needs one:
 | `Radio` label_position/toggleable | `Radio` | ✅ 343 |
 | `NavigationBar` | `BottomBar` | `labelBehavior` ✅ 344 |
 | `MenuBar` / `SubmenuButton` / `MenuItemButton` | `Menu` | item trailing icon + `closeOnClick` ✅ 339; nested submenus ✅ 342 |
-| `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; state is already kept (a `false` option needs a builder contract) |
+| `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; `maintainState: false` with a children builder ✅ 357 |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
 | `ReorderableListView`, `SelectionArea` | `ReorderableList` ✅ 336; `SelectionArea` is covered by `userSelect` | - |
@@ -3221,6 +3221,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 357 - Accordion's maintainState
+
+The panel always kept its content mounted, which is the `maintain_state: true` behaviour. `Accordion` now accepts `maintainState` (default true, so nothing changes): with false the content is emptied once the collapse finishes, and `children` may be a builder that runs again on every open. `update({ maintainState })` and `update({ children })` follow the same rule. Guard proven red first (builder calls after opening: 0), then green (0 while collapsed, 1 after opening, 2 after reopening). npm test exit 0; browser suite 1349 OK, 0 fallos (one rerun after a timing flake in the Scaffold transition test); bundle baseline accepted (+286 B).
 
 ## Batch 356 - Dropdown's trailing icons
 

@@ -4541,6 +4541,32 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Accordion: maintainState false rebuilds the panel when it reopens", async() => {
+    // Ported from Flet's ExpansionTile (maintain_state). A builder is how the
+    // content can be recreated instead of reusing the detached nodes.
+    let builds = 0;
+    const accordion = mount(W.Accordion({
+      title: "Details",
+      children: () => {
+        builds += 1;
+        return W.Text({ text: "body " + builds });
+      },
+      maintainState: false,
+    }));
+    await wait(20);
+    ok(builds === 0, `the builder ran while collapsed: ${builds}`);
+    const header = accordion.querySelector('[role="button"]');
+    header.click();
+    await wait(400);
+    ok(builds === 1, `builder calls after opening: ${builds}`);
+    header.click();
+    await wait(400);
+    header.click();
+    await wait(400);
+    ok(builds === 2, `builder calls after reopening: ${builds}`);
+    accordion.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

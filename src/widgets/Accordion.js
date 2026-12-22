@@ -28,7 +28,7 @@ const ACCORDION_PROP_KEYS = [
   "titleSize", "titleWeight", "titlePadding", "contentPadding", "dense", "minTileHeight",
   "iconCollapsed", "iconExpanded", "iconColor", "iconSize",
   "divider", "dividerColor", "disabled", "animate", "animationDuration",
-  "elevation", "collapsedBgColor", "collapsedIconColor",
+  "elevation", "collapsedBgColor", "collapsedIconColor", "maintainState",
 ];
 
 /**
@@ -116,6 +116,9 @@ export const Accordion = (props = {}) => {
     elevation = 0,
     collapsedBgColor = null,
     collapsedIconColor = null,
+    // When false the panel is emptied while shut and its children are built
+    // again on open (children may be a builder for that).
+    maintainState = true,
     ...rest
   } = props;
 
@@ -153,6 +156,7 @@ export const Accordion = (props = {}) => {
   let currentElevation = elevation;
   let currentCollapsedBgColor = collapsedBgColor;
   let currentCollapsedIconColor = collapsedIconColor;
+  let currentMaintainState = Boolean(maintainState);
   let currentAnimationDuration = animationDuration;
   let currentAnimate = animate;
   let currentOnPress = onPress;
@@ -182,6 +186,29 @@ export const Accordion = (props = {}) => {
   let animTimer1 = null;
   let animTimer2 = null;
   let settleHeightTimer = null;
+
+  /** The children, built now when they are a builder. */
+  const resolveChildren = () =>
+    typeof currentChildren === "function" ? currentChildren() : currentChildren;
+
+  /** Empties the panel; used when the state is not maintained. */
+  const clearContent = () => {
+    if (!contentInner) return;
+    while (contentInner.firstChild) contentInner.removeChild(contentInner.firstChild);
+  };
+
+  /** Refills the panel from the current children (or their builder). */
+  const fillContent = () => {
+    if (!contentInner) return;
+    clearContent();
+    const source = resolveChildren();
+    const entries = Array.isArray(source) ? source : [source];
+    entries.forEach((child) => {
+      if (child === null || child === undefined) return;
+      const isNode = child && typeof child === "object" && "nodeType" in child;
+      contentInner.appendChild(isNode ? child : document.createTextNode(String(child)));
+    });
+  };
 
   const scheduleAutoHeight = () => {
     if (settleHeightTimer !== null) clearTimeout(settleHeightTimer);
@@ -359,6 +386,7 @@ export const Accordion = (props = {}) => {
       contentWrapper.style.display = "none";
       contentWrapper.style.overflow = "";
       contentInner.style.display = "";
+      if (!currentMaintainState) clearContent();
       setHeight("0px", true);
     }
   };
@@ -386,6 +414,9 @@ export const Accordion = (props = {}) => {
     contentWrapper.style.display = "block";
     contentWrapper.style.overflow = "hidden";
     contentInner.style.display = "block";
+    // A panel whose state was not kept has to be built again before it can
+    // be measured.
+    if (!currentMaintainState) fillContent();
 
     // Force a reflow so the browser registers the block display before we animate
     void contentWrapper.offsetHeight;
@@ -441,6 +472,7 @@ export const Accordion = (props = {}) => {
         contentWrapper.style.display = "none";
         contentWrapper.style.overflow = "";
         contentInner.style.display = "";
+        if (!currentMaintainState) clearContent();
         isAnimating = false;
         updateUI();
       }, currentAnimationDuration);
@@ -564,7 +596,7 @@ export const Accordion = (props = {}) => {
       currentDivider && isExpanded
         ? `1px solid ${currentDividerColor}`
         : "none",
-    children: currentChildren,
+    children: currentMaintainState || isExpanded ? resolveChildren() : undefined,
   });
 
   contentWrapper.appendChild(contentInner);
@@ -606,17 +638,9 @@ export const Accordion = (props = {}) => {
     }
     if (newProps.children !== undefined) {
       currentChildren = newProps.children;
-      // Replace the slot content in place
-      while (contentInner.firstChild)
-        contentInner.removeChild(contentInner.firstChild);
-      const childrenArray = Array.isArray(currentChildren)
-        ? currentChildren
-        : [currentChildren];
-      childrenArray.forEach((child) => {
-        if (child instanceof HTMLElement) contentInner.appendChild(child);
-        else if (typeof child === "string")
-          contentInner.appendChild(document.createTextNode(child));
-      });
+      // Replace the slot content in place (a builder is run only when the
+      // panel is meant to hold content right now).
+      if (currentMaintainState || isExpanded) fillContent();
       // If currently expanded, recalculate the wrapper height to fit new content
       if (isExpanded && currentAnimate && !isAnimating) {
         const newHeight = getContentHeight() + "px";
@@ -669,6 +693,14 @@ export const Accordion = (props = {}) => {
     if (newProps.elevation !== undefined) currentElevation = newProps.elevation;
     if (newProps.collapsedBgColor !== undefined)
       currentCollapsedBgColor = newProps.collapsedBgColor;
+    if (newProps.maintainState !== undefined) {
+      currentMaintainState = Boolean(newProps.maintainState);
+      if (currentMaintainState) {
+        if (!isExpanded) fillContent();
+      } else if (!isExpanded) {
+        clearContent();
+      }
+    }
     if (newProps.collapsedIconColor !== undefined)
       currentCollapsedIconColor = newProps.collapsedIconColor;
     if (newProps.animationDuration !== undefined)
