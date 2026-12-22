@@ -5660,6 +5660,17 @@ async function run() {
     bar.remove();
   });
 
+  await t("Tabs: indicatorWeight sets the underline thickness", () => {
+    const tabs = mount(Tabs({
+      tabs: ["One", "Two"],
+      children: [W.Text({ text: "1" }), W.Text({ text: "2" })],
+      indicatorWeight: 6,
+    }));
+    const indicator = tabs.querySelector("[data-fb-tabs-indicator]");
+    ok(indicator.style.height === "0.375rem", `height "${indicator.style.height}"`);
+    tabs.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -2578,6 +2578,8 @@ declare module 'flet-box' {
     onChange?: (index: number) => void;
     /** How long the indicator takes to slide to the active tab. Default 300; 0 is instant. */
     animationDuration?: number;
+    /** Thickness of the underline indicator, in framework units. Default 2. */
+    indicatorWeight?: number;
     variant?: 'underline' | 'filled' | 'slider' | 'pills';
     size?: 'small' | 'medium' | 'large';
     color?: Color;

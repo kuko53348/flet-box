@@ -74,6 +74,8 @@ export const Tabs = (props = {}) => {
     activeIndex = 0,
     // How long the indicator takes to slide to the active tab.
     animationDuration = 300,
+    // Thickness of the underline indicator, in framework units.
+    indicatorWeight = 2,
     onChange,
     variant = "underline",
     size = "medium",
@@ -101,6 +103,7 @@ export const Tabs = (props = {}) => {
 
   let currentIndex = Math.min(Math.max(0, activeIndex | 0), Math.max(0, tabs.length - 1));
   let indicatorMs = Math.max(0, Number(animationDuration) || 0);
+  let weight = indicatorWeight;
   const indicatorTransition = () =>
     indicatorMs > 0
       ? "transform " + indicatorMs + "ms ease, width " + indicatorMs + "ms ease"
@@ -389,7 +392,7 @@ export const Tabs = (props = {}) => {
         : {
             bottom: "0",
             left: "0",
-            height: "2px",
+            height: weight,
             backgroundColor: color,
             borderRadius: "2px 2px 0 0",
           }),
@@ -578,11 +581,19 @@ export const Tabs = (props = {}) => {
     container.activeIndex = idx;
   };
 
-  composeUpdate(container, ["animationDuration"], (next) => {
-    if (next.animationDuration === undefined) return;
-    indicatorMs = Math.max(0, Number(next.animationDuration) || 0);
-    if (activeIndicator) activeIndicator.style.transition = indicatorTransition();
-    delete container._originalProps.animationDuration;
+  composeUpdate(container, ["animationDuration", "indicatorWeight"], (next) => {
+    if (next.animationDuration !== undefined) {
+      indicatorMs = Math.max(0, Number(next.animationDuration) || 0);
+      if (activeIndicator) activeIndicator.style.transition = indicatorTransition();
+      delete container._originalProps.animationDuration;
+    }
+    if (next.indicatorWeight !== undefined) {
+      weight = next.indicatorWeight;
+      if (activeIndicator && variant === "underline") {
+        activeIndicator.style.height = toREM(weight);
+      }
+      delete container._originalProps.indicatorWeight;
+    }
   });
 
   return container;
