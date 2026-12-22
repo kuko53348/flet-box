@@ -21,6 +21,8 @@ export const Radio = (props = {}) => {
     activeColor = colors.primary,
     // The dot's ink, independent of the ring's activeColor.
     fillColor = colors.onPrimary,
+    // filled (default) is the solid plate; outlined keeps the ring hollow.
+    variant = "filled",
     label = null,
     // The words on either side, and whether pressing a chosen radio clears it.
     labelPosition = "right",
@@ -41,14 +43,19 @@ export const Radio = (props = {}) => {
   // palettes and clears the 3:1 non-text minimum on each surface.
   let offColor = isDisabled ? colors.border : colors.gray500;
 
+  /** Whether the selected radio paints a solid plate or only its ring. */
+  const paintsPlate = () => variant !== "outlined";
+
   const updateUI = (newSelected) => {
     if (radio) radio.setAttribute("aria-checked", String(Boolean(newSelected)));
     if (radioRef) {
-      radioRef.style.backgroundColor = newSelected ? activeColor : "transparent";
+      radioRef.style.backgroundColor =
+        newSelected && paintsPlate() ? activeColor : "transparent";
       radioRef.style.border = `2px solid ${newSelected ? activeColor : offColor}`;
     }
     if (dotRef) {
       dotRef.style.display = newSelected ? "block" : "none";
+      dotRef.style.backgroundColor = paintsPlate() ? fillColor : activeColor;
     }
   };
 
@@ -56,7 +63,7 @@ export const Radio = (props = {}) => {
   const dot = WidgetFactory({
     width: Math.max(8, Math.round(size * 0.4)),
     height: Math.max(8, Math.round(size * 0.4)),
-    backgroundColor: fillColor,
+    backgroundColor: paintsPlate() ? fillColor : activeColor,
     borderRadius: "50%",
     display: internalSelected ? "block" : "none",
   });
@@ -68,7 +75,7 @@ export const Radio = (props = {}) => {
     height: size,
     border: `2px solid ${isDisabled ? colors.border : internalSelected ? activeColor : offColor}`,
     borderRadius: "50%",
-    backgroundColor: internalSelected ? activeColor : "transparent",
+    backgroundColor: internalSelected && paintsPlate() ? activeColor : "transparent",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -223,7 +230,7 @@ export const Radio = (props = {}) => {
     }
   };
 
-  composeUpdate(radio, ["selected", "disabled", "onPress", "onSelect", "label", "labelPosition", "toggleable", "fillColor"], (next) => {
+  composeUpdate(radio, ["selected", "disabled", "onPress", "onSelect", "label", "labelPosition", "toggleable", "fillColor", "variant"], (next) => {
     if (next.selected !== undefined) {
       internalSelected = Boolean(next.selected);
       updateUI(internalSelected);
@@ -252,7 +259,11 @@ export const Radio = (props = {}) => {
     if (next.toggleable !== undefined) toggleable = Boolean(next.toggleable);
     if (next.fillColor !== undefined) {
       fillColor = next.fillColor;
-      if (dotRef) dotRef.style.backgroundColor = fillColor;
+      updateUI(internalSelected);
+    }
+    if (next.variant !== undefined) {
+      variant = next.variant;
+      updateUI(internalSelected);
     }
     if (radio._originalProps) radio._originalProps.onPress = handleClick;
   });

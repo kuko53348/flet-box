@@ -33,6 +33,7 @@ const plan = Radio({
 | `label` | `string` | Label or caption shown near the control. |
 | `labelPosition` | `'left' \| 'right'` | Where the label sits relative to the control's track. |
 | `fillColor` | `Color` | Explicit fill ink for the widget's drawn shape: the box's plate or the radio's dot. |
+| `variant` | `'filled' \| 'outlined'` | Visual variation or style preset. |
 | `toggleable` | `boolean` | Pressing an already selected radio (or switch) clears it. |
 | `name` | `string` | Value this option submits when it is the selected one. |
 

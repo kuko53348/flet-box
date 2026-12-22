@@ -4349,6 +4349,22 @@ async function run() {
     radio.remove();
   });
 
+  await t("Radio: the outlined variant keeps the ring hollow", () => {
+    // The variant prop is the same word Checkbox uses: filled is a solid
+    // plate, outlined is the ring with the dot in the accent.
+    const outlined = mount(W.Radio({ selected: true, variant: "outlined", activeColor: "#ff0000" }));
+    const circle = outlined.firstElementChild;
+    const dot = circle.firstElementChild;
+    ok(circle.style.backgroundColor === "transparent", `plate "${circle.style.backgroundColor}"`);
+    ok(dot.style.backgroundColor !== "transparent", "the dot lost its ink");
+    outlined.update({ variant: "filled" });
+    ok(
+      circle.style.backgroundColor !== "transparent",
+      `filled plate "${circle.style.backgroundColor}"`,
+    );
+    outlined.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

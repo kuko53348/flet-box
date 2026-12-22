@@ -3217,6 +3217,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 348 - Radio's outlined variant
+
+`Radio` had one plate style: a selected circle solid in `activeColor` with the dot in `fillColor`. It now accepts `variant`: `filled` (default, the old look) or `outlined`, which keeps the ring hollow and moves the dot to `activeColor`; both repaint through `update()`. Guard proven red first (plate `"rgb(255, 0, 0)"` on the outlined one), then green. npm test exit 0; browser suite 1336 OK, 0 fallos; bundle baseline accepted (+111 B).
+
 ## Batch 347 - Radio's dot ink
 
 The dot inside `Radio` was fixed to the plate ink, so it could not follow a custom ring. `Radio` now accepts `fillColor` (the dot's own colour, independent of `activeColor`), live through `update()`. Guard proven red first (dot `"rgb(9, 9, 11)"`), then green. npm test exit 0; browser suite 1335 OK, 0 fallos; bundle baseline accepted (+95 B).
