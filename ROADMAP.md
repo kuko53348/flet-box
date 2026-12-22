@@ -2769,6 +2769,7 @@ needs one:
 | `ReorderableListView`, `SelectionArea` | `ReorderableList` ✅ 336; `SelectionArea` is covered by `userSelect` | - |
 | `PageView` | `Carousel` | `index` ✅ 331; `viewportFraction`/`padEnds` ✅ 332; vertical `orientation` ✅ 333; `reverse` ✅ 334 |
 | `InteractiveViewer` | none before | ✅ 325: pan/zoom primitive |
+| `BarcodeDetector` + camera | `BarcodeScanner` ✅ 353 | formats come from the platform |
 | `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `movementDuration` ✅ 329; `onUpdate` ✅ 330; direction thresholds ✅ 337 |
 
 ## Appendix D · flet-showcase classification (78 apps)
@@ -3220,6 +3221,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 353 - The barcode scanner bridge
+
+Camera scanning is the third platform capability and the first one that needed its own surface: `BarcodeScanner` renders a named video preview, asks `getUserMedia` only when `start()` is called (a camera is a permission), detects with the platform's `BarcodeDetector` and reports each new code once through `onScan(value, format)`. `stop()` (and unmount) releases the stream and its tracks. Without the detector or a camera, `start()` resolves `false` and a visible placeholder explains it; a rejected stream or a frame with no code is never thrown. `formats`, `facingMode`, `scanInterval` and the callbacks are live through `update()`. Guard proven red first (`W.BarcodeScanner is not a function`), then green with stubbed detector and camera. npm test exit 0; browser suite 1345 OK, 0 fallos; bundle baseline accepted (+2,087 B).
 
 ## Batch 352 - The notify platform bridge
 

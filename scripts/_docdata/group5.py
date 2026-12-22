@@ -356,6 +356,47 @@ player.setSpeed(0.8);''',
   width: "100%",
 });''',
     },
+    "BarcodeScanner": {
+        "summary": "Camera barcode scanning through the platform's BarcodeDetector, with a placeholder when the platform cannot scan.",
+        "when": "Use it for QR codes on tickets, product barcodes, or any code the camera can read.",
+        "related": ["Video", "Image", "SignaturePad"],
+        "tips": [
+            "Call start() from a press: opening the camera asks for permission, so it should not happen on render.",
+            "stop() releases the camera and stops its tracks; onUnmount does it too.",
+            "formats are the platform's own names (qr_code, ean_13, code_128...); omit them for the platform default.",
+        ],
+        "accessibility": [
+            "The camera preview is named, and the placeholder is words: a screen with no camera still explains itself.",
+            "The scanned value is the result: announce it or show it as text after onScan.",
+        ],
+        "behavior": [
+            "Without BarcodeDetector or getUserMedia, start() resolves false and the placeholder explains why.",
+            "A code is reported once until it changes; a frame with no code is not an error.",
+        ],
+        "basic": '''const scanner = BarcodeScanner({
+  onScan: (value, format) => console.log(value, format),
+  height: 240,
+});
+scanner.start();''',
+        "normal": '''const scanner = BarcodeScanner({
+  formats: ["qr_code"],
+  facingMode: "environment",
+  scanInterval: 250,
+  onScan: (value) => setTicket(value),
+});''',
+        "full": '''const scanner = BarcodeScanner({
+  width: "100%",
+  height: 320,
+  active: false,
+  placeholder: "Open the camera to scan the ticket",
+  onScan: (value, format) => {
+    console.log(format, value);
+    scanner.stop();
+  },
+});
+
+scanner.start();''',
+    },
     "InteractiveViewer": {
         "summary": "A clipped pan/zoom surface: drag to move the content, wheel or pinch to scale it, with the transform readable from code.",
         "when": "Use it for a photo or map-like canvas the reader explores, a zoomable diagram, or any content that does not fit its box.",

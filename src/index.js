@@ -276,6 +276,7 @@ export {
   Lottie,
   InteractiveViewer,
   ReorderableList,
+  BarcodeScanner,
   Text,
   Button,
   Icon,

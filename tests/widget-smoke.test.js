@@ -79,6 +79,7 @@ const fixtures = {
   Audio: () => ({ src: "" }),
   Lottie: () => ({ src: "animation.json" }),
   InteractiveViewer: () => ({ child: W.Text({ text: "viewer" }) }),
+  BarcodeScanner: () => ({}),
   ReorderableList: () => ({ items: ["a"], renderItem: (item) => W.Text({ text: item }) }),
   CircularBar: () => ({ value: 40 }),
   CircularChart: () => ({ data: [{ value: 1 }] }),

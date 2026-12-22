@@ -10,6 +10,7 @@ export { GridView } from "./GridView.js";
 export { Lottie } from "./Lottie.js";
 export { InteractiveViewer } from "./InteractiveViewer.js";
 export { ReorderableList } from "./ReorderableList.js";
+export { BarcodeScanner } from "./BarcodeScanner.js";
 export { Text } from "./Text.js";
 export { Button } from "./Button.js";
 export { Icon } from "./Icon.js";

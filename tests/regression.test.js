@@ -4438,6 +4438,63 @@ async function run() {
     thumbOnly.slider.remove();
   });
 
+  await t("BarcodeScanner: starts the camera and reports a code, or says it cannot", async() => {
+    const detectorDescriptor = Object.getOwnPropertyDescriptor(window, "BarcodeDetector");
+    const mediaDescriptor = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    const scans = [];
+    const track = { stopped: false, stop() { this.stopped = true; } };
+    const stream = { getTracks: () => [track] };
+    let constraints = null;
+    Object.defineProperty(window, "BarcodeDetector", {
+      configurable: true,
+      value: class {
+        constructor(options) { this.options = options; }
+        async detect() { return [{ rawValue: "123456", format: "qr_code" }]; }
+      },
+    });
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async(next) => { constraints = next; return stream; } },
+    });
+    try {
+      const scanner = mount(W.BarcodeScanner({
+        onScan: (value, format) => scans.push([value, format]),
+        scanInterval: 10,
+      }));
+      ok((await scanner.start()) === true, "start() did not report success");
+      ok(constraints && constraints.video && constraints.video.facingMode, "camera constraints lost");
+      await wait(80);
+      ok(
+        scans.length > 0 && scans[0][0] === "123456" && scans[0][1] === "qr_code",
+        "scan " + JSON.stringify(scans),
+      );
+      scanner.stop();
+      ok(track.stopped === true, "the camera track was not stopped");
+      scanner.remove();
+    } finally {
+      if (detectorDescriptor) Object.defineProperty(window, "BarcodeDetector", detectorDescriptor);
+      else delete window.BarcodeDetector;
+      if (mediaDescriptor) Object.defineProperty(navigator, "mediaDevices", mediaDescriptor);
+      else delete navigator.mediaDevices;
+    }
+
+    // Without the detector there is nothing to scan with: a visible placeholder.
+    const fallbackDescriptor = Object.getOwnPropertyDescriptor(window, "BarcodeDetector");
+    Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: undefined });
+    try {
+      const fallback = mount(W.BarcodeScanner({}));
+      ok((await fallback.start()) === false, "an unsupported platform reported success");
+      ok(
+        fallback.querySelector("[data-barcode-missing]").style.display !== "none",
+        "no placeholder",
+      );
+      fallback.remove();
+    } finally {
+      if (fallbackDescriptor) Object.defineProperty(window, "BarcodeDetector", fallbackDescriptor);
+      else delete window.BarcodeDetector;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -187,6 +187,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Avatar](Avatar.md)
 - [AvatarGroup](AvatarGroup.md)
 - [Badge](Badge.md)
+- [BarcodeScanner](BarcodeScanner.md)
 - [BottomBar](BottomBar.md)
 - [BottomSheet](BottomSheet.md)
 - [Breadcrumb](Breadcrumb.md)

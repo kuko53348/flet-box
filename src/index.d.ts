@@ -3784,6 +3784,27 @@ declare module 'flet-box' {
     getTransform(): { scale: number; x: number; y: number };
   };
 
+  export interface BarcodeScannerProps extends CommonProps {
+    /** Called with (value, format) for each code the camera reads. */
+    onScan?: (value: string, format: string) => void;
+    /** Barcode formats to detect, as the platform names them. */
+    formats?: string[];
+    /** Back ("environment", default) or front ("user") camera. */
+    facingMode?: 'environment' | 'user';
+    /** Start the camera at construction. Default false: a camera asks permission. */
+    active?: boolean;
+    /** Milliseconds between detections. Default 300. */
+    scanInterval?: number;
+    /** Text shown when scanning is unavailable. */
+    placeholder?: string;
+  }
+  /** A camera preview that reports barcodes, or a placeholder when the platform cannot scan. */
+  export function BarcodeScanner(props?: BarcodeScannerProps): FletWidget & {
+    start(): Promise<boolean>;
+    stop(): void;
+    isScanning(): boolean;
+  };
+
   export interface ReorderableListProps extends CommonProps {
     /** Values laid out by `renderItem` (or widgets as-is). */
     items?: any[];

@@ -779,6 +779,16 @@ const widgetConfigs = {
     gap: 8,
     handleColor: "#333",
   }),
+  BarcodeScanner: () => ({
+    onScan: () => {},
+    formats: ["qr_code"],
+    facingMode: "environment",
+    active: false,
+    scanInterval: 250,
+    placeholder: "No camera",
+    width: 240,
+    height: 180,
+  }),
   InteractiveViewer: () => ({
     child: T("zoomable"),
     scale: 1.5,

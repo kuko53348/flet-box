@@ -9979,6 +9979,13 @@
       "InteractiveViewer({ child: Image({ src: \"photo.jpg\" }), height: 320 })"
     ]
   },
+  "FletBox widgets BarcodeScanner.basic": {
+    "prefix": "BarcodeScanner.basic",
+    "description": "Make a FletBox widgets BarcodeScanner.basic widget",
+    "body": [
+      "BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })"
+    ]
+  },
   "FletBox widgets ReorderableList.basic": {
     "prefix": "ReorderableList.basic",
     "description": "Make a FletBox widgets ReorderableList.basic widget",
