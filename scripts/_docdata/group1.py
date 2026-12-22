@@ -139,6 +139,7 @@ WIDGET_DOCS = {
             "`justifyContent` distributes free horizontal space and `alignItems` aligns children vertically.",
             "Add `wrap: true` when children should flow onto additional lines instead of shrinking.",
             "`gap` sets an even space between every child.",
+            "`columns` turns the row into a grid: each child takes one column unless it names `col` (a number or a breakpoint map like `{ xs: 12, md: 6 }`).",
         ],
         "accessibility": [
             "Keep the DOM order the same as the visual order so keyboard and screen-reader focus follow the layout.",
@@ -146,6 +147,7 @@ WIDGET_DOCS = {
         "behavior": [
             "The element is `display: flex` with `flex-direction: row`; passing `onPress` makes the whole row interactive.",
             "Children stay in the order given and can themselves be `expand` containers that share the row's width.",
+            "With `columns`, children are wrapped in proportional cells and the layout is recomputed when the breakpoint crosses; `col` defaults to one column.",
         ],
         "basic": '''const row = Row({
   gap: 8,

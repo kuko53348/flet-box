@@ -58,6 +58,23 @@ export const atLeast = (input) => {
 };
 
 /**
+ * Whether a value is a breakpoint map: a plain object whose keys are all
+ * breakpoint names. A plain object with other keys (`{ top: 8 }`) is a value of
+ * its own, not an adaptive one.
+ *
+ * @param {*} input
+ * @returns {boolean}
+ */
+export const isBreakpointValue = (input) => {
+  // No resolveReactive here: asking whether a live handle is a map must not
+  // count as reading it (that would flag the key for a full re-render).
+  const value = input;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const keys = Object.keys(value);
+  return keys.length > 0 && keys.every((key) => BREAKPOINT_NAMES.includes(key));
+};
+
+/**
  * Choose a value by breakpoint. Keys are breakpoint names, and a step that is
  * not named inherits the nearest smaller one that is:
  * `{ xs: 8, md: 16 }` gives 8, 8, 16, 16, 16.

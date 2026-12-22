@@ -54,6 +54,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `centerY` | `boolean` | Centres the widget vertically in stack mode. |
 | `centerX` | `boolean` | Centres the widget horizontally in stack mode. |
 | `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
+| `col` | `number \| Partial<Record<'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl', number>>` | Column span this child takes in a Row with columns: a number or a breakpoint map. |
 | `z` | `number` | Alias of `zIndex`. |
 | `end` | `Size` | Logical alias of `right`, used by the stack placement shorthands. |
 | `start` | `Size` | Logical alias of `left`, used by the stack placement shorthands. |

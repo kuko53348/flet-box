@@ -70,6 +70,7 @@ only_controls = {
 'Container.rtl': 'Container({ dir: "rtl", paddingStart: 16, paddingEnd: 8, marginStart: 12, marginEnd: 4, child: Text({ text: "Hola" }) })',
 
 'Row.basic': 'Row({ children: [Text({ text: "A" }), Text({ text: "B" })] })',
+'Row.columns': 'Row({ columns: { xs: 1, md: 3 }, gap: 8, children: [Card({ col: { xs: 1, md: 2 }, child: Text({ text: "Wide" }) }), Card({ child: Text({ text: "One" }) })] })',
 'Row.normal': '''Row({
     gap: 12,
     justifyContent: "space-between",

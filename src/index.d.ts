@@ -151,6 +151,8 @@ declare module 'flet-box' {
     end?: Size;
     /** Alias of `zIndex`. */
     z?: number;
+    /** Column span inside a `Row` with `columns`: a number or a breakpoint map. */
+    col?: number | Partial<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number>>;
     zIndex?: number;
     centerX?: boolean;
     centerY?: boolean;
@@ -784,6 +786,8 @@ declare module 'flet-box' {
   export function Container(props: ContainerProps): FletWidget;
 
   export interface RowProps extends CommonProps {
+    /** A column count (number or breakpoint map). With it, children become a responsive grid. */
+    columns?: number | Partial<Record<'xs' | 'sm' | 'md' | 'lg' | 'xl', number>>;
     gap?: number | string;
     justifyContent?: ContainerProps['justifyContent'];
     alignItems?: ContainerProps['alignItems'];

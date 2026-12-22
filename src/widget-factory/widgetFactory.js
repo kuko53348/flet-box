@@ -8,7 +8,7 @@ import { processProps } from "./processProps.js";
 import { applyBgBlur, assignProps } from "./assignProps.js";
 import { getPropDefinition, PROP_MAP } from "./translateProps.js";
 import { warnDeprecatedProps } from "./deprecations.js";
-import { onBreakpointChange } from "../tools/breakpoints.js";
+import { isBreakpointValue, onBreakpointChange } from "../tools/breakpoints.js";
 import { stackPosition } from "./stackPosition.js";
 import { addChildren, takePropChildren } from "./addChildren.js";
 import { isReactive, reactiveKeyOf, resolveReactive } from "./reactiveValue.js";
@@ -146,11 +146,8 @@ const clearRemovedProp = (widget, key, claimed) => {
 const watchResponsiveProps = (widget) => {
   if (widget._fbResponsiveWatched) return;
   const props = widget._originalProps || {};
-  const responsive = Object.keys(props).some((key) => {
-    const value = props[key];
-    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
-    return PROP_MAP[key]?.type === "style";
-  });
+  // Any routed prop can carry a breakpoint map, not only styles.
+  const responsive = Object.keys(props).some((key) => isBreakpointValue(props[key]));
   if (!responsive) return;
   widget._fbResponsiveWatched = true;
   const unsubscribe = onBreakpointChange(() => widget.update({}));

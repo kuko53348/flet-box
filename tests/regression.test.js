@@ -5328,6 +5328,67 @@ async function run() {
     }
   });
 
+  await t("Row: columns lays children as a responsive grid", async() => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1200 });
+    window.dispatchEvent(new Event("resize"));
+    try {
+      const row = mount(W.Row({
+        columns: 12,
+        gap: 8,
+        children: [
+          W.Container({ col: { xs: 12, md: 6 }, child: W.Text({ text: "a" }) }),
+          W.Container({ col: 6, child: W.Text({ text: "b" }) }),
+        ],
+      }));
+      let cells = [...row.children];
+      ok(cells.length === 2, `cells ${cells.length}`);
+      ok(cells[0].style.width === "50%", `mapped "${cells[0].style.width}"`);
+      ok(cells[1].style.width === "50%", `fixed "${cells[1].style.width}"`);
+
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
+      window.dispatchEvent(new Event("resize"));
+      await wait(20);
+      cells = [...row.children];
+      ok(cells[0].style.width === "100%", `after crossing "${cells[0].style.width}"`);
+      ok(cells[1].style.width === "50%", `fixed span changed "${cells[1].style.width}"`);
+      row.remove();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
+  await t("engine: any routed prop can be a breakpoint map", async() => {
+    // Not just style props: an attribute or a special written as
+    // { xs, md } follows the breakpoint too, and re-resolves on the crossing.
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 1200 });
+    window.dispatchEvent(new Event("resize"));
+    try {
+      const el = WidgetFactory({
+        tag: "div",
+        id: { xs: "narrow", md: "wide" },
+        animate: { xs: 0, md: 200 },
+      });
+      mount(el);
+      await wait(20);
+      ok(el.id === "wide", `id at md: "${el.id}"`);
+      ok(el.style.transition !== "", "animate at md was not applied");
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
+      window.dispatchEvent(new Event("resize"));
+      await wait(20);
+      ok(el.id === "narrow", `id after crossing: "${el.id}"`);
+      ok(el.style.transition === "", `animate after crossing: "${el.style.transition}"`);
+      el.remove();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
@@ -7810,19 +7871,21 @@ async function run() {
     const seen = [];
     let unsubscribe;
     withWidth(700, () => {
-      // The remembered baseline is built inside the first subscription, so the
-      // crossing below is measured from a known step.
       unsubscribe = onBreakpointChange((name) => seen.push(name));
+      // The remembered step is module scope, so the first dispatch may be a
+      // crossing of its own: count from whatever it settled on.
       window.dispatchEvent(new Event("resize"));
-      ok(seen.length === 0, "a resize that stayed in the step fired a listener");
+      const settled = seen.length;
+      window.dispatchEvent(new Event("resize"));
+      ok(seen.length === settled, `a resize that stayed in the step fired a listener (${JSON.stringify(seen)})`);
       withWidth(800, () => window.dispatchEvent(new Event("resize")));
-      ok(seen.length === 1, `one crossing fired ${seen.length} times (expected 1)`);
-      ok(seen[0] === "md", `the crossing reported "${seen[0]}", expected "md"`);
+      ok(seen.length === settled + 1, `one crossing fired ${seen.length - settled} times (expected 1)`);
+      ok(seen[seen.length - 1] === "md", `the crossing reported "${seen[seen.length - 1]}", expected "md"`);
       withWidth(1300, () => window.dispatchEvent(new Event("resize")));
-      ok(seen.length === 2, `the second crossing fired ${seen.length - 1} times`);
+      ok(seen.length === settled + 2, `the second crossing fired ${seen.length - settled - 1} times`);
       unsubscribe();
       withWidth(800, () => window.dispatchEvent(new Event("resize")));
-      ok(seen.length === 2, "an unsubscribed listener still heard the crossing");
+      ok(seen.length === settled + 2, "an unsubscribed listener still heard the crossing");
     });
   });
 

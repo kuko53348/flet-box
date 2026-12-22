@@ -3,7 +3,7 @@ import { getPropDefinition, ATTRIBUTE_DOM_SET, PASSTHROUGH_PREFIXES, CUSTOM_PROP
 import { warnInvalidPropType } from "./warnings.js";
 import { toREM } from "./remTool.js"; // Centralized REM conversion utility
 import { resolveReactive } from "./reactiveValue.js";
-import { pick } from "../tools/breakpoints.js";
+import { isBreakpointValue, pick } from "../tools/breakpoints.js";
 
 // Hoisted: these were rebuilt on every prop of every widget.
 const FIELD_TAGS = new Set(["input", "textarea", "select"]);
@@ -61,7 +61,11 @@ export const processProps = (props, tag = "div", widgetName = null) => {
     // Resolve the reactive-prop protocol once, here. A live value must be READ
     // now so `width: count` yields a number (and gets its px/rem unit), and a
     // function must never reach a CSS assignment.
-    const value = resolveReactive(rawValue);
+    // A breakpoint map is resolved here for EVERY kind of prop the engine
+    // routes, not only styles: an attribute or a special written { xs, md }
+    // follows the screen too, and watchResponsiveProps repaints it on a crossing.
+    let value = resolveReactive(rawValue);
+    if (isBreakpointValue(value)) value = pick(value);
 
     // `style` is deliberately NOT part of the API: FletBox uses flat, aliased
     // CSS props. Fail loudly instead of silently ignoring the object.

@@ -104,6 +104,13 @@
       "Row({ children: [Text({ text: \"A\" }), Text({ text: \"B\" })] })"
     ]
   },
+  "FletBox widgets Row.columns": {
+    "prefix": "Row.columns",
+    "description": "Make a FletBox widgets Row.columns widget",
+    "body": [
+      "Row({ columns: { xs: 1, md: 3 }, gap: 8, children: [Card({ col: { xs: 1, md: 2 }, child: Text({ text: \"Wide\" }) }), Card({ child: Text({ text: \"One\" }) })] })"
+    ]
+  },
   "FletBox widgets Row.normal": {
     "prefix": "Row.normal",
     "description": "Make a FletBox widgets Row.normal widget",

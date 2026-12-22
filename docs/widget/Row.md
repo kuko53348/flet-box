@@ -26,6 +26,7 @@ const row = Row({
 
 | Prop | Type | Description |
 | --- | --- | --- |
+| `columns` | `number \| Partial<Record<'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl', number>>` | Number of grid columns. |
 | `gap` | `number \| string` | Space between children along the layout axis. |
 | `justifyContent` | `ContainerProps['justifyContent']` | Aligns children along the main axis (CSS `justify-content`). |
 | `alignItems` | `ContainerProps['alignItems']` | Aligns children across the cross axis (CSS `align-items`). |
@@ -47,6 +48,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `centerY` | `boolean` | Centres the widget vertically in stack mode. |
 | `centerX` | `boolean` | Centres the widget horizontally in stack mode. |
 | `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
+| `col` | `number \| Partial<Record<'xs' \| 'sm' \| 'md' \| 'lg' \| 'xl', number>>` | Column span this child takes in a Row with columns: a number or a breakpoint map. |
 | `z` | `number` | Alias of `zIndex`. |
 | `end` | `Size` | Logical alias of `right`, used by the stack placement shorthands. |
 | `start` | `Size` | Logical alias of `left`, used by the stack placement shorthands. |
@@ -425,6 +427,7 @@ const row = Row({
 - `justifyContent` distributes free horizontal space and `alignItems` aligns children vertically.
 - Add `wrap: true` when children should flow onto additional lines instead of shrinking.
 - `gap` sets an even space between every child.
+- `columns` turns the row into a grid: each child takes one column unless it names `col` (a number or a breakpoint map like `{ xs: 12, md: 6 }`).
 
 ## Accessibility
 
@@ -434,6 +437,7 @@ const row = Row({
 
 - The element is `display: flex` with `flex-direction: row`; passing `onPress` makes the whole row interactive.
 - Children stay in the order given and can themselves be `expand` containers that share the row's width.
+- With `columns`, children are wrapped in proportional cells and the layout is recomputed when the breakpoint crosses; `col` defaults to one column.
 
 ## Related widgets
 

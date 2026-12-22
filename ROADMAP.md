@@ -2792,6 +2792,27 @@ Verdict: every UI-only app is reproducible today; the rest need a JS ML
 equivalent or a platform bridge, not a new FletBox widget. FletBox also offers a
 shell, routing, theming and data widgets the showcase does not use.
 
+## Appendix E · Adaptive by default (vision)
+
+Every widget should answer the screen without the app repeating the same
+`pick` in every prop. The pieces, in the order they can land:
+
+1. **Every routed prop is a breakpoint map**: a style, an attribute or a
+   special written `{ xs, md }` resolves to the current step and re-resolves
+   when the window crosses one. Style props already do.
+2. **Widget-owned props too**: `columns`, `items`, `tabs` and the rest are read
+   by the widget before the factory sees them, so each widget needs the shared
+   resolver (or the factory has to hand it a resolved props object).
+3. **Row/Column as grids without a new name**: `columns: { xs: 1, md: 3 }` plus
+   a per-child `col` map, so `Row` stays `Row`.
+4. **Scaffold and the shell**: the chrome already switches at `md`; the body
+   should be told the step once (`useBreakpoint`) instead of each screen
+   guessing.
+5. **Types**: one `Adaptive<T> = T | Partial<Record<Breakpoint, T>>` used by the
+   generated prop types, so an editor knows a map is legal everywhere.
+
+The floor is still 320px wide: adaptivity is not permission to ignore it.
+
 ## Batch 203 - headless: the Tabs fixture (§9.1)
 
 The Node guard builds the navigation `Tabs` widget with its whole documented prop
@@ -3219,6 +3240,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 390 - Adaptive by default, first slices
+
+Every routed prop (style, attribute, special) can now be a breakpoint map: `processProps` resolves `{ xs, md }` against the shared table for all of them, and `watchResponsiveProps` repaints any widget carrying one when the window crosses a step (it used to watch style props only). `Row` keeps its name but gains `columns` (a number or a map) and reads `col` from each child (also a map): with columns it wraps the children in proportional cells and re-lays them out on a crossing; without it the row is exactly the flex row it was. `col` is registered as a special so a child does not paint it as junk. `isBreakpointValue` is the shared test (a plain object whose keys are all breakpoint names), so an object like `margin: { top: 8 }` is not mistaken for a map. Guard proven red first (an attribute map reached the DOM as `[object Object]`, the Row grid had no cells), then green. npm test exit 0; browser suite 1385 OK, 0 fallos; bundle baseline accepted (+1,233 B). The rest of the vision (widget-owned props, `Adaptive<T>` types, rAF batching) is Appendix E.
 
 ## Batch 389 - Display information
 
