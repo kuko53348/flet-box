@@ -113,7 +113,9 @@ export const Menu = (inputProps = {}) => {
   const activate = (index) => {
     const item = currentItems[index];
     if (!item || item.disabled || currentDisabled) return;
-    closeMenu(true);
+    // Flet's close_on_click: an item that acts without leaving the menu
+    // (a pin, a toggle) keeps it open.
+    if (item.closeOnClick !== false) closeMenu(true);
     item.onPress?. ();
   };
 
@@ -174,6 +176,13 @@ export const Menu = (inputProps = {}) => {
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }),
+          item.trailingIcon
+            ? Icon({
+                name: item.trailingIcon,
+                size: 18,
+                color: danger ? colors.dangerStrong : colors.textSecondary,
+              })
+            : null,
         ].filter(Boolean),
       });
       row.onmouseenter = () => {

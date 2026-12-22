@@ -667,7 +667,7 @@ WIDGET_DESC = {
         "tooltipDelay": "Deprecated alias of `delay`.",
     },
     "Menu": {
-        "items": "The actions, as `{ text, icon?, onPress?, disabled?, danger? }` records. `danger: true` writes the row in `colors.dangerStrong`.",
+        "items": "The actions, as `{ text, icon?, trailingIcon?, onPress?, disabled?, danger?, closeOnClick? }` records. `danger: true` writes the row in `colors.dangerStrong`; `closeOnClick: false` keeps the menu open after the action.",
         "label": "Accessible name of the trigger and of the open menu. An icon-only trigger has no visible text, so this is the name a screen reader reads.",
         "icon": "Glyph drawn in the trigger. Defaults to `more_vert`, the vertical ellipsis a row menu is recognised by.",
         "align": "Which edge of the trigger the panel lines up with. `end` keeps a menu at the right edge of a row from hanging off the sidebar.",

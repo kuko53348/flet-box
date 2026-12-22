@@ -4150,6 +4150,33 @@ async function run() {
     tabs.remove();
   });
 
+  await t("Menu: an item can keep the menu open and carry a trailing icon", async() => {
+    // Ported from Flet's MenuItemButton (close_on_click / trailing).
+    let pins = 0;
+    const menu = mount(W.Menu({
+      label: "Actions",
+      items: [
+        { text: "Pin", closeOnClick: false, trailingIcon: "push_pin", onPress: () => pins++ },
+        { text: "Close" },
+      ],
+    }));
+    menu.open();
+    await wait(30);
+    const rows = [...document.querySelectorAll('[role="menuitem"]')];
+    ok(rows.length === 2, `rows ${rows.length}`);
+    const pinRow = rows.find((row) => row.textContent.includes("Pin"));
+    ok(pinRow.textContent.includes("push_pin"), `trailing icon missing: "${pinRow.textContent}"`);
+    pinRow.click();
+    await wait(30);
+    ok(pins === 1, `onPress ${pins}`);
+    ok(document.querySelector('[role="menu"]') !== null, "the menu closed despite closeOnClick false");
+    const closeRow = [...document.querySelectorAll('[role="menuitem"]')].find((row) => row.textContent.includes("Close"));
+    closeRow.click();
+    await wait(30);
+    ok(document.querySelector('[role="menu"]') === null, "the menu stayed open on a normal item");
+    menu.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

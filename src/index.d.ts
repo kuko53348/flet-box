@@ -3303,9 +3303,13 @@ declare module 'flet-box' {
   export type MenuItem = {
     text: string;
     icon?: string;
+    /** Material icon painted after the label. */
+    trailingIcon?: string;
     onPress?: () => void;
     disabled?: boolean;
     danger?: boolean;
+    /** Keep the menu open after the item is pressed. Default `true`. */
+    closeOnClick?: boolean;
   };
 
   export interface MenuProps extends CommonProps {
