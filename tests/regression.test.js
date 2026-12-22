@@ -5609,6 +5609,36 @@ async function run() {
     slider.remove();
   });
 
+  await t("Switch: autofocus takes the focus when it is mounted", async() => {
+    const sw = mount(W.Switch({ autofocus: true, label: "Wi-Fi" }));
+    await wait(30);
+    ok(document.activeElement === sw, `active element ${document.activeElement?.tagName}`);
+    sw.remove();
+  });
+
+  await t("onBreakpointChange coalesces a burst into one frame", async() => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
+      window.dispatchEvent(new Event("resize"));
+      await wait(20);
+      const seen = [];
+      const stop = onBreakpointChange((name) => seen.push(name));
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 800 });
+      window.dispatchEvent(new Event("resize"));
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1200 });
+      window.dispatchEvent(new Event("resize"));
+      ok(seen.length === 0, `the sweep ran synchronously: ${JSON.stringify(seen)}`);
+      await wait(20);
+      ok(seen.length === 1 && seen[0] === "lg", `coalesced: ${JSON.stringify(seen)}`);
+      stop();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
@@ -8089,24 +8119,41 @@ async function run() {
 
   await t("onBreakpointChange: one call per crossing, none per pixel", async() => {
     const seen = [];
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) =>
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
     let unsubscribe;
-    withWidth(700, () => {
-      unsubscribe = onBreakpointChange((name) => seen.push(name));
-      // The remembered step is module scope, so the first dispatch may be a
-      // crossing of its own: count from whatever it settled on.
+    try {
+      setWidth(700);
       window.dispatchEvent(new Event("resize"));
+      await wait(20);
+      unsubscribe = onBreakpointChange((name) => seen.push(name));
+      window.dispatchEvent(new Event("resize"));
+      await wait(50);
       const settled = seen.length;
       window.dispatchEvent(new Event("resize"));
-      ok(seen.length === settled, `a resize that stayed in the step fired a listener (${JSON.stringify(seen)})`);
-      withWidth(800, () => window.dispatchEvent(new Event("resize")));
-      ok(seen.length === settled + 1, `one crossing fired ${seen.length - settled} times (expected 1)`);
-      ok(seen[seen.length - 1] === "md", `the crossing reported "${seen[seen.length - 1]}", expected "md"`);
-      withWidth(1300, () => window.dispatchEvent(new Event("resize")));
-      ok(seen.length === settled + 2, `the second crossing fired ${seen.length - settled - 1} times`);
+      await wait(50);
+      ok(seen.length === settled, "a resize that stayed in the step fired a listener (" + JSON.stringify(seen) + ")");
+      setWidth(800);
+      window.dispatchEvent(new Event("resize"));
+      await wait(20);
+      ok(seen.length === settled + 1, "one crossing fired " + (seen.length - settled) + " times (expected 1)");
+      ok(seen[seen.length - 1] === "md", "the crossing reported " + seen[seen.length - 1]);
+      setWidth(1300);
+      window.dispatchEvent(new Event("resize"));
+      await wait(20);
+      ok(seen.length === settled + 2, "the second crossing fired " + (seen.length - settled - 1) + " times");
       unsubscribe();
-      withWidth(800, () => window.dispatchEvent(new Event("resize")));
+      setWidth(800);
+      window.dispatchEvent(new Event("resize"));
+      await wait(20);
       ok(seen.length === settled + 2, "an unsubscribed listener still heard the crossing");
-    });
+    } finally {
+      unsubscribe?.();
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
   });
 
   await t("Scaffold: its drawer line IS BREAKPOINTS.md", () => {
@@ -11177,18 +11224,30 @@ async function run() {
     });
   });
 
-  await t("engine: a responsive prop repaints when the breakpoint crosses", () => {
-    withWidth(400, () => {
+  await t("engine: a responsive prop repaints when the breakpoint crosses", async() => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) =>
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+    try {
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(20);
       const el = WidgetFactory({ tag: "div", padding: { xs: 4, md: 16 } });
       mount(el);
       try {
-        ok(el.style.paddingTop === "0.25rem", `before: "${el.style.paddingTop}"`);
-        withWidth(1200, () => window.dispatchEvent(new Event("resize")));
-        ok(el.style.paddingTop === "1rem", `after: "${el.style.paddingTop}"`);
+        ok(el.style.paddingTop === "0.25rem", "before: " + el.style.paddingTop);
+        setWidth(1200);
+        window.dispatchEvent(new Event("resize"));
+        await wait(20);
+        ok(el.style.paddingTop === "1rem", "after: " + el.style.paddingTop);
       } finally {
         el.remove();
       }
-    });
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
   });
 
   // ------------------------------------------------- audit batch 15 (2026-12)
@@ -11956,6 +12015,7 @@ async function run() {
     try {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
       window.dispatchEvent(new Event("resize"));
+      await wait(20);
       ok(useAtLeast("md") === false, `after shrinking, useAtLeast(md) is ${useAtLeast("md")}`);
       ok(useBreakpoint() === "xs", `after shrinking, useBreakpoint is ${useBreakpoint()}`);
     } finally {

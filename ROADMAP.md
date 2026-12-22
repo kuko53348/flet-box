@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 403 - One breakpoint sweep per frame
+
+A crossing notified every listener synchronously from the resize handler: with many adaptive widgets that is one long task per event, and a drag of the window fires several. onBreakpointChange now coalesces: handleResize records the final name and schedules one requestAnimationFrame that flushes it, so a burst repaints once with the last step (intermediate steps are skipped by design). Without requestAnimationFrame it still flushes synchronously. Guards that asserted a synchronous repaint were rewritten to await a frame (and one to not race the pending flush), and a new guard proves a burst stays silent until the frame and then reports only the final step. npm test exit 0; browser suite 1400 OK, 0 fallos; bundle baseline accepted (+133 B).
+
 ## Batch 402 - Slider's rounded readout
 
 The value display and the bubble printed the raw float. `round` (default false) makes both show Math.round(value), live through `update()`, while the slider keeps its exact stored value for callbacks and aria-valuenow. Guard proven red first (`rounded "42.6"`), then green. npm test exit 0; browser suite 1398 OK, 0 fallos; bundle baseline accepted (+137 B).

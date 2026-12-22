@@ -99,21 +99,35 @@ export const pick = (input, fallback) => {
 // that rebuilt itself per pixel would resize itself into a loop the moment its
 // own layout changed the scrollbar.
 let lastName = null;
+let scheduledFrame = null;
 const listeners = new Set();
 let removeResize = null;
+
+const flush = () => {
+  scheduledFrame = null;
+  const name = lastName;
+  // A throwing listener must not stop the others (or the resize handler).
+  for (const listener of [...listeners]) {
+    try {
+      listener(name);
+    } catch (error) {
+      console.warn("[flet-box] breakpoint listener error:", error);
+    }
+  }
+};
 
 const handleResize = () => {
   const next = currentBreakpoint();
   if (next === lastName) return;
   lastName = next;
-  // A throwing listener must not stop the others (or the resize handler).
-  for (const listener of [...listeners]) {
-    try {
-      listener(next);
-    } catch (error) {
-      console.warn("[flet-box] breakpoint listener error:", error);
-    }
+  // One sweep per frame: a burst of resize events repaints once, not once per
+  // event, which matters when a crossing updates many adaptive widgets. The
+  // flush reads the final name, so intermediate steps are skipped by design.
+  if (typeof requestAnimationFrame !== "function") {
+    flush();
+    return;
   }
+  if (scheduledFrame === null) scheduledFrame = requestAnimationFrame(flush);
 };
 
 /**
