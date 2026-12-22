@@ -2232,7 +2232,8 @@ silent.
   Warn. **S**
 - **Aliases without drift**: aliases are duplicated by hand and diverge
   (`backdropFilter` covers the prefixed property, `backdropBlur` does not).
-  Derive them from the canonical row. **S/M**
+  Derive them from the canonical row. **S/M** ✅ Batch 312: `shareTargets`
+  copies the canonical row's targets, and the backdrop pair is guarded.
 - **The fallback breaks the rem contract**: an unregistered numeric CSS prop
   gets `px` (`tools.js:36-60`), while the same number on a registered prop is
   rem. **S**
@@ -3200,6 +3201,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 312 - Alias targets derive from the canonical row (§3.1)
+
+`backdropFilter` fanned out to `backdropFilter` + `WebkitBackdropFilter` while its alias `backdropBlur` wrote only the unprefixed property, so a browser that needs the prefix got nothing from the alias. `shareTargets(alias, canonical)` now copies the canonical row's targets after the literal, and `backdropBlur` is the first pair; a headless guard compares the two target sets so a future divergence fails. Guard proven red first (empty vs `backdropFilter,WebkitBackdropFilter`), then green. npm test exit 0; browser suite 1291 OK, 0 fallos; bundle baseline accepted (+143 B).
 
 ## Batch 311 - Drag callbacks are scoped specials (§3.1)
 

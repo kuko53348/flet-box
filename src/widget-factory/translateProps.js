@@ -1300,6 +1300,25 @@ export const ALL_PROPS = [
 ];
 
 // ============================================================
+// ALIAS FAN-OUT
+// ============================================================
+/**
+ * Copies a canonical row's `targets` onto its alias, so the two spellings of
+ * one CSS property cannot drift apart: a target added to one is on both.
+ * Aliases are listed here instead of repeating the array in the literal above.
+ *
+ * @param {string} alias - The alias prop name.
+ * @param {string} canonical - The row whose fan-out it inherits.
+ * @returns {void}
+ */
+const shareTargets = (alias, canonical) => {
+  const aliasRow = ALL_PROPS.find((entry) => entry.prop === alias);
+  const canonicalRow = ALL_PROPS.find((entry) => entry.prop === canonical);
+  if (aliasRow && canonicalRow?.targets) aliasRow.targets = canonicalRow.targets;
+};
+shareTargets("backdropBlur", "backdropFilter");
+
+// ============================================================
 // DERIVED MAPS
 // ============================================================
 export const PROP_MAP = Object.fromEntries(ALL_PROPS.map((p) => [p.prop, p]));

@@ -1350,7 +1350,7 @@ check(gridViaList.children.length === 2 && gridPreset.children.length === 2, "gr
 // §3.1: CSS longhands that only worked through processProps' fallback. They
 // painted, but every use also shouted UNKNOWN PROP and no unit was applied.
 const { WidgetFactory } = await import("../src/widget-factory/index.js");
-const { getPropDefinition } = await import("../src/widget-factory/translateProps.js");
+const { getPropDefinition, ALL_PROPS } = await import("../src/widget-factory/translateProps.js");
 const longhands = {
   // `outline` is deliberately absent: the focus ring belongs to the engine
   // (check-a11y forbids routing an inline outline).
@@ -1492,4 +1492,12 @@ for (const dragEvent of ["drop", "dragstart", "dragend", "dragenter", "dragleave
 check(
   heardDrags.length === 6,
   "drag events heard: " + JSON.stringify(heardDrags),
+);
+
+// §3.1: an alias declares the same fan-out as its canonical row, not its own.
+const targetsOf = (name) =>
+  (ALL_PROPS.find((entry) => entry.prop === name)?.targets ?? []).join(",");
+check(
+  targetsOf("backdropBlur") === targetsOf("backdropFilter"),
+  "backdropBlur targets " + targetsOf("backdropBlur") + " != backdropFilter " + targetsOf("backdropFilter"),
 );
