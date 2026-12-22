@@ -9,7 +9,7 @@ Use it when both sides matter at once and their share is a preference (an editor
 ## Quick start
 
 ```javascript
-import { Splitter, Text, split } from "flet-box";
+import { Splitter, Text } from "flet-box";
 
 const split = Splitter({
   start: Text({ text: "Editor" }),

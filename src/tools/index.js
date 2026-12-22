@@ -3,6 +3,7 @@ export { animation } from "./animation.js";
 export { shuffle, reverse, sort, unique, chunk } from "./array.js";
 export { border } from "./border.js";
 export { clipboard } from "./clipboard.js";
+export { share, speak, stopSpeaking, getLocation } from "./web.js";
 export { color } from "./color.js";
 export { parseCSV, toCSV } from "./csv.js";
 export { createI18n } from "./i18n.js";

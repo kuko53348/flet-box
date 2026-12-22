@@ -12394,6 +12394,28 @@
       "});"
     ]
   },
+  "FletBox modules widgets createModule.web": {
+    "prefix": "createModule.web",
+    "description": "Make a FletBox modules widgets createModule.web widget",
+    "body": [
+      "import { share, speak, stopSpeaking, getLocation } from 'flet-box';",
+      "",
+      "export const sendInvite = () => share({",
+      "    title: 'FletBox',",
+      "    text: 'Look at this UI',",
+      "    url: 'https://fletbox.dev'",
+      "});",
+      "",
+      "export const announce = (message, lang = 'en-US') => speak(message, { rate: 1, lang });",
+      "export const hush = () => stopSpeaking();",
+      "",
+      "export const whereAmI = async () => {",
+      "    const position = await getLocation({ enableHighAccuracy: true, timeout: 8000 });",
+      "    if (!position) return 'Location is unavailable';",
+      "    return position.latitude + ', ' + position.longitude;",
+      "};"
+    ]
+  },
   "FletBox modules widgets createModule.responsive": {
     "prefix": "createModule.responsive",
     "description": "Make a FletBox modules widgets createModule.responsive widget",

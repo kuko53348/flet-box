@@ -350,7 +350,7 @@ const hero = AnimatedBox({
 ### Full
 
 ```javascript
-import { AnimatedBox, Text, toast } from "flet-box";
+import { AnimatedBox, Text } from "flet-box";
 
 const toast = AnimatedBox({
   child: Text({ text: "Saved" }),

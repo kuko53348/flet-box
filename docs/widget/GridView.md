@@ -9,7 +9,7 @@ Use GridView for image galleries, product catalogs, and dashboards of equal-size
 ## Quick start
 
 ```javascript
-import { GridView, Text, grid } from "flet-box";
+import { GridView, Text } from "flet-box";
 
 const grid = GridView({
   data: ["A", "B", "C", "D"],
@@ -335,7 +335,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 ### Everyday
 
 ```javascript
-import { Card, GridView, Text, grid } from "flet-box";
+import { Card, GridView, Text } from "flet-box";
 
 const grid = GridView({
   data: products,
@@ -349,7 +349,7 @@ const grid = GridView({
 ### Full
 
 ```javascript
-import { Container, GridView, Text, grid } from "flet-box";
+import { Container, GridView, Text } from "flet-box";
 
 const grid = GridView({
   data: products,

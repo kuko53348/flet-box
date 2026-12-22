@@ -502,6 +502,23 @@ export const sampleUser = () => ({
     color: random.hexColor()
 });''',
 
+    'createModule.web': '''import { share, speak, stopSpeaking, getLocation } from 'flet-box';
+
+export const sendInvite = () => share({
+    title: 'FletBox',
+    text: 'Look at this UI',
+    url: 'https://fletbox.dev'
+});
+
+export const announce = (message, lang = 'en-US') => speak(message, { rate: 1, lang });
+export const hush = () => stopSpeaking();
+
+export const whereAmI = async () => {
+    const position = await getLocation({ enableHighAccuracy: true, timeout: 8000 });
+    if (!position) return 'Location is unavailable';
+    return position.latitude + ', ' + position.longitude;
+};''',
+
     'createModule.responsive': '''import {
     BREAKPOINTS, BREAKPOINT_NAMES, breakpointForWidth, currentBreakpoint,
     atLeast, pick, onBreakpointChange, loadFont, fontsReady,

@@ -347,7 +347,7 @@ const price = RangeSlider({
 ### Full
 
 ```javascript
-import { RangeSlider, border, colors, range } from "flet-box";
+import { RangeSlider, border, colors } from "flet-box";
 
 const range = RangeSlider({
   min: 0,

@@ -9,7 +9,7 @@ Use SnackBar to confirm a completed action or surface a brief, non-blocking noti
 ## Quick start
 
 ```javascript
-import { SnackBar, toast } from "flet-box";
+import { SnackBar } from "flet-box";
 
 const toast = SnackBar({
   message: "Saved",
@@ -46,7 +46,7 @@ const toast = SnackBar({
 ### Everyday
 
 ```javascript
-import { SnackBar, toast } from "flet-box";
+import { SnackBar } from "flet-box";
 
 const toast = SnackBar({
   message: "Changes saved",
@@ -58,7 +58,7 @@ const toast = SnackBar({
 ### Full
 
 ```javascript
-import { SnackBar, toast } from "flet-box";
+import { SnackBar } from "flet-box";
 
 const toast = SnackBar({
   message: "Could not reach the server",

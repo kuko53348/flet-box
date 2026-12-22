@@ -212,11 +212,21 @@ def known_exports() -> set[str]:
 KNOWN = known_exports()
 
 
+# A name the example itself declares is not something to import: once an
+# export shares a word with a local (`const share = Rings(...)`), the page was
+# claiming an import the example never used.
+_LOCAL_DECL = re.compile(r"\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)")
+# Comments are prose: "played share" is not a use of the `share` export.
+_CODE_COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+
+
 def imports_for(code: str) -> str:
+    source = _CODE_COMMENT.sub(" ", code)
+    declared = set(_LOCAL_DECL.findall(source))
     used = sorted(
         name
-        for name in KNOWN
-        if re.search(rf"(?<![\w-])\b{re.escape(name)}\b(?!\s*:)", code)
+        for name in KNOWN - declared
+        if re.search(rf"(?<![\w-])\b{re.escape(name)}\b(?!\s*:)", source)
     )
     if not used:
         return ""

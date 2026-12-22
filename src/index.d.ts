@@ -4241,6 +4241,42 @@ declare module 'flet-box' {
     copyWithFeedback(text: string, element: HTMLElement): void;
   };
 
+  /** Options for {@link speak}. */
+  export interface SpeechOptions {
+    rate?: number;
+    pitch?: number;
+    volume?: number;
+    lang?: string;
+    voice?: SpeechSynthesisVoice | null;
+  }
+  /** Options for {@link getLocation}. */
+  export interface LocationOptions {
+    enableHighAccuracy?: boolean;
+    timeout?: number;
+    maximumAge?: number;
+  }
+  /** A resolved position; `null` fields are the ones the device did not report. */
+  export interface LocationPosition {
+    latitude: number;
+    longitude: number;
+    accuracy: number;
+    altitude: number | null;
+    heading: number | null;
+    speed: number | null;
+    timestamp: number;
+  }
+  /**
+   * Shares a payload through the platform's share sheet.
+   * Resolves `true` when it was shared, `false` when unsupported, refused or cancelled.
+   */
+  export function share(data?: { title?: string; text?: string; url?: string; files?: File[] }): Promise<boolean>;
+  /** Speaks `text`; returns the utterance, or `null` when the platform has no speech synthesis. */
+  export function speak(text: string, options?: SpeechOptions): SpeechSynthesisUtterance | null;
+  /** Cancels anything currently being spoken. */
+  export function stopSpeaking(): void;
+  /** Reads the device position; resolves `null` when unsupported or refused. */
+  export function getLocation(options?: LocationOptions): Promise<LocationPosition | null>;
+
   /** One media entry: from the device library, or from files handed to the web scan. */
   export interface MediaItem {
     id: string;

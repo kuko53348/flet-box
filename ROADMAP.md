@@ -2735,6 +2735,28 @@ needs one:
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
 | `ReorderableListView`, `InteractiveViewer`, `SelectionArea`, `PageView` | none direct | build only if an app needs one |
 
+## Appendix D · flet-showcase classification (78 apps)
+
+Located at `~/Desktop/designe/flet-showcase` (Flet 1.1.2, 78 apps). Grouped by
+what each needs beyond Flet itself:
+
+| Group | Apps | FletBox path |
+|---|---|---|
+| UI only | 35 | existing widgets: AnimatedBox, AnimatedSwitcher, Hero, Autocomplete, PullToRefresh, SwipeToDismiss, WheelPicker, ContextMenu, FilePicker, QRCode… |
+| Data / math | 13 | Canvas + animate + Web Audio (boids, pendulum, game of life, mandelbrot, spirograph, harmonograph, signature, sql.js/duckdb-wasm) |
+| ML / vision | 9 | opencv/onnx/scikit have no browser equivalent: MediaPipe, TF.js or Transformers.js, or a backend; llama.cpp offline chat is not portable as-is |
+| Charts | 4 | Chart, CircularChart, Sparkline, RadarChart, Gauge exist (not the same API) |
+| Audio | 4 | Audio + Web Audio |
+| Maps | 4 | Maps widget exists; tiles and HTTP are the app's |
+| Native APIs | 4 | web APIs (SpeechSynthesis, DeviceOrientation, Notification) or Capacitor plugins — §9.2 is still open |
+| Ads / video | 2 | AdMob and Video exist |
+| Lottie | 1 | no widget yet (lottie-web would be the primitive) |
+| Notifications / geolocation | 2 | plugin or web API, no widget yet |
+
+Verdict: every UI-only app is reproducible today; the rest need a JS ML
+equivalent or a platform bridge, not a new FletBox widget. FletBox also offers a
+shell, routing, theming and data widgets the showcase does not use.
+
 ## Batch 203 - headless: the Tabs fixture (§9.1)
 
 The Node guard builds the navigation `Tabs` widget with its whole documented prop
@@ -3162,6 +3184,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 307 - flet-showcase registered and the web platform tools
+
+The 78-app flet-showcase was classified and is now Appendix D: 35 apps are UI-only and reproducible with existing widgets, the rest need JS ML equivalents, charts/audio/maps (which FletBox covers) or a platform bridge; no new widget is justified yet. The first missing web capability is now in the framework: `share(data)`, `speak(text, options)`/`stopSpeaking()` and `getLocation(options)` feature-detect their browser API and degrade quietly (`false`/`null`) instead of throwing, with a `createModule.web` snippet, types and runtime exports. Adding the `share` export exposed a generator bug: a doc example that declares `const share = …` (or only mentions the word in a comment) was given a fake import. `imports_for` now ignores locally declared names and comments. Guards proven red first (`share/speak/getLocation is not a function`), then green. npm test exit 0; browser suite 1291 OK, 0 fallos; bundle baseline accepted (+1,021 B).
 
 ## Batch 306 - Accordion's collapsed palette (Flet parity)
 

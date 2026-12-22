@@ -9801,6 +9801,98 @@ async function run() {
     ok(threw, ":id replaced the :idx prefix instead of failing");
   });
 
+  await t("tools: share hands the payload over and treats a cancel as false", async() => {
+    const { share } = await import("../src/tools/index.js");
+    const original = Object.getOwnPropertyDescriptor(navigator, "share");
+    let handed = null;
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async(data) => { handed = data; },
+    });
+    try {
+      const shared = await share({ title: "T", text: "hello", url: "https://fletbox.dev" });
+      ok(shared === true, "a completed share did not resolve true");
+      ok(
+        handed && handed.text === "hello" && handed.url === "https://fletbox.dev",
+        "payload lost: " + JSON.stringify(handed),
+      );
+      Object.defineProperty(navigator, "share", {
+        configurable: true,
+        value: async() => {
+          const error = new Error("cancel");
+          error.name = "AbortError";
+          throw error;
+        },
+      });
+      ok((await share({ text: "x" })) === false, "a cancelled share was not reported as false");
+    } finally {
+      if (original) Object.defineProperty(navigator, "share", original);
+      else delete navigator.share;
+    }
+  });
+
+  await t("tools: speak describes the utterance and stopSpeaking cancels it", async() => {
+    const { speak, stopSpeaking } = await import("../src/tools/index.js");
+    const synthDescriptor = Object.getOwnPropertyDescriptor(window, "speechSynthesis");
+    const utteranceDescriptor = Object.getOwnPropertyDescriptor(window, "SpeechSynthesisUtterance");
+    let spoken = null;
+    let cancelled = 0;
+    Object.defineProperty(window, "speechSynthesis", {
+      configurable: true,
+      value: { speak: (utterance) => { spoken = utterance; }, cancel: () => { cancelled += 1; } },
+    });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      configurable: true,
+      value: function(text) { this.text = text; },
+    });
+    try {
+      const utterance = speak("hola", { rate: 1.2, pitch: 0.8, lang: "es-ES" });
+      ok(spoken === utterance, "speechSynthesis.speak got another utterance");
+      ok(
+        utterance.text === "hola" && utterance.rate === 1.2 && utterance.pitch === 0.8 && utterance.lang === "es-ES",
+        "utterance options lost",
+      );
+      stopSpeaking();
+      ok(cancelled === 1, "cancel calls " + cancelled);
+    } finally {
+      if (synthDescriptor) Object.defineProperty(window, "speechSynthesis", synthDescriptor);
+      else delete window.speechSynthesis;
+      if (utteranceDescriptor) Object.defineProperty(window, "SpeechSynthesisUtterance", utteranceDescriptor);
+      else delete window.SpeechSynthesisUtterance;
+    }
+  });
+
+  await t("tools: getLocation resolves the position and quiets a refusal", async() => {
+    const { getLocation } = await import("../src/tools/index.js");
+    const original = Object.getOwnPropertyDescriptor(navigator, "geolocation");
+    let options = null;
+    Object.defineProperty(navigator, "geolocation", {
+      configurable: true,
+      value: {
+        getCurrentPosition: (onSuccess, _onError, opts) => {
+          options = opts;
+          onSuccess({ coords: { latitude: 10, longitude: 20, accuracy: 5 }, timestamp: 123 });
+        },
+      },
+    });
+    try {
+      const position = await getLocation({ enableHighAccuracy: true });
+      ok(
+        position && position.latitude === 10 && position.longitude === 20 && position.timestamp === 123,
+        "position " + JSON.stringify(position),
+      );
+      ok(options && options.enableHighAccuracy === true, "options were not forwarded");
+      Object.defineProperty(navigator, "geolocation", {
+        configurable: true,
+        value: { getCurrentPosition: (_ok, onError) => onError({ code: 1, message: "denied" }) },
+      });
+      ok((await getLocation()) === null, "a refusal did not resolve null");
+    } finally {
+      if (original) Object.defineProperty(navigator, "geolocation", original);
+      else delete navigator.geolocation;
+    }
+  });
+
 
   // ------------------------------------------------- audit batch 47 (2026-12)
   await t("tools: useBreakpoint/useAtLeast follow the breakpoint table", async() => {

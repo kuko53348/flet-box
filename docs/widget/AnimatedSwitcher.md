@@ -335,7 +335,7 @@ switcher.switchTo(Text({ text: "Listo" }));
 ### Full
 
 ```javascript
-import { AnimatedSwitcher, Card, Text, pick } from "flet-box";
+import { AnimatedSwitcher, Card, Text } from "flet-box";
 
 const panel = AnimatedSwitcher({
   content: Card({ padding: 16, child: Text({ text: "Día" }) }),
