@@ -186,6 +186,8 @@ DESC = {
     "inactiveTrackColor": "Track colour when the switch is off.",
     "thumbColor": "Knob colour when the switch is on.",
     "inactiveThumbColor": "Knob colour when the switch is off; defaults to `thumbColor`.",
+    "trackOutlineColor": "Outline colour of the track.",
+    "trackOutlineWidth": "Outline width of the track, in framework units.",
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
     "secondaryTrackValue": "Buffered value painted behind the fill, as on a media bar.",

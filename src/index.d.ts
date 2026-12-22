@@ -2052,6 +2052,10 @@ declare module 'flet-box' {
     thumbColor?: Color;
     /** Knob colour when off; defaults to `thumbColor`. */
     inactiveThumbColor?: Color;
+    /** Outline colour of the track (painted as an inset ring). */
+    trackOutlineColor?: Color;
+    /** Outline width of the track, in framework units. */
+    trackOutlineWidth?: number;
   }
   export function Switch(props: SwitchProps): FletWidget & {
     updateValue(value: boolean): void;

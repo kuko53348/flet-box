@@ -24,6 +24,8 @@ export const Switch = (props = {}) => {
     inactiveTrackColor = colors.gray300,
     thumbColor = colors.onSecondary,
     inactiveThumbColor = thumbColor,
+    trackOutlineColor = "transparent",
+    trackOutlineWidth = 0,
     label = null,
     // A switch with no words beside it is a real control (a settings row's
     // trailing toggle); the label is optional, not welded to the track.
@@ -120,6 +122,17 @@ export const Switch = (props = {}) => {
   });
   track.setAttribute("data-fb-switch-track", "");
   switchRef = track;
+
+  // The outline is an inset shadow, not a border: the knob's travel and the
+  // track's padding are measured from the box, and a border would shrink it.
+  const paintTrackOutline = () => {
+    if (!switchRef) return;
+    switchRef.style.boxShadow =
+      Number(trackOutlineWidth) > 0
+        ? `inset 0 0 0 ${toREM(trackOutlineWidth)} ${trackOutlineColor}`
+        : "";
+  };
+  paintTrackOutline();
 
   // The pressable box is the track's parent, not the track: a 32-unit pill is not
   // a Fitts target, and stretching the pill to 40 would make it look like a
@@ -220,7 +233,7 @@ export const Switch = (props = {}) => {
     }
   };
 
-  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel", "labelPosition", "thumbIcon", "activeColor", "inactiveTrackColor", "thumbColor", "inactiveThumbColor"], (next) => {
+  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel", "labelPosition", "thumbIcon", "activeColor", "inactiveTrackColor", "thumbColor", "inactiveThumbColor", "trackOutlineColor", "trackOutlineWidth"], (next) => {
     if (next.value !== undefined) {
       internalValue = Boolean(next.value);
       updateUI(internalValue);
@@ -259,6 +272,11 @@ export const Switch = (props = {}) => {
       if (next.thumbColor !== undefined) thumbColor = next.thumbColor;
       if (next.inactiveThumbColor !== undefined) inactiveThumbColor = next.inactiveThumbColor;
       updateUI(internalValue);
+    }
+    if (next.trackOutlineColor !== undefined || next.trackOutlineWidth !== undefined) {
+      if (next.trackOutlineColor !== undefined) trackOutlineColor = next.trackOutlineColor;
+      if (next.trackOutlineWidth !== undefined) trackOutlineWidth = next.trackOutlineWidth;
+      paintTrackOutline();
     }
     if (switchContainer._originalProps) switchContainer._originalProps.onPress = handleClick;
   });

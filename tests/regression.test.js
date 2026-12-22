@@ -3810,6 +3810,20 @@ async function run() {
     fallback.remove();
   });
 
+  await t("Switch: trackOutlineColor and trackOutlineWidth paint the track edge", () => {
+    // Ported from Flet's Switch (track_outline_color / track_outline_width).
+    const sw = mount(W.Switch({ trackOutlineColor: "#ff0000", trackOutlineWidth: 2 }));
+    const track = sw.querySelector("[data-fb-switch-track]");
+    ok(track.style.boxShadow.includes("0.125rem"), `width in boxShadow "${track.style.boxShadow}"`);
+    ok(/rgb\(255, 0, 0\)|#ff0000/i.test(track.style.boxShadow), `colour in boxShadow "${track.style.boxShadow}"`);
+    sw.update({ trackOutlineWidth: 0 });
+    ok(
+      track.style.boxShadow === "" || track.style.boxShadow === "none",
+      `after update "${track.style.boxShadow}"`,
+    );
+    sw.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
