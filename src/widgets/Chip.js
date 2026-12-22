@@ -39,6 +39,7 @@ import { composeUpdate } from "../utils/composeUpdate.js";
 export const Chip = (props = {}) => {
   let {
     label,
+    avatar,
     icon,
     onPress,
     onDelete,
@@ -121,6 +122,19 @@ export const Chip = (props = {}) => {
   deriveColors();
 
   const children = [];
+
+  // Optional avatar (an image, an initials badge…) before everything else.
+  let avatarEl = null;
+  if (avatar) {
+    avatarEl = WidgetFactory({
+      tag: "div",
+      display: "flex",
+      alignItems: "center",
+      flexShrink: 0,
+      child: avatar,
+    });
+    children.push(avatarEl);
+  }
 
   // Optional leading icon — inherits the chip's text color for visual consistency
   let iconEl = null;
@@ -271,7 +285,7 @@ export const Chip = (props = {}) => {
   };
   composeUpdate(
     chip,
-    ["label", "icon", "onPress", "onDelete", "variant", "color", "bgColor", "backgroundColor", "textColor", "borderColor", "size", "disabled", "selected"],
+    ["label", "icon", "onPress", "onDelete", "variant", "color", "bgColor", "backgroundColor", "textColor", "borderColor", "size", "disabled", "selected", "avatar"],
     (next) => {
       if (next.label !== undefined) {
         labelText.textContent = next.label == null ? "" : String(next.label);
@@ -281,6 +295,23 @@ export const Chip = (props = {}) => {
             "aria-label",
             next.label ? `Remove ${next.label}` : "Remove",
           );
+        }
+      }
+      if (next.avatar !== undefined) {
+        avatar = next.avatar;
+        if (avatarEl) {
+          avatarEl.remove();
+          avatarEl = null;
+        }
+        if (avatar) {
+          avatarEl = WidgetFactory({
+            tag: "div",
+            display: "flex",
+            alignItems: "center",
+            flexShrink: 0,
+            child: avatar,
+          });
+          chipContent.insertBefore(avatarEl, chipContent.firstChild);
         }
       }
       if (next.icon !== undefined) {

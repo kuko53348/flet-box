@@ -175,6 +175,7 @@ DESC = {
     "animationDuration": "Duration of the widget's animation, in milliseconds.",
     "leadingIndent": "Inset from the start edge of the line.",
     "checkColor": "Explicit ink for the tick.",
+    "avatar": "Widget painted before the chip's icon and label.",
     "fillColor": "Explicit fill ink for the widget's drawn shape: the box's plate or the radio's dot.",
     "trailingIndent": "Inset from the end edge of the line.",
     "labelPosition": "Where the label sits relative to the control's track.",

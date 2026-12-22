@@ -1461,6 +1461,8 @@ declare module 'flet-box' {
   };
 
   export interface ChipProps extends CommonProps {
+    /** Widget painted before the icon and label (an image, an initials badge…). */
+    avatar?: Widget;
     label: string;
     icon?: string;
     onPress?: () => void;

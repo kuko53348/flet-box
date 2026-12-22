@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 721694,
-    "gzip": 225959,
-    "brotli": 187631,
+    "raw": 722019,
+    "gzip": 226024,
+    "brotli": 187509,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -54,12 +54,12 @@
       "src/widgets/CodeViewer.js": 4039,
       "src/widgets/BottomSheet.js": 4032,
       "src/widgets/NavigationRail.js": 3932,
+      "src/widgets/Chip.js": 3873,
       "src/widgets/Switch.js": 3849,
       "src/widgets/Heatmap.js": 3800,
       "src/widgets/CommandPalette.js": 3720,
       "src/widgets/Autocomplete.js": 3619,
       "src/widgets/AdMob.js": 3608,
-      "src/widgets/Chip.js": 3548,
       "src/widget-factory/widgetFactory.js": 3523,
       "src/widgets/RadarChart.js": 3503,
       "src/widgets/Pagination.js": 3500,

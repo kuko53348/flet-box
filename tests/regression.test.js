@@ -4771,6 +4771,18 @@ async function run() {
     menu.remove();
   });
 
+  await t("Chip: avatar rides before the label", () => {
+    const chip = mount(W.Chip({ label: "Ada", avatar: W.Text({ text: "av" }) }));
+    const content = chip.firstElementChild;
+    ok(content.textContent.indexOf("av") === 0, `order "${content.textContent}"`);
+    chip.update({ avatar: W.Text({ text: "bv" }) });
+    ok(
+      content.textContent.startsWith("bv") && !content.textContent.includes("av"),
+      `after update "${content.textContent}"`,
+    );
+    chip.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -22,6 +22,7 @@ const tag = Chip({
 
 | Prop | Type | Description |
 | --- | --- | --- |
+| `avatar` | `Widget` | Widget painted before the chip's icon and label. |
 | `label` | `string` | Label or caption shown near the control. |
 | `icon` | `string` | Name of the icon to render. |
 | `onPress` | `() => void` | Callback fired when the widget is pressed. Alias: `onClick`. |

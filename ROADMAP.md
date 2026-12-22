@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 366 - Chip's avatar
+
+A chip could carry an icon and a delete button but not a face: `avatar` takes a widget (an image, an initials badge) and paints it before the icon and label; `update({ avatar })` swaps or removes it in place. Guard proven red first (`order "Ada"`), then green. npm test exit 0; browser suite 1362 OK, 0 fallos; bundle baseline accepted (+325 B).
+
 ## Batch 365 - Menu items' semantic label and hover focus
 
 Two item-level knobs from the menu button surface: `semanticLabel` names a row whose visible text is not enough (an icon-only action), and `focusOnHover` moves the keyboard focus with the pointer so the row under the mouse is the row Enter takes. Both live in the MenuItem record; the row already repaints its hover state, so this is one attribute and one call. Guard proven red first (`aria-label "null"`), then green. npm test exit 0; browser suite 1361 OK, 0 fallos; bundle baseline accepted (+62 B).
