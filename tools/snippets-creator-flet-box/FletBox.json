@@ -9965,6 +9965,13 @@
       "Audio({ src: \"song.mp3\" })"
     ]
   },
+  "FletBox widgets Lottie.basic": {
+    "prefix": "Lottie.basic",
+    "description": "Make a FletBox widgets Lottie.basic widget",
+    "body": [
+      "Lottie({ src: \"animation.json\", width: 200, height: 200, loop: true, autoplay: true })"
+    ]
+  },
   "FletBox widgets Audio.normal": {
     "prefix": "Audio.normal",
     "description": "Make a FletBox widgets Audio.normal widget",

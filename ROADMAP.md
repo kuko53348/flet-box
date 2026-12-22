@@ -2773,7 +2773,7 @@ what each needs beyond Flet itself:
 | Maps | 4 | Maps widget exists; tiles and HTTP are the app's |
 | Native APIs | 4 | web APIs (SpeechSynthesis, DeviceOrientation, Notification) or Capacitor plugins — §9.2 is still open |
 | Ads / video | 2 | AdMob and Video exist |
-| Lottie | 1 | no widget yet (lottie-web would be the primitive) |
+| Lottie | 1 | `Lottie` primitive ✅ 323: drives lottie-web when the app loads it |
 | Notifications / geolocation | 2 | plugin or web API, no widget yet |
 
 Verdict: every UI-only app is reproducible today; the rest need a JS ML
@@ -3207,6 +3207,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 323 - The Lottie primitive (Flet parity)
+
+`Lottie` is the first new widget from this loop and the one thing Appendix C/D kept listing as absent. It takes `animationData` or `src`, `autoplay`, `loop`, `speed`, `renderer`, the `onComplete`/`onLoop`/`onLoadError` events and drives `lottie-web` when the app has loaded it; without the library it paints a `data-lottie-missing` placeholder and warns once, because FletBox ships no third-party runtime. The element exposes play/pause/stop/setSpeed/goToAndStop/goToAndPlay/getAnimation, and `update()` rebuilds or retunes the animation. Guard proven red first (`W.Lottie is not a function`), then green with a stubbed lottie-web. npm test exit 0; browser suite 1303 OK, 0 fallos; bundle baseline accepted (+1,859 B).
 
 ## Batch 322 - Accordion's dense header and minimum height (Flet parity)
 

@@ -3672,6 +3672,33 @@ declare module 'flet-box' {
     isPlaying(): boolean;
   };
 
+  export interface LottieProps extends CommonProps {
+    /** The Lottie JSON object. */
+    animationData?: any;
+    /** URL of the animation JSON, used when `animationData` is absent. */
+    src?: string;
+    autoplay?: boolean;
+    loop?: boolean;
+    speed?: number;
+    renderer?: 'svg' | 'canvas' | 'html';
+    onComplete?: (event: Event) => void;
+    onLoop?: (event: Event) => void;
+    onLoadError?: (event: Event) => void;
+  }
+  /**
+   * A Lottie player driven through lottie-web. The app loads the library; without
+   * it the widget renders a placeholder and warns once.
+   */
+  export function Lottie(props?: LottieProps): FletWidget & {
+    play(): void;
+    pause(): void;
+    stop(): void;
+    setSpeed(value: number): void;
+    goToAndStop(value: number, isFrame?: boolean): void;
+    goToAndPlay(value: number, isFrame?: boolean): void;
+    getAnimation(): any;
+  };
+
   export interface CircularBarProps extends Omit<CommonProps, 'onClick' | 'ref' | 'gradient'> {
     value?: number;
     max?: number;

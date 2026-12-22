@@ -232,6 +232,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [KanbanBoard](KanbanBoard.md)
 - [ListTile](ListTile.md)
 - [ListView](ListView.md)
+- [Lottie](Lottie.md)
 - [Maps](Maps.md)
 - [Markdown](Markdown.md)
 - [Marquee](Marquee.md)

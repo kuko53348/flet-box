@@ -272,6 +272,7 @@ export {
   Stack,
   ListView,
   GridView,
+  Lottie,
   Text,
   Button,
   Icon,

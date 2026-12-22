@@ -77,6 +77,7 @@ const fixtures = {
   InstallButton: () => ({}),
   Video: () => ({ src: "" }),
   Audio: () => ({ src: "" }),
+  Lottie: () => ({ src: "animation.json" }),
   CircularBar: () => ({ value: 40 }),
   CircularChart: () => ({ data: [{ value: 1 }] }),
   Sparkline: () => ({ data: [1, 3, 2, 5] }),

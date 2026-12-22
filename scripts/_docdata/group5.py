@@ -270,6 +270,52 @@ const trailer = Video({
   ref: (video) => video.playVideo(),
 });''',
     },
+    "Lottie": {
+        "summary": "Plays a Lottie animation through lottie-web, with a placeholder when the library is not loaded.",
+        "when": "Use it for lightweight vector illustrations, loading states and onboarding art exported from After Effects or Figma as Lottie JSON.",
+        "related": ["AnimatedBox", "Skeleton", "Image"],
+        "tips": [
+            "lottie-web is not bundled: load it in the app (a script tag or an import that assigns window.lottie) and the widget drives it.",
+            "Pass animationData (the JSON object) or src (the URL of the JSON file); animationData wins when both are given.",
+            "The returned element exposes play, pause, stop, setSpeed, goToAndStop, goToAndPlay and getAnimation.",
+            "Without the library the widget renders an empty placeholder marked data-lottie-missing and warns once, so a missing script is visible instead of silent.",
+        ],
+        "accessibility": [
+            "A Lottie is decoration or motion: give the surrounding text the meaning, and respect prefers-reduced-motion for anything that loops.",
+        ],
+        "behavior": [
+            "The animation is destroyed and rebuilt when animationData, src or renderer changes, and destroyed on unmount.",
+            "onComplete, onLoop and onLoadError are attached to lottie-web's own events.",
+        ],
+        "basic": '''const art = Lottie({
+  src: "/animations/hello.json",
+  width: 200,
+  height: 200,
+});''',
+        "normal": '''const loader = Lottie({
+  animationData: loaderJson,
+  loop: true,
+  autoplay: true,
+  speed: 1.5,
+  width: 120,
+  height: 120,
+});''',
+        "full": '''const player = Lottie({
+  animationData: heroJson,
+  renderer: "svg",
+  loop: false,
+  autoplay: false,
+  speed: 1,
+  onComplete: () => console.log("done"),
+  onLoadError: (event) => console.warn("lottie failed", event),
+  width: "100%",
+  height: 320,
+});
+
+player.play();
+player.goToAndPlay(12);
+player.setSpeed(0.8);''',
+    },
     "Audio": {
         "summary": "A thin wrapper around the native <audio> element with reliable duration "
                    "detection, progress callbacks, and an imperative playback API. It can play "

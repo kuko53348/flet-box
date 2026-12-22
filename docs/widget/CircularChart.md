@@ -35,7 +35,7 @@ const chart = CircularChart({
 | `endAngle` | `number` | Ending angle of the arc, in degrees. |
 | `animate` | `boolean` | The `animate` value for the widget. |
 | `animationDuration` | `number` | Duration for the animation, in milliseconds. |
-| `onComplete` | `() => void` | Event handler for the `onComplete` event. |
+| `onComplete` | `() => void` | Called when a non-looping animation ends. |
 | `centerContent` | `string \| Widget \| null` | Widget rendered in the center of the circle. |
 | `showLabels` | `boolean` | Shows chart labels. |
 | `labelSize` | `number` | Size of the label. |

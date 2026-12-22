@@ -3758,6 +3758,58 @@ async function run() {
     field.remove();
   });
 
+  await t("Lottie: drives lottie-web when present and degrades to a placeholder", () => {
+    // A Lottie primitive without a dependency: the app loads lottie-web, the
+    // widget drives it, and without it the widget says so instead of throwing.
+    const calls = [];
+    const listeners = new Map();
+    const descriptor = Object.getOwnPropertyDescriptor(window, "lottie");
+    Object.defineProperty(window, "lottie", {
+      configurable: true,
+      value: {
+        loadAnimation: (config) => {
+          calls.push(config);
+          return {
+            setSpeed: (value) => calls.push(["speed", value]),
+            addEventListener: (name, fn) => listeners.set(name, fn),
+            play: () => calls.push("play"),
+            pause: () => calls.push("pause"),
+            stop: () => calls.push("stop"),
+            goToAndStop: (value, isFrame) => calls.push(["goToAndStop", value, isFrame]),
+            destroy: () => calls.push("destroy"),
+          };
+        },
+      },
+    });
+    try {
+      let completed = 0;
+      const player = mount(W.Lottie({
+        animationData: { v: "5.7.0" },
+        speed: 2,
+        onComplete: () => completed++,
+      }));
+      ok(calls.length > 0 && calls[0].animationData, "the animation data was not handed to lottie-web");
+      ok(calls[0].loop === true && calls[0].autoplay === true, "loop/autoplay defaults missing");
+      ok(calls.some((c) => Array.isArray(c) && c[0] === "speed" && c[1] === 2), "speed not applied");
+      listeners.get("complete")();
+      ok(completed === 1, `onComplete ${completed}`);
+      player.play();
+      player.pause();
+      player.stop();
+      player.goToAndStop(12);
+      ok(calls.includes("play") && calls.includes("pause") && calls.includes("stop"), "transport methods did not delegate");
+      ok(calls.some((c) => Array.isArray(c) && c[0] === "goToAndStop" && c[1] === 12), "seek did not delegate");
+      player.remove();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "lottie", descriptor);
+      else delete window.lottie;
+    }
+
+    const fallback = mount(W.Lottie({ animationData: {} }));
+    ok(fallback.querySelector("[data-lottie-missing]") !== null, "no placeholder without lottie-web");
+    fallback.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

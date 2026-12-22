@@ -31,7 +31,7 @@ const badge = AnimatedBox({
 | `preset` | `string` | The `preset` value for the widget. |
 | `leaving` | `boolean` | The `leaving` value for the widget. |
 | `autoPlay` | `boolean` | Advances automatically. |
-| `onComplete` | `() => void` | Event handler for the `onComplete` event. |
+| `onComplete` | `() => void` | Called when a non-looping animation ends. |
 | `top` | `number \| string` | Offset from the top edge. A number is pixels; a string uses any CSS unit. |
 | `right` | `number \| string` | Offset from the right edge. A number is pixels; a string uses any CSS unit. |
 | `bottom` | `number \| string` | Offset from the bottom edge. A number is pixels; a string uses any CSS unit. |

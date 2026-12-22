@@ -7,6 +7,7 @@ export { Column } from "./Column.js";
 export { Stack } from "./Stack.js";
 export { ListView } from "./ListView.js";
 export { GridView } from "./GridView.js";
+export { Lottie } from "./Lottie.js";
 export { Text } from "./Text.js";
 export { Button } from "./Button.js";
 export { Icon } from "./Icon.js";
