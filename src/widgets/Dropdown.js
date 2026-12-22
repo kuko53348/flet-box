@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon",
 ];
 
 /**
@@ -81,6 +81,7 @@ export const Dropdown = (inputProps = {}) => {
     // The panel's own box, independent of the field's width.
     menuHeight,
     menuWidth,
+    leadingIcon,
     // Type-to-narrow inside the open listbox.
     enableFilter = false,
     portal = true,
@@ -89,6 +90,7 @@ export const Dropdown = (inputProps = {}) => {
 
   let currentMenuHeight = menuHeight;
   let currentMenuWidth = menuWidth;
+  let currentLeadingIcon = leadingIcon;
   let currentEnableFilter = Boolean(enableFilter);
 
   // onPress is the canonical callback name; onChange is kept as a deprecated alias.
@@ -167,6 +169,9 @@ export const Dropdown = (inputProps = {}) => {
     if (!leftRow) return;
     while (leftRow.firstChild) leftRow.removeChild(leftRow.firstChild);
 
+    if (currentLeadingIcon) {
+      leftRow.appendChild(Icon({ name: currentLeadingIcon, size: 16 }));
+    }
     if (displayIcon) leftRow.appendChild(Text({ text: displayIcon, size: 16 }));
     leftRow.appendChild(
       Text({
@@ -204,6 +209,9 @@ export const Dropdown = (inputProps = {}) => {
   const displayIcon = selectedOption ? getIcon(selectedOption) : null;
 
   const leftContent = [];
+  if (currentLeadingIcon) {
+    leftContent.push(Icon({ name: currentLeadingIcon, size: 16, flexShrink: 0 }));
+  }
   if (displayIcon) {
     leftContent.push(
       Text({ text: displayIcon, size: 16, flexShrink: 0 }),
@@ -817,6 +825,10 @@ export const Dropdown = (inputProps = {}) => {
     if (newProps.size !== undefined && sizes[newProps.size]) {
       currentSize = sizes[newProps.size];
       needsDisplayUpdate = true;
+    }
+    if (newProps.leadingIcon !== undefined) {
+      currentLeadingIcon = newProps.leadingIcon;
+      updateDisplay();
     }
     if (newProps.menuHeight !== undefined) {
       currentMenuHeight = newProps.menuHeight;

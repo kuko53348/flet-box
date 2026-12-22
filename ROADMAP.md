@@ -3221,6 +3221,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 350 - Dropdown's leading icon
+
+`leadingIcon` paints an icon before the selected value (or the placeholder), at construction and on `update()`: the selector already rebuilt its left row on every value change, so the icon lives on that same path. Guard proven red first (left content `"Select..."`), then green. npm test exit 0; browser suite 1338 OK, 0 fallos; bundle baseline accepted (+213 B).
+
 ## Batch 349 - Input's autofocus
 
 `autofocus` is a common prop the engine routes as an attribute, but `Input` builds its native field by hand, so the attribute landed on the outer container and the field never took the focus. Input now focuses the native element from `onMount` (the element has to be in the document for focus to stick), and `update({ autofocus: true })` focuses it live. Guard proven red first (`active element BODY`), then green. npm test exit 0; browser suite 1337 OK, 0 fallos; bundle baseline accepted (+145 B).

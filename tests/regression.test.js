@@ -4374,6 +4374,17 @@ async function run() {
     field.remove();
   });
 
+  await t("Dropdown: leadingIcon paints before the value", () => {
+    // Ported from Flet's Dropdown (leading_icon).
+    const dropdown = mount(W.Dropdown({ options: ["a"], leadingIcon: "search" }));
+    const selector = dropdown.querySelector('[role="combobox"]');
+    const left = selector.children[0];
+    ok(left.textContent.includes("search"), `left content "${left.textContent}"`);
+    dropdown.update({ leadingIcon: "home" });
+    ok(left.textContent.includes("home"), `after update "${left.textContent}"`);
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

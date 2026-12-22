@@ -2143,6 +2143,8 @@ declare module 'flet-box' {
     menuWidth?: number | string;
     /** Adds a filter field to the open panel: typing narrows the options. */
     enableFilter?: boolean;
+    /** Icon painted before the selected value. */
+    leadingIcon?: string;
     portal?: boolean;
     /**
      * @deprecated Use `onPress` instead — it receives the same value.
