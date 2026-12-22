@@ -26,6 +26,8 @@ export const Carousel = (props = {}) => {
     // the first/last slide is centred instead of flush with the edge.
     viewportFraction = 1,
     padEnds = true,
+    // Flet/PageView: horizontal pages by default; vertical stacks them.
+    orientation = "horizontal",
     onIndexChange,
     // The slide to show (Flet's selected_index); update({ index }) jumps.
     index,
@@ -55,6 +57,7 @@ export const Carousel = (props = {}) => {
   let currentItems = [...items];
   let fraction = Math.min(Math.max(Number(viewportFraction) || 1, 0.05), 1);
   let padEndsOn = padEnds !== false;
+  let horizontalOn = orientation !== "vertical";
   let autoPlayOn = Boolean(autoPlay);
   let intervalMs = interval;
   let arrowsOn = Boolean(showArrows);
@@ -79,7 +82,10 @@ export const Carousel = (props = {}) => {
     trackRef.style.transition = moving ? "transform 0.3s ease-in-out" : "none";
     // The pad half-slide is what centres a peeking first/last slide.
     const pad = padEndsOn ? (1 - fraction) / 2 : 0;
-    trackRef.style.transform = `translateX(-${(currentIndex - pad) * (100 / currentItems.length)}%)`;
+    const offset = (currentIndex - pad) * (100 / currentItems.length);
+    trackRef.style.transform = horizontalOn
+      ? `translateX(-${offset}%)`
+      : `translateY(-${offset}%)`;
   };
 
   // The slide has arrived when its own transition says so, not after a
@@ -197,11 +203,21 @@ export const Carousel = (props = {}) => {
 
   const createArrow = (position, iconName, onClick) => {
     const isLeft = position === "left";
+    const isVerticalArrow = position === "top" || position === "bottom";
     return WidgetFactory({
       position: "absolute",
-      left: isLeft ? "10px" : "auto",
-      right: isLeft ? "auto" : "10px",
-      top: buttonTop,
+      ...(isVerticalArrow
+        ? {
+            left: "50%",
+            transform: "translateX(-50%)",
+            top: position === "top" ? "10px" : "auto",
+            bottom: position === "top" ? "auto" : "10px",
+          }
+        : {
+            left: isLeft ? "10px" : "auto",
+            right: isLeft ? "auto" : "10px",
+            top: buttonTop,
+          }),
       cursor: "pointer",
       backgroundColor: buttonBgColor,
       borderRadius: "50%",
@@ -241,10 +257,10 @@ export const Carousel = (props = {}) => {
 
   // The keyboard is the one way to move it that no pointer can do by accident.
   const handleKeyDown = (event) => {
-    if (event.key === "ArrowRight") {
+    if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       event.preventDefault();
       next();
-    } else if (event.key === "ArrowLeft") {
+    } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
       event.preventDefault();
       prev();
     }
@@ -258,35 +274,38 @@ export const Carousel = (props = {}) => {
 
     const track = WidgetFactory({
       display: "flex",
+      flexDirection: horizontalOn ? "row" : "column",
       transition: "transform 0.3s ease-in-out",
-      height: "100%",
-      width: `${currentItems.length * 100}%`,
+      height: horizontalOn ? "100%" : `${currentItems.length * 100}%`,
+      width: horizontalOn ? `${currentItems.length * 100}%` : "100%",
       // While it turns by itself, announcing every slide is noise; stopped, it
       // is the only way a screen reader hears that the slide changed.
       "aria-live": autoPlayOn ? "off" : "polite",
       // A horizontal drag belongs to the carousel; vertical scrolling still
       // belongs to the page.
-      touchAction: "pan-y",
+      touchAction: horizontalOn ? "pan-y" : "pan-x",
     });
     trackRef = track;
     track.setAttribute("data-fb-carousel-track", "");
 
     // Swipe: the header has always said "swipeable", but only the arrows
     // moved it. A drag past the threshold is one slide in that direction.
-    let startX = null;
+    let swipeStart = null;
     track.addEventListener("pointerdown", (event) => {
-      startX = event.clientX;
+      swipeStart = { x: event.clientX, y: event.clientY };
     });
     track.addEventListener("pointerup", (event) => {
-      if (startX === null) return;
-      const delta = event.clientX - startX;
-      startX = null;
+      if (!swipeStart) return;
+      const delta = horizontalOn
+        ? event.clientX - swipeStart.x
+        : event.clientY - swipeStart.y;
+      swipeStart = null;
       if (Math.abs(delta) < 40) return;
       if (delta < 0) next();
       else prev();
     });
     track.addEventListener("pointercancel", () => {
-      startX = null;
+      swipeStart = null;
     });
 
     currentItems.forEach((item, index) => {
@@ -294,8 +313,8 @@ export const Carousel = (props = {}) => {
         role: "group",
         "aria-roledescription": "slide",
         "aria-label": `${index + 1} de ${currentItems.length}`,
-        width: `${(100 / currentItems.length) * fraction}%`,
-        height: "100%",
+        width: horizontalOn ? `${(100 / currentItems.length) * fraction}%` : "100%",
+        height: horizontalOn ? "100%" : `${(100 / currentItems.length) * fraction}%`,
         flexShrink: 0,
         display: "flex",
         justifyContent: "center",
@@ -343,8 +362,13 @@ export const Carousel = (props = {}) => {
     container.appendChild(track);
 
     if (arrowsOn && currentItems.length > 1) {
-      container.appendChild(createArrow("left", "chevron_left", prev));
-      container.appendChild(createArrow("right", "chevron_right", next));
+      if (horizontalOn) {
+        container.appendChild(createArrow("left", "chevron_left", prev));
+        container.appendChild(createArrow("right", "chevron_right", next));
+      } else {
+        container.appendChild(createArrow("top", "keyboard_arrow_up", prev));
+        container.appendChild(createArrow("bottom", "keyboard_arrow_down", next));
+      }
     }
 
     if (dotsOn && currentItems.length > 1) {
@@ -391,7 +415,7 @@ export const Carousel = (props = {}) => {
 
   composeUpdate(
     container,
-    ["items", "onIndexChange", "index", "autoPlay", "interval", "infinite", "showArrows", "showDots", "viewportFraction", "padEnds"],
+    ["items", "onIndexChange", "index", "autoPlay", "interval", "infinite", "showArrows", "showDots", "viewportFraction", "padEnds", "orientation"],
     (nextProps) => {
       if (nextProps.onIndexChange !== undefined) indexChangeHandler = nextProps.onIndexChange;
       if (nextProps.infinite !== undefined) infiniteOn = Boolean(nextProps.infinite);
@@ -415,6 +439,10 @@ export const Carousel = (props = {}) => {
       }
       if (nextProps.padEnds !== undefined) {
         padEndsOn = nextProps.padEnds !== false;
+        rebuild = true;
+      }
+      if (nextProps.orientation !== undefined) {
+        horizontalOn = nextProps.orientation !== "vertical";
         rebuild = true;
       }
       if (rebuild) rebuildSlides();

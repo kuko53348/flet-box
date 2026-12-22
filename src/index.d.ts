@@ -3236,6 +3236,8 @@ declare module 'flet-box' {
     viewportFraction?: number;
     /** With a fraction below 1, centre the first/last slide instead of flushing it. */
     padEnds?: boolean;
+    /** `vertical` stacks the slides and turns by Y. Default `horizontal`. */
+    orientation?: 'horizontal' | 'vertical';
     items: (Widget | string | { src: string; alt?: string })[];
     autoPlay?: boolean;
     interval?: number;

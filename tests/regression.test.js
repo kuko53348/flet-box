@@ -3987,6 +3987,39 @@ async function run() {
     carousel.remove();
   });
 
+  await t("Carousel: vertical orientation stacks slides and turns by Y", async() => {
+    // Ported from Flet's PageView (horizontal: false).
+    const carousel = mount(W.Carousel({
+      items: [W.Text({ text: "1" }), W.Text({ text: "2" }), W.Text({ text: "3" })],
+      orientation: "vertical",
+      index: 1,
+    }));
+    const track = carousel.querySelector("[data-fb-carousel-track]");
+    ok(track !== null, "no track");
+    ok(track.style.flexDirection === "column", `direction "${track.style.flexDirection}"`);
+    ok(parseFloat(track.style.height) === 300, `height "${track.style.height}"`);
+    ok(
+      Math.abs(parseFloat(track.style.transform.replace(/[^0-9.-]/g, "")) + 100 / 3) < 0.01,
+      `transform "${track.style.transform}"`,
+    );
+    const slide = track.firstElementChild;
+    ok(
+      Math.abs(parseFloat(slide.style.height) - 100 / 3) < 0.01,
+      `slide height "${slide.style.height}"`,
+    );
+
+    // The keyboard listener lives on onMount, which the lifecycle observer runs
+    // after the element is connected.
+    await wait(30);
+    const press = new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true });
+    carousel.dispatchEvent(press);
+    ok(
+      carousel.getCurrentIndex() === 2,
+      `after ArrowDown ${carousel.getCurrentIndex()} prevented=${press.defaultPrevented}`,
+    );
+    carousel.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
