@@ -4789,6 +4789,12 @@ declare module 'flet-box' {
     isFullscreen(): boolean;
     /** The connection's shape; null when the platform reports nothing. */
     network(): { effectiveType: string; downlink: number; rtt: number; saveData: boolean } | null;
+    /** Locks the screen orientation where the platform allows it. */
+    lockOrientation(orientation?: string): Promise<boolean>;
+    /** Releases an orientation lock. */
+    unlockOrientation(): boolean;
+    /** The screen's own orientation, falling back to the viewport's. */
+    screenOrientation(): 'portrait' | 'landscape';
     /** Subscribes to connection changes; returns the unsubscribe. */
     onNetworkChange(callback: (network: {
       effectiveType: string;

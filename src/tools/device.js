@@ -522,6 +522,66 @@ export const device = {
     return () => connection.removeEventListener("change", handler);
   },
 
+  /**
+   * Locks the screen orientation where the platform allows it (usually only in
+   * fullscreen on mobile).
+   *
+   * @param {string} [orientation="portrait"]
+   * @returns {Promise<boolean>}
+   */
+  lockOrientation: async (orientation = "portrait") => {
+    if (
+      typeof screen === "undefined" ||
+      !screen.orientation ||
+      typeof screen.orientation.lock !== "function"
+    ) {
+      return false;
+    }
+    try {
+      await screen.orientation.lock(orientation);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  /**
+   * Releases an orientation lock.
+   *
+   * @returns {boolean}
+   */
+  unlockOrientation: () => {
+    if (
+      typeof screen === "undefined" ||
+      !screen.orientation ||
+      typeof screen.orientation.unlock !== "function"
+    ) {
+      return false;
+    }
+    try {
+      screen.orientation.unlock();
+      return true;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  /**
+   * The screen's own orientation, falling back to the viewport's.
+   *
+   * @returns {"portrait"|"landscape"}
+   */
+  screenOrientation: () => {
+    if (
+      typeof screen !== "undefined" &&
+      screen.orientation &&
+      typeof screen.orientation.type === "string"
+    ) {
+      return screen.orientation.type.startsWith("portrait") ? "portrait" : "landscape";
+    }
+    return device.orientation();
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

@@ -5223,6 +5223,30 @@ async function run() {
     }
   });
 
+  await t("tools: device orientation lock asks and releases, or says it cannot", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(screen, "orientation");
+    let locked = null;
+    let unlocked = 0;
+    Object.defineProperty(screen, "orientation", {
+      configurable: true,
+      value: {
+        type: "portrait-primary",
+        lock: async(orientation) => { locked = orientation; },
+        unlock: () => { unlocked += 1; },
+      },
+    });
+    try {
+      ok((await device.lockOrientation("landscape")) === true, "lock did not report success");
+      ok(locked === "landscape", "orientation lost: " + locked);
+      ok(device.screenOrientation() === "portrait", "screenOrientation " + device.screenOrientation());
+      ok(device.unlockOrientation() === true && unlocked === 1, "unlock did not run");
+    } finally {
+      if (descriptor) Object.defineProperty(screen, "orientation", descriptor);
+      else delete screen.orientation;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

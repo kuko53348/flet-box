@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 386 - Orientation lock
+
+A game or a video may want the phone held one way: `lockOrientation(orientation)` asks the Screen Orientation API (usually only honoured in fullscreen) and resolves whether it worked, `unlockOrientation()` releases it, and `screenOrientation()` reads the screen's own type, falling back to the viewport's. Refused or missing API is a false, never a throw. Methods of `device`, so the helper count does not move. Guard proven red first (`device.lockOrientation is not a function`), then green with a stubbed orientation (the requested value, the unlock, the reported type). npm test exit 0; browser suite 1380 OK, 0 fallos; bundle baseline accepted (+565 B).
+
 ## Batch 385 - Network information
 
 Choosing a video quality or skipping a prefetch needs to know what the connection is: `network()` reports the effective type, downlink, RTT and saveData from the Network Information API (null where it does not exist), and `onNetworkChange(callback)` subscribes to its change event and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.network is not a function`), then green with a stubbed connection (the shape, one change, the released listener) and the unsupported case. npm test exit 0; browser suite 1379 OK, 0 fallos; bundle baseline accepted (+420 B).
