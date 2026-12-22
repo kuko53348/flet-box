@@ -5103,6 +5103,32 @@ async function run() {
     }
   });
 
+  await t("tools: device storage estimate and persistence degrade quietly", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "storage");
+    Object.defineProperty(navigator, "storage", {
+      configurable: true,
+      value: {
+        estimate: async() => ({ usage: 1000, quota: 4000 }),
+        persist: async() => true,
+      },
+    });
+    try {
+      const estimate = await device.storageEstimate();
+      ok(
+        estimate && estimate.usage === 1000 && estimate.quota === 4000 && estimate.available === 3000,
+        "estimate " + JSON.stringify(estimate),
+      );
+      ok((await device.persistStorage()) === true, "persist did not report success");
+      Object.defineProperty(navigator, "storage", { configurable: true, value: undefined });
+      ok((await device.storageEstimate()) === null, "an unsupported platform returned an estimate");
+      ok((await device.persistStorage()) === false, "an unsupported platform persisted");
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, "storage", descriptor);
+      else delete navigator.storage;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

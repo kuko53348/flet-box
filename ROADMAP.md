@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 382 - Storage space and persistence
+
+The storage services could save but not say how much room there was: `storageEstimate()` reads the Storage API and reports usage, quota and what is left (null where it cannot estimate), and `persistStorage()` asks the platform to keep the origin's data instead of evicting it (false when unsupported or refused). Methods of `device`, so the helper count does not move. Guard proven red first (`device.storageEstimate is not a function`), then green with a stubbed Storage API (the numbers, the persist answer) and the unsupported case. npm test exit 0; browser suite 1376 OK, 0 fallos; bundle baseline accepted (+449 B).
+
 ## Batch 381 - Permission state
 
 Before asking the camera or the location, an app should know whether the answer is already no. `device.permission(name)` queries the Permissions API and resolves `granted`, `denied`, `prompt`, or `unknown` when the platform has no Permissions API or rejects the name. A method of `device`, so the helper count does not move. Guard proven red first (`device.permission is not a function`), then green for a granted query (name forwarded) and a rejected one. npm test exit 0; browser suite 1375 OK, 0 fallos; bundle baseline accepted (+219 B).

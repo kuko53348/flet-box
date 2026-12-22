@@ -4773,6 +4773,10 @@ declare module 'flet-box' {
     onLocaleChange(callback: () => void): () => void;
     /** The state of one platform permission, or "unknown" when it cannot be asked. */
     permission(name: string): Promise<'granted' | 'denied' | 'prompt' | 'unknown'>;
+    /** Space the origin may use; null when the platform cannot estimate it. */
+    storageEstimate(): Promise<{ usage: number; quota: number; available: number } | null>;
+    /** Asks the platform to keep this origin's storage; false when unsupported or refused. */
+    persistStorage(): Promise<boolean>;
     /** Subscribes to battery changes; returns the unsubscribe. */
     onBatteryChange(callback: (battery: {
       level: number;

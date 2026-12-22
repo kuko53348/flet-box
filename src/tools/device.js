@@ -387,6 +387,49 @@ export const device = {
     }
   },
 
+  /**
+   * How much space the origin may use, from the Storage API.
+   *
+   * @returns {Promise<{usage: number, quota: number, available: number}|null>}
+   *   null when the platform cannot estimate it.
+   */
+  storageEstimate: async () => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.storage ||
+      typeof navigator.storage.estimate !== "function"
+    ) {
+      return null;
+    }
+    try {
+      const { usage = 0, quota = 0 } = await navigator.storage.estimate();
+      return { usage, quota, available: Math.max(0, quota - usage) };
+    } catch (error) {
+      return null;
+    }
+  },
+
+  /**
+   * Asks the platform to keep this origin's storage instead of letting it be
+   * evicted.
+   *
+   * @returns {Promise<boolean>} false when unsupported or refused.
+   */
+  persistStorage: async () => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.storage ||
+      typeof navigator.storage.persist !== "function"
+    ) {
+      return false;
+    }
+    try {
+      return await navigator.storage.persist();
+    } catch (error) {
+      return false;
+    }
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({
