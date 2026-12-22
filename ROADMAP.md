@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 392 - Adaptive, documented everywhere
+
+The adaptive prop maps existed in code and type but not in the places a reader looks: COMMON_PROPS now has the canonical "Adaptive values" section (map syntax, the five widths, nearest-smaller inheritance, the object rule, `adaptive: false`, Row's `columns`/`col`), device.md's Breakpoints section links it, and the rules skill (R4), the design skill's phone-range rule, the app AGENTS template and AGENTS_FOR_CODE_GEN's phone rule each carry the short form. npm test exit 0; docs and skills gates pass; no runtime change.
+
 ## Batch 391 - Adaptive by default: types and the opt-out
 
 The runtime accepted breakpoint maps on every routed prop but the types only said so for a handful: 37 layout props (padding/margin/width/height/gap/fontSize/borderRadius/position sides/display/flex/align...) now read `Adaptive<T>`, a value or its per-breakpoint map. `adaptive` is the switch: true by default; with false a map is refused with a warning instead of being applied, and the breakpoint subscription is stopped (or restarted) when it changes, so a widget can opt out at runtime. Row's grid reads the same flag. Guard proven red first (an attribute map reached the DOM as `[object Object]`; `adaptive: false` still applied a map), then green. npm test exit 0; browser suite 1385 OK, 0 fallos; bundle baseline accepted (+292 B).

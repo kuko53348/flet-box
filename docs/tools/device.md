@@ -57,6 +57,10 @@ next question, "which layout does that width ask for". One table answers it, and
 `md` is 768 — the same line `Scaffold` draws between a drawer and a
 permanent sidebar, so a screen and its shell cannot disagree.
 
+These are also the names a prop map uses: `padding: { xs: 8, md: 16 }` is
+`pick` applied by the engine, on every widget (see
+[common props](../widget/COMMON_PROPS.md#adaptive-values)).
+
 | Function | Signature | Description |
 | --- | --- | --- |
 | `BREAKPOINTS` | `{ xs, sm, md, lg, xl }` | The widths in **CSS pixels** (0 · 560 · 768 · 1024 · 1280). A viewport is not a framework unit: it does not scale with the reader's font, and pretending otherwise puts a phone layout on a desktop. |

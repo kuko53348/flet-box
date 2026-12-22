@@ -72,7 +72,9 @@ where the longer argument lives.
 8. **Every interaction has four states.** hover, focus, active and disabled
    come from the engine's props — do not re-implement them per widget. (12)
 9. **The phone range is the test device.** From 320×568 to 430×932 nothing
-   overflows, nothing is clipped, nothing scrolls sideways. (16)
+   overflows, nothing is clipped, nothing scrolls sideways. A value that changes
+   with the width is a breakpoint map on the prop
+   (`padding: { xs: 16, md: 24 }`), not a second screen. (16)
 10. **One screen per file, one component per file.** A file exporting two
     widgets is a file nobody finds later.
 

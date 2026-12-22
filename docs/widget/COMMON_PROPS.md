@@ -20,6 +20,41 @@ you will recognize these props on every widget.
 - **Unitless props** (`opacity`, `zIndex`, `weight`, colors, `flex`, …) take their
   value directly with no unit appended.
 
+## Adaptive values
+
+Every prop the engine routes also accepts a **breakpoint map**:
+
+```javascript
+Container({
+  padding: { xs: 8, md: 16 },
+  columns: { xs: 1, md: 3 },
+  id: { xs: "compact", md: "full" },
+});
+```
+
+The map is resolved against the framework's one width table and re-resolved when
+the window crosses a step (the same shared listener `Scaffold` uses):
+
+| name | width |
+| --- | --- |
+| `xs` | 0 |
+| `sm` | 560 |
+| `md` | 768 |
+| `lg` | 1024 |
+| `xl` | 1280 |
+
+A step the map does not name inherits the nearest smaller one, so
+`{ xs: 8, md: 16 }` is 8 below 768 and 16 from there up. An object counts as a
+map only when every key is a breakpoint name: `margin: { top: 8 }` keeps its
+own meaning.
+
+Adaptivity is on by default. Pass `adaptive: false` (or
+`update({ adaptive: false })`) to keep a widget's values fixed: a map on such a
+widget is refused with a warning instead of being applied. `Row` uses the same
+maps for its grid (`columns` and each child's `col`). The helpers are
+`atLeast`, `pick`, `currentBreakpoint`, `onBreakpointChange`, `useBreakpoint`
+and `useAtLeast` (see [device](../tools/device.md)).
+
 ## Aliases (multi-dialect props)
 
 FletBox intentionally accepts several spellings for the same thing, so developers

@@ -79,6 +79,13 @@ out of the DOM (`offsetWidth`, `getBoundingClientRect`, scroll offsets), the
 hairline `borderWidth`, and a virtualised row's math in px space. Never write a
 `'16px'` string for something that should scale.
 
+Any prop can also take a **breakpoint map**: `padding: { xs: 8, md: 16 }`. The
+engine resolves it against the one width table and re-resolves it when the window
+crosses a step, for styles, attributes and specials alike. Adaptivity is on by
+default; `adaptive: false` keeps a widget's values fixed and refuses its maps
+with a warning. The full table and rules are in
+`docs/widget/COMMON_PROPS.md`.
+
 ## R5 State, and one way to re-render
 
 State is key-based RAM with subscribers: `useState('cart', 0)` returns the value

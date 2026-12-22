@@ -434,6 +434,10 @@ Compose at 360 and prove the screen at each width below, in portrait:
 | 412 × 915 | Pixel 7 | large Android |
 | 430 × 932 | iPhone 14/15 Pro Max | **the ceiling** — no measure so wide it loses the eye |
 
+- A value that changes with the width is one prop with a map
+  (`padding: { xs: 16, md: 24 }`), not a second screen: the engine re-resolves
+  it on the crossing. Reserve `atLeast` for decisions the map cannot express
+  (which widget, not which value).
 - At 320 nothing overflows or clips: `scrollWidth <= clientWidth` on the page
   and on every bar, and no label ellipsized because its row ran out of room.
 - A heading whose text the app does not control — a lesson name, a chapter, a
