@@ -5073,6 +5073,36 @@ async function run() {
     }
   });
 
+  await t("tools: device.permission reports the platform state or unknown", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "permissions");
+    let asked = null;
+    Object.defineProperty(navigator, "permissions", {
+      configurable: true,
+      value: {
+        query: async({ name }) => {
+          asked = name;
+          return { state: "granted" };
+        },
+      },
+    });
+    try {
+      ok((await device.permission("geolocation")) === "granted", "state lost");
+      ok(asked === "geolocation", "name lost: " + asked);
+      Object.defineProperty(navigator, "permissions", {
+        configurable: true,
+        value: { query: async() => { throw new Error("unsupported"); } },
+      });
+      ok(
+        (await device.permission("nope")) === "unknown",
+        "a rejected query did not answer unknown",
+      );
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, "permissions", descriptor);
+      else delete navigator.permissions;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

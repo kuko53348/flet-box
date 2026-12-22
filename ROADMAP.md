@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 381 - Permission state
+
+Before asking the camera or the location, an app should know whether the answer is already no. `device.permission(name)` queries the Permissions API and resolves `granted`, `denied`, `prompt`, or `unknown` when the platform has no Permissions API or rejects the name. A method of `device`, so the helper count does not move. Guard proven red first (`device.permission is not a function`), then green for a granted query (name forwarded) and a rejected one. npm test exit 0; browser suite 1375 OK, 0 fallos; bundle baseline accepted (+219 B).
+
 ## Batch 380 - Locale, direction and time zone
 
 An app that says hola needs to know it should. `device.locale()` reports the reader's language, the full language list, the resolved time zone and the text direction (RTL for ar, he, fa, ur and the other right-to-left base languages, whatever the region); `device.onLocaleChange(callback)` subscribes to the platform's languagechange and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.locale is not a function`), then green with a stubbed navigator.language (ar-EG reads as rtl) and a dispatched language change. npm test exit 0; browser suite 1374 OK, 0 fallos; bundle baseline accepted (+605 B).

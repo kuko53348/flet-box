@@ -362,6 +362,31 @@ export const device = {
     return () => window.removeEventListener("languagechange", callback);
   },
 
+  /**
+   * The state of one platform permission ("geolocation", "notifications",
+   * "camera", "microphone", "clipboard-read"...).
+   *
+   * @param {string} name
+   * @returns {Promise<"granted"|"denied"|"prompt"|"unknown">}
+   */
+  permission: async (name) => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.permissions ||
+      typeof navigator.permissions.query !== "function"
+    ) {
+      return "unknown";
+    }
+    try {
+      const status = await navigator.permissions.query({ name });
+      return status.state;
+    } catch (error) {
+      // An unknown permission name rejects; that is not something to throw at
+      // the app.
+      return "unknown";
+    }
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

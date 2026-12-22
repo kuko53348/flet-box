@@ -4771,6 +4771,8 @@ declare module 'flet-box' {
     locale(): { language: string; languages: string[]; timeZone: string; direction: 'ltr' | 'rtl' };
     /** Subscribes to the platform's language change; returns the unsubscribe. */
     onLocaleChange(callback: () => void): () => void;
+    /** The state of one platform permission, or "unknown" when it cannot be asked. */
+    permission(name: string): Promise<'granted' | 'denied' | 'prompt' | 'unknown'>;
     /** Subscribes to battery changes; returns the unsubscribe. */
     onBatteryChange(callback: (battery: {
       level: number;
