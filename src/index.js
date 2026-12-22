@@ -273,6 +273,7 @@ export {
   ListView,
   GridView,
   Lottie,
+  InteractiveViewer,
   Text,
   Button,
   Icon,

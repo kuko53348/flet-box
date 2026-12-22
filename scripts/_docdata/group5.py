@@ -316,6 +316,49 @@ player.play();
 player.goToAndPlay(12);
 player.setSpeed(0.8);''',
     },
+    "InteractiveViewer": {
+        "summary": "A clipped pan/zoom surface: drag to move the content, wheel or pinch to scale it, with the transform readable from code.",
+        "when": "Use it for a photo or map-like canvas the reader explores, a zoomable diagram, or any content that does not fit its box.",
+        "related": ["Image", "Canvas", "Maps"],
+        "tips": [
+            "scale is the starting zoom; minScale and maxScale bound the gesture and the programmatic zoom.",
+            "panEnabled and scaleEnabled turn each half off independently (a zoom-only chart, a pan-only strip).",
+            "onTransform receives { scale, x, y } after every change, so an app can show the zoom level or persist it.",
+            "The element exposes reset, zoomIn, zoomOut and getTransform for toolbar buttons.",
+        ],
+        "accessibility": [
+            "The content is still the content: keep its own labels and alt text, and do not hide text behind the zoom.",
+        ],
+        "behavior": [
+            "One pointer pans, two pointers pinch, and the wheel zooms around the cursor, not the centre.",
+            "The child is replaced by update({ child }); the transform survives it.",
+        ],
+        "basic": '''const viewer = InteractiveViewer({
+  child: Image({ src: "/photos/plan.jpg" }),
+  height: 360,
+});''',
+        "normal": '''const viewer = InteractiveViewer({
+  child: Canvas({ width: 800, height: 800, paint: draw }),
+  minScale: 0.5,
+  maxScale: 6,
+  onTransform: ({ scale }) => console.log("zoom", scale),
+});''',
+        "full": '''const viewer = InteractiveViewer({
+  child: Image({ src: "/photos/map.jpg", fit: "contain" }),
+  width: "100%",
+  height: 480,
+  scale: 1.5,
+  minScale: 0.8,
+  maxScale: 8,
+  panEnabled: true,
+  scaleEnabled: true,
+  onTransform: ({ scale, x, y }) => console.log(scale, x, y),
+});
+
+viewer.zoomIn();
+viewer.zoomOut();
+viewer.reset();''',
+    },
     "Audio": {
         "summary": "A thin wrapper around the native <audio> element with reliable duration "
                    "detection, progress callbacks, and an imperative playback API. It can play "

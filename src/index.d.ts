@@ -3703,6 +3703,29 @@ declare module 'flet-box' {
     getAnimation(): any;
   };
 
+  export interface InteractiveViewerProps extends CommonProps {
+    /** The content to move and scale. */
+    child?: Widget;
+    /** Initial scale. */
+    scale?: number;
+    /** Smallest scale the gesture may reach. */
+    minScale?: number;
+    /** Largest scale the gesture may reach. */
+    maxScale?: number;
+    /** Whether dragging moves the content. */
+    panEnabled?: boolean;
+    /** Whether wheel and pinch scale the content. */
+    scaleEnabled?: boolean;
+    /** Called with `{ scale, x, y }` after every change. */
+    onTransform?: (transform: { scale: number; x: number; y: number }) => void;
+  }
+  export function InteractiveViewer(props?: InteractiveViewerProps): FletWidget & {
+    reset(): void;
+    zoomIn(): void;
+    zoomOut(): void;
+    getTransform(): { scale: number; x: number; y: number };
+  };
+
   export interface CircularBarProps extends Omit<CommonProps, 'onClick' | 'ref' | 'gradient'> {
     value?: number;
     max?: number;

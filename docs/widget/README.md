@@ -228,6 +228,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Input](Input.md)
 - [Inspector](Inspector.md)
 - [InstallButton](InstallButton.md)
+- [InteractiveViewer](InteractiveViewer.md)
 - [JoinedGroup](JoinedGroup.md)
 - [KanbanBoard](KanbanBoard.md)
 - [ListTile](ListTile.md)

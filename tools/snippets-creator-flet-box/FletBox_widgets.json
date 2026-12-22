@@ -2693,6 +2693,13 @@
       "Lottie({ src: \"animation.json\", width: 200, height: 200, loop: true, autoplay: true })"
     ]
   },
+  "FletBox widgets InteractiveViewer.basic": {
+    "prefix": "InteractiveViewer.basic",
+    "description": "Make a FletBox widgets InteractiveViewer.basic widget",
+    "body": [
+      "InteractiveViewer({ child: Image({ src: \"photo.jpg\" }), height: 320 })"
+    ]
+  },
   "FletBox widgets Audio.normal": {
     "prefix": "Audio.normal",
     "description": "Make a FletBox widgets Audio.normal widget",

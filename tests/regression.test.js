@@ -3824,6 +3824,32 @@ async function run() {
     sw.remove();
   });
 
+  await t("InteractiveViewer pans, zooms and exposes its transform", () => {
+    // Ported from Flet's InteractiveViewer: a clipped surface the reader can
+    // drag and zoom, with the transform readable from code.
+    const viewer = mount(W.InteractiveViewer({
+      width: 200,
+      height: 200,
+      child: W.Container({ width: 100, height: 100, bgColor: colors.primary }),
+    }));
+    const content = viewer.querySelector("[data-fb-interactive-content]");
+    ok(content !== null, "no content layer");
+
+    viewer.dispatchEvent(new WheelEvent("wheel", { deltaY: -200, clientX: 100, clientY: 100, bubbles: true, cancelable: true }));
+    ok(viewer.getTransform().scale > 1, `scale after wheel ${viewer.getTransform().scale}`);
+
+    viewer.reset();
+    viewer.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 10, clientY: 10, bubbles: true }));
+    viewer.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 30, clientY: 25, bubbles: true }));
+    viewer.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 30, clientY: 25, bubbles: true }));
+    const moved = viewer.getTransform();
+    ok(moved.x === 20 && moved.y === 15, `pan ${JSON.stringify(moved)}`);
+
+    viewer.update({ scale: 2 });
+    ok(viewer.getTransform().scale === 2, `scale after update ${viewer.getTransform().scale}`);
+    viewer.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

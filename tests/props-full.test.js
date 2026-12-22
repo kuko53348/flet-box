@@ -771,6 +771,17 @@ const widgetConfigs = {
     onEnd: () => {},
     onLoad: () => {},
   }),
+  InteractiveViewer: () => ({
+    child: T("zoomable"),
+    scale: 1.5,
+    minScale: 0.5,
+    maxScale: 4,
+    panEnabled: true,
+    scaleEnabled: true,
+    onTransform: () => {},
+    width: 240,
+    height: 180,
+  }),
   Lottie: () => ({
     animationData: {},
     src: "animation.json",

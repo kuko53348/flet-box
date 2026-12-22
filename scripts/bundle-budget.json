@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 700950,
-    "gzip": 219092,
-    "brotli": 181893,
+    "raw": 703844,
+    "gzip": 220092,
+    "brotli": 182682,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23414,
@@ -18,7 +18,7 @@
       "src/navigations/Router.js": 9241,
       "src/widgets/CircularChart.js": 9194,
       "src/widgets/Dropdown.js": 9141,
-      "src/index.js": 8812,
+      "src/index.js": 8837,
       "src/widgets/SettingsScreen.js": 8648,
       "src/widgets/Modal.js": 8186,
       "src/widgets/Accordion.js": 7401,
@@ -81,6 +81,7 @@
       "src/widgets/Waveform.js": 2906,
       "src/widgets/TimePicker.js": 2899,
       "src/widgets/Inspector.js": 2893,
+      "src/widgets/InteractiveViewer.js": 2869,
       "src/widgets/Radio.js": 2850,
       "src/animations/ParallaxBox.js": 2845,
       "src/widgets/Gauge.js": 2844,
@@ -254,6 +255,6 @@
   "demo": {
     "raw": 172197,
     "gzip": 48772,
-    "brotli": 42178
+    "brotli": 42236
   }
 }

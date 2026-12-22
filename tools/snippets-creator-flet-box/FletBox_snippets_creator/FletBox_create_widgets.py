@@ -1237,6 +1237,7 @@ map.setFollowUser(true);''',
 
 'Audio.basic': 'Audio({ src: "song.mp3" })',
 'Lottie.basic': 'Lottie({ src: "animation.json", width: 200, height: 200, loop: true, autoplay: true })',
+'InteractiveViewer.basic': 'InteractiveViewer({ child: Image({ src: "photo.jpg" }), height: 320 })',
 'Audio.normal': 'Audio({ src: "https://example.com/audio.mp3", controls: true, volume: 0.8 })',
 'Audio.full': '''Audio({
     src: "podcast.mp3",

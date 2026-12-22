@@ -78,6 +78,7 @@ const fixtures = {
   Video: () => ({ src: "" }),
   Audio: () => ({ src: "" }),
   Lottie: () => ({ src: "animation.json" }),
+  InteractiveViewer: () => ({ child: W.Text({ text: "viewer" }) }),
   CircularBar: () => ({ value: 40 }),
   CircularChart: () => ({ data: [{ value: 1 }] }),
   Sparkline: () => ({ data: [1, 3, 2, 5] }),
