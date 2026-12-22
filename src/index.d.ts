@@ -1599,6 +1599,8 @@ declare module 'flet-box' {
     showValue?: boolean;
     /** Value bubble over the thumb while dragging: `true` for the live value, or the text to show. */
     valueLabel?: boolean | string;
+    /** Round the value the readout and the bubble show. */
+    round?: boolean;
     valuePrefix?: string;
     valueSuffix?: string;
     showMarks?: boolean;

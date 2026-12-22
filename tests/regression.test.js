@@ -5602,6 +5602,13 @@ async function run() {
     rail.remove();
   });
 
+  await t("Slider: round paints the value as a whole number", () => {
+    const slider = mount(W.Slider({ value: 42.6, showValue: true, round: true }));
+    ok(slider.textContent.includes("43"), `rounded "${slider.textContent}"`);
+    ok(!slider.textContent.includes("42.6"), `raw "${slider.textContent}"`);
+    slider.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

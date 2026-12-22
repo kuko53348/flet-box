@@ -41,6 +41,7 @@ const volume = Slider({
 | `secondaryTrackColor` | `Color` | Colour of the buffered track behind the fill. |
 | `showValue` | `boolean` | Shows the numeric value next to the indicator. |
 | `valueLabel` | `boolean \| string` | Value bubble over the thumb while dragging: `true` for the live value, or the text to show. |
+| `round` | `boolean` | Round the value the readout and the bubble show. |
 | `valuePrefix` | `string` | Text prepended before the displayed value. |
 | `valueSuffix` | `string` | Text appended after the displayed value. |
 | `showMarks` | `boolean` | Controls whether the marks is shown. |

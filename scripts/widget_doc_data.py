@@ -220,6 +220,7 @@ DESC = {
     "trackOutlineWidth": "Outline width of the track, in framework units.",
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
+    "round": "Round the value the readout and the bubble show.",
     "secondaryTrackValue": "Buffered value painted behind the fill, as on a media bar.",
     "interaction": "What a press and a move may do: tap-and-slide (default), tap-only, slide-only or slide-thumb.",
     "secondaryTrackColor": "Colour of the buffered track behind the fill.",

@@ -22,7 +22,7 @@ const SLIDER_PROP_KEYS = [
   "width", "height", "thumbSize",
   "color", "trackColor", "thumbColor", "orientation", "inverted",
   "showValue", "valueLabel", "valuePrefix", "valueSuffix", "showMarks", "marks",
-  "divisions", "secondaryTrackValue", "secondaryTrackColor", "interaction",
+  "divisions", "secondaryTrackValue", "secondaryTrackColor", "interaction", "round",
   "striped", "animatedStripes", "stripeColor", "glow",
   "onChanged", "onPress", "onChangeEnd",
   // `update({ value, silent: true })` moves the thumb without pretending the
@@ -138,6 +138,8 @@ export const Slider = (props = {}) => {
     secondaryTrackColor = colors.primaryBg,
     // Text and marks
     showValue = false,
+    // The bubble and the readout show a whole number.
+    round = false,
     valueLabel,
     valuePrefix = "",
     valueSuffix = "",
@@ -228,12 +230,15 @@ export const Slider = (props = {}) => {
     ...rest,
   });
 
+  /** The value as the readout shows it. */
+  const shownValue = () => (round ? Math.round(currentValue) : currentValue);
+
   // ---------- Value display ----------
   let valueDisplay = null;
   if (showValue) {
     valueDisplay = WidgetFactory({
       tag: "div",
-      textContent: `${valuePrefix}${currentValue}${valueSuffix}`,
+      textContent: `${valuePrefix}${shownValue()}${valueSuffix}`,
       fontSize: 14,
       color: colors.textSecondary,
       textAlign: "center",
@@ -548,11 +553,11 @@ export const Slider = (props = {}) => {
     paintSecondaryTrack();
     updateThumbPosition();
     if (valueDisplay) {
-      valueDisplay.textContent = `${valuePrefix}${currentValue}${valueSuffix}`;
+      valueDisplay.textContent = `${valuePrefix}${shownValue()}${valueSuffix}`;
     }
     if (valueBubble) {
       valueBubble.textContent =
-        valueLabel === true ? `${valuePrefix}${currentValue}${valueSuffix}` : String(valueLabel);
+        valueLabel === true ? `${valuePrefix}${shownValue()}${valueSuffix}` : String(valueLabel);
     }
     if (showMarks && marksContainer) {
       renderMarks();
@@ -898,6 +903,7 @@ export const Slider = (props = {}) => {
     assign("thumbColor", (v) => { thumbColor = v; thumb.style.backgroundColor = v; });
     assign("orientation", (v) => { orientation = v; });
     assign("inverted", (v) => { inverted = v; });
+    assign("round", (v) => { round = v; });
     assign("interaction", (v) => {
       currentInteraction = INTERACTIONS.includes(v) ? v : "tap-and-slide";
     });
