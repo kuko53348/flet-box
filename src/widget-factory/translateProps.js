@@ -1113,7 +1113,15 @@ export const ALL_PROPS = [
   { prop: "innerColor", domProp: "innerColor", type: "special" },
   { prop: "centerContent", domProp: "centerContent", type: "special" },
   { prop: "cornerRadius", domProp: "cornerRadius", type: "special" },
-  { prop: "tooltip", domProp: "tooltip", type: "special" },
+  // CircularBar reads it as its canvas title; everywhere else the native
+  // HTML tooltip is exactly what the caller asked for.
+  {
+    prop: "tooltip",
+    domProp: "tooltip",
+    type: "special",
+    widgets: ["CircularBar"],
+    fallback: { prop: "tooltip", domProp: "title", type: "attribute" },
+  },
   { prop: "subtitleColor", domProp: "subtitleColor", type: "special" },
   { prop: "subtitleSize", domProp: "subtitleSize", type: "special" },
   { prop: "markers", domProp: "markers", type: "special" },

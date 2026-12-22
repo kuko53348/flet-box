@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 408 - The tooltip fallback
+
+`tooltip` is a special only CircularBar reads; on every other widget it was stored and dropped in silence. It is now widget-scoped with the native title attribute as its fallback, so `ProgressBar({ tooltip: "Downloading" })` (and any widget) gets the platform tooltip while CircularBar keeps its canvas title. Guard proven red first (no title attribute), then green in headless. npm test exit 0; browser suite 1404 OK, 0 fallos; bundle baseline accepted (+83 B).
+
 ## Batch 407 - Tabs' scrollable strip
 
 A long tab bar squeezed every label (fullWidth) or spilled. `scrollable` keeps each tab at its natural width and lets the tablist scroll sideways, live through `update()`. Guard proven red first (`button flex "1 1 0%"`), then green. npm test exit 0; browser suite 1404 OK, 0 fallos; bundle baseline accepted (+220 B).

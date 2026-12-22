@@ -1477,6 +1477,15 @@ check(subsetPresses === 2, "a subset update dropped the handler (" + subsetPress
 check(subsetProbe.style.transition !== "", "a subset update dropped the implicit transition");
 check(subsetProbe.style.padding === "0.5rem", "the patched style did not apply: " + subsetProbe.style.padding);
 
+// §3.1: a special nobody owns falls back to its platform meaning. The
+// tooltip special belongs to CircularBar; everywhere else it is the native
+// title attribute, not a silent no-op.
+const tooltipProbe = WidgetFactory({ tag: "div", tooltip: "Downloading" });
+check(
+  tooltipProbe.getAttribute("title") === "Downloading",
+  "tooltip did not become a title: " + tooltipProbe.getAttribute("title"),
+);
+
 // §2.6: the tuple itself coerces to the state value, not to the tuple. Apps
 // unwrap by hand with .valueOf(), and an array state made that look like a value.
 const arrayTuple = useState("headless-valueof-array", [1, 2]);
