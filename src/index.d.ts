@@ -3230,6 +3230,8 @@ declare module 'flet-box' {
   export function DroppBox(props: DroppBoxProps): FletWidget;
 
   export interface CarouselProps extends CommonProps {
+    /** The slide to show; `update({ index })` moves the carousel. */
+    index?: number;
     items: (Widget | string | { src: string; alt?: string })[];
     autoPlay?: boolean;
     interval?: number;

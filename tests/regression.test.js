@@ -3973,6 +3973,20 @@ async function run() {
     row.remove();
   });
 
+  await t("Carousel: index selects the slide and update moves it", () => {
+    // Ported from Flet's PageView (selected_index): the carousel can start on
+    // a slide and be told to jump to another.
+    const carousel = mount(W.Carousel({
+      items: [W.Text({ text: "1" }), W.Text({ text: "2" }), W.Text({ text: "3" })],
+      index: 2,
+    }));
+    ok(carousel.getCurrentIndex() === 2, `start index ${carousel.getCurrentIndex()}`);
+    ok(carousel.querySelector('[aria-current="true"]') !== null, "no active dot");
+    carousel.update({ index: 0 });
+    ok(carousel.getCurrentIndex() === 0, `after update ${carousel.getCurrentIndex()}`);
+    carousel.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

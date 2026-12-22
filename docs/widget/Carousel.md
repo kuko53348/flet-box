@@ -22,6 +22,7 @@ const hero = Carousel({
 
 | Prop | Type | Description |
 | --- | --- | --- |
+| `index` | `number` | The slide to show; an update moves the carousel. |
 | `items` | `(Widget \| string \| { src: string; alt?: string })[]` | Array of items rendered in a rotating or grouped widget. |
 | `autoPlay` | `boolean` | Advances automatically. |
 | `interval` | `number` | Delay between automatic advances, in milliseconds. |

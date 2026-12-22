@@ -2756,7 +2756,8 @@ needs one:
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
-| `ReorderableListView`, `SelectionArea`, `PageView` | none direct | build only if an app needs one (`SelectionArea` is covered by `userSelect`) |
+| `ReorderableListView`, `SelectionArea` | none direct | build only if an app needs one (`SelectionArea` is covered by `userSelect`) |
+| `PageView` | `Carousel` | `index` ✅ 331; `horizontal`/`reverse`/`viewportFraction` next |
 | `InteractiveViewer` | none before | ✅ 325: pan/zoom primitive |
 | `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `movementDuration` ✅ 329; `onUpdate` ✅ 330 |
 
@@ -3209,6 +3210,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 331 - Carousel's controlled index (Flet parity)
+
+Flet's PageView is driven by `selected_index`. `Carousel` was uncontrolled (it had `goTo`/`getCurrentIndex` but no prop), so it now accepts `index`: the first paint lands on that slide and `update({ index })` jumps to it through the same `goTo` the dots use. Guard proven red first (`start index 0` with `index: 2`), then green. npm test exit 0; browser suite 1315 OK, 0 fallos; bundle baseline accepted (+264 B).
 
 ## Batch 330 - SwipeToDismiss's onUpdate (Flet parity)
 

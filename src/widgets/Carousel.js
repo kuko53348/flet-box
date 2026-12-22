@@ -23,6 +23,8 @@ export const Carousel = (props = {}) => {
     width = "100%",
     borderRadius = 12,
     onIndexChange,
+    // The slide to show (Flet's selected_index); update({ index }) jumps.
+    index,
     // `onPress` is a common prop (a press on the widget): it stays in `rest`
     // and reaches the engine. It used to double as the index callback.
 
@@ -54,7 +56,10 @@ export const Carousel = (props = {}) => {
   let infiniteOn = Boolean(infinite);
   let indexChangeHandler = onIndexChange;
 
-  let currentIndex = 0;
+  let currentIndex = Math.min(
+    Math.max(Number(index) || 0, 0),
+    Math.max(0, currentItems.length - 1),
+  );
   let autoPlayInterval = null;
   let cancelSettle = null;
   let isTransitioning = false;
@@ -377,7 +382,7 @@ export const Carousel = (props = {}) => {
 
   composeUpdate(
     container,
-    ["items", "onIndexChange", "autoPlay", "interval", "infinite", "showArrows", "showDots"],
+    ["items", "onIndexChange", "index", "autoPlay", "interval", "infinite", "showArrows", "showDots"],
     (nextProps) => {
       if (nextProps.onIndexChange !== undefined) indexChangeHandler = nextProps.onIndexChange;
       if (nextProps.infinite !== undefined) infiniteOn = Boolean(nextProps.infinite);
@@ -396,6 +401,13 @@ export const Carousel = (props = {}) => {
         rebuild = true;
       }
       if (rebuild) rebuildSlides();
+      if (nextProps.index !== undefined) {
+        const wanted = Math.min(
+          Math.max(Number(nextProps.index) || 0, 0),
+          Math.max(0, currentItems.length - 1),
+        );
+        if (wanted !== currentIndex) goTo(wanted);
+      }
       if (nextProps.autoPlay !== undefined) autoPlayOn = Boolean(nextProps.autoPlay);
       if (nextProps.interval !== undefined) intervalMs = nextProps.interval;
       if (nextProps.autoPlay !== undefined || nextProps.interval !== undefined || rebuild) {
