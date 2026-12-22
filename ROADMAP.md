@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 377 - The tree reconciler, first slice
+
+`runApp` still throws the whole tree away on every structural render. The first slice is the reconciler itself (`src/core/reconcile.js`): `canReuseTree` validates node kind, tag, widget name, key, child count and that every element either speaks `update` or is already byte-identical; `reconcileTree` then adopts the new props into the old nodes (children are reconciled node by node, and a prop the new tree dropped is set to null). Validation is a full pass before any write, because a half-applied adoption cannot be undone. Guard covers reuse (padding and text adopted into the same elements), refusal across different widgets, and a same-shape text. The runApp wiring (build first, adopt or fall back, discard the unused tree and its portals) is the next slice. npm test exit 0; browser suite 1371 OK, 0 fallos; no bundle change (the module is not in the entry graph yet).
+
 ## Batch 376 - Motion sensors
 
 The device namespace knew orientation but not motion: `onMotionChange(callback)` subscribes to the platform's devicemotion event (acceleration, gravity, rotation rate, interval) and returns the unsubscribe, doing nothing where the API or the sensors are absent; `requestMotionPermission()` resolves the gesture-gated permission iOS asks for (true when there is nothing to ask). Both are methods of `device`, so the helper count does not move. Guard proven red first (`device.onMotionChange is not a function`), then green with a dispatched motion event and its unsubscribe. npm test exit 0; browser suite 1371 OK, 0 fallos; bundle baseline accepted (+622 B).

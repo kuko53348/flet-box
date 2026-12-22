@@ -1428,6 +1428,20 @@ for (const [name, value] of Object.entries(htmlAttributes)) {
   check(el.getAttribute(name) !== null, `${name} never became an attribute`);
 }
 
+// §9: a rebuilt tree of the same shape is adopted, not thrown away.
+const { reconcileTree } = await import("../src/core/reconcile.js");
+const reusedText = Text({ text: "old" });
+const oldTree = W.Container({ padding: 8, child: reusedText });
+const newTree = W.Container({ padding: 16, child: Text({ text: "new" }) });
+check(reconcileTree(oldTree, newTree) === true, "the matching tree was not reused");
+check(oldTree.style.padding === "1rem", "the parent props were not adopted: " + oldTree.style.padding);
+check(
+  reusedText.textContent.includes("new"),
+  "the child props were not adopted: " + reusedText.textContent,
+);
+check(reconcileTree(W.Row({}), W.Column({})) === false, "different widgets were reconciled");
+check(reconcileTree(Text({ text: "a" }), Text({ text: "b" })) === true, "a same-shape text was not reusable");
+
 // §9: an update of one plain style prop processes that prop, not the whole
 // merged set again.
 const { processPropsStats } = await import("../src/widget-factory/processProps.js");
