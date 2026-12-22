@@ -2280,6 +2280,7 @@ silent.
 - `child` + `children` together: warn (today resolved silently). ✅ It warns
   and `children` wins (`widgetFactory.js:205-217`).
 - Error messages that name the widget and prop (`assignProps.js:438-439`).
+  ✅ Batch 310: a refused attribute warns once with the widget, the prop and the reason.
 - Types generated from `ALL_PROPS`: `CommonProps` declares a subset of the 735
   runtime names, and `ButtonProps.size` disagrees with what the engine routes.
 - `getProps()` returns live values (state functions, handlers), not what the
@@ -3197,6 +3198,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 310 - A refused attribute names the widget and the prop (§3.3)
+
+The attribute path swallowed every exception (`catch (e) {}`), so an attribute the platform refused was a prop that silently did nothing. It now warns once per widget and prop with the widget's name, the prop and the reason, tracked in a WeakMap so an update loop cannot spam. Guard proven red first (`attribute error warning: []`), then green. npm test exit 0; browser suite 1291 OK, 0 fallos; bundle baseline accepted (+181 B).
 
 ## Batch 309 - getProps() returns the painted props (§3.3)
 

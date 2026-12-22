@@ -1449,3 +1449,27 @@ check(
   typeof getPropsProbe.getProps().text === "string" && getPropsProbe.getProps().text === "painted",
   `getProps().text is ${typeof getPropsProbe.getProps().text}`,
 );
+
+// §3.3: an attribute the platform refuses is a prop that did nothing; it must
+// name the widget and the prop instead of vanishing.
+const attributeProto = Object.getPrototypeOf(document.createElement("div"));
+const originalSetAttribute = attributeProto.setAttribute;
+attributeProto.setAttribute = function (name, value) {
+  if (name === "data-boom") throw new Error("boom");
+  return originalSetAttribute.call(this, name, value);
+};
+const attributeWarnings = [];
+const originalAttributeWarn = console.warn;
+console.warn = (...args) => attributeWarnings.push(args.join(" "));
+try {
+  WidgetFactory({ tag: "div", widgetName: "BoomProbe", "data-boom": "x" });
+} finally {
+  console.warn = originalAttributeWarn;
+  attributeProto.setAttribute = originalSetAttribute;
+}
+check(
+  attributeWarnings.length === 1 &&
+    attributeWarnings[0].includes("BoomProbe") &&
+    attributeWarnings[0].includes("data-boom"),
+  "attribute error warning: " + JSON.stringify(attributeWarnings),
+);

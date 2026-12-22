@@ -20,6 +20,13 @@ import { SHADOW_LEVELS } from "../tools/shadow.js";
 const getValue = resolveReactive;
 
 /**
+ * Attribute failures already reported per widget, so a prop that can never be
+ * applied warns once instead of on every update.
+ * @type {WeakMap<object, Set<string>>}
+ */
+const warnedAttributes = new WeakMap();
+
+/**
  * A time written as a number of milliseconds, `"180ms"` or `"0.2s"`.
  *
  * @param {*} value
@@ -433,8 +440,20 @@ export const assignProps = (widget, props) => {
           } else {
             widget.setAttribute(key, finalValue);
           }
-        } catch (e) {
-          // Invalid attribute – silently skip
+        } catch (error) {
+          // An attribute the platform refused is a prop that did nothing: name
+          // the widget and the prop, once, instead of a silent no-op.
+          let warned = warnedAttributes.get(widget);
+          if (!warned) {
+            warned = new Set();
+            warnedAttributes.set(widget, warned);
+          }
+          if (!warned.has(key)) {
+            warned.add(key);
+            console.warn(
+              `⚠️ [${widget._widgetName || widget.tagName}] could not apply "${key}": ${error?.message || error}`,
+            );
+          }
         }
       });
     }
