@@ -502,6 +502,21 @@ export const sampleUser = () => ({
     color: random.hexColor()
 });''',
 
+    'createModule.vision': '''import { Camera, vision } from 'flet-box';
+
+const camera = Camera({ facingMode: 'user', height: 320 });
+camera.start();
+
+// The app loads MediaPipe, or a compatible runtime, and builds the task.
+const detector = appDetector;
+const stop = vision.watch(camera.getVideo(), {
+    detector,
+    interval: 66,
+    onResult: (result) => console.log(result)
+});
+
+// Later:
+stop();''',
     'createModule.web': '''import { share, speak, stopSpeaking, getLocation, notify } from 'flet-box';
 
 export const sendInvite = () => share({

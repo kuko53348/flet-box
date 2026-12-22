@@ -5487,6 +5487,38 @@ async function run() {
     viewer.remove();
   });
 
+  await t("tools: vision drives a detector over a video and stops", async() => {
+    const { vision } = await import("../src/tools/index.js");
+    const video = document.createElement("video");
+    let detections = 0;
+    const results = [];
+    const detector = {
+      detectForVideo: (source, time) => {
+        detections += 1;
+        return { source, time, faces: [] };
+      },
+    };
+    const stop = vision.watch(video, {
+      detector,
+      interval: 10,
+      onResult: (result) => results.push(result),
+    });
+    await wait(60);
+    stop();
+    const seen = detections;
+    ok(seen >= 2, `detections ${seen}`);
+    ok(results.length >= 2 && results[0].faces !== undefined, "results missing");
+    await wait(40);
+    ok(detections === seen, `the loop kept running after stop (${detections - seen})`);
+
+    globalThis.mediapipe = {};
+    ok(vision.available() === true, "the runtime was not seen");
+    delete globalThis.mediapipe;
+    ok(vision.available() === false, "a runtime was reported without one");
+    const noop = vision.watch(video, { detector: null });
+    ok(typeof noop === "function", "watch without a detector must still return a stop");
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

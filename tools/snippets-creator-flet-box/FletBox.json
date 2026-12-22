@@ -12447,6 +12447,27 @@
       "});"
     ]
   },
+  "FletBox modules widgets createModule.vision": {
+    "prefix": "createModule.vision",
+    "description": "Make a FletBox modules widgets createModule.vision widget",
+    "body": [
+      "import { Camera, vision } from 'flet-box';",
+      "",
+      "const camera = Camera({ facingMode: 'user', height: 320 });",
+      "camera.start();",
+      "",
+      "// The app loads MediaPipe, or a compatible runtime, and builds the task.",
+      "const detector = appDetector;",
+      "const stop = vision.watch(camera.getVideo(), {",
+      "    detector,",
+      "    interval: 66,",
+      "    onResult: (result) => console.log(result)",
+      "});",
+      "",
+      "// Later:",
+      "stop();"
+    ]
+  },
   "FletBox modules widgets createModule.web": {
     "prefix": "createModule.web",
     "description": "Make a FletBox modules widgets createModule.web widget",

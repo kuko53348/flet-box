@@ -4,6 +4,7 @@ export { shuffle, reverse, sort, unique, chunk } from "./array.js";
 export { border } from "./border.js";
 export { clipboard } from "./clipboard.js";
 export { share, speak, stopSpeaking, getLocation, notify } from "./web.js";
+export { vision } from "./vision.js";
 export { color } from "./color.js";
 export { parseCSV, toCSV } from "./csv.js";
 export { createI18n } from "./i18n.js";

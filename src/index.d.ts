@@ -4612,6 +4612,19 @@ declare module 'flet-box' {
   export function stopSpeaking(): void;
   /** Reads the device position; resolves `null` when unsupported or refused. */
   export function getLocation(options?: LocationOptions): Promise<LocationPosition | null>;
+  /** The on-device vision seam: the app loads the runtime, FletBox drives it. */
+  export const vision: {
+    available(): boolean;
+    watch(
+      video: HTMLVideoElement,
+      options: {
+        detector: { detectForVideo(video: HTMLVideoElement, timestamp: number): any };
+        onResult?: (result: any, timestamp: number) => void;
+        interval?: number;
+      },
+    ): () => void;
+    stop(video: HTMLVideoElement): void;
+  };
   /** Shows a platform notification; resolves `false` when unsupported or refused. */
   export function notify(
     title: string,

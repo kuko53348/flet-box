@@ -70,6 +70,7 @@ export {
   stopSpeaking,
   getLocation,
   notify,
+  vision,
   createList,
   debounce,
   throttle,

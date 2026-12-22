@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 396 - The vision seam
+
+The ML showcase apps need a model runtime, and FletBox bundles none. `vision` is the seam: `available()` tells whether the app loaded MediaPipe (or a compatible runtime), `watch(video, { detector, onResult, interval })` runs the detection loop over a video with one loop per element (a new watch replaces the old) and returns the stop, and `stop(video)` ends it from elsewhere. The detector is the app's: FletBox only frames and drives it, exactly like Lottie drives lottie-web. A frame with no detection or a throwing detector never breaks the loop. Guard proven red first (`vision.watch is not a function`), then green with a fake detector (repeated calls, results, stop). npm test exit 0; browser suite 1393 OK, 0 fallos; bundle baseline accepted (+614 B). The MediaPipe task itself is app-side: the runtime and the model files are the app's assets.
+
 ## Batch 395 - InteractiveViewer's keyboard
 
 Pan and zoom were pointer-only: a keyboard reader could not move the surface. The viewport is now a Tab stop with an accessible name (`label`, default "Interactive viewer") and answers the arrows (pan by 16 units), `+`/`=`/`-` (zoom around the centre) and `0` (reset), each honouring `panEnabled`/`scaleEnabled`. Guard proven red first (`arrow panned 0`), then green. npm test exit 0; browser suite 1392 OK, 0 fallos; bundle baseline accepted (+442 B).
