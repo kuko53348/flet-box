@@ -1473,3 +1473,23 @@ check(
     attributeWarnings[0].includes("data-boom"),
   "attribute error warning: " + JSON.stringify(attributeWarnings),
 );
+
+// §3.1: the drag "specials" belong to the widgets that read them. Everywhere
+// else they are the standard HTML drag events, not a mute no-op.
+const heardDrags = [];
+const dragTarget = WidgetFactory({
+  tag: "div",
+  onDrop: () => heardDrags.push("drop"),
+  onDragStart: () => heardDrags.push("dragstart"),
+  onDragEnd: () => heardDrags.push("dragend"),
+  onDragEnter: () => heardDrags.push("dragenter"),
+  onDragLeave: () => heardDrags.push("dragleave"),
+  onDragOver: () => heardDrags.push("dragover"),
+});
+for (const dragEvent of ["drop", "dragstart", "dragend", "dragenter", "dragleave", "dragover"]) {
+  dragTarget.dispatchEvent(new Event(dragEvent));
+}
+check(
+  heardDrags.length === 6,
+  "drag events heard: " + JSON.stringify(heardDrags),
+);

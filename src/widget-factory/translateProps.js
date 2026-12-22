@@ -1026,12 +1026,51 @@ export const ALL_PROPS = [
 
   // ---- DraggBox / DroppBox ----
   { prop: "acceptGroups", domProp: "acceptGroups", type: "special" },
-  { prop: "onDrop", domProp: "onDrop", type: "special" },
-  { prop: "onDragStart", domProp: "onDragStart", type: "special" },
-  { prop: "onDragEnd", domProp: "onDragEnd", type: "special" },
-  { prop: "onDragEnter", domProp: "onDragEnter", type: "special" },
-  { prop: "onDragLeave", domProp: "onDragLeave", type: "special" },
-  { prop: "onDragOver", domProp: "onDragOver", type: "special" },
+  // These six are DraggBox/DroppBox's own callbacks, but their names are also
+  // the standard HTML drag events: on any other widget they attach the native
+  // listener instead of being a mute no-op.
+  {
+    prop: "onDrop",
+    domProp: "onDrop",
+    type: "special",
+    widgets: ["DroppBox", "FilePicker", "KanbanBoard"],
+    fallback: { prop: "onDrop", domProp: "drop", type: "event" },
+  },
+  {
+    prop: "onDragStart",
+    domProp: "onDragStart",
+    type: "special",
+    widgets: ["DraggBox"],
+    fallback: { prop: "onDragStart", domProp: "dragstart", type: "event" },
+  },
+  {
+    prop: "onDragEnd",
+    domProp: "onDragEnd",
+    type: "special",
+    widgets: ["DraggBox"],
+    fallback: { prop: "onDragEnd", domProp: "dragend", type: "event" },
+  },
+  {
+    prop: "onDragEnter",
+    domProp: "onDragEnter",
+    type: "special",
+    widgets: ["DroppBox", "FilePicker"],
+    fallback: { prop: "onDragEnter", domProp: "dragenter", type: "event" },
+  },
+  {
+    prop: "onDragLeave",
+    domProp: "onDragLeave",
+    type: "special",
+    widgets: ["DroppBox", "FilePicker"],
+    fallback: { prop: "onDragLeave", domProp: "dragleave", type: "event" },
+  },
+  {
+    prop: "onDragOver",
+    domProp: "onDragOver",
+    type: "special",
+    widgets: ["DroppBox", "FilePicker"],
+    fallback: { prop: "onDragOver", domProp: "dragover", type: "event" },
+  },
   { prop: "group", domProp: "group", type: "special" },
   { prop: "cloneOnDrag", domProp: "cloneOnDrag", type: "special" },
   { prop: "dragImage", domProp: "dragImage", type: "special" },
