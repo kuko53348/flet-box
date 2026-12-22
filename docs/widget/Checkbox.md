@@ -24,9 +24,10 @@ const terms = Checkbox({
 | --- | --- | --- |
 | `checkColor` | `Color` | Explicit ink for the tick. |
 | `fillColor` | `Color` | Explicit fill ink for the widget's drawn shape: the box's plate or the radio's dot. |
-| `checked` | `boolean` | Current checked state. |
-| `onCheck` | `(checked: boolean) => void` | Deprecated alias of `onPress`. |
-| `onPress` | `(checked: boolean) => void` | Called with the new checked state (`true` or `false`). |
+| `checked` | `boolean \| null` | Current checked state; null is the mixed state when tristate is on. |
+| `tristate` | `boolean` | Let the value be the third state and cycle false -> true -> mixed. |
+| `onCheck` | `(checked: boolean \| null) => void` | Deprecated alias of `onPress`. |
+| `onPress` | `(checked: boolean \| null) => void` | Called with the new checked state (`true` or `false`). |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `size` | `number` | Overall size preset or pixel value, depending on the widget. |
 | `activeColor` | `Color` | Color used in the active state. |
@@ -334,7 +335,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `autocomplete` | `string` | The `autocomplete` value for the widget. |
 | `background` | `string \| Widget \| null` | The `background` value for the widget. |
 | `borderStyle` | `string` | The `borderStyle` value for the widget. |
-| `checked` | `boolean` | Current checked state. |
+| `checked` | `boolean` | Current checked state; null is the mixed state when tristate is on. |
 | `decoration` | `string` | Text decoration such as `underline` or `line-through`. |
 | `description` | `string \| Widget` | The `description` value for the widget. |
 | `draggable` | `boolean` | The `draggable` value for the widget. |

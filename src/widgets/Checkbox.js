@@ -28,6 +28,9 @@ export const Checkbox = (props = {}) => {
     checkColor,
     fillColor,
     indeterminate = false,
+    // Allow the third state: checked may be null (mixed) and the press cycles
+    // false -> true -> null.
+    tristate = false,
     label = null,
     borderRadius = null,
     variant = "outlined",
@@ -84,7 +87,7 @@ export const Checkbox = (props = {}) => {
     // cannot see. `updateUI` is the one place the visual state is painted, so the
     // attribute and the box cannot disagree. `mixed` is the third value the
     // checkbox role defines, and it is what "indeterminate" means out loud.
-    const mixed = isIndeterminate && !newChecked;
+    const mixed = newChecked === null || (isIndeterminate && !newChecked);
     if (checkbox) checkbox.setAttribute("aria-checked", mixed ? "mixed" : String(Boolean(newChecked)));
     if (checkboxRef) {
       checkboxRef.style.border = `2px solid ${rimFor(newChecked || mixed)}`;
@@ -201,6 +204,13 @@ export const Checkbox = (props = {}) => {
   const handleClick = (e) => {
     if (isDisabled) return;
     e.stopPropagation();
+    if (tristate) {
+      const next = internalChecked === false ? true : internalChecked === true ? null : false;
+      internalChecked = next;
+      updateUI(next);
+      if (pressHandler) pressHandler(next);
+      return;
+    }
     // A mixed box says "some are on": the first press means "all of them".
     const wasIndeterminate = isIndeterminate;
     isIndeterminate = false;
@@ -257,9 +267,13 @@ export const Checkbox = (props = {}) => {
   // State props are this widget's own: letting `checked`/`disabled`/`label`
   // reach the factory root set junk attributes (label wiped the row to bare
   // text) while the box kept its construction state.
-  composeUpdate(checkbox, ["checked", "disabled", "indeterminate", "onPress", "onCheck", "label", "checkColor", "fillColor"], (next) => {
+  composeUpdate(checkbox, ["checked", "disabled", "indeterminate", "onPress", "onCheck", "label", "checkColor", "fillColor", "tristate"], (next) => {
     if (next.checked !== undefined) {
-      internalChecked = Boolean(next.checked);
+      internalChecked = tristate && next.checked === null ? null : Boolean(next.checked);
+      updateUI(internalChecked);
+    }
+    if (next.tristate !== undefined) {
+      tristate = Boolean(next.tristate);
       updateUI(internalChecked);
     }
     if (next.indeterminate !== undefined) {
@@ -294,10 +308,11 @@ export const Checkbox = (props = {}) => {
 
   // Public methods
   checkbox.setChecked = (newChecked, triggerCallback = true) => {
-    if (internalChecked !== newChecked) {
-      internalChecked = newChecked;
-      updateUI(newChecked);
-      if (triggerCallback && pressHandler) pressHandler(newChecked);
+    const normalized = tristate && newChecked === null ? null : Boolean(newChecked);
+    if (internalChecked !== normalized) {
+      internalChecked = normalized;
+      updateUI(normalized);
+      if (triggerCallback && pressHandler) pressHandler(normalized);
     }
   };
 

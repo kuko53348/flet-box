@@ -343,7 +343,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `autocomplete` | `string` | The `autocomplete` value for the widget. |
 | `background` | `string \| Widget \| null` | The `background` value for the widget. |
 | `borderStyle` | `string` | The `borderStyle` value for the widget. |
-| `checked` | `boolean` | Current checked state. |
+| `checked` | `boolean` | Current checked state; null is the mixed state when tristate is on. |
 | `decoration` | `string` | Text decoration such as `underline` or `line-through`. |
 | `description` | `string \| Widget` | The `description` value for the widget. |
 | `draggable` | `boolean` | The `draggable` value for the widget. |

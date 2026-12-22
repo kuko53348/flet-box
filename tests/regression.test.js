@@ -5683,6 +5683,22 @@ async function run() {
     tabs.remove();
   });
 
+  await t("Checkbox: tristate cycles false, true and mixed", () => {
+    const values = [];
+    const box = mount(W.Checkbox({ tristate: true, onPress: (value) => values.push(value) }));
+    box.click();
+    ok(box.getAttribute("aria-checked") === "true", `after first ${box.getAttribute("aria-checked")}`);
+    box.click();
+    ok(box.getAttribute("aria-checked") === "mixed", `after second ${box.getAttribute("aria-checked")}`);
+    box.click();
+    ok(box.getAttribute("aria-checked") === "false", `after third ${box.getAttribute("aria-checked")}`);
+    ok(
+      JSON.stringify(values) === JSON.stringify([true, null, false]),
+      "values " + JSON.stringify(values),
+    );
+    box.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

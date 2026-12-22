@@ -2122,13 +2122,16 @@ declare module 'flet-box' {
     checkColor?: Color;
     /** Explicit fill of the box, in any state. */
     fillColor?: Color;
-    checked?: boolean;
+    /** `null` is the mixed state (only kept when `tristate` is on). */
+    checked?: boolean | null;
+    /** Let the value be the third state and cycle false -> true -> mixed. */
+    tristate?: boolean;
     /**
      * @deprecated Use `onPress` instead — it receives the same boolean.
      */
-    onCheck?: (checked: boolean) => void;
-    /** Fired with the new state when the box is ticked or cleared. */
-    onPress?: (checked: boolean) => void;
+    onCheck?: (checked: boolean | null) => void;
+    /** Fired with the new state when the box is ticked or cleared (null when mixed). */
+    onPress?: (checked: boolean | null) => void;
     disabled?: boolean;
     size?: number;
     activeColor?: Color;

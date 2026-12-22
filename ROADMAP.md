@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 409 - Checkbox's tristate
+
+`indeterminate` was a separate flag that the press cleared; `tristate` is the value itself. With `tristate: true`, `checked` may be null (mixed), a press cycles false -> true -> mixed -> false, `aria-checked` says mixed, and onPress receives null. `setChecked(null)` and `update({ checked: null, tristate })` follow the same rule; the type widens checked/onPress/onCheck to boolean | null. Guard proven red first (second press read false instead of mixed), then green. npm test exit 0; browser suite 1405 OK, 0 fallos; bundle baseline accepted (+191 B).
+
 ## Batch 408 - The tooltip fallback
 
 `tooltip` is a special only CircularBar reads; on every other widget it was stored and dropped in silence. It is now widget-scoped with the native title attribute as its fallback, so `ProgressBar({ tooltip: "Downloading" })` (and any widget) gets the platform tooltip while CircularBar keeps its canvas title. Guard proven red first (no title attribute), then green in headless. npm test exit 0; browser suite 1404 OK, 0 fallos; bundle baseline accepted (+83 B).
