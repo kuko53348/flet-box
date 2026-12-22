@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 412 - Tooltip's showDuration
+
+A shown bubble stayed until the pointer left or the child blurred. `showDuration` (ms) hides it on its own after that time, and the timer is cleared on leave, blur and unmount so a second hover never races the first. `update({ showDuration })` changes it live; unset keeps the old behavior. Guard proven red first (still `visible` after the duration), then green. npm test exit 0; browser suite 1412 OK, 0 fallos; bundle baseline accepted (+175 B).
+
 ## Batch 411 - AccordionGroup
 
 ExpansionPanelList was the last named control with no FletBox shape: a list of ExpansionPanels with one shared open state. AccordionGroup composes real Accordions, keeps the open indices (one at a time by default, several with allowMultiple), reports them through onChange and exposes getExpanded/setExpanded. It lives in its own page and the panel animation, palette and disabled state come from Accordion. (Its guard landed with the widget, not red first - the only batch in this loop where that happened.) npm test exit 0; browser suite 1411 OK, 0 fallos; bundle baseline accepted (+1,042 B).

@@ -709,6 +709,7 @@ WIDGET_DESC = {
         "position": "Side of the child the bubble appears on.",
         "delay": "Milliseconds the pointer has to stay on the widget before the tooltip appears.",
         "tooltipDelay": "Deprecated alias of `delay`.",
+        "showDuration": "How long the bubble stays once shown, in milliseconds.",
     },
     "Menu": {
         "items": "The actions, as `{ text, icon?, items?, trailingIcon?, onPress?, disabled?, danger?, closeOnClick?, semanticLabel?, focusOnHover? }` records. `items` nests a group, `danger: true` writes the row in `colors.dangerStrong`, `closeOnClick: false` keeps the menu open after the action, and `focusOnHover` moves the focus with the pointer.",

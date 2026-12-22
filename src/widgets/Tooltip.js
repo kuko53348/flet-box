@@ -56,6 +56,8 @@ export const Tooltip = (props = {}) => {
     delay = null,
     /** @deprecated Use `delay` instead. */
     tooltipDelay = null,
+    // How long the bubble stays once it is up; unset means until leave/blur.
+    showDuration = null,
     bgColor = colors.secondary,
     textColor = colors.onSecondary,
     fontSize = 12,
@@ -87,6 +89,7 @@ export const Tooltip = (props = {}) => {
 
   let tooltipElement = null;
   let timeoutId = null;
+  let autoHideId = null;
   let isVisible = false;
 
   const tooltipId = `fletbox-tooltip-${++tooltipIdSeed}`;
@@ -307,6 +310,10 @@ export const Tooltip = (props = {}) => {
       resizeHandler = hideOnScrollOrResize;
       window.addEventListener("scroll", scrollHandler, true);
       window.addEventListener("resize", resizeHandler);
+
+      if (Number(showDuration) > 0) {
+        autoHideId = setTimeout(hideTooltip, Number(showDuration));
+      }
     }, showDelay);
   };
 
@@ -314,6 +321,10 @@ export const Tooltip = (props = {}) => {
     if (timeoutId) {
       clearTimeout(timeoutId);
       timeoutId = null;
+    }
+    if (autoHideId) {
+      clearTimeout(autoHideId);
+      autoHideId = null;
     }
 
     if (tooltipElement && isVisible) {
@@ -353,6 +364,7 @@ export const Tooltip = (props = {}) => {
 
   wrappedChild.onUnmount(() => {
     if (timeoutId) clearTimeout(timeoutId);
+    if (autoHideId) clearTimeout(autoHideId);
     if (tooltipElement && tooltipElement.parentNode) {
       tooltipElement.parentNode.removeChild(tooltipElement);
     }
@@ -392,7 +404,7 @@ export const Tooltip = (props = {}) => {
       "text", "position", "delay", "tooltipDelay", "bgColor", "textColor",
       "fontSize", "padding", "borderRadius", "offset", "showArrow", "disabled",
       "maxWidth", "textAlign", "zIndex", "animationDuration", "arrowSize",
-      "borderColor", "borderWidth", "shadow",
+      "borderColor", "borderWidth", "shadow", "showDuration",
     ],
     (next) => {
       let visualChanged = false;
@@ -418,6 +430,7 @@ export const Tooltip = (props = {}) => {
       if (next.borderColor !== undefined) { borderColor = next.borderColor; visualChanged = true; }
       if (next.borderWidth !== undefined) { borderWidth = next.borderWidth; visualChanged = true; }
       if (next.shadow !== undefined) { shadow = next.shadow; visualChanged = true; }
+      if (next.showDuration !== undefined) showDuration = next.showDuration;
       if (next.disabled !== undefined) {
         disabled = Boolean(next.disabled);
         if (disabled) hideTooltip();

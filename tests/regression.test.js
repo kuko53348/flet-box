@@ -5732,6 +5732,23 @@ async function run() {
     group.remove();
   });
 
+  await t("Tooltip: showDuration hides the bubble after it is shown", async() => {
+    const tip = mount(W.Tooltip({
+      text: "hint",
+      delay: 0,
+      showDuration: 60,
+      child: W.Text({ text: "hover" }),
+    }));
+    tip.dispatchEvent(new MouseEvent("mouseenter"));
+    await wait(30);
+    const bubble = document.querySelector('[role="tooltip"]');
+    ok(bubble !== null && bubble.style.visibility === "visible", "the tooltip did not show");
+    await wait(120);
+    ok(bubble.style.visibility === "hidden", `showDuration did not hide it: "${bubble.style.visibility}"`);
+    tip.dispatchEvent(new MouseEvent("mouseleave"));
+    tip.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

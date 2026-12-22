@@ -3380,6 +3380,8 @@ declare module 'flet-box' {
 
   export interface TooltipProps extends Omit<CommonProps, 'position'> {
     text: string;
+    /** How long the bubble stays once shown, in ms; unset means until leave/blur. */
+    showDuration?: number;
     child: Widget;
     position?: 'top' | 'bottom' | 'left' | 'right';
     delay?: number;

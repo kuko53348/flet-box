@@ -24,6 +24,7 @@ const tip = Tooltip({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `text` | `string` | Visible text content. |
+| `showDuration` | `number` | How long the bubble stays once shown, in milliseconds. |
 | `child` | `Widget` | A single child widget. Alias: `children` for a list. |
 | `position` | `'top' \| 'bottom' \| 'left' \| 'right'` | Side of the child the bubble appears on. |
 | `delay` | `number` | Milliseconds the pointer has to stay on the widget before the tooltip appears. |
