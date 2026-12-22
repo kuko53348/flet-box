@@ -1772,6 +1772,8 @@ declare module 'flet-box' {
     label?: string;
     /** Side of the label. Default `right`. */
     labelPosition?: 'left' | 'right';
+    /** Ink of the inner dot. Default `colors.onPrimary`. */
+    fillColor?: Color;
     /** Pressing an already selected radio clears it. Default `false`. */
     toggleable?: boolean;
     name?: string;

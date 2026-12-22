@@ -23,7 +23,7 @@ const terms = Checkbox({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `checkColor` | `Color` | Explicit ink for the tick. |
-| `fillColor` | `Color` | Explicit fill of the box, in any state. |
+| `fillColor` | `Color` | Explicit fill ink for the widget's drawn shape: the box's plate or the radio's dot. |
 | `checked` | `boolean` | Current checked state. |
 | `onCheck` | `(checked: boolean) => void` | Deprecated alias of `onPress`. |
 | `onPress` | `(checked: boolean) => void` | Called with the new checked state (`true` or `false`). |

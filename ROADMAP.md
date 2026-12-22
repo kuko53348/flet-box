@@ -3217,6 +3217,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 347 - Radio's dot ink
+
+The dot inside `Radio` was fixed to the plate ink, so it could not follow a custom ring. `Radio` now accepts `fillColor` (the dot's own colour, independent of `activeColor`), live through `update()`. Guard proven red first (dot `"rgb(9, 9, 11)"`), then green. npm test exit 0; browser suite 1335 OK, 0 fallos; bundle baseline accepted (+95 B).
+
 ## Batch 346 - Dropdown's filter field
 
 The listbox had no way to narrow a long option list. `Dropdown` now accepts `enableFilter`: the open panel gets a search field, typing repaints only the matching rows, and clearing it restores all of them. The rows are painted from a visible-options list, so the highlight, the selected state and the commit all keep pointing at the right option; ArrowDown from the filter moves to the list and Escape closes. The filter is a tab stop inside the panel, so it takes the framework's focus scope (released when the panel closes). Guard proven red first (`no filter input`), then green. npm test exit 0; browser suite 1334 OK, 0 fallos; bundle baseline accepted (+1,087 B).

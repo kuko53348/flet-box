@@ -4333,6 +4333,22 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Radio: fillColor paints the inner dot", () => {
+    // Ported from Flet's Radio (fill_color): the ink of the dot, independent
+    // of the ring's activeColor.
+    const asCss = (value) => {
+      const probe = document.createElement("div");
+      probe.style.backgroundColor = value;
+      return probe.style.backgroundColor;
+    };
+    const radio = mount(W.Radio({ selected: true, fillColor: "#ff0000" }));
+    const dot = radio.firstElementChild.firstElementChild;
+    ok(dot.style.backgroundColor === asCss("#ff0000"), `dot "${dot.style.backgroundColor}"`);
+    radio.update({ fillColor: "#0000ff" });
+    ok(dot.style.backgroundColor === asCss("#0000ff"), `after update "${dot.style.backgroundColor}"`);
+    radio.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

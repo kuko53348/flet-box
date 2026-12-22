@@ -19,6 +19,8 @@ export const Radio = (props = {}) => {
     size = 20,
     name,
     activeColor = colors.primary,
+    // The dot's ink, independent of the ring's activeColor.
+    fillColor = colors.onPrimary,
     label = null,
     // The words on either side, and whether pressing a chosen radio clears it.
     labelPosition = "right",
@@ -54,7 +56,7 @@ export const Radio = (props = {}) => {
   const dot = WidgetFactory({
     width: Math.max(8, Math.round(size * 0.4)),
     height: Math.max(8, Math.round(size * 0.4)),
-    backgroundColor: colors.onPrimary,
+    backgroundColor: fillColor,
     borderRadius: "50%",
     display: internalSelected ? "block" : "none",
   });
@@ -221,7 +223,7 @@ export const Radio = (props = {}) => {
     }
   };
 
-  composeUpdate(radio, ["selected", "disabled", "onPress", "onSelect", "label", "labelPosition", "toggleable"], (next) => {
+  composeUpdate(radio, ["selected", "disabled", "onPress", "onSelect", "label", "labelPosition", "toggleable", "fillColor"], (next) => {
     if (next.selected !== undefined) {
       internalSelected = Boolean(next.selected);
       updateUI(internalSelected);
@@ -248,6 +250,10 @@ export const Radio = (props = {}) => {
       }
     }
     if (next.toggleable !== undefined) toggleable = Boolean(next.toggleable);
+    if (next.fillColor !== undefined) {
+      fillColor = next.fillColor;
+      if (dotRef) dotRef.style.backgroundColor = fillColor;
+    }
     if (radio._originalProps) radio._originalProps.onPress = handleClick;
   });
 

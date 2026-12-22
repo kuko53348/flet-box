@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 714031,
-    "gzip": 223214,
-    "brotli": 185508,
+    "raw": 714126,
+    "gzip": 223223,
+    "brotli": 185311,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23417,
@@ -70,10 +70,10 @@
       "src/tools/actions.js": 3352,
       "src/widgets/Skeleton.js": 3352,
       "src/widgets/Text.js": 3271,
+      "src/widgets/Radio.js": 3268,
       "src/widgets/ReorderableList.js": 3241,
       "src/widgets/ListTile.js": 3193,
       "src/widgets/Checkbox.js": 3191,
-      "src/widgets/Radio.js": 3173,
       "src/widgets/RangeSlider.js": 3107,
       "src/widgets/DroppBox.js": 3039,
       "src/widgets/Badge.js": 2951,
