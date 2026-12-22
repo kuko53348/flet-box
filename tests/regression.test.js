@@ -4258,6 +4258,29 @@ async function run() {
     menu.remove();
   });
 
+  await t("Radio: labelPosition moves the words and toggleable unselects", () => {
+    // Ported from Flet's Radio (label_position / toggleable).
+    const presses = [];
+    const radio = mount(W.Radio({
+      label: "Choice",
+      labelPosition: "left",
+      toggleable: true,
+      selected: true,
+      onSelect: (value) => presses.push(value),
+    }));
+    ok(
+      radio.firstElementChild.textContent.includes("Choice"),
+      `first child "${radio.firstElementChild.textContent}"`,
+    );
+    radio.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    ok(
+      presses.length === 1 && presses[0] === false,
+      `toggleable press ${JSON.stringify(presses)}`,
+    );
+    ok(radio.getAttribute("aria-checked") === "false", `aria-checked "${radio.getAttribute("aria-checked")}"`);
+    radio.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -177,6 +177,7 @@ DESC = {
     "fillColor": "Explicit fill of the box, in any state.",
     "trailingIndent": "Inset from the end edge of the line.",
     "labelPosition": "Where the label sits relative to the control's track.",
+    "toggleable": "Pressing an already selected radio (or switch) clears it.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "indicatorShape": "Shape of the active pill: rounded, pill or circle.",
     "groupAlignment": "Where the destinations sit in the free space: -1 top, 0 centre, 1 bottom.",

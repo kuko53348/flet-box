@@ -20,6 +20,10 @@ export const Radio = (props = {}) => {
     name,
     activeColor = colors.primary,
     label = null,
+    // Flet's label_position/toggleable: the words on either side, and whether
+    // pressing a chosen radio may clear it.
+    labelPosition = "right",
+    toggleable = false,
     ...rest
   } = props;
 
@@ -117,7 +121,11 @@ export const Radio = (props = {}) => {
     flexShrink: 0,
     cursor: isDisabled ? "not-allowed" : "pointer",
     opacity: isDisabled ? 0.5 : 1,
-    child: isLabelled ? [circle, labelEl] : circle,
+    child: isLabelled
+      ? labelPosition === "left"
+        ? [labelEl, circle]
+        : [circle, labelEl]
+      : circle,
   };
 
   // Pressing the words must not scale the words. The ring on its own keeps the
@@ -154,7 +162,14 @@ export const Radio = (props = {}) => {
   const handleClick = (e) => {
     if (isDisabled) return;
     e.stopPropagation();
-    if (internalSelected) return;
+    if (internalSelected) {
+      // Flet's toggleable: a chosen radio can be cleared by pressing it again.
+      if (!toggleable) return;
+      internalSelected = false;
+      updateUI(false);
+      if (pressHandler) pressHandler(false);
+      return;
+    }
 
     const newSelected = true;
     internalSelected = newSelected;
@@ -189,7 +204,8 @@ export const Radio = (props = {}) => {
         minWidth: 0,
         color: isDisabled ? colors.textDisabled : colors.text,
       });
-      radio.appendChild(labelEl);
+      if (labelPosition === "left") radio.insertBefore(labelEl, circle);
+      else radio.appendChild(labelEl);
       radio.style.justifyContent = "flex-start";
       radio.style.gap = toREM(12);
       radio.style.margin = toREM(0);
@@ -206,7 +222,7 @@ export const Radio = (props = {}) => {
     }
   };
 
-  composeUpdate(radio, ["selected", "disabled", "onPress", "onSelect", "label"], (next) => {
+  composeUpdate(radio, ["selected", "disabled", "onPress", "onSelect", "label", "labelPosition", "toggleable"], (next) => {
     if (next.selected !== undefined) {
       internalSelected = Boolean(next.selected);
       updateUI(internalSelected);
@@ -225,6 +241,14 @@ export const Radio = (props = {}) => {
     if (next.onSelect !== undefined) pressHandler = next.onSelect;
     if (next.onPress !== undefined) pressHandler = next.onPress;
     if (next.label !== undefined) syncLabel(next.label);
+    if (next.labelPosition !== undefined) {
+      labelPosition = next.labelPosition === "left" ? "left" : "right";
+      if (labelEl) {
+        if (labelPosition === "left") radio.insertBefore(labelEl, circle);
+        else radio.appendChild(labelEl);
+      }
+    }
+    if (next.toggleable !== undefined) toggleable = Boolean(next.toggleable);
     if (radio._originalProps) radio._originalProps.onPress = handleClick;
   });
 

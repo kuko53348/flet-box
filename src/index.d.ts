@@ -1770,6 +1770,10 @@ declare module 'flet-box' {
     size?: number;
     activeColor?: Color;
     label?: string;
+    /** Side of the label. Default `right`. */
+    labelPosition?: 'left' | 'right';
+    /** Pressing an already selected radio clears it. Default `false`. */
+    toggleable?: boolean;
     name?: string;
   }
   export function Radio(props: RadioProps): FletWidget & {
