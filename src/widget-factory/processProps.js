@@ -1,11 +1,22 @@
 // core/processProps.js
 import { getPropDefinition, ATTRIBUTE_DOM_SET, PASSTHROUGH_PREFIXES, CUSTOM_PROPERTY_PREFIX } from "./translateProps.js";
+import { warnInvalidPropType } from "./warnings.js";
 import { toREM } from "./remTool.js"; // Centralized REM conversion utility
 import { resolveReactive } from "./reactiveValue.js";
 import { pick } from "../tools/breakpoints.js";
 
 // Hoisted: these were rebuilt on every prop of every widget.
 const FIELD_TAGS = new Set(["input", "textarea", "select"]);
+
+/**
+ * Style props whose CSS value really can be `1`/`0`: a boolean `true` means
+ * one, not a keyword. Everywhere else a boolean needs a `boolValues` mapping.
+ * @type {Set<string>}
+ */
+const BOOLEAN_AS_NUMBER = new Set([
+  "opacity", "fillOpacity", "strokeOpacity", "stopOpacity", "floodOpacity",
+  "flexGrow", "flexShrink", "order", "zIndex",
+]);
 
 /**
  * Processes raw props and classifies them into:
@@ -214,11 +225,15 @@ function applyUnit(def, value) {
     typeof value === "number"
   )
     return toREM(value);
-  if (def.boolValues && typeof value === "boolean") {
-    return def.boolValues[String(value)];
+  // A boolean on a style prop only means something when the property accepts
+  // 1/0 or the prop maps it to a keyword. Anything else used to become an
+  // invalid `1`/`0` declaration in silence.
+  if (typeof value === "boolean") {
+    if (def.boolValues) return def.boolValues[String(value)];
+    if (BOOLEAN_AS_NUMBER.has(def.prop)) return value ? 1 : 0;
+    warnInvalidPropType(def.prop, "a keyword (or boolValues on the prop)", value);
+    return undefined;
   }
-  if (value === true) return 1;
-  if (value === false) return 0;
   const unit = def.unit || "px";
   // A rem prop written as a pixel *string* ("8px 12px") is the same framework
   // number written a different way, so it converts like the number does. `toREM`

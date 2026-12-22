@@ -1521,3 +1521,13 @@ check(
   registeredLength.style.padding === "0.5rem",
   "registered numeric prop: " + registeredLength.style.padding,
 );
+
+// §3.1: a boolean on a keyword-valued style prop is not 1/0. It either has a
+// boolValues mapping or it is refused out loud.
+const booleanOverflow = WidgetFactory({ tag: "div", overflow: true });
+check(
+  booleanOverflow.style.overflow === undefined || booleanOverflow.style.overflow === "",
+  "overflow accepted a boolean as " + booleanOverflow.style.overflow,
+);
+const mappedWrap = WidgetFactory({ tag: "div", flexWrap: true });
+check(mappedWrap.style.flexWrap === "wrap", "flexWrap(true) is " + mappedWrap.style.flexWrap);
