@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 394 - The Camera primitive
+
+The photo and ML showcase apps had no way in: there was no camera surface, only BarcodeScanner's internal one. `Camera` wraps getUserMedia in a named preview: `start()` asks only when called (a press, not a render), `stop()` and unmount release the stream and its tracks, `capture()` returns a PNG data URL of the current frame (null before one), `getVideo()` hands the element over and `mirrored` flips both the preview and the capture. Without the API, `start()` resolves false and a visible placeholder explains it; a refused stream calls `onError`. `facingMode`, `mirrored` and the callbacks are live through `update()`. Guard proven red first (`W.Camera is not a function`), then green with a stubbed stream (start, mirror, null capture, track stop) and the unsupported case. npm test exit 0; browser suite 1391 OK, 0 fallos; bundle baseline accepted (+2,101 B).
+
 ## Batch 393 - Speech voices
 
 `speak()` existed but there was no way to list or choose a voice: `speechVoices()` maps the platform's list to plain records (name, lang, default, localService) and answers an empty array without speech synthesis, while `onVoicesChange(callback)` subscribes to the asynchronous voiceschanged and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.speechVoices is not a function`), then green with a stubbed speechSynthesis (the list, one voice change and its release). npm test exit 0; browser suite 1386 OK, 0 fallos; bundle baseline accepted (+500 B).

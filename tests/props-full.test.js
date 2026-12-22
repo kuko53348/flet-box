@@ -791,6 +791,16 @@ const widgetConfigs = {
     ],
     gap: 8,
   }),
+  Camera: () => ({
+    facingMode: "environment",
+    active: false,
+    mirrored: true,
+    placeholder: "No camera",
+    onReady: () => {},
+    onError: () => {},
+    width: 240,
+    height: 180,
+  }),
   BarcodeScanner: () => ({
     onScan: () => {},
     formats: ["qr_code"],

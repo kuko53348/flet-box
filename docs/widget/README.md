@@ -193,6 +193,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Breadcrumb](Breadcrumb.md)
 - [Button](Button.md)
 - [ButtonGroup](ButtonGroup.md)
+- [Camera](Camera.md)
 - [Canvas](Canvas.md)
 - [Card](Card.md)
 - [Carousel](Carousel.md)

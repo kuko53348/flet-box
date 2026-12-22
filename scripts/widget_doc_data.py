@@ -236,6 +236,7 @@ DESC = {
     "scanInterval": "Milliseconds between detections.",
     "formats": "Barcode formats to detect, as the platform names them.",
     "facingMode": "Back camera (environment) or front camera (user).",
+    "mirrored": "Flip the preview and the capture horizontally.",
     "onTransform": "Called with { scale, x, y } after every change.",
     "onReorder": "Called with the old and new index after a row is moved.",
     "menus": "One menu per entry: label, items and optional panel options.",

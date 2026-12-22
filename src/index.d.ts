@@ -3869,6 +3869,29 @@ declare module 'flet-box' {
     isScanning(): boolean;
   };
 
+  export interface CameraProps extends CommonProps {
+    /** Back ("environment", default) or front ("user") camera. */
+    facingMode?: 'environment' | 'user';
+    /** Start the stream at construction. Default false: the camera asks permission. */
+    active?: boolean;
+    /** Flip the preview and the capture horizontally. */
+    mirrored?: boolean;
+    /** Text shown when the camera cannot start. */
+    placeholder?: string;
+    /** Called once the stream is live. */
+    onReady?: () => void;
+    /** Called with the getUserMedia error. */
+    onError?: (error: Error) => void;
+  }
+  /** A camera preview that can capture a frame, or a placeholder when it cannot. */
+  export function Camera(props?: CameraProps): FletWidget & {
+    start(): Promise<boolean>;
+    stop(): void;
+    capture(): string | null;
+    getVideo(): HTMLVideoElement;
+    isActive(): boolean;
+  };
+
   export interface ReorderableListProps extends CommonProps {
     /** Values laid out by `renderItem` (or widgets as-is). */
     items?: any[];

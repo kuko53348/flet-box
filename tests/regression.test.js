@@ -5432,6 +5432,46 @@ async function run() {
     }
   });
 
+  await t("Camera starts the stream, mirrors it and releases it", async() => {
+    const mediaDescriptor = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    const track = { stopped: false, stop() { this.stopped = true; } };
+    const stream = { getTracks: () => [track] };
+    let constraints = null;
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: async(next) => { constraints = next; return stream; } },
+    });
+    try {
+      let ready = 0;
+      const camera = mount(W.Camera({ onReady: () => { ready += 1; }, mirrored: true }));
+      const video = camera.querySelector("video");
+      ok((await camera.start()) === true, "start did not report success");
+      ok(constraints && constraints.video, "no video constraints");
+      ok(ready === 1, `onReady ${ready}`);
+      ok(video.style.transform.includes("scaleX(-1)"), `not mirrored: "${video.style.transform}"`);
+      ok(camera.capture() === null, "capture returned something with no frame");
+      camera.stop();
+      ok(track.stopped === true, "the track was not stopped");
+      camera.remove();
+    } finally {
+      if (mediaDescriptor) Object.defineProperty(navigator, "mediaDevices", mediaDescriptor);
+      else delete navigator.mediaDevices;
+    }
+
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+    try {
+      const fallback = mount(W.Camera({}));
+      ok((await fallback.start()) === false, "an unsupported platform reported success");
+      ok(
+        fallback.querySelector("[data-camera-missing]").style.display !== "none",
+        "no placeholder",
+      );
+      fallback.remove();
+    } finally {
+      delete navigator.mediaDevices;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

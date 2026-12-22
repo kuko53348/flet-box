@@ -2715,6 +2715,13 @@
       "BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })"
     ]
   },
+  "FletBox widgets Camera.basic": {
+    "prefix": "Camera.basic",
+    "description": "Make a FletBox widgets Camera.basic widget",
+    "body": [
+      "Camera({ height: 320, mirrored: false })"
+    ]
+  },
   "FletBox widgets MenuBar.basic": {
     "prefix": "MenuBar.basic",
     "description": "Make a FletBox widgets MenuBar.basic widget",

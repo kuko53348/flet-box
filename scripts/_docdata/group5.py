@@ -393,6 +393,40 @@ player.setSpeed(0.8);''',
   width: "100%",
 });''',
     },
+    "Camera": {
+        "summary": "A live camera preview with capture, or a named placeholder when the platform has no camera or the reader refuses it.",
+        "when": "Use it for a photo before uploading, an avatar shot, or the frame an ML model reads (with BarcodeScanner when the code is a barcode).",
+        "related": ["BarcodeScanner", "Image", "Video"],
+        "tips": [
+            "Call start() from a press: the camera asks permission, so it should not open on render.",
+            "capture() returns a PNG data URL of the current frame, or null before the first frame.",
+            "mirrored flips both the preview and the capture, which is what a selfie expects.",
+        ],
+        "accessibility": [
+            "The preview is named; a captured frame is an image, so give it an alt when you show it.",
+        ],
+        "behavior": [
+            "stop() (and unmount) releases the stream and stops its tracks.",
+            "Without getUserMedia, start() resolves false and the placeholder explains why; a refused stream calls onError.",
+        ],
+        "basic": '''const camera = Camera({ height: 320 });
+camera.start();''',
+        "normal": '''const camera = Camera({
+  facingMode: "user",
+  mirrored: true,
+  onReady: () => console.log("live"),
+});''',
+        "full": '''const camera = Camera({
+  width: "100%",
+  height: 480,
+  active: false,
+  mirrored: false,
+  placeholder: "Open the camera to take the photo",
+  onError: (error) => console.warn(error),
+});
+
+const photo = camera.capture();''',
+    },
     "BarcodeScanner": {
         "summary": "Camera barcode scanning through the platform's BarcodeDetector, with a placeholder when the platform cannot scan.",
         "when": "Use it for QR codes on tickets, product barcodes, or any code the camera can read.",
