@@ -5247,6 +5247,29 @@ async function run() {
     }
   });
 
+  await t("tools: device.hardware reports what the platform exposes", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const names = ["hardwareConcurrency", "deviceMemory", "maxTouchPoints"];
+    const descriptors = names.map((name) => Object.getOwnPropertyDescriptor(navigator, name));
+    Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: 8 });
+    Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: 4 });
+    Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: 5 });
+    try {
+      const info = device.hardware();
+      ok(info.cores === 8 && info.memory === 4 && info.touchPoints === 5, "hardware " + JSON.stringify(info));
+      Object.defineProperty(navigator, "hardwareConcurrency", { configurable: true, value: undefined });
+      Object.defineProperty(navigator, "deviceMemory", { configurable: true, value: undefined });
+      Object.defineProperty(navigator, "maxTouchPoints", { configurable: true, value: undefined });
+      const empty = device.hardware();
+      ok(empty.cores === 0 && empty.memory === 0 && empty.touchPoints === 0, "unknown " + JSON.stringify(empty));
+    } finally {
+      names.forEach((name, index) => {
+        if (descriptors[index]) Object.defineProperty(navigator, name, descriptors[index]);
+        else delete navigator[name];
+      });
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

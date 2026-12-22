@@ -582,6 +582,23 @@ export const device = {
     return device.orientation();
   },
 
+  /**
+   * What the platform says about the machine, for sizing work to it:
+   * CPU cores, memory in GB and touch points. A field the platform hides is 0.
+   *
+   * @returns {{cores: number, memory: number, touchPoints: number}}
+   */
+  hardware: () => ({
+    cores:
+      typeof navigator !== "undefined" && navigator.hardwareConcurrency
+        ? navigator.hardwareConcurrency
+        : 0,
+    memory:
+      typeof navigator !== "undefined" && navigator.deviceMemory ? navigator.deviceMemory : 0,
+    touchPoints:
+      typeof navigator !== "undefined" && navigator.maxTouchPoints ? navigator.maxTouchPoints : 0,
+  }),
+
   onResize: (callback) => {
     const handler = () =>
       callback({

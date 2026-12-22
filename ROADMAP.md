@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 387 - Hardware hints, and the adoption contract confirmed
+
+`device.hardware()` reports the CPU cores, memory in GB and touch points the platform exposes (0 for a field it hides), the kind of number an app uses to lower a chart or a video quality. A method of `device`, so the helper count does not move. The subtree reconciler's open contract is confirmed for now: a node whose new props carry a live binding stays on the rebuild path (`reconcile.js` refuses it), because adopting it inside `update()` loses the reactive handle; changing that is a separate, future decision. Guard proven red first (`device.hardware is not a function`), then green for the exposed and the hidden case. npm test exit 0; browser suite 1381 OK, 0 fallos; bundle baseline accepted (+270 B).
+
 ## Batch 386 - Orientation lock
 
 A game or a video may want the phone held one way: `lockOrientation(orientation)` asks the Screen Orientation API (usually only honoured in fullscreen) and resolves whether it worked, `unlockOrientation()` releases it, and `screenOrientation()` reads the screen's own type, falling back to the viewport's. Refused or missing API is a false, never a throw. Methods of `device`, so the helper count does not move. Guard proven red first (`device.lockOrientation is not a function`), then green with a stubbed orientation (the requested value, the unlock, the reported type). npm test exit 0; browser suite 1380 OK, 0 fallos; bundle baseline accepted (+565 B).

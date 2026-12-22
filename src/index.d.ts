@@ -4795,6 +4795,8 @@ declare module 'flet-box' {
     unlockOrientation(): boolean;
     /** The screen's own orientation, falling back to the viewport's. */
     screenOrientation(): 'portrait' | 'landscape';
+    /** CPU cores, memory in GB and touch points; a hidden field is 0. */
+    hardware(): { cores: number; memory: number; touchPoints: number };
     /** Subscribes to connection changes; returns the unsubscribe. */
     onNetworkChange(callback: (network: {
       effectiveType: string;
