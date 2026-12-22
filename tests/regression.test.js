@@ -4596,6 +4596,26 @@ async function run() {
     bar.remove();
   });
 
+  await t("Dropdown: borderColor and focusedBorderColor paint the field", () => {
+    const dropdown = mount(W.Dropdown({
+      options: ["a"],
+      borderColor: "#ff0000",
+      focusedBorderColor: "#00ff00",
+    }));
+    const selector = dropdown.querySelector('[role="combobox"]');
+    const asCss = (value) => {
+      const probe = document.createElement("div");
+      probe.style.borderColor = value;
+      return probe.style.borderColor;
+    };
+    ok(selector.style.border.includes(asCss("#ff0000")), `rest "${selector.style.border}"`);
+    selector.focus();
+    ok(selector.style.border.includes(asCss("#00ff00")), `focused "${selector.style.border}"`);
+    selector.blur();
+    ok(selector.style.border.includes(asCss("#ff0000")), `after blur "${selector.style.border}"`);
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

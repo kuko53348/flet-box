@@ -2134,6 +2134,8 @@ declare module 'flet-box' {
     helperText?: string;
     /** Words under the field while `error` is on. */
     errorText?: string;
+    /** Border colour while the field is focused. Defaults to the theme primary. */
+    focusedBorderColor?: Color;
     // `text` is not a preset the widget styles — it is the honest name for
     // "no chrome": transparent, borderless, just the label and the chevron,
     // which is how an inline model picker inside a composer is built.

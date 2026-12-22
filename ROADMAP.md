@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 359 - Dropdown's border colours
+
+The field's edge was always the theme border (or danger on error), with no way to say otherwise. `Dropdown` now reads `borderColor` at rest and `focusedBorderColor` while the combobox has focus (the widget tracks focus in its own listeners and still calls the caller's `onFocus`/`onBlur`); both repaint through `update()`. Guard proven red first (rest border was the theme's), then green for rest, focus and blur. npm test exit 0; browser suite 1355 OK, 0 fallos; bundle baseline accepted (+314 B).
+
 ## Batch 358 - The MenuBar primitive
 
 A menubar was the last menu shape missing: `MenuBar` lays out one `Menu` per entry as a horizontal `role=menubar`, each trigger showing words (`Menu.triggerText`) instead of the kebab, and each opening the same panel (keyboard, Escape, focus scope included). `menus` is `{ label, items, width?, align?, portal? }` and rebuilds through `update()`. Guard proven red first (`W.MenuBar is not a function`), then green. npm test exit 0; browser suite 1354 OK, 0 fallos; bundle baseline accepted (+807 B).

@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "autofocus", "onFocus", "onBlur",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor",
 ];
 
 /**
@@ -69,6 +69,9 @@ export const Dropdown = (inputProps = {}) => {
     disabled = false,
     label,
     error = false,
+    // The field's edge, at rest and while focused.
+    borderColor = colors.border,
+    focusedBorderColor = colors.primary,
     // Words under the field: the helper always, the error while error is on.
     helperText,
     errorText,
@@ -105,6 +108,9 @@ export const Dropdown = (inputProps = {}) => {
   let currentAutofocus = Boolean(autofocus);
   let focusHandler = onFocus;
   let blurHandler = onBlur;
+  let currentBorderColor = borderColor;
+  let currentFocusedBorderColor = focusedBorderColor;
+  let isFocused = false;
   let currentEnableFilter = Boolean(enableFilter);
 
   // onPress is the canonical callback name; onChange is kept as a deprecated alias.
@@ -221,7 +227,13 @@ export const Dropdown = (inputProps = {}) => {
 
     if (selector.style) {
       if (currentVariant === "outlined") {
-        selector.style.border = `1px solid ${currentError ? colors.danger : colors.border}`;
+        selector.style.border = `1px solid ${
+          currentError
+            ? colors.danger
+            : isFocused
+              ? currentFocusedBorderColor
+              : currentBorderColor
+        }`;
       }
       selector.style.opacity = currentDisabled ? "0.5" : "1";
       selector.style.cursor = currentDisabled ? "not-allowed" : "pointer";
@@ -320,8 +332,17 @@ export const Dropdown = (inputProps = {}) => {
 
   const selector = Row({
     role: "combobox",
-    onFocus,
-    onBlur,
+    // The field owns the focused edge; the caller's callbacks still run.
+    onFocus: (event) => {
+      isFocused = true;
+      updateDisplay();
+      if (typeof focusHandler === "function") focusHandler(event);
+    },
+    onBlur: (event) => {
+      isFocused = false;
+      updateDisplay();
+      if (typeof blurHandler === "function") blurHandler(event);
+    },
     "aria-haspopup": "listbox",
     "aria-expanded": "false",
     // The label is a sibling `<label>` that describes nothing of its own; naming
@@ -341,7 +362,7 @@ export const Dropdown = (inputProps = {}) => {
       currentVariant === "filled" ? `${currentBgColor}CC` : "transparent",
     border:
       currentVariant === "outlined"
-        ? `1px solid ${currentError ? colors.danger : colors.border}`
+        ? `1px solid ${currentError ? colors.danger : currentBorderColor}`
         : "none",
     borderRadius: currentBorderRadius,
     cursor: currentDisabled ? "not-allowed" : "pointer",
@@ -834,6 +855,14 @@ export const Dropdown = (inputProps = {}) => {
       if (newProps.onFocus !== undefined) focusHandler = newProps.onFocus;
       if (newProps.onBlur !== undefined) blurHandler = newProps.onBlur;
       selector.update({ onFocus: focusHandler, onBlur: blurHandler });
+    }
+    if (newProps.borderColor !== undefined) {
+      currentBorderColor = newProps.borderColor;
+      needsDisplayUpdate = true;
+    }
+    if (newProps.focusedBorderColor !== undefined) {
+      currentFocusedBorderColor = newProps.focusedBorderColor;
+      needsDisplayUpdate = true;
     }
     if (newProps.error !== undefined) {
       currentError = newProps.error;

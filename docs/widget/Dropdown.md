@@ -31,6 +31,7 @@ const city = Dropdown({
 | `error` | `boolean` | Error flag or message shown under the field. |
 | `helperText` | `string` | Words under the field, shown unless an error replaces them. |
 | `errorText` | `string` | Words under the field while error is on. |
+| `focusedBorderColor` | `Color` | Border colour while the field is focused. |
 | `variant` | `'outlined' \| 'filled' \| 'text'` | Visual variation or style preset. |
 | `size` | `'small' \| 'medium' \| 'large'` | Overall size preset or pixel value, depending on the widget. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
