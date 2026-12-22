@@ -3840,6 +3840,8 @@ declare module 'flet-box' {
     scaleEnabled?: boolean;
     /** Called with `{ scale, x, y }` after every change. */
     onTransform?: (transform: { scale: number; x: number; y: number }) => void;
+    /** Accessible name of the viewport. Default `Interactive viewer`. */
+    label?: string;
   }
   export function InteractiveViewer(props?: InteractiveViewerProps): FletWidget & {
     reset(): void;

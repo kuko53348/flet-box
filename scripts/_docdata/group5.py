@@ -477,6 +477,7 @@ scanner.start();''',
             "panEnabled and scaleEnabled turn each half off independently (a zoom-only chart, a pan-only strip).",
             "onTransform receives { scale, x, y } after every change, so an app can show the zoom level or persist it.",
             "The element exposes reset, zoomIn, zoomOut and getTransform for toolbar buttons.",
+            "It is a Tab stop: the arrow keys pan, + and - zoom and 0 resets.",
         ],
         "accessibility": [
             "The content is still the content: keep its own labels and alt text, and do not hide text behind the zoom.",

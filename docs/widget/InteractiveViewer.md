@@ -30,6 +30,7 @@ const viewer = InteractiveViewer({
 | `panEnabled` | `boolean` | Whether dragging moves the content. |
 | `scaleEnabled` | `boolean` | Whether wheel and pinch scale the content. |
 | `onTransform` | `(transform: { scale: number; x: number; y: number }) => void` | Called with { scale, x, y } after every change. |
+| `label` | `string` | Label or caption shown near the control. |
 
 ### Common props
 
@@ -423,6 +424,7 @@ viewer.reset();
 - panEnabled and scaleEnabled turn each half off independently (a zoom-only chart, a pan-only strip).
 - onTransform receives { scale, x, y } after every change, so an app can show the zoom level or persist it.
 - The element exposes reset, zoomIn, zoomOut and getTransform for toolbar buttons.
+- It is a Tab stop: the arrow keys pan, + and - zoom and 0 resets.
 
 ## Accessibility
 

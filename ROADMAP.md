@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 395 - InteractiveViewer's keyboard
+
+Pan and zoom were pointer-only: a keyboard reader could not move the surface. The viewport is now a Tab stop with an accessible name (`label`, default "Interactive viewer") and answers the arrows (pan by 16 units), `+`/`=`/`-` (zoom around the centre) and `0` (reset), each honouring `panEnabled`/`scaleEnabled`. Guard proven red first (`arrow panned 0`), then green. npm test exit 0; browser suite 1392 OK, 0 fallos; bundle baseline accepted (+442 B).
+
 ## Batch 394 - The Camera primitive
 
 The photo and ML showcase apps had no way in: there was no camera surface, only BarcodeScanner's internal one. `Camera` wraps getUserMedia in a named preview: `start()` asks only when called (a press, not a render), `stop()` and unmount release the stream and its tracks, `capture()` returns a PNG data URL of the current frame (null before one), `getVideo()` hands the element over and `mirrored` flips both the preview and the capture. Without the API, `start()` resolves false and a visible placeholder explains it; a refused stream calls `onError`. `facingMode`, `mirrored` and the callbacks are live through `update()`. Guard proven red first (`W.Camera is not a function`), then green with a stubbed stream (start, mirror, null capture, track stop) and the unsupported case. npm test exit 0; browser suite 1391 OK, 0 fallos; bundle baseline accepted (+2,101 B).

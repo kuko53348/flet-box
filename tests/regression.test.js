@@ -5472,6 +5472,21 @@ async function run() {
     }
   });
 
+  await t("InteractiveViewer answers the keyboard", async() => {
+    const viewer = mount(W.InteractiveViewer({ child: W.Text({ text: "zoom" }) }));
+    await wait(20);
+    viewer.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    ok(viewer.getTransform().x === 16, "arrow panned " + viewer.getTransform().x);
+    viewer.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+    ok(viewer.getTransform().scale > 1, "plus did not zoom: " + viewer.getTransform().scale);
+    viewer.dispatchEvent(new KeyboardEvent("keydown", { key: "0", bubbles: true, cancelable: true }));
+    ok(
+      viewer.getTransform().scale === 1 && viewer.getTransform().x === 0,
+      "zero did not reset " + JSON.stringify(viewer.getTransform()),
+    );
+    viewer.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

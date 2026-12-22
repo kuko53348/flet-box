@@ -34,6 +34,7 @@ export const InteractiveViewer = (props = {}) => {
     scaleEnabled = true,
     width = "100%",
     height = 320,
+    label = "Interactive viewer",
     onTransform,
     ...rest
   } = props;
@@ -52,6 +53,40 @@ export const InteractiveViewer = (props = {}) => {
     touchAction: "none",
     cursor: panEnabled ? "grab" : "default",
     userSelect: "none",
+    // The keyboard is the path a pointer-free reader has to the same transform.
+    tabIndex: 0,
+    role: "group",
+    "aria-label": String(label),
+    onKeyDown: (event) => {
+      const step = 16;
+      if (
+        event.key === "ArrowLeft" ||
+        event.key === "ArrowRight" ||
+        event.key === "ArrowUp" ||
+        event.key === "ArrowDown"
+      ) {
+        if (!panEnabled) return;
+        event.preventDefault();
+        if (event.key === "ArrowLeft") offsetX -= step;
+        else if (event.key === "ArrowRight") offsetX += step;
+        else if (event.key === "ArrowUp") offsetY -= step;
+        else offsetY += step;
+        paint();
+        return;
+      }
+      if (event.key === "0") {
+        currentScale = 1;
+        offsetX = 0;
+        offsetY = 0;
+        paint();
+        return;
+      }
+      if (event.key === "+" || event.key === "=" || event.key === "-") {
+        if (!scaleEnabled) return;
+        event.preventDefault();
+        centreZoom(event.key === "-" ? 1 / 1.2 : 1.2);
+      }
+    },
     ...rest,
   });
 
