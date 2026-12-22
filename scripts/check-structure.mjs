@@ -112,6 +112,19 @@ await check("SOURCE_OUTSIDE_ROOT accepts the entry files at the root", async() =
   assert.equal(hit(findings, "SOURCE_OUTSIDE_ROOT"), undefined, "the service worker was reported");
 });
 
+await check("SOURCE_OUTSIDE_ROOT skips a nested FletBox app", async() => {
+  const findings = await scan({
+    "src/app.js": "export const app = 1;\n",
+    "nested-app/fletbox.config.json": "{}\n",
+    "nested-app/scripts/check.mjs": "export const check = 1;\n",
+  });
+  assert.equal(
+    hit(findings, "SOURCE_OUTSIDE_ROOT"),
+    undefined,
+    "a nested app's own sources were reported",
+  );
+});
+
 // 3 — markup written by hand in app code.
 
 await check("HAND_WRITTEN_DOM fires on innerHTML", async() => {

@@ -103,6 +103,9 @@ export const collectProjectSources = (root) => {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (entry.name.startsWith(".") || IGNORED_FOLDERS.has(entry.name)) continue;
+        // A nested FletBox app is its own project, with its own folders and
+        // its own gates: the framework checkout does not own its sources.
+        if (fs.existsSync(path.join(full, "fletbox.config.json"))) continue;
         walk(full);
       } else if (/\.(m?js)$/.test(entry.name)) {
         files.push(full);
