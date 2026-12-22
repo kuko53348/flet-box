@@ -132,6 +132,7 @@ export const Input = (props = {}) => {
     onFocus,
     onBlur,
     onEnter,
+    onTapOutside,
     ...rest
   } = props;
 
@@ -496,7 +497,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -585,6 +586,10 @@ export const Input = (props = {}) => {
         enableSuggestions = props.enableSuggestions;
         if (inputElement) inputElement.spellcheck = Boolean(enableSuggestions);
         delete container._originalProps.enableSuggestions;
+      }
+      if (props.onTapOutside !== undefined) {
+        onTapOutside = props.onTapOutside;
+        delete container._originalProps.onTapOutside;
       }
       if (props.selectionColor !== undefined) {
         selectionColor = props.selectionColor;
@@ -1017,6 +1022,18 @@ export const Input = (props = {}) => {
 
   // Direct reference to the native <input> for advanced use cases
   container._input = inputElement;
+
+  // A tap outside is a document-level fact: listen only while mounted, and
+  // read the handler live so an update can replace or remove it.
+  const handleOutsideTap = (event) => {
+    if (typeof onTapOutside !== "function") return;
+    if (container.contains(event.target)) return;
+    onTapOutside(event);
+  };
+  document.addEventListener("pointerdown", handleOutsideTap, true);
+  container.onUnmount(() => {
+    document.removeEventListener("pointerdown", handleOutsideTap, true);
+  });
 
   return container;
 };

@@ -167,6 +167,7 @@ DESC = {
     "autocorrect": "Native autocorrect hint; maps to the `autocorrect` attribute.",
     "enableSuggestions": "Whether the platform offers spelling suggestions; maps to `spellcheck`.",
     "selectionColor": "Background of the selected text, through a scoped `::selection` rule.",
+    "onTapOutside": "Fired with the event when a pointer goes down outside the field.",
     "divisions": "Snap the value to this many equal parts of the range.",
     "labelPosition": "Where the label sits relative to the control's track.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",

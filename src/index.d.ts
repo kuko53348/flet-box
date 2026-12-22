@@ -1695,6 +1695,8 @@ declare module 'flet-box' {
     enableSuggestions?: boolean;
     /** Background of the selected text (a `::selection` rule scoped to the field). */
     selectionColor?: Color;
+    /** Fired with the event when a pointer goes down outside the field. */
+    onTapOutside?: (event: Event) => void;
     iconLeft?: string;
     iconRight?: string;
     iconColor?: Color;

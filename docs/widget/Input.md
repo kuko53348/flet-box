@@ -41,6 +41,7 @@ const name = Input({
 | `autocorrect` | `boolean` | Native autocorrect hint; maps to the `autocorrect` attribute. |
 | `enableSuggestions` | `boolean` | Whether the platform offers spelling suggestions; maps to `spellcheck`. |
 | `selectionColor` | `Color` | Background of the selected text, through a scoped `::selection` rule. |
+| `onTapOutside` | `(event: Event) => void` | Fired with the event when a pointer goes down outside the field. |
 | `iconLeft` | `string` | Icon shown to the left of the label. |
 | `iconRight` | `string` | Icon shown to the right of the label. |
 | `iconColor` | `Color` | Color of the field icons. |

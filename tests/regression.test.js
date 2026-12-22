@@ -3744,6 +3744,20 @@ async function run() {
     sw.remove();
   });
 
+  await t("Input: onTapOutside fires only for a pointer outside the field", () => {
+    // Ported from Flet's TextField (on_tap_outside).
+    const outside = [];
+    const field = mount(W.Input({ onTapOutside: (event) => outside.push(event.type) }));
+    const other = document.createElement("div");
+    document.body.appendChild(other);
+    other.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    ok(outside.length === 1, `outside taps ${outside.length}`);
+    field.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+    ok(outside.length === 1, "a pointer inside the field fired onTapOutside");
+    other.remove();
+    field.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
