@@ -182,6 +182,7 @@ export const Menu = (inputProps = {}) => {
         // A menu item is reached with the arrows, never with Tab: the trigger is
         // the control, and the panel is a list of actions it owns.
         "aria-disabled": itemDisabled ? "true" : undefined,
+        "aria-label": item.semanticLabel,
         minHeight: TAP_MINIMUM,
         paddingVertical: 8,
         paddingHorizontal: 12,
@@ -233,6 +234,7 @@ export const Menu = (inputProps = {}) => {
         ].filter(Boolean),
       });
       row.onmouseenter = () => {
+        if (!itemDisabled && item.focusOnHover) row.focus();
         if (!itemDisabled) row.style.backgroundColor = colors.border;
         // Hover opens a submenu, like a desktop menubar.
         if (!itemDisabled && item.items && item.items.length) setGroupOpen(row, true);

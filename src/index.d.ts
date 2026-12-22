@@ -3370,6 +3370,10 @@ declare module 'flet-box' {
     danger?: boolean;
     /** Keep the menu open after the item is pressed. Default `true`. */
     closeOnClick?: boolean;
+    /** Accessible name when the visible text is not enough (icon-only rows). */
+    semanticLabel?: string;
+    /** Move the focus to the item when the pointer enters it. Default `false`. */
+    focusOnHover?: boolean;
   };
 
   export interface MenuProps extends CommonProps {

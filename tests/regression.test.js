@@ -4749,6 +4749,28 @@ async function run() {
     }
   });
 
+  await t("Menu: an item can take the focus on hover and a semantic label", async() => {
+    const menu = mount(W.Menu({
+      label: "Actions",
+      items: [
+        { text: "Pin", semanticLabel: "Pin the conversation", focusOnHover: true },
+        { text: "Close" },
+      ],
+    }));
+    menu.open();
+    await wait(30);
+    const rows = [...document.querySelectorAll('[role="menuitem"]')];
+    const pin = rows.find((row) => row.textContent.includes("Pin"));
+    ok(
+      pin.getAttribute("aria-label") === "Pin the conversation",
+      `aria-label "${pin.getAttribute("aria-label")}"`,
+    );
+    pin.dispatchEvent(new MouseEvent("mouseenter"));
+    ok(document.activeElement === pin, "hover did not focus the item");
+    menu.close();
+    menu.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
