@@ -4808,6 +4808,18 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Dropdown: interactive false leaves the field inert but painted", () => {
+    // Ported from Flet's Dropdown (interactive): unlike disabled, it does not
+    // dim or change the value, it just refuses the gesture.
+    const dropdown = mount(W.Dropdown({ options: ["a"], interactive: false }));
+    const selector = dropdown.querySelector('[role="combobox"]');
+    ok(selector.tabIndex === -1, `tabIndex ${selector.tabIndex}`);
+    selector.click();
+    ok(document.querySelector('[role="listbox"]') === null, "an inert field opened its panel");
+    ok(selector.style.opacity !== "0.5", "interactive false dimmed like disabled");
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

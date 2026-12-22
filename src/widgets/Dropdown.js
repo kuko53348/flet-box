@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "counterText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor", "contentPadding",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "counterText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor", "contentPadding", "interactive",
 ];
 
 /**
@@ -67,6 +67,8 @@ export const Dropdown = (inputProps = {}) => {
     onPress: onPressProp,
     placeholder = "Select...",
     disabled = false,
+    // Inert without the dimming: a field the app paints but nobody edits.
+    interactive = true,
     label,
     error = false,
     // The field's edge, at rest and while focused.
@@ -127,6 +129,7 @@ export const Dropdown = (inputProps = {}) => {
   let selectedValue = value;
   let currentOptions = [...options];
   let currentDisabled = disabled;
+  let isInteractive = interactive !== false;
   let currentError = error;
   let currentVariant = variant;
   let currentPlaceholder = placeholder;
@@ -332,7 +335,7 @@ export const Dropdown = (inputProps = {}) => {
   // not shrink or lift on press, and the arrow already rotates for that.
   const pressSelector = (event) => {
     if (event) event.stopPropagation();
-    if (currentDisabled) return;
+    if (currentDisabled || !isInteractive) return;
     if (!isOpen) {
       openMenu();
       return;
@@ -362,8 +365,8 @@ export const Dropdown = (inputProps = {}) => {
     // the combobox from it is what makes the field read as "Country, collapsed"
     // instead of an unnamed box.
     "aria-labelledby": currentLabel ? labelId : undefined,
-    tabIndex: currentDisabled ? -1 : 0,
-    onclick: pressSelector,
+    tabIndex: currentDisabled || !isInteractive ? -1 : 0,
+    onclick: isInteractive ? pressSelector : undefined,
     disableTransform: true,
     alignItems: "center",
     justifyContent: "space-between",
@@ -377,7 +380,7 @@ export const Dropdown = (inputProps = {}) => {
         ? `1px solid ${currentError ? colors.danger : currentBorderColor}`
         : "none",
     borderRadius: currentBorderRadius,
-    cursor: currentDisabled ? "not-allowed" : "pointer",
+    cursor: currentDisabled ? "not-allowed" : isInteractive ? "pointer" : "default",
     opacity: currentDisabled ? 0.5 : 1,
     boxSizing: "border-box",
     color: currentTextColor, // inherit text color
@@ -480,8 +483,8 @@ export const Dropdown = (inputProps = {}) => {
   // object, because `update()` patches this child directly and the factory never
   // re-runs for it — a prop could only be read once, at build.
   const syncControlState = () => {
-    selector.setAttribute("aria-disabled", String(Boolean(currentDisabled)));
-    selector.tabIndex = currentDisabled ? -1 : 0;
+    selector.setAttribute("aria-disabled", String(Boolean(currentDisabled) || !isInteractive));
+    selector.tabIndex = currentDisabled || !isInteractive ? -1 : 0;
     if (currentError) selector.setAttribute("aria-invalid", "true");
     else selector.removeAttribute("aria-invalid");
     if (currentLabel) selector.setAttribute("aria-labelledby", labelId);
@@ -896,6 +899,12 @@ export const Dropdown = (inputProps = {}) => {
     if (newProps.focusedBorderColor !== undefined) {
       currentFocusedBorderColor = newProps.focusedBorderColor;
       needsDisplayUpdate = true;
+    }
+    if (newProps.interactive !== undefined) {
+      isInteractive = newProps.interactive !== false;
+      syncControlState();
+      selector.style.cursor = currentDisabled ? "not-allowed" : isInteractive ? "pointer" : "default";
+      selector.update({ onclick: isInteractive ? pressSelector : null });
     }
     if (newProps.error !== undefined) {
       currentError = newProps.error;

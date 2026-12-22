@@ -2142,6 +2142,8 @@ declare module 'flet-box' {
     counterText?: string;
     /** Padding inside the selector; defaults to the size preset's. */
     contentPadding?: Size | Size[];
+    /** Keep the field operable. `false` paints it but refuses the gesture (no dimming). */
+    interactive?: boolean;
     /** Border colour while the field is focused. Defaults to the theme primary. */
     focusedBorderColor?: Color;
     // `text` is not a preset the widget styles — it is the honest name for
