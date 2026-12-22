@@ -320,6 +320,60 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
+| `align` | `'left' \| 'center' \| 'right' \| 'justify' \| 'start' \| 'end' \| string` | Horizontal text alignment. |
+| `alignContent` | `string` | The `alignContent` value for the widget. |
+| `alt` | `string` | Alternative text for an image, for accessibility. |
+| `autocomplete` | `string` | The `autocomplete` value for the widget. |
+| `background` | `string \| Widget \| null` | The `background` value for the widget. |
+| `borderStyle` | `string` | The `borderStyle` value for the widget. |
+| `checked` | `boolean` | Current checked state. |
+| `decoration` | `string` | Text decoration such as `underline` or `line-through`. |
+| `description` | `string \| Widget` | The `description` value for the widget. |
+| `draggable` | `boolean` | The `draggable` value for the widget. |
+| `expand` | `boolean \| number` | Lets a flex child grow to fill available space. |
+| `fit` | `string` | How the image fits its box (CSS `object-fit`). |
+| `fontFamily` | `string` | The `fontFamily` value for the widget. |
+| `gridAutoRows` | `Size` | The `gridAutoRows` value for the widget. |
+| `href` | `string` | The `href` value for the widget. |
+| `label` | `string \| null` | Label or caption shown near the control. |
+| `letterSpacing` | `number \| string` | Extra space between letters. |
+| `lineHeight` | `number \| string` | Line height as a number multiplier or CSS value. |
+| `max` | `number \| string \| Date` | Maximum value used to compute the ratio. |
+| `message` | `string` | Body text or notification content. |
+| `min` | `number \| string \| Date` | Minimum allowed value. |
+| `name` | `string` | The `name` value for the widget. |
+| `onBlur` | `(...args: any[]) => void` | Fired when the control loses focus. |
+| `onChange` | `(...args: any[]) => void` | Fired when the value changes. |
+| `onEnd` | `(...args: any[]) => void` | Fired when playback reaches the end. |
+| `onError` | `(...args: any[]) => void` | Fired when the media fails to load. |
+| `onFocus` | `(...args: any[]) => void` | Fired when the control gains focus. |
+| `onInput` | `(...args: any[]) => void` | Fired on every keystroke while typing. |
+| `onLoad` | `(...args: any[]) => void` | Fired when the media finishes loading. |
+| `onPause` | `(...args: any[]) => void` | Fired when playback is paused. |
+| `onPlay` | `(...args: any[]) => void` | Fired when playback starts. |
+| `onProgress` | `(...args: any[]) => void` | Fired as the media buffers. |
+| `onTimeUpdate` | `(...args: any[]) => void` | Fired repeatedly as the playback position changes. |
+| `paddingHorizontal` | `Size` | The `paddingHorizontal` value for the widget. |
+| `paddingVertical` | `Size` | The `paddingVertical` value for the widget. |
+| `paintOrder` | `string` | The `paintOrder` value for the widget. |
+| `placeholder` | `string \| boolean` | Fallback text shown while the ad is unavailable. |
+| `readOnly` | `boolean` | Makes the control read-only. |
+| `readonly` | `boolean` | Makes the field read-only while keeping it focusable. |
+| `required` | `boolean` | Marks the field as required and validates it. |
+| `rounded` | `boolean \| Size` | The `rounded` value for the widget. |
+| `selected` | `boolean` | Current selected state. |
+| `src` | `string` | Resource URL for the image, audio, or video. |
+| `step` | `number \| string` | Increment between allowed slider values. |
+| `subtitle` | `string \| Widget` | The `subtitle` value for the widget. |
+| `text` | `string` | Visible text content. |
+| `textColor` | `Color \| string` | Color of the button label. |
+| `textStroke` | `string` | The `textStroke` value for the widget. |
+| `title` | `string \| Widget \| null` | Title text shown in the header. |
+| `touchAction` | `string` | The `touchAction` value for the widget. |
+| `type` | `string` | Kind or mode of the widget. |
+| `userSelect` | `string` | The `userSelect` value for the widget. |
+| `weight` | `number \| string` | Font weight, such as `normal`, `bold`, or a number. |
+| `wrap` | `boolean \| string` | Lets children wrap onto multiple lines. |
 
 ## Examples
 

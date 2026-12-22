@@ -450,6 +450,67 @@ declare module 'flet-box' {
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */
     pressEffect?: boolean;
+    // The generic engine surface: names the registry routes on EVERY widget,
+    // so they belong to CommonProps and not to one widget's interface (Batch
+    // 315). A widget may narrow one with its own meaning (Button's `size`
+    // preset): the base type is the widest honest one, which keeps that
+    // narrowing legal.
+    align?: 'left' | 'center' | 'right' | 'justify' | 'start' | 'end' | string;
+    alignContent?: string;
+    alt?: string;
+    autocomplete?: string;
+    background?: string | Widget | null;
+    borderStyle?: string;
+    checked?: boolean;
+    decoration?: string;
+    description?: string | Widget;
+    draggable?: boolean;
+    expand?: boolean | number;
+    fit?: string;
+    fontFamily?: string;
+    gridAutoRows?: Size;
+    href?: string;
+    label?: string | null;
+    letterSpacing?: number | string;
+    lineHeight?: number | string;
+    max?: number | string | Date;
+    message?: string;
+    min?: number | string | Date;
+    name?: string;
+    // The engine hands the widget's own arguments to these; each widget
+    // narrows the signature on its own interface.
+    onBlur?: (...args: any[]) => void;
+    onChange?: (...args: any[]) => void;
+    onEnd?: (...args: any[]) => void;
+    onError?: (...args: any[]) => void;
+    onFocus?: (...args: any[]) => void;
+    onInput?: (...args: any[]) => void;
+    onLoad?: (...args: any[]) => void;
+    onPause?: (...args: any[]) => void;
+    onPlay?: (...args: any[]) => void;
+    onProgress?: (...args: any[]) => void;
+    onTimeUpdate?: (...args: any[]) => void;
+    paddingHorizontal?: Size;
+    paddingVertical?: Size;
+    paintOrder?: string;
+    placeholder?: string | boolean;
+    readOnly?: boolean;
+    readonly?: boolean;
+    required?: boolean;
+    rounded?: boolean | Size;
+    selected?: boolean;
+    src?: string;
+    step?: number | string;
+    subtitle?: string | Widget;
+    text?: string;
+    textColor?: Color | string;
+    textStroke?: string;
+    title?: string | Widget | null;
+    touchAction?: string;
+    type?: string;
+    userSelect?: string;
+    weight?: number | string;
+    wrap?: boolean | string;
     // Every `data-*` and `aria-*` prop is forwarded to the DOM untouched —
     // `PASSTHROUGH_PREFIXES` in translateProps.js is the engine's own list — so
     // the type has to allow what the engine honours. An icon-only control has no
@@ -889,6 +950,9 @@ declare module 'flet-box' {
   export function Text(props: TextProps): FletWidget;
 
   export interface ButtonProps extends CommonProps {
+    // `size` here is the button preset (height + font), not the global CSS
+    // font size CommonProps declares: the widget owns the name, like DataTable
+    // owns `rows`. `fontSize` is still the raw style when one is needed.
     text?: string;
     onPress?: () => void;
     variant?: 'filled' | 'outlined' | 'text';

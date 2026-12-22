@@ -2289,6 +2289,9 @@ silent.
   ✅ Batch 310: a refused attribute warns once with the widget, the prop and the reason.
 - Types generated from `ALL_PROPS`: `CommonProps` declares a subset of the 735
   runtime names, and `ButtonProps.size` disagrees with what the engine routes.
+  ✅ Batch 315: `CommonProps` declares every generic registry name (a gate
+  fails otherwise); `ButtonProps.size` is a widget-scoped preset over
+  `CommonProps.size`.
 - `getProps()` returns live values (state functions, handlers), not what the
   screen shows (`getWidgetProps.js:12-16`). ✅ Batch 309: `getProps()` resolves
   reactive props to their current value and keeps handlers as they are.
@@ -3204,6 +3207,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 315 - CommonProps covers the generic registry surface (§3.3)
+
+`CommonProps` declared 286 of the registry's names, so a prop the engine routes on every widget could still be an editor error unless one widget happened to declare it. The 54 generic names still missing (text/align/label/title, the `on*` events, src/alt/href/name/type, attributes like checked/readOnly/required, style helpers like expand/wrap/rounded…) are now declared with their widest honest types, so widget interfaces keep narrowing them (Button's `size` preset is legal over `CommonProps`' `Size`, and now says so). A new rule in `check-props-typed` fails when a generic registry prop is missing from `CommonProps`, so the list cannot grow back. Gate proven red first (54 missing), then green. npm test exit 0; browser suite 1291 OK, 0 fallos; no bundle change (types and docs only).
 
 ## Batch 314 - Honest booleans (§3.1)
 
