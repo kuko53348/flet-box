@@ -68,6 +68,8 @@ export const AppBar = (props = {}) => {
   const {
     title,
     leading = null,
+    // The leading zone's own width; the 48-unit balance is the default.
+    leadingWidth,
     actions = [],
     actionsGap = 12,
 
@@ -262,7 +264,7 @@ export const AppBar = (props = {}) => {
     alignItems: "center",
     bgColor: "transparent",
     justifyContent: "flex-start",
-    minWidth: balanceZones ? 48 : 0,
+    minWidth: leadingWidth ?? (balanceZones ? 48 : 0),
     flexShrink: 0,
     child: hasLeading ? finalLeading : null,
   });

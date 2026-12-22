@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 416 - AppBar's leading width
+
+The leading zone was always the 48-unit balance (or 0). `leadingWidth` sets it explicitly, so a wide brand mark or a compact icon row fits without fighting the title. Guard proven red first (`leading "3rem"`), then green. npm test exit 0; browser suite 1414 OK, 0 fallos; bundle baseline accepted.
+
 ## Batch 415 - The structure gate and a nested app
 
 The framework checkout sometimes carries a scratch app inside it (apagon-habana/ here), and the structure scan walked it as if it were framework source: every module outside src/bin/... was a SOURCE_OUTSIDE_ROOT error. collectProjectSources now skips a nested directory that has its own fletbox.config.json, because that is a project with its own folders and its own gates. A selftest proves the skip and that the existing scan still reports a plain nested folder. npm test exit 0.

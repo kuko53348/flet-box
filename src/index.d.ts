@@ -2456,6 +2456,8 @@ declare module 'flet-box' {
   export interface AppBarProps extends Omit<CommonProps, 'shadow'> {
     /** Toolbar height in framework units. Default 56. */
     toolbarHeight?: number;
+    /** Leading zone width in framework units. */
+    leadingWidth?: number;
     title?: string | Widget;
     leading?: Widget;
     actions?: Widget[];

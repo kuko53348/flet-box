@@ -210,6 +210,7 @@ DESC = {
     "elevation": "Shadow depth, from 0 to 4.",
     "useIndicator": "Whether the active destination wears its pill.",
     "toolbarHeight": "Toolbar height in framework units.",
+    "leadingWidth": "Width of the leading zone, in framework units.",
     "collapsedBgColor": "Fill while collapsed in the contained variant; falls back to `bgColor`.",
     "dense": "Compact header; an explicit `titlePadding` still wins.",
     "minTileHeight": "Minimum height of the header, in framework units.",

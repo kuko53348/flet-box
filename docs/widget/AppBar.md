@@ -41,6 +41,7 @@ AppBar({ title: "Profile" });
 | `titleWeight` | string | `"500"` | Title font weight. |
 | `centerTitle` | boolean | `false` | Center the title instead of left-aligning it. |
 | `toolbarHeight` | number | `56` | Toolbar height in framework units. |
+| `leadingWidth` | number | balanced `48` | Width of the leading zone, in framework units. |
 | `elevation` | number (0-5) | `2` | Shadow level used when `shadow` is `true`. |
 | `shadow` | boolean or string | `true` | `true` uses the shadow map for `elevation`; a CSS string is applied directly; `false` removes it. |
 | `showBackButton` | boolean | `false` | Add an automatic `arrow_back` leading icon that navigates back. |

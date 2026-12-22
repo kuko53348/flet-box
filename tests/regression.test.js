@@ -5756,6 +5756,12 @@ async function run() {
     dot.remove();
   });
 
+  await t("AppBar sizes its leading zone from leadingWidth", () => {
+    const bar = mount(AppBar({ leading: W.Icon({ name: "menu" }), leadingWidth: 80 }));
+    ok(bar.firstElementChild.style.minWidth === "5rem", `leading "${bar.firstElementChild.style.minWidth}"`);
+    bar.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
