@@ -3394,6 +3394,8 @@ declare module 'flet-box' {
     triggerText?: string;
     /** Open a nested group when the pointer enters it. Default `true`; set `false` on touch. */
     openSubmenusOnHover?: boolean;
+    /** `inline` grows the panel; `floating` opens a panel beside the row. Default `inline`. */
+    submenuMode?: 'inline' | 'floating';
     /** Accessible name of the trigger and of the menu it opens. */
     label?: string;
     icon?: string;

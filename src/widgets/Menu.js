@@ -28,6 +28,7 @@ const MENU_PROP_KEYS = [
   "icon",
   "triggerText",
   "openSubmenusOnHover",
+  "submenuMode",
   "portal",
   "bgColor",
   "borderRadius",
@@ -55,6 +56,8 @@ export const Menu = (inputProps = {}) => {
     triggerText,
     // A group opens on hover for a mouse; a touch surface should say no.
     openSubmenusOnHover = true,
+    // inline (the panel grows) or floating (a panel beside the row).
+    submenuMode = "inline",
     width = 200,
     align = "end",
     disabled = false,
@@ -69,6 +72,8 @@ export const Menu = (inputProps = {}) => {
   let currentLabel = String(label);
   let currentDisabled = Boolean(disabled);
   let isOpen = false;
+  let floatingOpen = [];
+  let currentSubmenuMode = submenuMode === "floating" ? "floating" : "inline";
   let panel = null;
   let itemNodes = [];
   let outsideClickListener = null;
@@ -127,6 +132,36 @@ export const Menu = (inputProps = {}) => {
     if (node) node.focus();
   };
 
+  /** A floating submenu is its own panel; inline ones are groups in this one. */
+  const floatingMode = () => currentSubmenuMode === "floating";
+
+  /** Shuts every floating submenu at or below one level, newest first. */
+  const closeFloatingFrom = (level) => {
+    while (floatingOpen.length && floatingOpen[floatingOpen.length - 1].depth >= level) {
+      const entry = floatingOpen.pop();
+      entry.release?.();
+      entry.panel.remove();
+      entry.owner?.setAttribute("aria-expanded", "false");
+      const glyph = entry.owner?.querySelector("[data-fb-submenu-icon]");
+      if (glyph) glyph.textContent = "chevron_right";
+    }
+  };
+
+  /** Places a floating panel beside its row, flipping left when there is no room. */
+  const positionFloating = (entry) => {
+    const rect = entry.owner.getBoundingClientRect();
+    const panelRect = entry.panel.getBoundingClientRect();
+    let left = rect.right + 4;
+    if (left + panelRect.width > window.innerWidth - 8) {
+      left = rect.left - panelRect.width - 4;
+    }
+    left = Math.max(8, Math.min(left, window.innerWidth - panelRect.width - 8));
+    const top = Math.max(8, Math.min(rect.top, window.innerHeight - panelRect.height - 8));
+    entry.panel.style.position = "fixed";
+    entry.panel.style.left = toREM(left + "px");
+    entry.panel.style.top = toREM(top + "px");
+  };
+
   /**
    * Opens or shuts a submenu group. `focusFirst` moves the focus into it,
    * which is what ArrowRight promises.
@@ -134,6 +169,11 @@ export const Menu = (inputProps = {}) => {
   const setGroupOpen = (owner, open, focusFirst = false) => {
     const group = owner._submenu;
     if (!group) return;
+    if (group.floating) {
+      if (open && typeof owner._openSubmenu === "function") owner._openSubmenu(focusFirst);
+      else if (!open) closeFloatingFrom(group.depth);
+      return;
+    }
     group.style.display = open ? "flex" : "none";
     owner.setAttribute("aria-expanded", String(open));
     const glyph = owner.querySelector("[data-fb-submenu-icon]");
@@ -174,7 +214,7 @@ export const Menu = (inputProps = {}) => {
       boxSizing: "border-box",
     });
 
-    const buildItems = (parentNode, entries, depth, owner = null) => {
+    const buildItems = (parentNode, entries, depth, owner = null, nodes = itemNodes) => {
       entries.forEach((item) => {
       const danger = Boolean(item.danger);
       const itemDisabled = Boolean(item.disabled) || currentDisabled;
@@ -199,7 +239,13 @@ export const Menu = (inputProps = {}) => {
         onclick: itemDisabled
           ? undefined
           : item.items && item.items.length
-            ? () => setGroupOpen(row, row._submenu?.style.display === "none")
+            ? () =>
+                setGroupOpen(
+                  row,
+                  row._submenu?.floating
+                    ? !floatingOpen.some((entry) => entry.owner === row)
+                    : row._submenu?.style.display === "none",
+                )
             : () => activate(item),
         children: [
           item.icon
@@ -248,23 +294,93 @@ export const Menu = (inputProps = {}) => {
         row.style.backgroundColor = "transparent";
       };
       parentNode.appendChild(row);
-      itemNodes.push(row);
+      nodes.push(row);
       row._submenuOwner = owner;
       if (Array.isArray(item.items) && item.items.length) {
-        const group = Column({
-          display: "none",
-          flexDirection: "column",
-          gap: 4,
-          paddingLeft: 16,
-          width: "100%",
-          boxSizing: "border-box",
-        });
-        group.setAttribute("data-fb-menu-group", "");
-        row._submenu = group;
         row.setAttribute("aria-haspopup", "menu");
         row.setAttribute("aria-expanded", "false");
-        parentNode.appendChild(group);
-        buildItems(group, item.items, depth + 1, row);
+        if (floatingMode()) {
+          // A floating submenu is a separate panel beside the row; it is only
+          // built when it opens, so a deep tree costs nothing until visited.
+          row._submenu = { floating: true, depth };
+          row._openSubmenu = (focusFirst = false) => {
+            closeFloatingFrom(depth);
+            if (floatingOpen.some((entry) => entry.owner === row)) return;
+            const node = Column({
+              role: "menu",
+              "aria-label": item.text || currentLabel,
+              zIndex: 10001,
+              width,
+              maxHeight: 320,
+              padding: 4,
+              gap: 4,
+              overflow: "auto",
+              bgColor,
+              border: "1px solid " + colors.border,
+              borderRadius,
+              boxShadow: "0 12px 32px rgba(15,23,42,0.16)",
+              boxSizing: "border-box",
+            });
+            node.setAttribute("data-fb-submenu-panel", "");
+            const rows = [];
+            buildItems(node, item.items, depth + 1, row, rows);
+            document.body.appendChild(node);
+            const entry = { owner: row, panel: node, depth, rows };
+            const releaseSubmenuFocus = trapFocus(node);
+            positionFloating(entry);
+            const onKey = (event) => {
+              const list = rows.filter((candidate) => candidate.getClientRects().length > 0);
+              const at = list.indexOf(document.activeElement);
+              if (event.key === "Escape" || event.key === "ArrowLeft") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeFloatingFrom(depth);
+                focusNode(row);
+                return;
+              }
+              if (event.key === "ArrowRight") {
+                const focused = document.activeElement;
+                if (focused && focused._submenu?.floating && typeof focused._openSubmenu === "function") {
+                  event.preventDefault();
+                  focused._openSubmenu(true);
+                }
+                return;
+              }
+              if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                if (!list.length) return;
+                event.preventDefault();
+                const step = event.key === "ArrowDown" ? 1 : -1;
+                const next = at < 0
+                  ? (step > 0 ? 0 : list.length - 1)
+                  : (at + step + list.length) % list.length;
+                focusNode(list[next]);
+              }
+            };
+            node.addEventListener("keydown", onKey, true);
+            entry.release = () => {
+              node.removeEventListener("keydown", onKey, true);
+              releaseSubmenuFocus();
+            };
+            floatingOpen.push(entry);
+            row.setAttribute("aria-expanded", "true");
+            const glyph = row.querySelector("[data-fb-submenu-icon]");
+            if (glyph) glyph.textContent = "expand_more";
+            if (focusFirst) focusNode(rows[0]);
+          };
+        } else {
+          const group = Column({
+            display: "none",
+            flexDirection: "column",
+            gap: 4,
+            paddingLeft: 16,
+            width: "100%",
+            boxSizing: "border-box",
+          });
+          group.setAttribute("data-fb-menu-group", "");
+          row._submenu = group;
+          parentNode.appendChild(group);
+          buildItems(group, item.items, depth + 1, row);
+        }
       }
       });
     };
@@ -303,7 +419,7 @@ export const Menu = (inputProps = {}) => {
       event.preventDefault();
       event.stopPropagation();
       const owner = document.activeElement?._submenuOwner;
-      if (owner && owner._submenu && owner._submenu.style.display !== "none") {
+      if (owner && owner._submenu && !owner._submenu.floating && owner._submenu.style.display !== "none") {
         setGroupOpen(owner, false);
         focusNode(owner);
       } else {
@@ -330,6 +446,13 @@ export const Menu = (inputProps = {}) => {
       return;
     }
     if (event.key === "ArrowLeft") {
+      if (floatingOpen.length) {
+        event.preventDefault();
+        const top = floatingOpen[floatingOpen.length - 1];
+        closeFloatingFrom(top.depth);
+        focusNode(top.owner);
+        return;
+      }
       const owner = document.activeElement?._submenuOwner;
       if (owner) {
         event.preventDefault();
@@ -383,9 +506,13 @@ export const Menu = (inputProps = {}) => {
     outsideClickListener = (event) => {
       if (root.contains(event.target)) return;
       if (panel && panel.contains(event.target)) return;
+      if (floatingOpen.some((entry) => entry.panel.contains(event.target))) return;
       closeMenu(false);
     };
-    positionListener = () => positionPanel();
+    positionListener = () => {
+      positionPanel();
+      floatingOpen.forEach(positionFloating);
+    };
     document.addEventListener("click", outsideClickListener);
     window.addEventListener("resize", positionListener);
     window.addEventListener("scroll", positionListener, true);
@@ -394,6 +521,7 @@ export const Menu = (inputProps = {}) => {
   const closeMenu = (returnFocus) => {
     if (!isOpen) return;
     isOpen = false;
+    closeFloatingFrom(0);
     if (panel) {
       panel.removeEventListener("keydown", onPanelKeyDown, true);
       panel.remove();
@@ -469,6 +597,14 @@ export const Menu = (inputProps = {}) => {
       if (panel)
         panel.style.borderRadius =
           typeof borderRadius === "number" ? toREM(borderRadius) : borderRadius;
+    }
+    if (newProps.submenuMode !== undefined) {
+      currentSubmenuMode = newProps.submenuMode === "floating" ? "floating" : "inline";
+      closeFloatingFrom(0);
+      if (isOpen) {
+        closeMenu(false);
+        openMenu();
+      }
     }
     if (newProps.openSubmenusOnHover !== undefined) {
       openSubmenusOnHover = Boolean(newProps.openSubmenusOnHover);

@@ -4909,6 +4909,49 @@ async function run() {
     menu.remove();
   });
 
+  await t("Menu: floating submenus open beside the row as their own panel", async() => {
+    const menu = mount(W.Menu({
+      label: "Actions",
+      submenuMode: "floating",
+      items: [
+        { text: "More", items: [{ text: "Child A" }, { text: "Child B" }] },
+        { text: "Close" },
+      ],
+    }));
+    menu.open();
+    await wait(30);
+    const parent = [...document.querySelectorAll('[role="menuitem"]')].find((row) =>
+      row.textContent.includes("More"),
+    );
+    parent.click();
+    await wait(20);
+    const panels = [...document.querySelectorAll('[role="menu"]')];
+    ok(panels.length === 2, `panels ${panels.length}`);
+    const submenu = panels[panels.length - 1];
+    ok(submenu.textContent.includes("Child A"), "the submenu has no children");
+    const parentRect = parent.getBoundingClientRect();
+    const subRect = submenu.getBoundingClientRect();
+    ok(subRect.left >= parentRect.right - 1, `submenu at ${subRect.left}, parent ends ${parentRect.right}`);
+
+    submenu.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await wait(10);
+    ok(
+      document.querySelectorAll('[role="menu"]').length === 2,
+      "a click inside the submenu closed the menu",
+    );
+
+    const child = [...submenu.querySelectorAll('[role="menuitem"]')][0];
+    child.focus();
+    child.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(document.querySelectorAll('[role="menu"]').length === 1, "ArrowLeft did not close the submenu");
+    ok(document.activeElement === parent, "ArrowLeft did not return the focus");
+    menu.close();
+    await wait(10);
+    ok(document.querySelectorAll('[role="menu"]').length === 0, "the submenu survived the menu close");
+    menu.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

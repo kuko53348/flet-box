@@ -2760,7 +2760,7 @@ needs one:
 | `Checkbox` check_color/fill_color | `Checkbox` | ✅ 341 |
 | `Radio` label_position/toggleable | `Radio` | ✅ 343 |
 | `NavigationBar` | `BottomBar` | `labelBehavior` ✅ 344 |
-| `MenuBar` / `SubmenuButton` / `MenuItemButton` | `Menu` | item trailing icon + `closeOnClick` ✅ 339; nested submenus ✅ 342; top-level `MenuBar` ✅ 358 |
+| `MenuBar` / `SubmenuButton` / `MenuItemButton` | `Menu` | item trailing icon + `closeOnClick` ✅ 339; nested submenus ✅ 342; top-level `MenuBar` ✅ 358; floating submenu mode ✅ 375 |
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; `maintainState: false` with a children builder ✅ 357; `canTapHeader` ✅ 362 |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
@@ -3219,6 +3219,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 375 - Floating submenus
+
+A submenu could only grow the main panel inline. `Menu` now takes `submenuMode` (`inline` default, `floating` opt-in): a floating group is a separate `role=menu` panel beside the row, built lazily on open, flipped left when there is no room, clamped to the viewport, repositioned with the main panel, and closed with ArrowLeft/Escape (returning focus to the owner) or when the menu closes. The stack closes deeper levels when a new one opens, each floating panel takes the framework's focus scope and gives it back, and a click inside one no longer counts as an outside click. Guard proven red first (`panels 1`), then green for opening, position, click-inside, ArrowLeft and close. npm test exit 0; browser suite 1370 OK, 0 fallos; bundle baseline accepted (+2,464 B).
 
 ## Batch 374 - Menu's hover opt-out
 

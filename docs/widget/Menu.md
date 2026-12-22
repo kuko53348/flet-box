@@ -29,6 +29,7 @@ const actions = Menu({
 | `items` | `MenuItem[]` | The actions, as `{ text, icon?, items?, trailingIcon?, onPress?, disabled?, danger?, closeOnClick?, semanticLabel?, focusOnHover? }` records. `items` nests a group, `danger: true` writes the row in `colors.dangerStrong`, `closeOnClick: false` keeps the menu open after the action, and `focusOnHover` moves the focus with the pointer. |
 | `triggerText` | `string` | Words shown on the trigger instead of the icon. |
 | `openSubmenusOnHover` | `boolean` | Open a nested group when the pointer enters it. |
+| `submenuMode` | `'inline' \| 'floating'` | inline grows the panel; floating opens a panel beside the row. |
 | `label` | `string` | Accessible name of the trigger and of the open menu. An icon-only trigger has no visible text, so this is the name a screen reader reads. |
 | `icon` | `string` | Glyph drawn in the trigger. Defaults to `more_vert`, the vertical ellipsis a row menu is recognised by. |
 | `width` | `number \| string` | Width of the open panel, in framework units. The trigger itself is a square `size` wide. |
