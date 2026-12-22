@@ -206,6 +206,8 @@ DESC = {
     "onUpdate": "Called with direction, offset and progress during the drag.",
     "onTransform": "Called with { scale, x, y } after every change.",
     "index": "The slide to show; an update moves the carousel.",
+    "viewportFraction": "Share of the viewport one slide takes, from 0.05 to 1.",
+    "padEnds": "With a fraction below 1, centre the first/last slide instead of flushing it.",
     "onComplete": "Called when a non-looping animation ends.",
     "onLoop": "Called when a looping animation restarts.",
     "onLoadError": "Called when lottie-web fails to load the animation data.",

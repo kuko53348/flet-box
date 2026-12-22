@@ -22,6 +22,10 @@ export const Carousel = (props = {}) => {
     height = 300,
     width = "100%",
     borderRadius = 12,
+    // Flet/PageView: how much of the viewport one slide takes, and whether
+    // the first/last slide is centred instead of flush with the edge.
+    viewportFraction = 1,
+    padEnds = true,
     onIndexChange,
     // The slide to show (Flet's selected_index); update({ index }) jumps.
     index,
@@ -49,6 +53,8 @@ export const Carousel = (props = {}) => {
   if (!items.length) return null;
 
   let currentItems = [...items];
+  let fraction = Math.min(Math.max(Number(viewportFraction) || 1, 0.05), 1);
+  let padEndsOn = padEnds !== false;
   let autoPlayOn = Boolean(autoPlay);
   let intervalMs = interval;
   let arrowsOn = Boolean(showArrows);
@@ -71,7 +77,9 @@ export const Carousel = (props = {}) => {
     // Reduced motion: jump to the slide instead of sweeping to it.
     const moving = animate && !prefersReducedMotion();
     trackRef.style.transition = moving ? "transform 0.3s ease-in-out" : "none";
-    trackRef.style.transform = `translateX(-${currentIndex * (100 / currentItems.length)}%)`;
+    // The pad half-slide is what centres a peeking first/last slide.
+    const pad = padEndsOn ? (1 - fraction) / 2 : 0;
+    trackRef.style.transform = `translateX(-${(currentIndex - pad) * (100 / currentItems.length)}%)`;
   };
 
   // The slide has arrived when its own transition says so, not after a
@@ -261,6 +269,7 @@ export const Carousel = (props = {}) => {
       touchAction: "pan-y",
     });
     trackRef = track;
+    track.setAttribute("data-fb-carousel-track", "");
 
     // Swipe: the header has always said "swipeable", but only the arrows
     // moved it. A drag past the threshold is one slide in that direction.
@@ -285,7 +294,7 @@ export const Carousel = (props = {}) => {
         role: "group",
         "aria-roledescription": "slide",
         "aria-label": `${index + 1} de ${currentItems.length}`,
-        width: `${100 / currentItems.length}%`,
+        width: `${(100 / currentItems.length) * fraction}%`,
         height: "100%",
         flexShrink: 0,
         display: "flex",
@@ -382,7 +391,7 @@ export const Carousel = (props = {}) => {
 
   composeUpdate(
     container,
-    ["items", "onIndexChange", "index", "autoPlay", "interval", "infinite", "showArrows", "showDots"],
+    ["items", "onIndexChange", "index", "autoPlay", "interval", "infinite", "showArrows", "showDots", "viewportFraction", "padEnds"],
     (nextProps) => {
       if (nextProps.onIndexChange !== undefined) indexChangeHandler = nextProps.onIndexChange;
       if (nextProps.infinite !== undefined) infiniteOn = Boolean(nextProps.infinite);
@@ -398,6 +407,14 @@ export const Carousel = (props = {}) => {
       }
       if (nextProps.showDots !== undefined) {
         dotsOn = Boolean(nextProps.showDots);
+        rebuild = true;
+      }
+      if (nextProps.viewportFraction !== undefined) {
+        fraction = Math.min(Math.max(Number(nextProps.viewportFraction) || 1, 0.05), 1);
+        rebuild = true;
+      }
+      if (nextProps.padEnds !== undefined) {
+        padEndsOn = nextProps.padEnds !== false;
         rebuild = true;
       }
       if (rebuild) rebuildSlides();

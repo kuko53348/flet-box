@@ -3232,6 +3232,10 @@ declare module 'flet-box' {
   export interface CarouselProps extends CommonProps {
     /** The slide to show; `update({ index })` moves the carousel. */
     index?: number;
+    /** Share of the viewport one slide takes, from 0.05 to 1. Default 1. */
+    viewportFraction?: number;
+    /** With a fraction below 1, centre the first/last slide instead of flushing it. */
+    padEnds?: boolean;
     items: (Widget | string | { src: string; alt?: string })[];
     autoPlay?: boolean;
     interval?: number;

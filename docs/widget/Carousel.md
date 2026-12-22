@@ -23,6 +23,8 @@ const hero = Carousel({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `index` | `number` | The slide to show; an update moves the carousel. |
+| `viewportFraction` | `number` | Share of the viewport one slide takes, from 0.05 to 1. |
+| `padEnds` | `boolean` | With a fraction below 1, centre the first/last slide instead of flushing it. |
 | `items` | `(Widget \| string \| { src: string; alt?: string })[]` | Array of items rendered in a rotating or grouped widget. |
 | `autoPlay` | `boolean` | Advances automatically. |
 | `interval` | `number` | Delay between automatic advances, in milliseconds. |
