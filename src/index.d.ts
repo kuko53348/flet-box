@@ -1417,6 +1417,8 @@ declare module 'flet-box' {
     value?: number;
     max?: number;
     height?: number;
+    /** Thickness of the painted bar when it differs from the widget's height. */
+    barHeight?: number;
     width?: number | string;
     color?: Color;
     backgroundColor?: Color;

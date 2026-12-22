@@ -25,6 +25,7 @@ const progress = ProgressBar({
 | `value` | `number` | Current value controlled by the widget. |
 | `max` | `number` | Maximum value used to compute the ratio. |
 | `height` | `number` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `barHeight` | `number` | Thickness of the painted bar when it differs from the widget's height. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |

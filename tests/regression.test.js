@@ -4820,6 +4820,17 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("ProgressBar: barHeight thins the bar inside the box", () => {
+    // Ported from Flet's ProgressBar (bar_height): the box and the painted bar
+    // are two sizes, not one.
+    const bar = mount(W.ProgressBar({ height: 20, barHeight: 6 }));
+    ok(bar.style.height === "1.25rem", `box "${bar.style.height}"`);
+    const track = bar.querySelector("[data-fb-progress-track]");
+    ok(track !== null, "no track");
+    ok(track.style.height === "0.375rem", `track "${track.style.height}"`);
+    bar.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

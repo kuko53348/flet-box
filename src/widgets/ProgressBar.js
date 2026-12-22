@@ -15,6 +15,8 @@ export const ProgressBar = (props = {}) => {
     value = 0,
     max = 100,
     height = 8,
+    // The painted bar's thickness, when the box and the bar differ.
+    barHeight,
     width = "100%",
     color = colors.primary,
     backgroundColor = colors.border,
@@ -33,8 +35,9 @@ export const ProgressBar = (props = {}) => {
   let progressValue = Math.min(Math.max(Number(value) || 0, 0), safeMaxOf(max));
   // Guard against max === 0 to avoid NaN% in the fill and the aria attribute.
   let percentage = safeMaxOf(max) > 0 ? (progressValue / safeMaxOf(max)) * 100 : 0;
+  const trackThickness = barHeight ?? height;
   const finalBorderRadius =
-    borderRadius !== undefined ? borderRadius : height / 2;
+    borderRadius !== undefined ? borderRadius : trackThickness / 2;
   let isColumn = valuePosition === "top" || valuePosition === "bottom";
 
   // Createste fill bar
@@ -94,7 +97,7 @@ export const ProgressBar = (props = {}) => {
   // an explicit full width instead.
   const track = WidgetFactory({
     ...(isColumn ? { flex: "none", width: "100%" } : { flex: 1 }),
-    height: toREM(height),
+    height: toREM(trackThickness),
     backgroundColor: backgroundColor,
     borderRadius:
       typeof finalBorderRadius === "number"
@@ -104,6 +107,7 @@ export const ProgressBar = (props = {}) => {
     position: "relative",
     child: fill,
   });
+  track.setAttribute("data-fb-progress-track", "");
 
   // Build children array for main container
   const children = [];
@@ -184,6 +188,8 @@ export const ProgressBar = (props = {}) => {
     alignItems: "center",
     gap: "8px",
     width: toREM(width),
+    // The box is only announced when the caller asked for a bar thinner than it.
+    ...(barHeight !== undefined ? { height: toREM(height) } : {}),
     children: children,
     ...rest,
   });
@@ -280,7 +286,17 @@ export const ProgressBar = (props = {}) => {
 
   // `value`/`max`/`label` through update() follow the same paths as the
   // imperative setters instead of landing as junk props on the container.
-  composeUpdate(container, ["value", "max", "label", "color", "height", "width", "indeterminate", "striped", "animatedStripes", "valuePosition"], (next) => {
+  composeUpdate(container, ["value", "max", "label", "color", "height", "barHeight", "width", "indeterminate", "striped", "animatedStripes", "valuePosition"], (next) => {
+    if (next.barHeight !== undefined) {
+      barHeight = next.barHeight;
+      const thickness = barHeight ?? height;
+      track.style.height = toREM(thickness);
+      container.style.height = barHeight === null ? "" : toREM(height);
+      const radius = borderRadius !== undefined ? borderRadius : thickness / 2;
+      const cssRadius = typeof radius === "number" ? toREM(radius) : radius;
+      track.style.borderRadius = toREM(cssRadius);
+      fill.style.borderRadius = toREM(cssRadius);
+    }
     if (next.indeterminate !== undefined) {
       indeterminate = Boolean(next.indeterminate);
       syncFill();
