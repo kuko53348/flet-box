@@ -2758,7 +2758,7 @@ needs one:
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
 | `ReorderableListView`, `SelectionArea`, `PageView` | none direct | build only if an app needs one (`SelectionArea` is covered by `userSelect`) |
 | `InteractiveViewer` | none before | ✅ 325: pan/zoom primitive |
-| `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `onUpdate`/`movementDuration` next |
+| `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `movementDuration` ✅ 329; `onUpdate` next |
 
 ## Appendix D · flet-showcase classification (78 apps)
 
@@ -3209,6 +3209,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 329 - SwipeToDismiss's movementDuration (Flet parity)
+
+Flet's Dismissible lets the app choose how long the row takes to leave or spring back (`movement_duration`). `SwipeToDismiss` now accepts `movementDuration` (ms) and uses it for both the exit and the spring-back animation, falling back to the motion scale's fast/base steps. Guard proven red first (a 2000ms spring had already settled), then green with a 2000ms row still moving at 200ms and a 60ms row settled. npm test exit 0; browser suite 1313 OK, 0 fallos; bundle baseline accepted (+126 B).
 
 ## Batch 328 - SwipeToDismiss's confirmDismiss (Flet parity)
 

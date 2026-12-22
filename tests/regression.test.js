@@ -3922,6 +3922,36 @@ async function run() {
     ok(dismissed === 1, `async confirm dismissed ${dismissed}`);
   });
 
+  await t("SwipeToDismiss: movementDuration sets the spring-back time", async() => {
+    // Ported from Flet's Dismissible (movement_duration).
+    const drag = (row, x) => {
+      row.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 0, clientY: 10, bubbles: true }));
+      row.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: x, clientY: 10, bubbles: true }));
+      row.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: x, clientY: 10, bubbles: true }));
+    };
+
+    const slow = mount(W.SwipeToDismiss({ child: W.Text({ text: "row" }), threshold: 0.9, movementDuration: 2000 }));
+    const slowContent = slow.querySelector("[data-fb-swipe-content]");
+    ok(slowContent !== null, "no content layer");
+    drag(slow, (slow.offsetWidth || 200) * 0.3);
+    await wait(200);
+    ok(
+      slowContent.style.transform !== "" && !/translateX\(0px\)/.test(slowContent.style.transform),
+      `the 2000ms spring already settled: "${slowContent.style.transform}"`,
+    );
+    slow.remove();
+
+    const quick = mount(W.SwipeToDismiss({ child: W.Text({ text: "row" }), threshold: 0.9, movementDuration: 60 }));
+    const quickContent = quick.querySelector("[data-fb-swipe-content]");
+    drag(quick, (quick.offsetWidth || 200) * 0.3);
+    await wait(200);
+    ok(
+      quickContent.style.transform === "" || /translateX\(0(?:px|rem)?\)/.test(quickContent.style.transform),
+      `the 60ms spring is still moving: "${quickContent.style.transform}"`,
+    );
+    quick.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

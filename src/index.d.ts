@@ -1173,6 +1173,8 @@ declare module 'flet-box' {
     secondaryBackground?: Widget | null;
     /** Called with "left" or "right" before the row leaves; false (or a promise of false) springs it back. */
     confirmDismiss?: (direction: "left" | "right") => boolean | Promise<boolean>;
+    /** Duration of the exit and the spring back, in ms. Defaults to the motion scale. */
+    movementDuration?: number;
   }
   export function SwipeToDismiss(props?: SwipeToDismissProps): FletWidget;
 

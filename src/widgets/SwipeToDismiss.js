@@ -40,6 +40,8 @@ export const SwipeToDismiss = (props = {}) => {
     secondaryBackground = null,
     // Asked before the row leaves (Flet's on_confirm_dismiss).
     confirmDismiss,
+    // How long the exit and the spring back take (Flet's movement_duration).
+    movementDuration,
     ...rest
   } = props;
 
@@ -105,7 +107,14 @@ export const SwipeToDismiss = (props = {}) => {
     backgroundColor: background ? colors.background : undefined,
     child,
   });
+  content.setAttribute("data-fb-swipe-content", "");
   root.appendChild(content);
+
+  /** The caller's gesture time, or the motion scale's step. */
+  const durationOr = (fallback) =>
+    Number.isFinite(Number(movementDuration)) && Number(movementDuration) >= 0
+      ? Number(movementDuration)
+      : fallback;
 
   const endDrag = () => {
     dragging = false;
@@ -159,12 +168,12 @@ export const SwipeToDismiss = (props = {}) => {
 
   const springBack = (offset) => {
     paintBackgrounds(0);
-    animateAsync(content, "translateX", offset, 0, MOTION.duration.base, MOTION.easing.enter);
+    animateAsync(content, "translateX", offset, 0, durationOr(MOTION.duration.base), MOTION.easing.enter);
   };
 
   const dismiss = (offset, width) => {
     const sign = offset < 0 ? -1 : 1;
-    animateAsync(content, "translateX", offset, sign * width, MOTION.duration.fast, MOTION.easing.exit)
+    animateAsync(content, "translateX", offset, sign * width, durationOr(MOTION.duration.fast), MOTION.easing.exit)
       .then(() => {
         root.remove();
         if (typeof onDismiss === "function") onDismiss();
