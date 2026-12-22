@@ -1165,8 +1165,8 @@ declare module 'flet-box' {
     /** Called after the row left the DOM. */
     onDismiss?: () => void;
     direction?: "right" | "left" | "both";
-    /** Share of the width that commits the swipe. */
-    threshold?: number;
+    /** Share of the width that commits the swipe, or a map keyed by direction. */
+    threshold?: number | { left?: number; right?: number };
     /** Widget revealed under the row while it moves. */
     background?: Widget | null;
     /** Widget revealed under the row when it is swiped the other way. */

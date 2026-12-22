@@ -192,7 +192,14 @@ export const SwipeToDismiss = (props = {}) => {
   const onUp = () => {
     if (!dragging) return;
     const width = root.offsetWidth || 1;
-    const limit = Math.max(0, Math.min(1, Number(threshold) || 0.35));
+    // Flet's dismiss_thresholds: a map keyed by direction, or one number.
+    const configured =
+      threshold && typeof threshold === "object"
+        ? dx < 0
+          ? threshold.left
+          : threshold.right
+        : threshold;
+    const limit = Math.max(0, Math.min(1, Number(configured) || 0.35));
     const offset = dx;
     const passed = Math.abs(offset) >= width * limit;
     endDrag();

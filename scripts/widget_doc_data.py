@@ -736,7 +736,7 @@ WIDGET_DESC = {
         "gap": "Space between the two copies of the content, in framework units.",
     },
     "SwipeToDismiss": {
-        "threshold": "Share of the row's width that commits the swipe; below it the row springs back.",
+        "threshold": "Share of the row's width that commits the swipe; below it the row springs back. A map keyed by direction (left/right) overrides it per side.",
         "direction": "Allowed travel: right (the default), left, or both.",
         "background": "Widget revealed under the row as it moves (a delete plate, for example).",
         "onDismiss": "Called after the row has left the DOM, the place to show an undo.",

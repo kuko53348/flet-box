@@ -25,7 +25,7 @@ const row = SwipeToDismiss({
 | `child` | `Widget` | A single child widget. Alias: `children` for a list. |
 | `onDismiss` | `() => void` | Called after the row has left the DOM, the place to show an undo. |
 | `direction` | `"right" \| "left" \| "both"` | Allowed travel: right (the default), left, or both. |
-| `threshold` | `number` | Share of the row's width that commits the swipe; below it the row springs back. |
+| `threshold` | `number \| { left?: number; right?: number }` | Share of the row's width that commits the swipe; below it the row springs back. A map keyed by direction (left/right) overrides it per side. |
 | `background` | `Widget \| null` | Widget revealed under the row as it moves (a delete plate, for example). |
 | `secondaryBackground` | `Widget \| null` | Widget revealed under the row when it is swiped the other way. |
 | `confirmDismiss` | `(direction: "left" \| "right") => boolean \| Promise<boolean>` | Called with left or right before the row leaves; false springs it back. |

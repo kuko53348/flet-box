@@ -4101,6 +4101,36 @@ async function run() {
     list.remove();
   });
 
+  await t("SwipeToDismiss: the threshold can differ per direction", async() => {
+    // Ported from Flet's Dismissible (dismiss_thresholds).
+    let dismissed = 0;
+    const drag = (row, x) => {
+      row.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 0, clientY: 10, bubbles: true }));
+      row.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: x, clientY: 10, bubbles: true }));
+      row.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: x, clientY: 10, bubbles: true }));
+    };
+
+    const strict = mount(W.SwipeToDismiss({
+      child: W.Text({ text: "row" }),
+      threshold: { right: 0.9 },
+      onDismiss: () => dismissed++,
+    }));
+    drag(strict, (strict.offsetWidth || 200) * 0.5);
+    await wait(400);
+    ok(dismissed === 0 && strict.isConnected, "a 50% swipe passed a 0.9 threshold");
+    strict.remove();
+
+    const loose = mount(W.SwipeToDismiss({
+      child: W.Text({ text: "row" }),
+      threshold: { right: 0.1 },
+      onDismiss: () => dismissed++,
+    }));
+    drag(loose, (loose.offsetWidth || 200) * 0.5);
+    await wait(500);
+    ok(dismissed === 1, `a 50% swipe did not pass a 0.1 threshold (${dismissed})`);
+    loose.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
