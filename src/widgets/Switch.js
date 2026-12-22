@@ -4,6 +4,7 @@
  */
 import { WidgetFactory } from "../widget-factory/index.js";
 import { Text } from "./Text.js";
+import { Icon } from "./Icon.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { PILL, TAP_MINIMUM, LABEL_TEXT } from "../tools/index.js";
@@ -22,6 +23,9 @@ export const Switch = (props = {}) => {
     // A switch with no words beside it is a real control (a settings row's
     // trailing toggle); the label is optional, not welded to the track.
     showLabel = true,
+    // Where the words sit relative to the track, and the glyph inside the knob.
+    labelPosition = "left",
+    thumbIcon = null,
     ...rest
   } = props;
 
@@ -45,6 +49,23 @@ export const Switch = (props = {}) => {
   let internalValue = value;
   let switchRef = null;
   let knobRef = null;
+  let currentLabelPosition = labelPosition === "right" ? "right" : "left";
+  let currentThumbIcon = thumbIcon;
+
+  /** Repaints the knob's glyph (Flet's thumb_icon). */
+  const paintThumbIcon = () => {
+    if (!knobRef) return;
+    const previous = knobRef.querySelector("[data-fb-thumb-icon]");
+    if (previous) previous.remove();
+    if (!currentThumbIcon) return;
+    const glyph = Icon({
+      name: currentThumbIcon,
+      size: Math.max(10, sz.knob - 10),
+      color: colors.textSecondary,
+    });
+    glyph.setAttribute("data-fb-thumb-icon", "");
+    knobRef.appendChild(glyph);
+  };
 
   const updateUI = (newValue) => {
     if (switchContainer) switchContainer.setAttribute("aria-checked", String(Boolean(newValue)));
@@ -66,11 +87,16 @@ export const Switch = (props = {}) => {
     height: sz.knob,
     backgroundColor: colors.onSecondary,
     borderRadius: "50%",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
     transform: internalValue ? `translateX(${travel()})` : "translateX(0)",
     transition: "transform 0.2s ease",
     boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
   });
   knobRef = knob;
+  knob.setAttribute("data-fb-switch-thumb", "");
+  paintThumbIcon();
 
   // The visible pill. Everything the reader sees is painted here.
   const track = WidgetFactory({
@@ -86,6 +112,7 @@ export const Switch = (props = {}) => {
     flexShrink: 0,
     child: knob,
   });
+  track.setAttribute("data-fb-switch-track", "");
   switchRef = track;
 
   // The pressable box is the track's parent, not the track: a 32-unit pill is not
@@ -127,13 +154,24 @@ export const Switch = (props = {}) => {
     // shrank with the switch. The knob's slide is this control's feedback; the
     // row must not behave like a button.
     disableTransform: true,
-    child: isLabelled ? [labelEl, track] : track,
+    child: isLabelled
+      ? currentLabelPosition === "right"
+        ? [track, labelEl]
+        : [labelEl, track]
+      : track,
     ...rest,
   });
 
   // Announced state must match the painted one, at build and on update:
   // without it a disabled switch is tabbable and read as operable.
   if (isDisabled) switchContainer.setAttribute("aria-disabled", "true");
+
+  /** Puts an existing label on the side labelPosition names. */
+  const placeLabel = () => {
+    if (!labelEl) return;
+    if (currentLabelPosition === "right") switchContainer.appendChild(labelEl);
+    else switchContainer.insertBefore(labelEl, track);
+  };
 
   // Handle click — always attached, guarded at press time so `disabled` can
   // change live. Routed through the factory props: `assignProps` clears
@@ -163,7 +201,7 @@ export const Switch = (props = {}) => {
         minWidth: 0,
         color: isDisabled ? colors.textDisabled : colors.text,
       });
-      switchContainer.insertBefore(labelEl, track);
+      placeLabel();
       switchContainer.style.justifyContent = "space-between";
       switchContainer.style.width = "100%";
     } else if (hasLabel && labelEl) {
@@ -176,7 +214,7 @@ export const Switch = (props = {}) => {
     }
   };
 
-  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel"], (next) => {
+  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel", "labelPosition", "thumbIcon"], (next) => {
     if (next.value !== undefined) {
       internalValue = Boolean(next.value);
       updateUI(internalValue);
@@ -195,6 +233,14 @@ export const Switch = (props = {}) => {
     if (next.showLabel !== undefined) {
       showLabel = next.showLabel !== false;
       syncLabel(currentLabel);
+    }
+    if (next.labelPosition !== undefined) {
+      currentLabelPosition = next.labelPosition === "right" ? "right" : "left";
+      placeLabel();
+    }
+    if (next.thumbIcon !== undefined) {
+      currentThumbIcon = next.thumbIcon;
+      paintThumbIcon();
     }
     if (switchContainer._originalProps) switchContainer._originalProps.onPress = handleClick;
   });

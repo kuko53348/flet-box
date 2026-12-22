@@ -3654,6 +3654,26 @@ async function run() {
     slider.remove();
   });
 
+  await t("Switch: labelPosition moves the words and thumbIcon paints the knob", async() => {
+    // Ported from Flet's Switch (label_position / thumb_icon).
+    const right = mount(W.Switch({ label: "Airplane", labelPosition: "right", thumbIcon: "check" }));
+    ok(
+      right.lastElementChild.textContent.includes("Airplane"),
+      "label is not last with labelPosition right",
+    );
+    const thumb = right.querySelector("[data-fb-switch-thumb]");
+    ok(thumb !== null, "thumb not found");
+    ok(thumb.textContent.includes("check"), `thumb icon "${thumb.textContent}"`);
+
+    right.update({ labelPosition: "left", thumbIcon: "close" });
+    ok(
+      right.firstElementChild.textContent.includes("Airplane"),
+      "label did not move to the left",
+    );
+    ok(thumb.textContent.includes("close"), `thumb icon after update "${thumb.textContent}"`);
+    right.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

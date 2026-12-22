@@ -165,6 +165,9 @@ DESC = {
     "itemSize": "Height of each list item.",
     "helper": "Permanent hint shown below the field; an error message takes its place.",
     "divisions": "Snap the value to this many equal parts of the range.",
+    "labelPosition": "Where the label sits relative to the control's track.",
+    "thumbIcon": "Material icon name painted inside the thumb.",
+
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
     "prefix": "Widget rendered inside the field, before the native input.",
     "suffix": "Widget rendered inside the field, after the native input.",

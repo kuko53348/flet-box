@@ -1958,6 +1958,10 @@ declare module 'flet-box' {
     label?: string;
     /** Paint the label beside the track. Default `true`; `false` is a bare toggle. */
     showLabel?: boolean;
+    /** Where the label sits relative to the track. Default `left`. */
+    labelPosition?: 'left' | 'right';
+    /** Material icon name painted inside the thumb. */
+    thumbIcon?: string;
   }
   export function Switch(props: SwitchProps): FletWidget & {
     updateValue(value: boolean): void;
