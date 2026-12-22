@@ -5519,6 +5519,27 @@ async function run() {
     ok(typeof noop === "function", "watch without a detector must still return a stop");
   });
 
+  await t("the face-detection example maps detections to clamped boxes", async() => {
+    const { faceBoxes } = await import("../docs/examples/face-detection/faceBoxes.js");
+    const boxes = faceBoxes(
+      {
+        detections: [
+          { boundingBox: { originX: 10, originY: 20, width: 100, height: 50 }, categories: [{ score: 0.9 }] },
+          { boundingBox: { originX: -20, originY: 10, width: 60, height: 40 }, categories: [{ score: 0.8 }] },
+          { boundingBox: { originX: 0, originY: 0, width: 10, height: 10 }, categories: [{ score: 0.1 }] },
+        ],
+      },
+      200,
+      100,
+    );
+    ok(boxes.length === 2, "boxes " + boxes.length);
+    ok(
+      boxes[0].x === 10 && boxes[0].y === 20 && boxes[0].w === 100 && boxes[0].h === 50,
+      "first " + JSON.stringify(boxes[0]),
+    );
+    ok(boxes[1].x === 0 && boxes[1].w === 40, "clamped " + JSON.stringify(boxes[1]));
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
