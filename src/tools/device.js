@@ -257,6 +257,71 @@ export const device = {
     }
   },
 
+  /**
+   * Reads the battery state where the platform exposes it.
+   *
+   * @returns {Promise<{level: number, charging: boolean, chargingTime: number, dischargingTime: number}|null>}
+   *   null when the platform has no Battery Status API.
+   */
+  battery: async () => {
+    if (typeof navigator === "undefined" || typeof navigator.getBattery !== "function") {
+      return null;
+    }
+    try {
+      const manager = await navigator.getBattery();
+      return {
+        level: manager.level,
+        charging: manager.charging,
+        chargingTime: manager.chargingTime,
+        dischargingTime: manager.dischargingTime,
+      };
+    } catch (error) {
+      return null;
+    }
+  },
+
+  /**
+   * Subscribes to battery changes (level, charging, times).
+   *
+   * @param {(battery: {level: number, charging: boolean, chargingTime: number, dischargingTime: number}) => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onBatteryChange: (callback) => {
+    if (typeof navigator === "undefined" || typeof navigator.getBattery !== "function") {
+      return () => {};
+    }
+    let manager = null;
+    let report = null;
+    let stopped = false;
+    navigator
+      .getBattery()
+      .then((batteryManager) => {
+        if (stopped) return;
+        manager = batteryManager;
+        report = () =>
+          callback({
+            level: manager.level,
+            charging: manager.charging,
+            chargingTime: manager.chargingTime,
+            dischargingTime: manager.dischargingTime,
+          });
+        ["levelchange", "chargingchange", "chargingtimechange", "dischargingtimechange"].forEach(
+          (name) => manager.addEventListener(name, report),
+        );
+        report();
+      })
+      .catch(() => {});
+    return () => {
+      stopped = true;
+      if (!manager || !report) return;
+      ["levelchange", "chargingchange", "chargingtimechange", "dischargingtimechange"].forEach(
+        (name) => manager.removeEventListener(name, report),
+      );
+      manager = null;
+      report = null;
+    };
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

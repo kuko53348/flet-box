@@ -5009,6 +5009,49 @@ async function run() {
     }
   });
 
+  await t("tools: device battery reads and reports, or says nothing", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "getBattery");
+    const listeners = new Map();
+    const manager = {
+      level: 0.5,
+      charging: true,
+      chargingTime: 10,
+      dischargingTime: Infinity,
+      addEventListener: (name, fn) => listeners.set(name, fn),
+      removeEventListener: (name, fn) => {
+        if (listeners.get(name) === fn) listeners.delete(name);
+      },
+    };
+    Object.defineProperty(navigator, "getBattery", {
+      configurable: true,
+      value: async() => manager,
+    });
+    try {
+      const info = await device.battery();
+      ok(info && info.level === 0.5 && info.charging === true, "battery " + JSON.stringify(info));
+      const seen = [];
+      const stop = device.onBatteryChange((next) => seen.push(next));
+      await wait(20);
+      ok(seen.length === 1 && seen[0].level === 0.5, `initial report ${seen.length}`);
+      manager.level = 0.25;
+      listeners.get("levelchange")();
+      ok(seen.length === 2 && seen[1].level === 0.25, "level change " + JSON.stringify(seen));
+      stop();
+      ok(listeners.size === 0, "listeners not released: " + listeners.size);
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, "getBattery", descriptor);
+      else delete navigator.getBattery;
+    }
+
+    Object.defineProperty(navigator, "getBattery", { configurable: true, value: undefined });
+    try {
+      ok((await device.battery()) === null, "an unsupported platform returned a battery");
+    } finally {
+      delete navigator.getBattery;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

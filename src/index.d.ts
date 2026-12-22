@@ -4765,6 +4765,15 @@ declare module 'flet-box' {
     }) => void): () => void;
     /** Asks for the motion permission a gesture-gated platform needs. */
     requestMotionPermission(): Promise<boolean>;
+    /** Reads the battery state; resolves null when the platform has no Battery Status API. */
+    battery(): Promise<{ level: number; charging: boolean; chargingTime: number; dischargingTime: number } | null>;
+    /** Subscribes to battery changes; returns the unsubscribe. */
+    onBatteryChange(callback: (battery: {
+      level: number;
+      charging: boolean;
+      chargingTime: number;
+      dischargingTime: number;
+    }) => void): () => void;
   };
 
   /** The five viewport widths a screen answers to, in CSS pixels. */
