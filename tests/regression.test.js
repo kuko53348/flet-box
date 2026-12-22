@@ -4189,6 +4189,23 @@ async function run() {
     col.remove();
   });
 
+  await t("Checkbox: checkColor and fillColor paint the box", () => {
+    // Ported from Flet's Checkbox (check_color / fill_color).
+    const asCss = (value, key) => {
+      const probe = document.createElement("div");
+      probe.style[key] = value;
+      return probe.style[key];
+    };
+    const checkbox = mount(W.Checkbox({ checked: true, checkColor: "#ff0000", fillColor: "#00ff00" }));
+    const drawn = checkbox.firstElementChild;
+    const mark = drawn.firstElementChild;
+    ok(mark.style.color === asCss("#ff0000", "color"), `tick "${mark.style.color}"`);
+    ok(drawn.style.backgroundColor === asCss("#00ff00", "backgroundColor"), `fill "${drawn.style.backgroundColor}"`);
+    checkbox.update({ checkColor: "#0000ff" });
+    ok(mark.style.color === asCss("#0000ff", "color"), `tick after update "${mark.style.color}"`);
+    checkbox.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

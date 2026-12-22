@@ -173,6 +173,8 @@ DESC = {
     "divisions": "Snap the value to this many equal parts of the range.",
     "animationDuration": "Duration of the widget's animation, in milliseconds.",
     "leadingIndent": "Inset from the start edge of the line.",
+    "checkColor": "Explicit ink for the tick.",
+    "fillColor": "Explicit fill of the box, in any state.",
     "trailingIndent": "Inset from the end edge of the line.",
     "labelPosition": "Where the label sits relative to the control's track.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",

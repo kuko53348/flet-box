@@ -2079,6 +2079,10 @@ declare module 'flet-box' {
   };
 
   export interface CheckboxProps extends Omit<CommonProps, 'onPress'> {
+    /** Explicit ink for the tick. */
+    checkColor?: Color;
+    /** Explicit fill of the box, in any state. */
+    fillColor?: Color;
     checked?: boolean;
     /**
      * @deprecated Use `onPress` instead — it receives the same boolean.

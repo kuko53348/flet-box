@@ -24,7 +24,7 @@ const trend = Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] });
 | `width` | `number` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `height` | `number` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
-| `fillColor` | `Color \| null` | Color used for the fill. |
+| `fillColor` | `Color \| null` | Explicit fill of the box, in any state. |
 | `lineWidth` | `number` | Width of the line. |
 | `smooth` | `boolean` | Draws a smoothed line instead of straight segments. |
 | `min` | `number` | Minimum allowed value. |

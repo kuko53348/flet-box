@@ -23,6 +23,10 @@ export const Checkbox = (props = {}) => {
     disabled = false,
     size = 20,
     activeColor = colors.primary,
+    // Flet's check_color/fill_color: an explicit ink for the tick and an
+    // explicit plate, each winning over the variant's own choice.
+    checkColor,
+    fillColor,
     indeterminate = false,
     label = null,
     borderRadius = null,
@@ -70,9 +74,10 @@ export const Checkbox = (props = {}) => {
   // used to fall to `colors.border` while disabled, which measured 1.2:1 on the dark
   // card — a locked-on checkbox that looked unchecked.
   const rimFor = (on) => (on ? activeColor : offColor);
-  const fillFor = (on) => (on && isFilled ? activeColor : "transparent");
+  const fillFor = (on) => fillColor ?? (on && isFilled ? activeColor : "transparent");
   const tickFor = (on) =>
-    on && isFilled ? plateInk : isDisabled ? colors.textDisabled : activeColor;
+    checkColor ??
+    (on && isFilled ? plateInk : isDisabled ? colors.textDisabled : activeColor);
 
   const updateUI = (newChecked) => {
     // The state an assistive technology reads is this attribute, not the tick it
@@ -218,7 +223,7 @@ export const Checkbox = (props = {}) => {
 
   checkbox.addEventListener("mouseleave", () => {
     if (!isDisabled && !internalChecked) {
-      box.style.backgroundColor = "transparent";
+      box.style.backgroundColor = fillFor(false);
     }
   });
 
@@ -252,7 +257,7 @@ export const Checkbox = (props = {}) => {
   // State props are this widget's own: letting `checked`/`disabled`/`label`
   // reach the factory root set junk attributes (label wiped the row to bare
   // text) while the box kept its construction state.
-  composeUpdate(checkbox, ["checked", "disabled", "indeterminate", "onPress", "onCheck", "label"], (next) => {
+  composeUpdate(checkbox, ["checked", "disabled", "indeterminate", "onPress", "onCheck", "label", "checkColor", "fillColor"], (next) => {
     if (next.checked !== undefined) {
       internalChecked = Boolean(next.checked);
       updateUI(internalChecked);
@@ -269,6 +274,14 @@ export const Checkbox = (props = {}) => {
       if (isDisabled) checkbox.setAttribute("aria-disabled", "true");
       else checkbox.removeAttribute("aria-disabled");
       if (labelEl) labelEl.style.color = isDisabled ? colors.textDisabled : colors.text;
+      updateUI(internalChecked);
+    }
+    if (next.checkColor !== undefined) {
+      checkColor = next.checkColor;
+      updateUI(internalChecked);
+    }
+    if (next.fillColor !== undefined) {
+      fillColor = next.fillColor;
       updateUI(internalChecked);
     }
     if (next.onCheck !== undefined) pressHandler = next.onCheck;
