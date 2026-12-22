@@ -173,6 +173,10 @@ DESC = {
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "indicatorShape": "Shape of the active pill: rounded, pill or circle.",
     "groupAlignment": "Where the destinations sit in the free space: -1 top, 0 centre, 1 bottom.",
+    "scrollable": "Let the destination group scroll instead of overflowing.",
+    "minWidth": "Width floor of the compact rail.",
+    "minExtendedWidth": "Width floor of the extended rail; falls back to `minWidth`.",
+    "elevation": "Shadow depth, from 0 to 4.",
     "collapsedBgColor": "Fill while collapsed in the contained variant; falls back to `bgColor`.",
     "collapsedIconColor": "Icon color while collapsed; falls back to `iconColor`.",
 

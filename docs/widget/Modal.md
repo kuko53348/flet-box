@@ -30,7 +30,7 @@ const dialog = Modal({
 | `closeOnOverlayClick` | `boolean` | Closes the overlay when the backdrop is clicked. |
 | `closeOnEsc` | `boolean` | Closes the overlay when Escape is pressed. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
-| `minWidth` | `number` | Minimum width the widget may shrink to. |
+| `minWidth` | `number` | Width floor of the compact rail. |
 | `maxWidth` | `number \| string` | Maximum width the widget may grow to. |
 | `maxHeight` | `number \| string` | Maximum height the widget may grow to. |
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
@@ -39,7 +39,7 @@ const dialog = Modal({
 | `borderColor` | `Color` | Color used for the border. |
 | `borderWidth` | `number` | Width of the border. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
-| `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
+| `elevation` | `number` | Shadow depth, from 0 to 4. |
 | `padding` | `Padding` | Space inside the widget, between its content and its border. |
 | `contentBgColor` | `Color` | Background color for the content. |
 | `contentElevation` | `number` | Elevation (shadow depth) of the content. |

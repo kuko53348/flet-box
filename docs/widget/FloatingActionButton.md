@@ -30,7 +30,7 @@ const add = FloatingActionButton({
 | `actionLayout` | `'radial' \| 'menu'` | Choose radial icon buttons or a labeled popup menu for secondary actions. Defaults to radial. |
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
 | `foregroundColor` | `Color` | Color of the icon and label. |
-| `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
+| `elevation` | `number` | Shadow depth, from 0 to 4. |
 | `mini` | `boolean` | Renders the small variant of the floating action button. |
 | `extended` | `boolean` | Extends the FAB to show a label next to the icon. |
 | `iconSize` | `number` | Size of the field icons. |
@@ -145,7 +145,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `size` | `Size` | Overall size preset or pixel value, depending on the widget. |
 | `flex` | `number` | Flex grow/shrink/basis shorthand for a flex child. |
 | `flexBasis` | `Size` | The `flexBasis` value for the widget. |
-| `minWidth` | `Size` | Minimum width the widget may shrink to. |
+| `minWidth` | `Size` | Width floor of the compact rail. |
 | `maxWidth` | `Size` | Maximum width the widget may grow to. |
 | `minHeight` | `Size` | Minimum height the widget may shrink to. |
 | `maxHeight` | `Size` | Maximum height the widget may grow to. |
@@ -206,7 +206,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `backgroundColor` | `Color` | Background color. Alias of `bgColor`. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
-| `elevation` | `number \| string` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
+| `elevation` | `number \| string` | Shadow depth, from 0 to 4. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
 | `filter` | `string` | Raw CSS `filter` value applied to the widget itself, e.g. `blur(4px)`. |
 | `backdropFilter` | `string` | Raw CSS `backdrop-filter` value: what sits behind the widget is blurred through it, which is what makes a translucent card frosted glass. |

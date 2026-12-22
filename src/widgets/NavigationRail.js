@@ -10,8 +10,12 @@ import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { PILL } from "../tools/index.js";
+import { SHADOW_LEVELS } from "../tools/shadow.js";
 
-const ITEM_KEYS = ["items", "selectedIndex", "extended", "labelType", "indicatorShape", "groupAlignment"];
+const ITEM_KEYS = [
+  "items", "selectedIndex", "extended", "labelType", "indicatorShape",
+  "groupAlignment", "scrollable", "minWidth", "minExtendedWidth", "elevation",
+];
 
 /**
  * A vertical navigation rail.
@@ -50,6 +54,11 @@ export const NavigationRail = (props = {}) => {
     labelType = "all",
     indicatorShape = "rounded",
     groupAlignment = -1,
+    // Flet's layout knobs: a scrolling rail, width floors and depth.
+    scrollable = false,
+    minWidth,
+    minExtendedWidth,
+    elevation = 0,
     label = "Pages",
     width,
     header = null,
@@ -69,7 +78,15 @@ export const NavigationRail = (props = {}) => {
       ? indicatorShape
       : "rounded",
     groupAlignment: Number.isFinite(Number(groupAlignment)) ? Number(groupAlignment) : -1,
+    scrollable: Boolean(scrollable),
+    minWidth,
+    minExtendedWidth,
+    elevation: Number(elevation) || 0,
   };
+
+  /** The width floor for the current mode: the extended one only while extended. */
+  const floorWidth = () =>
+    current.extended ? (current.minExtendedWidth ?? current.minWidth) : current.minWidth;
 
   /** The active pill's corner for the chosen shape. */
   const indicatorRadius = () => {
@@ -90,6 +107,8 @@ export const NavigationRail = (props = {}) => {
     flexShrink: 0,
     boxSizing: "border-box",
     width: width ?? (current.extended ? 232 : 72),
+    minWidth: floorWidth(),
+    boxShadow: SHADOW_LEVELS[current.elevation] || undefined,
     ...rest,
   });
 
@@ -199,6 +218,7 @@ export const NavigationRail = (props = {}) => {
   const paint = () => {
     root.replaceChildren();
     if (header) root.appendChild(header);
+    group.style.overflowY = current.scrollable ? "auto" : "";
     applyGroupAlignment();
     group.replaceChildren(
       spacerTop,
@@ -236,6 +256,17 @@ export const NavigationRail = (props = {}) => {
       current.groupAlignment = Number.isFinite(Number(next.groupAlignment))
         ? Number(next.groupAlignment)
         : -1;
+    }
+    if (next.scrollable !== undefined) current.scrollable = Boolean(next.scrollable);
+    if (next.minWidth !== undefined) current.minWidth = next.minWidth;
+    if (next.minExtendedWidth !== undefined) current.minExtendedWidth = next.minExtendedWidth;
+    if (next.elevation !== undefined) {
+      current.elevation = Number(next.elevation) || 0;
+      root.style.boxShadow = SHADOW_LEVELS[current.elevation] || "none";
+    }
+    if (next.minWidth !== undefined || next.minExtendedWidth !== undefined || next.extended !== undefined) {
+      const floor = floorWidth();
+      root.style.minWidth = floor === undefined || floor === null ? "" : toREM(floor);
     }
     if (next.extended !== undefined && width === undefined) {
       root.style.width = toREM(current.extended ? 232 : 72);

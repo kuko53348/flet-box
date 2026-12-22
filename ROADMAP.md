@@ -2752,7 +2752,7 @@ needs one:
 | `TextField` helper / counter / prefix / suffix | `Input` | helper/counter ✅ 301; prefix/suffix + `onSelectionChange` ✅ 302; selectionColor/autocorrect/enableSuggestions ✅ 316; `onTapOutside` ✅ 320; `obscuringCharacter` no (native password mask) |
 | `Slider` divisions / label | `Slider` | `divisions` snap and `valueLabel` bubble ✅ 303; secondary track ✅ 317 |
 | `Switch` label_position / thumb_icon | `Switch` | label side and thumb glyph ✅ 304; off-state and thumb colours ✅ 319 |
-| `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305; `indicatorShape`/`groupAlignment` ✅ 318 |
+| `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305; `indicatorShape`/`groupAlignment` ✅ 318; `scrollable`/width floors/`elevation` ✅ 321 |
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
@@ -3207,6 +3207,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 321 - NavigationRail's scroll, width floors and elevation (Flet parity)
+
+Flet's NavigationRail has `scrollable`, `min_width`/`min_extended_width` and `elevation`. The destination group now scrolls when asked (and stops when not), the rail honours a compact width floor and a separate extended one (falling back to the compact), and `elevation` paints from the framework shadow scale. All four repaint through `update()`. Guard proven red first (`overflowY ""`), then green. npm test exit 0; browser suite 1297 OK, 0 fallos; bundle baseline accepted (+715 B).
 
 ## Batch 320 - Input's onTapOutside (Flet parity)
 

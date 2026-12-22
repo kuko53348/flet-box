@@ -35,7 +35,7 @@ const toast = SnackBar({
 | `borderRadius` | `number` | Rounds the corners of the widget. |
 | `padding` | `number \| string` | Space inside the widget, between its content and its border. |
 | `margin` | `number \| string` | Space outside the widget, between it and its neighbors. |
-| `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
+| `elevation` | `number` | Shadow depth, from 0 to 4. |
 | `animationDuration` | `number` | Duration for the animation, in milliseconds. |
 | `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
 | `onShow` | `() => void` | Event handler for the `onShow` event. |

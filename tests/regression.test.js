@@ -4428,6 +4428,34 @@ async function run() {
     rail.remove();
   });
 
+  await t("NavigationRail: scrollable, width floors and elevation reach the rail", () => {
+    // Ported from Flet's NavigationRail (scrollable / min_width /
+    // min_extended_width / elevation).
+    const items = Array.from({ length: 20 }, (_, i) => ({ icon: "home", label: "Item " + i }));
+    const rail = mount(W.NavigationRail({
+      items,
+      scrollable: true,
+      minWidth: 90,
+      minExtendedWidth: 300,
+      elevation: 3,
+    }));
+    const group = rail.querySelector("[data-fb-rail-group]");
+    ok(group.style.overflowY === "auto", `overflowY "${group.style.overflowY}"`);
+    ok(rail.style.minWidth === "18.75rem", `minWidth "${rail.style.minWidth}"`);
+    ok(rail.style.boxShadow !== "" && rail.style.boxShadow !== "none", "elevation missing");
+
+    rail.update({ extended: false });
+    ok(rail.style.minWidth === "5.625rem", `compact minWidth "${rail.style.minWidth}"`);
+
+    rail.update({ scrollable: false, elevation: 0 });
+    ok(group.style.overflowY === "", `overflowY after update "${group.style.overflowY}"`);
+    ok(
+      rail.style.boxShadow === "none" || rail.style.boxShadow === "",
+      `elevation after update "${rail.style.boxShadow}"`,
+    );
+    rail.remove();
+  });
+
   await t("NavigationRail: labelType decides which destinations show their words", () => {
     // Ported from Flet's NavigationRail (label_type): ALL, SELECTED or NONE,
     // while the rail keeps its width and every item its accessible name.

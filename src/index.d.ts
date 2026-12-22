@@ -3436,6 +3436,14 @@ declare module 'flet-box' {
     indicatorShape?: 'rounded' | 'pill' | 'circle';
     /** Where the destinations sit in the free space: -1 top, 0 centre, 1 bottom. */
     groupAlignment?: number;
+    /** Let the destination group scroll instead of overflowing. */
+    scrollable?: boolean;
+    /** Width floor of the compact rail. */
+    minWidth?: Size;
+    /** Width floor of the extended rail (falls back to `minWidth`). */
+    minExtendedWidth?: Size;
+    /** Shadow depth, 0–4. */
+    elevation?: number;
     /** Accessible name of the navigation. Defaults to `"Pages"`. */
     label?: string;
     width?: number | string;
