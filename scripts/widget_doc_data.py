@@ -203,6 +203,7 @@ DESC = {
     "secondaryBackground": "Widget revealed under the row when it is swiped the other way.",
     "confirmDismiss": "Called with left or right before the row leaves; false springs it back.",
     "movementDuration": "Duration of the exit and the spring back, in milliseconds.",
+    "onUpdate": "Called with direction, offset and progress during the drag.",
     "onTransform": "Called with { scale, x, y } after every change.",
     "onComplete": "Called when a non-looping animation ends.",
     "onLoop": "Called when a looping animation restarts.",

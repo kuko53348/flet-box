@@ -3952,6 +3952,27 @@ async function run() {
     quick.remove();
   });
 
+  await t("SwipeToDismiss: onUpdate reports the drag", () => {
+    // Ported from Flet's Dismissible (on_update).
+    const updates = [];
+    const row = mount(W.SwipeToDismiss({
+      child: W.Text({ text: "row" }),
+      direction: "both",
+      onUpdate: (details) => updates.push(details),
+    }));
+    const width = row.offsetWidth || 200;
+    row.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 0, clientY: 10, bubbles: true }));
+    row.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: width / 2, clientY: 10, bubbles: true }));
+    row.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: width / 2, clientY: 10, bubbles: true }));
+    ok(updates.length > 0, "no updates during the drag");
+    const last = updates[updates.length - 1];
+    ok(
+      last.direction === "right" && last.offset > 0 && last.progress > 0,
+      `update ${JSON.stringify(last)}`,
+    );
+    row.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

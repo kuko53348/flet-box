@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 705029,
-    "gzip": 220571,
-    "brotli": 183169,
+    "raw": 705168,
+    "gzip": 220601,
+    "brotli": 183234,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23417,
@@ -91,9 +91,9 @@
       "src/tools/random.js": 2716,
       "src/widget-factory/processProps.js": 2693,
       "src/widgets/WheelPicker.js": 2625,
+      "src/widgets/SwipeToDismiss.js": 2623,
       "src/services/errorJournal.js": 2593,
       "src/utils/navigation.js": 2529,
-      "src/widgets/SwipeToDismiss.js": 2484,
       "src/widget-factory/effects.js": 2483,
       "src/animations/motion.js": 2458,
       "src/widgets/TransferList.js": 2399,

@@ -30,6 +30,7 @@ const row = SwipeToDismiss({
 | `secondaryBackground` | `Widget \| null` | Widget revealed under the row when it is swiped the other way. |
 | `confirmDismiss` | `(direction: "left" \| "right") => boolean \| Promise<boolean>` | Called with left or right before the row leaves; false springs it back. |
 | `movementDuration` | `number` | Duration of the exit and the spring back, in milliseconds. |
+| `onUpdate` | `(details: { direction: "left" \| "right" \| null; offset: number; progress: number }) => void` | Called with direction, offset and progress during the drag. |
 
 ### Common props
 

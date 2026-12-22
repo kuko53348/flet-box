@@ -42,6 +42,8 @@ export const SwipeToDismiss = (props = {}) => {
     confirmDismiss,
     // How long the exit and the spring back take (Flet's movement_duration).
     movementDuration,
+    // Live drag details (Flet's on_update).
+    onUpdate,
     ...rest
   } = props;
 
@@ -164,6 +166,13 @@ export const SwipeToDismiss = (props = {}) => {
     else if (direction === "left") dx = Math.min(0, dx);
     content.style.transform = `translateX(${dx}px)`;
     paintBackgrounds(dx);
+    if (typeof onUpdate === "function") {
+      onUpdate({
+        direction: dx === 0 ? null : dx < 0 ? "left" : "right",
+        offset: dx,
+        progress: Math.min(1, Math.abs(dx) / (root.offsetWidth || 1)),
+      });
+    }
   };
 
   const springBack = (offset) => {

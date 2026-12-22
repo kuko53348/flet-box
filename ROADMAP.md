@@ -2758,7 +2758,7 @@ needs one:
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
 | `ReorderableListView`, `SelectionArea`, `PageView` | none direct | build only if an app needs one (`SelectionArea` is covered by `userSelect`) |
 | `InteractiveViewer` | none before | ✅ 325: pan/zoom primitive |
-| `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `movementDuration` ✅ 329; `onUpdate` next |
+| `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `movementDuration` ✅ 329; `onUpdate` ✅ 330 |
 
 ## Appendix D · flet-showcase classification (78 apps)
 
@@ -3209,6 +3209,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 330 - SwipeToDismiss's onUpdate (Flet parity)
+
+Flet's Dismissible reports the drag while it happens (`on_update`). `SwipeToDismiss` now calls `onUpdate({ direction, offset, progress })` on every move: direction is left/right (null at rest), offset is the clamped travel and progress is its share of the width. Guard proven red first (`no updates during the drag`), then green. npm test exit 0; browser suite 1314 OK, 0 fallos; bundle baseline accepted (+139 B).
 
 ## Batch 329 - SwipeToDismiss's movementDuration (Flet parity)
 

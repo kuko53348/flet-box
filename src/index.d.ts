@@ -1175,6 +1175,8 @@ declare module 'flet-box' {
     confirmDismiss?: (direction: "left" | "right") => boolean | Promise<boolean>;
     /** Duration of the exit and the spring back, in ms. Defaults to the motion scale. */
     movementDuration?: number;
+    /** Called with `{ direction, offset, progress }` during the drag. */
+    onUpdate?: (details: { direction: "left" | "right" | null; offset: number; progress: number }) => void;
   }
   export function SwipeToDismiss(props?: SwipeToDismissProps): FletWidget;
 
