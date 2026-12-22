@@ -4856,6 +4856,26 @@ async function run() {
     ok(Math.abs(end - start - 5) < 0.01, `start ${start}, end ${end}`);
   });
 
+  await t("Input: field attributes reach the native input, not the wrapper", () => {
+    // accept/capture/enterKeyHint/autoCapitalize/inputMode are read by the
+    // browser on the field; the generic engine routes them to the outer div.
+    const field = mount(W.Input({
+      enterKeyHint: "search",
+      autoCapitalize: "words",
+      inputMode: "numeric",
+      accept: "image/*",
+    }));
+    const native = field._input;
+    ok(native.getAttribute("enterKeyHint") === "search", `enterKeyHint "${native.getAttribute("enterKeyHint")}"`);
+    ok(native.getAttribute("autoCapitalize") === "words", `autoCapitalize "${native.getAttribute("autoCapitalize")}"`);
+    ok(native.getAttribute("inputMode") === "numeric", `inputMode "${native.getAttribute("inputMode")}"`);
+    ok(native.getAttribute("accept") === "image/*", `accept "${native.getAttribute("accept")}"`);
+    for (const name of ["enterKeyHint", "autoCapitalize", "inputMode", "accept"]) {
+      ok(field.getAttribute(name) === null, `the wrapper kept ${name}`);
+    }
+    field.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

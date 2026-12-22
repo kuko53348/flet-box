@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 372 - Input's field attributes
+
+Generic HTML attributes were routed to the outer div, but a browser reads accept/capture/enterKeyHint/autoCapitalize/inputMode/multiple/cols/spellcheck on the native field. Input now takes them out of rest before building the wrapper and writes them on the <input>, so the wrapper no longer carries what the field needs. Guard proven red first (enterKeyHint null), then green for all four probed names and the wrapper being clean. npm test exit 0; browser suite 1368 OK, 0 fallos; bundle baseline accepted (+192 B).
+
 ## Batch 371 - Dropdown's menu edge
 
 The open panel always grew from the field's left edge. `Dropdown` now accepts `menuAlign`: `start` keeps that, `end` anchors the panel's right edge to the field's (still clamped to the viewport), and `update({ menuAlign })` repositions an open panel. Guard proven red first (start and end landed on the same left), then green with a stubbed field rect. npm test exit 0; browser suite 1367 OK, 0 fallos; bundle baseline accepted (+223 B).

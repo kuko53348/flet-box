@@ -140,6 +140,20 @@ export const Input = (props = {}) => {
     ...rest
   } = props;
 
+  // These describe the FIELD, not the wrapper. The generic engine would put
+  // them on the outer div, where the browser never reads them, so they leave
+  // `rest` here and are written on the native input below.
+  const fieldAttributes = {};
+  for (const name of [
+    "accept", "capture", "enterKeyHint", "autoCapitalize", "inputMode",
+    "inputmode", "multiple", "cols", "spellcheck",
+  ]) {
+    if (rest[name] !== undefined) {
+      fieldAttributes[name] = rest[name];
+      delete rest[name];
+    }
+  }
+
   // The common-prop spelling wins into the same state: `readOnly` is what
   // CommonProps promises, `readonly` is this widget's own name for it.
   readonly = Boolean(readonly || readOnlyProp);
@@ -733,6 +747,10 @@ export const Input = (props = {}) => {
     inputElement.style.setProperty("--fb-selection-color", selectionColor);
   }
   inputElement.type = type;
+  for (const [name, value] of Object.entries(fieldAttributes)) {
+    if (value === null || value === false) continue;
+    inputElement.setAttribute(name, value === true ? "" : String(value));
+  }
   inputElement.placeholder = placeholder || "";
   inputElement.disabled = disabled || false;
   inputElement.readOnly = readonly || false;
