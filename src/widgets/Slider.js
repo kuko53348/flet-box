@@ -22,7 +22,7 @@ const SLIDER_PROP_KEYS = [
   "width", "height", "thumbSize",
   "color", "trackColor", "thumbColor", "orientation", "inverted",
   "showValue", "valueLabel", "valuePrefix", "valueSuffix", "showMarks", "marks",
-  "divisions", "secondaryTrackValue", "secondaryTrackColor",
+  "divisions", "secondaryTrackValue", "secondaryTrackColor", "interaction",
   "striped", "animatedStripes", "stripeColor", "glow",
   "onChanged", "onPress", "onChangeEnd",
   // `update({ value, silent: true })` moves the thumb without pretending the
@@ -131,6 +131,8 @@ export const Slider = (props = {}) => {
     thumbColor = "#fff",
     orientation = "horizontal",
     inverted = false,
+    // Gesture modes: what a press and a move on the rail are allowed to do.
+    interaction = "tap-and-slide",
     // The buffered part of a media bar.
     secondaryTrackValue,
     secondaryTrackColor = colors.primaryBg,
@@ -175,6 +177,8 @@ export const Slider = (props = {}) => {
     }
   };
   applyDivisions();
+  const INTERACTIONS = ["tap-and-slide", "tap-only", "slide-only", "slide-thumb"];
+  let currentInteraction = INTERACTIONS.includes(interaction) ? interaction : "tap-and-slide";
 
   // Percentage (0..1) always in positive direction (not inverted)
   let rawPercent = (currentValue - currentMin) / (currentMax - currentMin);
@@ -628,6 +632,8 @@ export const Slider = (props = {}) => {
   let currentPointerId = null;
   let hasMoved = false;
   let startValue = null;
+  // Slide modes move from where the gesture started instead of jumping.
+  let slideStart = null;
   // Track rect captured at dragstart (see calcValueFromEvent), and an
   // unmount cleanup deferred until the gesture ends: a repaint that
   // replaces this slider mid-drag must not kill the drag before
@@ -647,6 +653,21 @@ export const Slider = (props = {}) => {
       clientX = e.touches[0].clientX;
       clientY = e.touches[0].clientY;
     } else return;
+    // tap-only commits the press and ignores the travel.
+    if (currentInteraction === "tap-only") return;
+    if (slideStart) {
+      const span = currentMax - currentMin;
+      const delta = slideStart.size
+        ? ((isHorizontal ? clientX : clientY) - slideStart.coord) / slideStart.size
+        : 0;
+      setValue(
+        Math.min(Math.max(slideStart.value + delta * span, currentMin), currentMax),
+        true,
+        false,
+      );
+      hasMoved = true;
+      return;
+    }
     const newValue = calcValueFromEvent(clientX, clientY);
     setValue(newValue, true, false);
     hasMoved = true;
@@ -671,6 +692,7 @@ export const Slider = (props = {}) => {
     if ((hasMoved || currentValue !== startValue) && onChangeEnd) changeEndHandler?. (currentValue);
     hasMoved = false;
     startValue = null;
+    slideStart = null;
     document.removeEventListener("mousemove", onMove);
     document.removeEventListener("mouseup", onEnd);
     document.removeEventListener("touchmove", onMove);
@@ -700,6 +722,8 @@ export const Slider = (props = {}) => {
 
   const onStart = (e) => {
     if (disabled || dragging) return;
+    // Only the thumb may start a slide-thumb gesture.
+    if (currentInteraction === "slide-thumb" && e.currentTarget !== thumb) return;
     e.preventDefault();
     dragging = true;
     hasMoved = false;
@@ -727,8 +751,16 @@ export const Slider = (props = {}) => {
     } else return;
 
     startValue = currentValue;
-    const newValue = calcValueFromEvent(clientX, clientY);
-    setValue(newValue, true, false);
+    if (currentInteraction === "slide-only" || currentInteraction === "slide-thumb") {
+      slideStart = {
+        value: currentValue,
+        coord: isHorizontal ? clientX : clientY,
+        size: isHorizontal ? dragRect.width : dragRect.height,
+      };
+    } else {
+      const newValue = calcValueFromEvent(clientX, clientY);
+      setValue(newValue, true, false);
+    }
 
     document.addEventListener("mousemove", onMove);
     document.addEventListener("mouseup", onEnd);
@@ -866,6 +898,9 @@ export const Slider = (props = {}) => {
     assign("thumbColor", (v) => { thumbColor = v; thumb.style.backgroundColor = v; });
     assign("orientation", (v) => { orientation = v; });
     assign("inverted", (v) => { inverted = v; });
+    assign("interaction", (v) => {
+      currentInteraction = INTERACTIONS.includes(v) ? v : "tap-and-slide";
+    });
     assign("secondaryTrackValue", (v) => { secondaryTrackValue = v; });
     assign("secondaryTrackColor", (v) => {
       secondaryTrackColor = v;

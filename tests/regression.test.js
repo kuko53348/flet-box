@@ -4385,6 +4385,59 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Slider: interaction modes control tap and slide", async() => {
+    // Ported from Flet's Slider (interaction): tap-and-slide (default),
+    // tap-only, slide-only and slide-thumb.
+    const build = async(interaction) => {
+      const slider = mount(W.Slider({ min: 0, max: 100, value: 50, step: 1, interaction, width: 200 }));
+      await wait(30);
+      const track = slider.querySelector("[data-fb-slider-track]");
+      return { slider, track, thumb: track.nextElementSibling, rect: track.getBoundingClientRect() };
+    };
+    const at = (rect, fraction) => rect.left + rect.width * fraction;
+    const press = (target, x, y) =>
+      target.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    const move = (x, y) =>
+      document.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: x, clientY: y, bubbles: true }));
+    const release = () =>
+      document.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, bubbles: true }));
+
+    const tap = await build("tap-only");
+    press(tap.track, at(tap.rect, 0.2), tap.rect.top + tap.rect.height / 2);
+    move(at(tap.rect, 0.8), tap.rect.top + tap.rect.height / 2);
+    release();
+    ok(Math.abs(tap.slider.value - 20) <= 2, "tap-only after move: " + tap.slider.value);
+    tap.slider.remove();
+
+    const slide = await build("slide-only");
+    press(slide.track, at(slide.rect, 0.5), slide.rect.top + slide.rect.height / 2);
+    ok(Math.abs(slide.slider.value - 50) <= 2, "slide-only jumped on press: " + slide.slider.value);
+    move(at(slide.rect, 0.7), slide.rect.top + slide.rect.height / 2);
+    release();
+    ok(Math.abs(slide.slider.value - 70) <= 2, "slide-only after move: " + slide.slider.value);
+    slide.slider.remove();
+
+    const thumbOnly = await build("slide-thumb");
+    press(thumbOnly.track, at(thumbOnly.rect, 0.8), thumbOnly.rect.top + thumbOnly.rect.height / 2);
+    release();
+    ok(
+      Math.abs(thumbOnly.slider.value - 50) <= 2,
+      "slide-thumb moved from the track: " + thumbOnly.slider.value,
+    );
+    const thumbRect = thumbOnly.thumb.getBoundingClientRect();
+    press(thumbOnly.thumb, thumbRect.left + thumbRect.width / 2, thumbRect.top + thumbRect.height / 2);
+    move(
+      thumbRect.left + thumbRect.width / 2 + thumbOnly.rect.width * 0.2,
+      thumbRect.top + thumbRect.height / 2,
+    );
+    release();
+    ok(
+      Math.abs(thumbOnly.slider.value - 70) <= 2,
+      "slide-thumb after thumb move: " + thumbOnly.slider.value,
+    );
+    thumbOnly.slider.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

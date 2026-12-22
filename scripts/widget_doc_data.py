@@ -205,6 +205,7 @@ DESC = {
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
     "secondaryTrackValue": "Buffered value painted behind the fill, as on a media bar.",
+    "interaction": "What a press and a move may do: tap-and-slide (default), tap-only, slide-only or slide-thumb.",
     "secondaryTrackColor": "Colour of the buffered track behind the fill.",
     "animationData": "The Lottie JSON object; wins over `src`.",
     "renderer": "lottie-web renderer: svg, canvas or html.",

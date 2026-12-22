@@ -1570,6 +1570,8 @@ declare module 'flet-box' {
     trackColor?: Color;
     orientation?: 'horizontal' | 'vertical';
     inverted?: boolean;
+    /** What a press and a move may do: tap-and-slide (default), tap-only, slide-only or slide-thumb. */
+    interaction?: 'tap-and-slide' | 'tap-only' | 'slide-only' | 'slide-thumb';
     /** Buffered/secondary value painted behind the fill (a media bar's buffer). */
     secondaryTrackValue?: number;
     /** Colour of the buffered track behind the fill. Defaults to the theme's `primaryBg`. */
