@@ -3864,6 +3864,26 @@ async function run() {
     custom.remove();
   });
 
+  await t("SwipeToDismiss: the secondary background is revealed swiping the other way", () => {
+    // Ported from Flet's Dismissible (secondary_background).
+    const row = mount(W.SwipeToDismiss({
+      child: W.Text({ text: "row" }),
+      direction: "both",
+      background: W.Text({ text: "primary" }),
+      secondaryBackground: W.Text({ text: "secondary" }),
+    }));
+    const primaryLayer = row.querySelector("[data-fb-swipe-background]");
+    const secondaryLayer = row.querySelector("[data-fb-swipe-secondary]");
+    ok(primaryLayer !== null && secondaryLayer !== null, "background layers missing");
+    row.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 100, clientY: 10, bubbles: true }));
+    row.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 40, clientY: 10, bubbles: true }));
+    ok(secondaryLayer.style.display !== "none", "secondary not shown on a left drag");
+    ok(primaryLayer.style.display === "none", "primary still shown on a left drag");
+    row.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 40, clientY: 10, bubbles: true }));
+    ok(secondaryLayer.style.display === "none", "secondary stayed after the gesture");
+    row.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

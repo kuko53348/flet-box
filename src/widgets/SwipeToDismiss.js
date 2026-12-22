@@ -32,6 +32,8 @@ export const SwipeToDismiss = (props = {}) => {
     direction = "right",
     threshold = 0.35,
     background = null,
+    // The layer the other direction reveals (Flet's secondary_background).
+    secondaryBackground = null,
     ...rest
   } = props;
 
@@ -52,19 +54,42 @@ export const SwipeToDismiss = (props = {}) => {
     ...rest,
   });
 
+  let backgroundLayer = null;
+  let secondaryLayer = null;
   if (background) {
-    root.appendChild(
-      WidgetFactory({
-        tag: "div",
-        position: "absolute",
-        inset: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: direction === "left" ? "flex-end" : "flex-start",
-        child: background,
-      }),
-    );
+    backgroundLayer = WidgetFactory({
+      tag: "div",
+      position: "absolute",
+      inset: 0,
+      display: "flex",
+      alignItems: "center",
+      justifyContent: direction === "left" ? "flex-end" : "flex-start",
+      child: background,
+    });
+    backgroundLayer.setAttribute("data-fb-swipe-background", "");
+    root.appendChild(backgroundLayer);
   }
+  if (secondaryBackground) {
+    secondaryLayer = WidgetFactory({
+      tag: "div",
+      position: "absolute",
+      inset: 0,
+      display: "none",
+      alignItems: "center",
+      justifyContent: "flex-end",
+      child: secondaryBackground,
+    });
+    secondaryLayer.setAttribute("data-fb-swipe-secondary", "");
+    root.appendChild(secondaryLayer);
+  }
+
+  /** Shows the layer the current drag direction reveals. */
+  const paintBackgrounds = (offset) => {
+    if (backgroundLayer) {
+      backgroundLayer.style.display = offset < 0 && secondaryLayer ? "none" : "flex";
+    }
+    if (secondaryLayer) secondaryLayer.style.display = offset < 0 ? "flex" : "none";
+  };
 
   const content = WidgetFactory({
     tag: "div",
@@ -123,6 +148,7 @@ export const SwipeToDismiss = (props = {}) => {
     if (direction === "right") dx = Math.max(0, dx);
     else if (direction === "left") dx = Math.min(0, dx);
     content.style.transform = `translateX(${dx}px)`;
+    paintBackgrounds(dx);
   };
 
   const onUp = () => {
@@ -139,6 +165,7 @@ export const SwipeToDismiss = (props = {}) => {
           if (typeof onDismiss === "function") onDismiss();
         });
     } else {
+      paintBackgrounds(0);
       animateAsync(content, "translateX", dx, 0, MOTION.duration.base, MOTION.easing.enter);
     }
   };
@@ -146,12 +173,16 @@ export const SwipeToDismiss = (props = {}) => {
   root.addEventListener("pointerdown", onDown);
   root.addEventListener("pointermove", onMove);
   root.addEventListener("pointerup", onUp);
-  root.addEventListener("pointercancel", endDrag);
+  const onCancel = () => {
+    endDrag();
+    paintBackgrounds(0);
+  };
+  root.addEventListener("pointercancel", onCancel);
   root.onUnmount(() => {
     root.removeEventListener("pointerdown", onDown);
     root.removeEventListener("pointermove", onMove);
     root.removeEventListener("pointerup", onUp);
-    root.removeEventListener("pointercancel", endDrag);
+    root.removeEventListener("pointercancel", onCancel);
     stopAnimation(content, "translateX");
   });
 

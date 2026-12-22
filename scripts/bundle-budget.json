@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 704234,
-    "gzip": 220180,
-    "brotli": 182998,
+    "raw": 704627,
+    "gzip": 220350,
+    "brotli": 182957,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23417,
@@ -107,6 +107,7 @@
       "src/widgets/Avatar.js": 2187,
       "src/widgets/ThemePicker.js": 2103,
       "src/utils/visualEffects.js": 2088,
+      "src/widgets/SwipeToDismiss.js": 2082,
       "src/widgets/KanbanBoard.js": 2044,
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,
@@ -125,7 +126,6 @@
       "src/widgets/ContextMenu.js": 1763,
       "src/widgets/Popover.js": 1758,
       "src/widget-factory/lifecycle.js": 1724,
-      "src/widgets/SwipeToDismiss.js": 1689,
       "src/widgets/TextArea.js": 1685,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,

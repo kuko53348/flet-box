@@ -1169,6 +1169,8 @@ declare module 'flet-box' {
     threshold?: number;
     /** Widget revealed under the row while it moves. */
     background?: Widget | null;
+    /** Widget revealed under the row when it is swiped the other way. */
+    secondaryBackground?: Widget | null;
   }
   export function SwipeToDismiss(props?: SwipeToDismissProps): FletWidget;
 
