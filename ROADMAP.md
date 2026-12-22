@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 361 - Device vibration and connectivity
+
+The device namespace knew the hardware's shape but not its feedback or its network: `vibrate(pattern)` uses the Vibration API and answers false when the platform has none (or rejects), `online()` reads the current state, and `onConnectivityChange(callback)` subscribes to the window's online/offline events and returns the unsubscribe. Methods, not new exports: `device` stays one helper. Guard proven red first (`device.vibrate is not a function`), then green for a stubbed vibrate and both connectivity events. npm test exit 0; browser suite 1357 OK, 0 fallos; bundle baseline accepted (+418 B).
+
 ## Batch 360 - MenuBar's roving keyboard
 
 The bar was a row of independent tab stops: a reader had to Tab through every menu to leave it. It now follows the menubar pattern: one trigger has `tabIndex` 0 and the rest -1, ArrowRight/ArrowLeft move the focus (and the tab stop) around the ring, and ArrowDown is still Menu's own open-and-focus-first-item. Guard proven red first (`tabindex 0,0`), then green. npm test exit 0; browser suite 1356 OK, 0 fallos; bundle baseline accepted (+343 B).

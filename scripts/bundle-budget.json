@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 720575,
-    "gzip": 225657,
-    "brotli": 187249,
+    "raw": 720993,
+    "gzip": 225751,
+    "brotli": 187154,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -153,6 +153,7 @@
       "src/widgets/AlertDialog.js": 1246,
       "src/tools/transform.js": 1220,
       "src/widgets/ColorPicker.js": 1202,
+      "src/tools/device.js": 1181,
       "src/widgets/AvatarGroup.js": 1136,
       "src/utils/uiPrefs.js": 1121,
       "src/widgets/Breadcrumb.js": 1077,
@@ -172,7 +173,6 @@
       "src/tools/string.js": 826,
       "src/tools/array.js": 802,
       "src/tools/fletboxModule.js": 767,
-      "src/tools/device.js": 763,
       "src/tools/clipboard.js": 760,
       "src/tools/memo.js": 760,
       "src/tools/os.js": 742,

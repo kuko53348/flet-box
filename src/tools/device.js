@@ -123,6 +123,42 @@ export const device = {
    * // Later:
    * unsub();
    */
+  /**
+   * Buzzes the device when the platform can. A pattern is the usual
+   * millisecond list, e.g. [10, 50, 10].
+   *
+   * @param {number|number[]} [pattern=10]
+   * @returns {boolean} true when the platform accepted it.
+   */
+  vibrate: (pattern = 10) => {
+    if (typeof navigator === "undefined" || typeof navigator.vibrate !== "function") return false;
+    try {
+      return navigator.vibrate(pattern) !== false;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  /** @returns {boolean} Whether the browser thinks it is online. */
+  online: () => (typeof navigator === "undefined" ? true : navigator.onLine !== false),
+
+  /**
+   * Subscribes to online/offline changes.
+   *
+   * @param {(online: boolean) => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onConnectivityChange: (callback) => {
+    const up = () => callback(true);
+    const down = () => callback(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

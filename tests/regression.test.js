@@ -4643,6 +4643,39 @@ async function run() {
     bar.remove();
   });
 
+  await t("tools: device vibration and connectivity degrade quietly", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const vibrateDescriptor = Object.getOwnPropertyDescriptor(navigator, "vibrate");
+    const patterns = [];
+    Object.defineProperty(navigator, "vibrate", {
+      configurable: true,
+      value: (pattern) => {
+        patterns.push(pattern);
+        return true;
+      },
+    });
+    try {
+      ok(device.vibrate(25) === true, "vibrate did not report success");
+      ok(patterns[0] === 25, "the pattern was lost");
+      Object.defineProperty(navigator, "vibrate", { configurable: true, value: undefined });
+      ok(device.vibrate() === false, "an unsupported platform reported success");
+    } finally {
+      if (vibrateDescriptor) Object.defineProperty(navigator, "vibrate", vibrateDescriptor);
+      else delete navigator.vibrate;
+    }
+
+    const seen = [];
+    const stop = device.onConnectivityChange((value) => seen.push(value));
+    window.dispatchEvent(new Event("offline"));
+    window.dispatchEvent(new Event("online"));
+    stop();
+    window.dispatchEvent(new Event("offline"));
+    ok(
+      seen.length === 2 && seen[0] === false && seen[1] === true,
+      "connectivity " + JSON.stringify(seen),
+    );
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -4724,6 +4724,12 @@ declare module 'flet-box' {
     // Both return the unsubscribe; the runtime always did, the type hid it.
     onOrientationChange(callback: (orientation: string) => void): () => void;
     onResize(callback: (size: { width: number; height: number; orientation: string }) => void): () => void;
+    /** Buzzes the device; resolves `false` when the platform cannot. */
+    vibrate(pattern?: number | number[]): boolean;
+    /** Whether the browser thinks it is online. */
+    online(): boolean;
+    /** Subscribes to online/offline changes; returns the unsubscribe. */
+    onConnectivityChange(callback: (online: boolean) => void): () => void;
   };
 
   /** The five viewport widths a screen answers to, in CSS pixels. */
