@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 723544,
-    "gzip": 226601,
-    "brotli": 187942,
+    "raw": 724364,
+    "gzip": 226822,
+    "brotli": 188228,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -29,9 +29,9 @@
       "src/widgets/QRCode.js": 6517,
       "src/widgets/Carousel.js": 6476,
       "src/widgets/Menu.js": 6424,
+      "src/widget-factory/assignProps.js": 6399,
       "src/widgets/DataTable.js": 6369,
       "src/widgets/Tooltip.js": 6346,
-      "src/widget-factory/assignProps.js": 6327,
       "src/widgets/TreeView.js": 6039,
       "src/widgets/FloatingActionButton.js": 5849,
       "src/widgets/Audio.js": 5720,
@@ -49,6 +49,7 @@
       "src/widgets/FilePicker.js": 4339,
       "src/services/Storage.js": 4287,
       "src/navigations/AppBar.js": 4273,
+      "src/widget-factory/widgetFactory.js": 4251,
       "src/widgets/ThemeSystem.js": 4239,
       "src/navigations/Drawer.js": 4067,
       "src/widgets/CodeViewer.js": 4039,
@@ -60,7 +61,6 @@
       "src/widgets/CommandPalette.js": 3720,
       "src/widgets/Autocomplete.js": 3619,
       "src/widgets/AdMob.js": 3608,
-      "src/widget-factory/widgetFactory.js": 3523,
       "src/widgets/RadarChart.js": 3503,
       "src/widgets/Pagination.js": 3500,
       "src/tools/media.js": 3486,
@@ -90,7 +90,7 @@
       "src/widgets/AdSense.js": 2815,
       "src/widgets/Sparkline.js": 2770,
       "src/tools/random.js": 2716,
-      "src/widget-factory/processProps.js": 2693,
+      "src/widget-factory/processProps.js": 2713,
       "src/widgets/SwipeToDismiss.js": 2668,
       "src/widgets/WheelPicker.js": 2625,
       "src/services/errorJournal.js": 2593,
@@ -256,8 +256,8 @@
     }
   },
   "demo": {
-    "raw": 173067,
-    "gzip": 49073,
-    "brotli": 42399
+    "raw": 173894,
+    "gzip": 49308,
+    "brotli": 42643
   }
 }

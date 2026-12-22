@@ -311,10 +311,13 @@ export const assignProps = (widget, props) => {
     // batch that changes them also carries the transition. Only a transition
     // this code wrote is ever cleared.
     const animateMs = timeMs(props.special?.animate);
+    // Only an explicit animate value may clear the transition: a patch that
+    // does not mention it leaves the widget as it was.
+    const animateGiven = Boolean(props.special && "animate" in props.special);
     if (animateMs > 0) {
       widget.style.transition = `all ${animateMs}ms ${cssTiming(props.special?.animateCurve)}`;
       widget._fbImplicitTransition = true;
-    } else if (widget._fbImplicitTransition) {
+    } else if (animateGiven && widget._fbImplicitTransition) {
       widget.style.transition = "";
       widget._fbImplicitTransition = false;
     }
@@ -367,13 +370,16 @@ export const assignProps = (widget, props) => {
     if (widget._events && widget._events.length > 0) {
       widget._events = widget._events.filter((entry) => {
         if (entry.raw && nextEvents[entry.event] === entry.raw) return true;
+        // A prop the call did not mention is unchanged: only a new value, or
+        // an explicit removal (clearRemovedProp), drops the listener.
+        if (!(entry.event in nextEvents)) return true;
         widget.removeEventListener(entry.event, entry.handler);
         return false;
       });
     }
 
     // Same for the click, which the engine keeps as a property.
-    if (nextEvents.click !== widget._fbClickRaw) {
+    if ("click" in nextEvents && nextEvents.click !== widget._fbClickRaw) {
       widget.onclick = null;
       widget._fbClickRaw = undefined;
     }

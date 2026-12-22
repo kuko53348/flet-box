@@ -36,7 +36,7 @@ const BOOLEAN_AS_NUMBER = new Set([
  * How many times a prop set has been processed. The perf guard reads it: a
  * no-op update must not add a call (it is not part of the public API).
  */
-export const processPropsStats = { calls: 0 };
+export const processPropsStats = { calls: 0, props: 0 };
 
 export const processProps = (props, tag = "div", widgetName = null) => {
   processPropsStats.calls += 1;
@@ -55,6 +55,7 @@ export const processProps = (props, tag = "div", widgetName = null) => {
   // per prop (and one for the pairs) on every single widget.
   for (const key in props) {
     if (!Object.prototype.hasOwnProperty.call(props, key)) continue;
+    processPropsStats.props += 1;
     const rawValue = props[key];
     if (rawValue === undefined || rawValue === null) continue;
     // Resolve the reactive-prop protocol once, here. A live value must be READ

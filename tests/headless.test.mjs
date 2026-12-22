@@ -1428,6 +1428,34 @@ for (const [name, value] of Object.entries(htmlAttributes)) {
   check(el.getAttribute(name) !== null, `${name} never became an attribute`);
 }
 
+// §9: an update of one plain style prop processes that prop, not the whole
+// merged set again.
+const { processPropsStats } = await import("../src/widget-factory/processProps.js");
+const dirtyProbe = WidgetFactory({ tag: "div", padding: 8, bgColor: "#ff0000", width: 100 });
+processPropsStats.props = 0;
+dirtyProbe.update({ padding: 16 });
+check(processPropsStats.props === 1, "a one-prop patch processed " + processPropsStats.props + " props");
+check(dirtyProbe.style.padding === "1rem", "the patch did not apply: " + dirtyProbe.style.padding);
+
+// §3.2/§9: applying a prop subset must leave everything it did not mention
+// alone (the contract a partial update pass needs).
+const { processProps } = await import("../src/widget-factory/processProps.js");
+const { assignProps } = await import("../src/widget-factory/assignProps.js");
+let subsetPresses = 0;
+const subsetProbe = WidgetFactory({
+  tag: "div",
+  onPress: () => { subsetPresses += 1; },
+  animate: 200,
+  padding: 4,
+});
+subsetProbe.dispatchEvent(new Event("click"));
+check(subsetPresses === 1, "initial press " + subsetPresses);
+assignProps(subsetProbe, processProps({ padding: 8 }, "div", "SubsetProbe"));
+subsetProbe.dispatchEvent(new Event("click"));
+check(subsetPresses === 2, "a subset update dropped the handler (" + subsetPresses + ")");
+check(subsetProbe.style.transition !== "", "a subset update dropped the implicit transition");
+check(subsetProbe.style.padding === "0.5rem", "the patched style did not apply: " + subsetProbe.style.padding);
+
 // §2.6: the tuple itself coerces to the state value, not to the tuple. Apps
 // unwrap by hand with .valueOf(), and an array state made that look like a value.
 const arrayTuple = useState("headless-valueof-array", [1, 2]);

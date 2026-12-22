@@ -2639,10 +2639,8 @@ music apps rewrite it as `m:ss` — add `{ pad, hours, empty }` options.
 - Subtree reconciliation instead of a whole rebuild (`runApp.js:252-326`).
   No VDOM: reuse the route body via `keepAlive`/a route key.
 - `update()` with dirty-key tracking (it reprocesses every merged prop today).
-  **Blocked:** `assignProps` clears the click handler and the implicit
-  transition when they are absent from the processed set, so a partial pass
-  needs an explicit "unchanged" contract first (a subset update stopped a
-  Checkbox from toggling).
+  ✅ Batch 373: absent props are left alone, and a plain-style patch is
+  processed alone.
 - Do not re-add listeners when the handler set did not change.
 - Hoist per-call allocations (`new Set` in `toCSSValue`, `knownKeys`, five
   objects in `processProps`).
@@ -3221,6 +3219,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 373 - The absent-means-unchanged contract, and dirty-key tracking
+
+`assignProps` treated every application as complete: a prop it was not given had its listener removed and its implicit transition cleared, so a partial pass could never be safe (a Checkbox stopped toggling). Now an absent event or `animate` is left alone; explicit removal is what clears them (`clearRemovedProp` handles events, including the click property, and the animate transition, with `claimedTargets` protecting a target another surviving alias still owns). `update()` then takes the fast path it could not take before: a patch made only of plain style props is processed by itself, not merged with every other prop; anything coupled (specials, events, text, removals, children, background family) still takes the full pass. Guards proven red first (a subset apply dropped the handler and the transition; a one-prop patch processed the whole set), then green. npm test exit 0; browser suite 1368 OK, 0 fallos; bundle baseline accepted (+820 B).
 
 ## Batch 372 - Input's field attributes
 

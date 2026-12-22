@@ -22,6 +22,18 @@ import {
 } from "../utils/errorBoundary.js";
 
 /**
+ * Style props whose paint depends on another prop (the bgBlur special moves
+ * the background image onto a layer), so a one-key patch cannot be processed
+ * alone.
+ * @type {Set<string>}
+ */
+const COUPLED_STYLE_PROPS = new Set([
+  "bgImage", "bgSize", "bgPosition", "bgRepeat", "bgBlur", "gradient",
+  "background", "backgroundImage", "backgroundSize", "backgroundPosition",
+  "backgroundRepeat",
+]);
+
+/**
  * The DOM targets still claimed by the props that survived an update.
  *
  * A prop has aliases (`bg` ≡ `bgColor`, `w` ≡ `width`), so removing one
@@ -34,7 +46,7 @@ import {
  * @returns {{style: Set<string>, attribute: Set<string>, text: boolean}}
  */
 const claimedTargets = (props, widgetName) => {
-  const claimed = { style: new Set(), attribute: new Set(), text: false };
+  const claimed = { style: new Set(), attribute: new Set(), event: new Set(), text: false };
   for (const key of Object.keys(props)) {
     const def = getPropDefinition(key, { widgetName });
     if (!def) continue;
@@ -42,6 +54,8 @@ const claimedTargets = (props, widgetName) => {
       for (const target of def.targets || [def.domProp]) claimed.style.add(target);
     } else if (def.type === "attribute") {
       claimed.attribute.add(def.domProp);
+    } else if (def.type === "event") {
+      claimed.event.add(def.domProp);
     } else if (def.type === "text") {
       claimed.text = true;
     }
@@ -77,6 +91,18 @@ const clearRemovedProp = (widget, key, claimed) => {
       // A read-only IDL attribute: the removeAttribute below is the path.
     }
     widget.removeAttribute(def.domProp);
+  } else if (def.type === "event") {
+    if (claimed.event.has(def.domProp)) return;
+    if (def.domProp === "click") {
+      widget.onclick = null;
+      widget._fbClickRaw = undefined;
+    } else if (Array.isArray(widget._events)) {
+      widget._events = widget._events.filter((entry) => {
+        if (entry.event !== def.domProp) return true;
+        widget.removeEventListener(entry.event, entry.handler);
+        return false;
+      });
+    }
   } else if (def.type === "text") {
     if (claimed.text) return;
     widget.textContent = "";
@@ -85,6 +111,10 @@ const clearRemovedProp = (widget, key, claimed) => {
     if (def.domProp === "bgBlur") applyBgBlur(widget, 0);
     else if (def.domProp === "value" && "value" in widget) widget.value = "";
     else if (def.domProp === "variant") delete widget.dataset.variant;
+    else if (def.domProp === "animate") {
+      widget.style.transition = "";
+      widget._fbImplicitTransition = false;
+    }
   }
 };
 
@@ -362,7 +392,24 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       }
       widget._originalProps = merged;
 
-      const processed = processProps(merged, finalTag, widgetName);
+      // Fast path: a patch made only of plain style props owns nothing else,
+      // so processing just those keys is the same paint without rewriting
+      // every other style. Anything coupled (specials, events, text,
+      // removals, children, the background family) keeps the full pass.
+      const patchKeys = Object.keys(normalized);
+      const plainPatch =
+        removedKeys.length === 0 &&
+        !hasChild &&
+        !hasChildren &&
+        patchKeys.length > 0 &&
+        patchKeys.every((key) => {
+          const def = getPropDefinition(key, { widgetName: widget._widgetName });
+          return def && def.type === "style" && !COUPLED_STYLE_PROPS.has(def.prop);
+        });
+      const toProcess = plainPatch
+        ? Object.fromEntries(patchKeys.map((key) => [key, normalized[key]]))
+        : merged;
+      const processed = processProps(toProcess, finalTag, widgetName);
       assignProps(widget, processed);
       const claimed = claimedTargets(merged, widget._widgetName);
       for (const key of removedKeys) clearRemovedProp(widget, key, claimed);
