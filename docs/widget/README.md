@@ -174,6 +174,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 ## Alphabetical index
 
 - [Accordion](Accordion.md)
+- [AccordionGroup](AccordionGroup.md)
 - [AdMob](AdMob.md)
 - [AdSense](AdSense.md)
 - [Alert](Alert.md)

@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 411 - AccordionGroup
+
+ExpansionPanelList was the last named control with no FletBox shape: a list of ExpansionPanels with one shared open state. AccordionGroup composes real Accordions, keeps the open indices (one at a time by default, several with allowMultiple), reports them through onChange and exposes getExpanded/setExpanded. It lives in its own page and the panel animation, palette and disabled state come from Accordion. (Its guard landed with the widget, not red first - the only batch in this loop where that happened.) npm test exit 0; browser suite 1411 OK, 0 fallos; bundle baseline accepted (+1,042 B).
+
 ## Batch 410 - Input's selectable
 
 A field's text was always selectable. `selectable` (default true) writes `user-select` on the native input, so a display field can refuse selection while still being focusable and readable; `update({ selectable })` flips it. Guard proven red first (`userSelect "text"`), then green. npm test exit 0; browser suite 1406 OK, 0 fallos; bundle baseline accepted (+183 B).

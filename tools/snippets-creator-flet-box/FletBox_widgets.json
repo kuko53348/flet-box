@@ -2722,6 +2722,13 @@
       "Camera({ height: 320, mirrored: false })"
     ]
   },
+  "FletBox widgets AccordionGroup.basic": {
+    "prefix": "AccordionGroup.basic",
+    "description": "Make a FletBox widgets AccordionGroup.basic widget",
+    "body": [
+      "AccordionGroup({ panels: [{ title: \"One\", children: Text({ text: \"1\" }) }, { title: \"Two\", children: Text({ text: \"2\" }) }] })"
+    ]
+  },
   "FletBox widgets MenuBar.basic": {
     "prefix": "MenuBar.basic",
     "description": "Make a FletBox widgets MenuBar.basic widget",

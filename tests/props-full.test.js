@@ -779,6 +779,15 @@ const widgetConfigs = {
     gap: 8,
     handleColor: "#333",
   }),
+  AccordionGroup: () => ({
+    panels: [
+      { title: "One", children: T("1"), expanded: true, disabled: false },
+      { title: "Two", children: T("2") },
+    ],
+    allowMultiple: true,
+    onChange: () => {},
+    gap: 8,
+  }),
   MenuBar: () => ({
     menus: [
       {

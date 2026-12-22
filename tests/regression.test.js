@@ -5707,6 +5707,31 @@ async function run() {
     field.remove();
   });
 
+  await t("AccordionGroup opens one panel at a time and reports it", async() => {
+    const changes = [];
+    const group = mount(W.AccordionGroup({
+      panels: [
+        { title: "One", children: W.Text({ text: "1" }) },
+        { title: "Two", children: W.Text({ text: "2" }) },
+      ],
+      onChange: (open) => changes.push(open),
+    }));
+    await wait(20);
+    const headers = () => [...group.querySelectorAll('[role="button"]')];
+    headers()[0].click();
+    await wait(400);
+    ok(headers()[0].getAttribute("aria-expanded") === "true", "the first did not open");
+    headers()[1].click();
+    await wait(400);
+    ok(headers()[0].getAttribute("aria-expanded") === "false", "the first stayed open");
+    ok(headers()[1].getAttribute("aria-expanded") === "true", "the second did not open");
+    ok(
+      JSON.stringify(changes[changes.length - 1]) === "[1]",
+      "changes " + JSON.stringify(changes),
+    );
+    group.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

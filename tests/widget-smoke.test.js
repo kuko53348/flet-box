@@ -82,6 +82,7 @@ const fixtures = {
   BarcodeScanner: () => ({}),
   Camera: () => ({}),
   MenuBar: () => ({ menus: [{ label: "File", items: [{ text: "Open" }] }] }),
+  AccordionGroup: () => ({ panels: [{ title: "One", children: W.Text({ text: "1" }) }] }),
   ReorderableList: () => ({ items: ["a"], renderItem: (item) => W.Text({ text: item }) }),
   CircularBar: () => ({ value: 40 }),
   CircularChart: () => ({ data: [{ value: 1 }] }),

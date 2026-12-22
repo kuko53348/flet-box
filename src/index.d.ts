@@ -1630,6 +1630,29 @@ declare module 'flet-box' {
   };
 
 
+  export interface AccordionPanelSpec {
+    title: string | Widget;
+    children?: Widget;
+    /** Open when the group is first painted. */
+    expanded?: boolean;
+    disabled?: boolean;
+  }
+  export interface AccordionGroupProps extends CommonProps {
+    /** One entry per collapsible panel. */
+    panels?: AccordionPanelSpec[];
+    /** Keep several panels open. Default `false`. */
+    allowMultiple?: boolean;
+    /** Called with the open indices after every change. */
+    onChange?: (open: number[]) => void;
+    /** Space between panels. */
+    gap?: number;
+  }
+  /** A list of Accordions sharing one open state. */
+  export function AccordionGroup(props?: AccordionGroupProps): FletWidget & {
+    getExpanded(): number[];
+    setExpanded(index: number, open?: boolean): void;
+  };
+
   export interface AccordionProps extends Omit<CommonProps, 'onPress'> {
     title: string | Widget;
     /** The panel content, or a builder run again every time the panel opens when `maintainState` is false. */

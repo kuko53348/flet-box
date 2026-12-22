@@ -617,6 +617,49 @@ WIDGET_DOCS = {
   },
 });''',
     },
+    "AccordionGroup": {
+        "summary": "A list of collapsible panels with one shared open state: one at a time by default, several when allowed.",
+        "when": "Use it for a long settings screen, an FAQ or a details page where several sections are read one at a time.",
+        "related": ["Accordion", "Column", "Stepper"],
+        "tips": [
+            "panels is one entry per section: { title, children, expanded?, disabled? }.",
+            "allowMultiple keeps several open; otherwise opening one closes the previous.",
+            "onChange receives the open indices, and getExpanded/setExpanded drive it from code.",
+        ],
+        "accessibility": [
+            "Every header keeps Accordion's disclosure semantics (role button, aria-expanded, aria-controls).",
+        ],
+        "behavior": [
+            "The panels are real Accordions: the height animation, the collapsed palette and the disabled state are theirs.",
+            "update({ panels }) rebuilds the list; allowMultiple only trims to one when it turns false.",
+        ],
+        "basic": '''const details = AccordionGroup({
+  panels: [
+    { title: "Shipping", children: Text({ text: "Two to four days" }) },
+    { title: "Returns", children: Text({ text: "Thirty days" }) },
+  ],
+});''',
+        "normal": '''const settings = AccordionGroup({
+  allowMultiple: true,
+  gap: 12,
+  panels: [
+    { title: "Account", children: accountForm, expanded: true },
+    { title: "Notifications", children: notificationForm },
+  ],
+  onChange: (open) => console.log("open", open),
+});''',
+        "full": '''const faq = AccordionGroup({
+  panels: faqEntries.map((entry) => ({
+    title: entry.question,
+    children: Text({ text: entry.answer }),
+    disabled: entry.hidden,
+  })),
+  allowMultiple: false,
+  onChange: (open) => track(open),
+});
+
+faq.setExpanded(0, true);''',
+    },
     "Accordion": {
         "summary": "A collapsible panel that hides a title bar with expandable content beneath it. "
                    "It animates open and closed and can report its state.",

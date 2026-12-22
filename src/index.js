@@ -280,6 +280,7 @@ export {
   BarcodeScanner,
   Camera,
   MenuBar,
+  AccordionGroup,
   Text,
   Button,
   Icon,
