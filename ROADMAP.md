@@ -2639,6 +2639,10 @@ music apps rewrite it as `m:ss` — add `{ pad, hours, empty }` options.
 - Subtree reconciliation instead of a whole rebuild (`runApp.js:252-326`).
   No VDOM: reuse the route body via `keepAlive`/a route key.
 - `update()` with dirty-key tracking (it reprocesses every merged prop today).
+  **Blocked:** `assignProps` clears the click handler and the implicit
+  transition when they are absent from the processed set, so a partial pass
+  needs an explicit "unchanged" contract first (a subset update stopped a
+  Checkbox from toggling).
 - Do not re-add listeners when the handler set did not change.
 - Hoist per-call allocations (`new Set` in `toCSSValue`, `knownKeys`, five
   objects in `processProps`).
