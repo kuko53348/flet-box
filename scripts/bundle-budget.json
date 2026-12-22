@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 729604,
-    "gzip": 228280,
-    "brotli": 189414,
+    "raw": 730209,
+    "gzip": 228489,
+    "brotli": 189533,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -59,6 +59,7 @@
       "src/widgets/Switch.js": 3849,
       "src/widgets/Heatmap.js": 3800,
       "src/widgets/CommandPalette.js": 3720,
+      "src/tools/device.js": 3688,
       "src/widgets/Autocomplete.js": 3619,
       "src/widgets/AdMob.js": 3608,
       "src/widgets/RadarChart.js": 3503,
@@ -75,7 +76,6 @@
       "src/widgets/ListTile.js": 3193,
       "src/widgets/Checkbox.js": 3191,
       "src/widgets/RangeSlider.js": 3107,
-      "src/tools/device.js": 3083,
       "src/widgets/DroppBox.js": 3039,
       "src/widgets/Badge.js": 2951,
       "src/animations/easings.js": 2931,

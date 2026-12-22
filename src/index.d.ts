@@ -4767,6 +4767,10 @@ declare module 'flet-box' {
     requestMotionPermission(): Promise<boolean>;
     /** Reads the battery state; resolves null when the platform has no Battery Status API. */
     battery(): Promise<{ level: number; charging: boolean; chargingTime: number; dischargingTime: number } | null>;
+    /** The reader's language, direction and time zone. */
+    locale(): { language: string; languages: string[]; timeZone: string; direction: 'ltr' | 'rtl' };
+    /** Subscribes to the platform's language change; returns the unsubscribe. */
+    onLocaleChange(callback: () => void): () => void;
     /** Subscribes to battery changes; returns the unsubscribe. */
     onBatteryChange(callback: (battery: {
       level: number;

@@ -322,6 +322,46 @@ export const device = {
     };
   },
 
+  /**
+   * The reader's language, text direction and time zone.
+   *
+   * @returns {{language: string, languages: string[], timeZone: string, direction: "ltr"|"rtl"}}
+   */
+  locale: () => {
+    const language =
+      typeof navigator !== "undefined" && navigator.language ? navigator.language : "en";
+    const languages =
+      typeof navigator !== "undefined" &&
+      Array.isArray(navigator.languages) &&
+      navigator.languages.length
+        ? [...navigator.languages]
+        : [language];
+    let timeZone = "UTC";
+    try {
+      timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+    } catch (error) {
+      // A platform without Intl keeps the UTC default.
+    }
+    // The base language decides the direction: ar-EG is RTL like ar.
+    const rtl = new Set([
+      "ar", "arc", "dv", "fa", "he", "khw", "ks", "ku", "ps", "sd", "ur", "yi",
+    ]);
+    const direction = rtl.has(String(language).split("-")[0].toLowerCase()) ? "rtl" : "ltr";
+    return { language, languages, timeZone, direction };
+  },
+
+  /**
+   * Subscribes to the platform's language change.
+   *
+   * @param {() => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onLocaleChange: (callback) => {
+    if (typeof window === "undefined") return () => {};
+    window.addEventListener("languagechange", callback);
+    return () => window.removeEventListener("languagechange", callback);
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

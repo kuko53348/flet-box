@@ -5052,6 +5052,27 @@ async function run() {
     }
   });
 
+  await t("tools: device.locale names the language, the direction and the zone", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const languageDescriptor = Object.getOwnPropertyDescriptor(navigator, "language");
+    Object.defineProperty(navigator, "language", { configurable: true, value: "ar-EG" });
+    try {
+      const info = device.locale();
+      ok(info.language === "ar-EG", `language "${info.language}"`);
+      ok(info.direction === "rtl", `direction "${info.direction}"`);
+      ok(typeof info.timeZone === "string" && info.timeZone.length > 0, "no time zone");
+      const seen = [];
+      const stop = device.onLocaleChange(() => seen.push(1));
+      window.dispatchEvent(new Event("languagechange"));
+      stop();
+      window.dispatchEvent(new Event("languagechange"));
+      ok(seen.length === 1, `language changes ${seen.length}`);
+    } finally {
+      if (languageDescriptor) Object.defineProperty(navigator, "language", languageDescriptor);
+      else delete navigator.language;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

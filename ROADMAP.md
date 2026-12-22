@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 380 - Locale, direction and time zone
+
+An app that says hola needs to know it should. `device.locale()` reports the reader's language, the full language list, the resolved time zone and the text direction (RTL for ar, he, fa, ur and the other right-to-left base languages, whatever the region); `device.onLocaleChange(callback)` subscribes to the platform's languagechange and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.locale is not a function`), then green with a stubbed navigator.language (ar-EG reads as rtl) and a dispatched language change. npm test exit 0; browser suite 1374 OK, 0 fallos; bundle baseline accepted (+605 B).
+
 ## Batch 379 - Battery state
 
 The device namespace could hear motion and the network but not the power left: `battery()` reads the Battery Status API (level, charging and both time estimates) and resolves null where there is none; `onBatteryChange(callback)` reports the current state once and then every level/charging/time change, returning an unsubscribe that detaches the four listeners. Methods of `device`, so the helper count does not move. Guard proven red first (`device.battery is not a function`), then green with a stubbed battery manager (initial report, a level change and the released listeners) plus the null case. npm test exit 0; browser suite 1373 OK, 0 fallos; bundle baseline accepted (+824 B).
