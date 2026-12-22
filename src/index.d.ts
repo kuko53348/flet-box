@@ -1618,6 +1618,10 @@ declare module 'flet-box' {
     titleSize?: number;
     titleWeight?: string;
     titlePadding?: string;
+    /** Compact header (Flet's `dense`); an explicit `titlePadding` still wins. */
+    dense?: boolean;
+    /** Minimum height of the header, in framework units. */
+    minTileHeight?: number;
     contentPadding?: string;
     iconCollapsed?: string;
     iconExpanded?: string;

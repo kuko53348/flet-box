@@ -6548,6 +6548,26 @@ async function run() {
   });
 
   // ------------------------------------- Accordion: a shut panel still has an edge
+  await t("Accordion: dense and minTileHeight size the header", () => {
+    // Ported from Flet's ExpansionTile (dense / min_tile_height).
+    const normal = mount(W.Accordion({ title: "A", children: W.Text({ text: "body" }) }));
+    const dense = mount(W.Accordion({
+      title: "A",
+      children: W.Text({ text: "body" }),
+      dense: true,
+      minTileHeight: 72,
+    }));
+    const normalHeader = normal.querySelector('[role="button"]');
+    const denseHeader = dense.querySelector('[role="button"]');
+    ok(denseHeader.style.minHeight === "4.5rem", `minHeight "${denseHeader.style.minHeight}"`);
+    ok(
+      denseHeader.style.padding !== normalHeader.style.padding,
+      `dense padding "${denseHeader.style.padding}" equals the normal "${normalHeader.style.padding}"`,
+    );
+    normal.remove();
+    dense.remove();
+  });
+
   await t("Accordion: the default draws a boundary when nothing is open", () => {
     withBothThemes((theme) => {
       const acc = mount(

@@ -25,7 +25,7 @@ const ACCORDION_PROP_KEYS = [
   "title", "children", "expanded", "onToggle", "onPress", "variant",
   "borderRadius", "bgColor", "titleColor", "expandedColor",
   "border", "borderColor", "borderWidth",
-  "titleSize", "titleWeight", "titlePadding", "contentPadding",
+  "titleSize", "titleWeight", "titlePadding", "contentPadding", "dense", "minTileHeight",
   "iconCollapsed", "iconExpanded", "iconColor", "iconSize",
   "divider", "dividerColor", "disabled", "animate", "animationDuration",
   "elevation", "collapsedBgColor", "collapsedIconColor",
@@ -96,6 +96,9 @@ export const Accordion = (props = {}) => {
     titleSize = 14,
     titleWeight = "500",
     titlePadding = "12px 16px",
+    // Flet's ExpansionTile dense/min_tile_height.
+    dense = false,
+    minTileHeight,
     // Content
     contentPadding = 16,
     // Icon
@@ -128,6 +131,14 @@ export const Accordion = (props = {}) => {
   let currentTitleSize = titleSize;
   let currentTitleWeight = titleWeight;
   let currentTitlePadding = titlePadding;
+  let currentDense = Boolean(dense);
+  let currentMinTileHeight = minTileHeight;
+  // An explicit padding is the caller's decision; dense only shrinks the default.
+  let hasExplicitTitlePadding = props.titlePadding !== undefined;
+  const DEFAULT_TITLE_PADDING = "12px 16px";
+  const DENSE_TITLE_PADDING = "6px 12px";
+  const effectiveTitlePadding = () =>
+    currentDense && !hasExplicitTitlePadding ? DENSE_TITLE_PADDING : currentTitlePadding;
   let currentContentPadding = contentPadding;
   let currentIconCollapsed = iconCollapsed;
   let currentIconExpanded = iconExpanded;
@@ -216,7 +227,11 @@ export const Accordion = (props = {}) => {
     // Title bar cursor and opacity reflect the disabled state
     titleBar.style.cursor = currentDisabled ? "not-allowed" : "pointer";
     titleBar.style.opacity = currentDisabled ? "0.5" : "1";
-    titleBar.style.padding = toREM(currentTitlePadding);
+    titleBar.style.padding = toREM(effectiveTitlePadding());
+    titleBar.style.minHeight =
+      currentMinTileHeight === undefined || currentMinTileHeight === null
+        ? ""
+        : toREM(currentMinTileHeight);
 
     // `update()` cannot re-run the factory for the header, so the state the
     // header announces lives here: a `disabled: true` update has to take the
@@ -624,8 +639,13 @@ export const Accordion = (props = {}) => {
     if (newProps.titleSize !== undefined) currentTitleSize = newProps.titleSize;
     if (newProps.titleWeight !== undefined)
       currentTitleWeight = newProps.titleWeight;
-    if (newProps.titlePadding !== undefined)
+    if (newProps.titlePadding !== undefined) {
       currentTitlePadding = newProps.titlePadding;
+      hasExplicitTitlePadding = true;
+    }
+    if (newProps.dense !== undefined) currentDense = Boolean(newProps.dense);
+    if (newProps.minTileHeight !== undefined)
+      currentMinTileHeight = newProps.minTileHeight;
     if (newProps.contentPadding !== undefined) {
       currentContentPadding = newProps.contentPadding;
       contentInner.style.padding = toREM(currentContentPadding);
@@ -665,7 +685,7 @@ export const Accordion = (props = {}) => {
       "titleWeight", "titlePadding", "iconCollapsed", "iconExpanded",
       "iconColor", "iconSize", "divider", "dividerColor", "borderRadius",
       "border", "borderColor", "borderWidth", "elevation", "animate",
-      "collapsedBgColor", "collapsedIconColor",
+      "collapsedBgColor", "collapsedIconColor", "dense", "minTileHeight",
     ];
     if (visualKeys.some((key) => newProps[key] !== undefined)) needsUIUpdate = true;
 

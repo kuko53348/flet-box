@@ -37,6 +37,8 @@ const faq = Accordion({
 | `titleSize` | `number` | Size of the title. |
 | `titleWeight` | `string` | The `titleWeight` value for the widget. |
 | `titlePadding` | `string` | Padding for the title. |
+| `dense` | `boolean` | Compact header; an explicit `titlePadding` still wins. |
+| `minTileHeight` | `number` | Minimum height of the header, in framework units. |
 | `contentPadding` | `string` | Padding for the content. |
 | `iconCollapsed` | `string` | The `iconCollapsed` value for the widget. |
 | `iconExpanded` | `string` | The `iconExpanded` value for the widget. |
