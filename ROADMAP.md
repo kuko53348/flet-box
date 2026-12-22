@@ -2757,7 +2757,7 @@ needs one:
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
 | `ReorderableListView`, `SelectionArea` | none direct | build only if an app needs one (`SelectionArea` is covered by `userSelect`) |
-| `PageView` | `Carousel` | `index` ✅ 331; `viewportFraction`/`padEnds` ✅ 332; vertical `orientation` ✅ 333; `reverse` next |
+| `PageView` | `Carousel` | `index` ✅ 331; `viewportFraction`/`padEnds` ✅ 332; vertical `orientation` ✅ 333; `reverse` ✅ 334 |
 | `InteractiveViewer` | none before | ✅ 325: pan/zoom primitive |
 | `Dismissible` | `SwipeToDismiss` | `secondaryBackground` ✅ 327; `confirmDismiss` ✅ 328; `movementDuration` ✅ 329; `onUpdate` ✅ 330 |
 
@@ -3210,6 +3210,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 334 - Carousel's reverse (Flet parity)
+
+Flet's PageView has `reverse`: the pages are laid out from the other end and the direction of travel flips. `Carousel` now mirrors the slide order, maps the active index to its mirrored slot, and swaps the spatial gestures (swipe, arrow buttons, arrow keys) while the logical index, dots and callbacks stay stable. `update({ reverse })` rebuilds in place. Guard proven red first (`transform "translateX(0%)"`), then green. npm test exit 0; browser suite 1317 OK, 0 fallos; bundle baseline accepted (+292 B).
 
 ## Batch 333 - Carousel's vertical orientation (Flet parity)
 

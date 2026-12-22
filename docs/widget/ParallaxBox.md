@@ -27,7 +27,7 @@ const scene = ParallaxBox({
 | `speed` | `number` | Animation speed. |
 | `direction` | `'vertical' \| 'horizontal' \| 'both'` | Main-axis direction for layout widgets (`row` or `column`). |
 | `maxOffset` | `number` | Maximum parallax offset in pixels. |
-| `reverse` | `boolean` | Reverses the parallax direction. |
+| `reverse` | `boolean` | Reverses the order or direction of what the widget lays out. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `onParallaxMove` | `(offset: { x: number; y: number }) => void` | Fired as the parallax offset changes. |
 | `duration` | `number` | How long the transient element stays visible, in milliseconds. |

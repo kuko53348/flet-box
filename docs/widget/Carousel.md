@@ -26,6 +26,7 @@ const hero = Carousel({
 | `viewportFraction` | `number` | Share of the viewport one slide takes, from 0.05 to 1. |
 | `padEnds` | `boolean` | With a fraction below 1, centre the first/last slide instead of flushing it. |
 | `orientation` | `'horizontal' \| 'vertical'` | Orientation of the widget or control. |
+| `reverse` | `boolean` | Reverses the order or direction of what the widget lays out. |
 | `items` | `(Widget \| string \| { src: string; alt?: string })[]` | Array of items rendered in a rotating or grouped widget. |
 | `autoPlay` | `boolean` | Advances automatically. |
 | `interval` | `number` | Delay between automatic advances, in milliseconds. |

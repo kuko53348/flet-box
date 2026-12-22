@@ -422,7 +422,7 @@ DESC = {
     "useDynamicColor": "Cycles colors instead of using a fixed color.",
     "type": "Kind or mode of the widget.",
     "maxOffset": "Maximum parallax offset in pixels.",
-    "reverse": "Reverses the parallax direction.",
+    "reverse": "Reverses the order or direction of what the widget lays out.",
     "easing": "Easing curve for the parallax motion.",
     "onParallaxMove": "Fired as the parallax offset changes.",
     # Progress / circular bar

@@ -4020,6 +4020,27 @@ async function run() {
     carousel.remove();
   });
 
+  await t("Carousel: reverse mirrors the order and the gestures", async() => {
+    // Ported from Flet's PageView (reverse): page 0 at the far end, and the
+    // spatial gestures (swipe, arrows, keys) mirrored with it.
+    const carousel = mount(W.Carousel({
+      items: [1, 2, 3, 4].map((i) => W.Text({ text: String(i) })),
+      index: 0,
+      reverse: true,
+    }));
+    const track = carousel.querySelector("[data-fb-carousel-track]");
+    ok(track.style.transform === "translateX(-75%)", `transform "${track.style.transform}"`);
+    ok(
+      track.lastElementChild.getAttribute("aria-label") === "1 de 4",
+      `last child "${track.lastElementChild.getAttribute("aria-label")}"`,
+    );
+
+    await wait(30);
+    carousel.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    ok(carousel.getCurrentIndex() === 1, `after ArrowLeft ${carousel.getCurrentIndex()}`);
+    carousel.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

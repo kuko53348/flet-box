@@ -28,6 +28,8 @@ export const Carousel = (props = {}) => {
     padEnds = true,
     // Flet/PageView: horizontal pages by default; vertical stacks them.
     orientation = "horizontal",
+    // Flet/PageView reverse: mirror the visual order and the spatial gestures.
+    reverse = false,
     onIndexChange,
     // The slide to show (Flet's selected_index); update({ index }) jumps.
     index,
@@ -58,6 +60,7 @@ export const Carousel = (props = {}) => {
   let fraction = Math.min(Math.max(Number(viewportFraction) || 1, 0.05), 1);
   let padEndsOn = padEnds !== false;
   let horizontalOn = orientation !== "vertical";
+  let reverseOn = Boolean(reverse);
   let autoPlayOn = Boolean(autoPlay);
   let intervalMs = interval;
   let arrowsOn = Boolean(showArrows);
@@ -82,7 +85,8 @@ export const Carousel = (props = {}) => {
     trackRef.style.transition = moving ? "transform 0.3s ease-in-out" : "none";
     // The pad half-slide is what centres a peeking first/last slide.
     const pad = padEndsOn ? (1 - fraction) / 2 : 0;
-    const offset = (currentIndex - pad) * (100 / currentItems.length);
+    const visualIndex = reverseOn ? currentItems.length - 1 - currentIndex : currentIndex;
+    const offset = (visualIndex - pad) * (100 / currentItems.length);
     trackRef.style.transform = horizontalOn
       ? `translateX(-${offset}%)`
       : `translateY(-${offset}%)`;
@@ -259,10 +263,12 @@ export const Carousel = (props = {}) => {
   const handleKeyDown = (event) => {
     if (event.key === "ArrowRight" || event.key === "ArrowDown") {
       event.preventDefault();
-      next();
+      if (reverseOn) prev();
+      else next();
     } else if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
       event.preventDefault();
-      prev();
+      if (reverseOn) next();
+      else prev();
     }
   };
 
@@ -301,13 +307,15 @@ export const Carousel = (props = {}) => {
         : event.clientY - swipeStart.y;
       swipeStart = null;
       if (Math.abs(delta) < 40) return;
-      if (delta < 0) next();
+      const forward = reverseOn ? delta > 0 : delta < 0;
+      if (forward) next();
       else prev();
     });
     track.addEventListener("pointercancel", () => {
       swipeStart = null;
     });
 
+    const slides = [];
     currentItems.forEach((item, index) => {
       const slide = WidgetFactory({
         role: "group",
@@ -356,18 +364,19 @@ export const Carousel = (props = {}) => {
         slide.appendChild(img);
       }
 
-      track.appendChild(slide);
+      slides.push(slide);
     });
+    (reverseOn ? slides.slice().reverse() : slides).forEach((slide) => track.appendChild(slide));
 
     container.appendChild(track);
 
     if (arrowsOn && currentItems.length > 1) {
       if (horizontalOn) {
-        container.appendChild(createArrow("left", "chevron_left", prev));
-        container.appendChild(createArrow("right", "chevron_right", next));
+        container.appendChild(createArrow("left", "chevron_left", reverseOn ? next : prev));
+        container.appendChild(createArrow("right", "chevron_right", reverseOn ? prev : next));
       } else {
-        container.appendChild(createArrow("top", "keyboard_arrow_up", prev));
-        container.appendChild(createArrow("bottom", "keyboard_arrow_down", next));
+        container.appendChild(createArrow("top", "keyboard_arrow_up", reverseOn ? next : prev));
+        container.appendChild(createArrow("bottom", "keyboard_arrow_down", reverseOn ? prev : next));
       }
     }
 
@@ -415,7 +424,7 @@ export const Carousel = (props = {}) => {
 
   composeUpdate(
     container,
-    ["items", "onIndexChange", "index", "autoPlay", "interval", "infinite", "showArrows", "showDots", "viewportFraction", "padEnds", "orientation"],
+    ["items", "onIndexChange", "index", "autoPlay", "interval", "infinite", "showArrows", "showDots", "viewportFraction", "padEnds", "orientation", "reverse"],
     (nextProps) => {
       if (nextProps.onIndexChange !== undefined) indexChangeHandler = nextProps.onIndexChange;
       if (nextProps.infinite !== undefined) infiniteOn = Boolean(nextProps.infinite);
@@ -443,6 +452,10 @@ export const Carousel = (props = {}) => {
       }
       if (nextProps.orientation !== undefined) {
         horizontalOn = nextProps.orientation !== "vertical";
+        rebuild = true;
+      }
+      if (nextProps.reverse !== undefined) {
+        reverseOn = Boolean(nextProps.reverse);
         rebuild = true;
       }
       if (rebuild) rebuildSlides();

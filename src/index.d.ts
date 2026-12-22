@@ -3238,6 +3238,8 @@ declare module 'flet-box' {
     padEnds?: boolean;
     /** `vertical` stacks the slides and turns by Y. Default `horizontal`. */
     orientation?: 'horizontal' | 'vertical';
+    /** Mirror the slide order and the spatial gestures. Default `false`. */
+    reverse?: boolean;
     items: (Widget | string | { src: string; alt?: string })[];
     autoPlay?: boolean;
     interval?: number;
