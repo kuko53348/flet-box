@@ -2239,29 +2239,39 @@ silent.
 
 - **State rebinding**: when a prop is rebound to another key, release the old
   binding (today A still overwrites B). `useState.js:100-119`,
-  `widgetFactory.js:272`. **M**
+  `widgetFactory.js:272`. **M** ✅ `registerWidget` releases the previous key before
+  binding the new one (`releaseBinding`).
 - **`widgetsByKey` must not retain never-mounted widgets**: the lifecycle
   prune clears `_unmountFns` and loses the release closures.
-  `useState.js:12`, `lifecycle.js:81-100`. **M**
+  `useState.js:12`, `lifecycle.js:81-100`. **M** ✅ The orphan prune fires the
+  release closure from `_unmountFns`, so the entry is deleted, not retained.
 - **`update()` must not recurse into itself**: `registerWidget` calls
-  `widget.update` from inside `widget.update` (`useState.js:124-127`).
+  `widget.update` from inside `widget.update` (`useState.js:124-127`). ✅
+  `_updateDepth` makes the nested call write into `_originalProps` (`useState.js:177`).
 - **`text` + prop children**: a `text` update reassigns `textContent` and
   deletes the children behind the bookkeeping (`assignProps.js:276-289`,
-  `makeParentable.js`).
+  `makeParentable.js`). ✅ The owned text node is inserted before the children
+  (`_fbTextNode`, `assignProps.js:342-346`).
 - **`checked` reverts** on any unrelated update (`assignProps.js:326-344`):
-  adopt the DOM change the way `value` already does.
+  adopt the DOM change the way `value` already does. ✅ `_fbAppliedChecked`
+  adopts it (`assignProps.js:418-424`).
 - **Child tracking** only covers `appendChild`/`removeChild`: `append()`,
   `insertBefore`, `replaceChild`, `child.remove()` bypass it
-  (`makeParentable.js:47-84`).
+  (`makeParentable.js:47-84`). ✅ All of them are tracked now, including
+  `child.remove()`.
 - **Portals outside teardown**: a connected Modal survives the rebuild and its
-  cleanup depends on its own unmount (`runApp.js:61-63`, `Modal.js:499,545`).
+  cleanup depends on its own unmount (`runApp.js:61-63`, `Modal.js:499,545`). ✅
+  Portals register and `runApp` tears them down (`portals.js`,
+  `runApp.js:129-138,313,443`; `Modal.js` calls `registerPortal`).
 - **Two cleanup authorities**: `Scaffold` patches `_cleanup` and adds a second
   `MutationObserver` (`Scaffold.js:661-705`), against `widget-structure.md:103-108`.
 - **Dispatch cache**: bound widgets are patched and then the full rebuild that
   discards those patches is scheduled; `handled === 0` forces a render even
-  when nothing read the key structurally (`useState.js:68-88`).
+  when nothing read the key structurally (`useState.js:68-88`). ✅ The rebuild
+  is only scheduled on a structural read; the patch is kept otherwise.
 - **One update per prop**: three props on one key = three full re-applications
-  (`useState.js:71-78`).
+  (`useState.js:71-78`). ✅ One `changed` object per widget per key is applied in
+  one update.
 
 ### 3.3 Engine DX
 
@@ -3184,6 +3194,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 308 - §3.2 audit: nine rows were already fixed
+
+Re-checked every §3.2 report against the code: state rebinding releases the old key, never-mounted widgets are pruned without retaining the binding, a nested `update()` is guarded by `_updateDepth`, text updates keep prop children, `checked` adopts DOM changes, every child-tracking method is wrapped (including `child.remove()`), portals register and `runApp` tears them down, the dispatch only rebuilds on a structural read, and one key change applies one update per widget. Marked ✅ with the proving line. The only row left open is "Two cleanup authorities" (Scaffold's own `_cleanup` call plus its MutationObserver): that is an ownership decision, not a one-line bug. No code changed; npm test exit 0.
 
 ## Batch 307 - flet-showcase registered and the web platform tools
 
