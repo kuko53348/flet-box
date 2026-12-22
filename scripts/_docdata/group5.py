@@ -123,6 +123,43 @@ row.open(120, 80);''',
   }),
 });''',
     },
+    "MenuBar": {
+        "summary": "A horizontal bar of menus: one text trigger per menu, each opening its own panel.",
+        "when": "Use it for a desktop-style top bar (File, Edit, View) or any row of menu buttons that need words instead of a kebab.",
+        "related": ["Menu", "AppBar", "BottomBar"],
+        "tips": [
+            "menus is one entry per menu: { label, items, width?, align?, portal? }.",
+            "Each trigger opens the same panel Menu does: the arrow keys, Escape and the focus scope come with it.",
+            "On a phone a bar of menus competes with the bottom bar: keep it to a few words.",
+        ],
+        "accessibility": [
+            "The bar is role=menubar and every trigger role=menuitem with aria-haspopup; the panel is role=menu.",
+        ],
+        "behavior": [
+            "Opening one menu and pressing another trigger closes the first (the click is outside its panel).",
+            "update({ menus }) rebuilds the bar.",
+        ],
+        "basic": '''const bar = MenuBar({
+  menus: [
+    { label: "File", items: [{ text: "Open" }, { text: "Close" }] },
+    { label: "Edit", items: [{ text: "Copy" }] },
+  ],
+});''',
+        "normal": '''const bar = MenuBar({
+  menus: [
+    { label: "File", items: fileActions, align: "start" },
+    { label: "View", items: viewActions, align: "end" },
+  ],
+  gap: 8,
+});''',
+        "full": '''const bar = MenuBar({
+  menus: [
+    { label: "File", items: [{ text: "New", icon: "add" }, { text: "Open", icon: "folder_open" }] },
+    { label: "Edit", items: [{ text: "Copy", icon: "content_copy" }, { text: "Delete", danger: true }] },
+  ],
+  width: "100%",
+});''',
+    },
     "Menu": {
         "summary": "A trigger button that opens an anchored menu of actions. The panel is a "
                    "portal on document.body, so a row's overflow cannot clip it, and it speaks "

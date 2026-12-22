@@ -277,6 +277,7 @@ export {
   InteractiveViewer,
   ReorderableList,
   BarcodeScanner,
+  MenuBar,
   Text,
   Button,
   Icon,

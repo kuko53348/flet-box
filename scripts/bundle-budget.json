@@ -1,10 +1,10 @@
 {
   "framework": {
-    "raw": 719111,
-    "gzip": 224984,
-    "brotli": 186673,
+    "raw": 719918,
+    "gzip": 225432,
+    "brotli": 187153,
     "modules": {
-      "src/widget-factory/translateProps.js": 55107,
+      "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
       "src/widgets/Maps.js": 18664,
       "src/widgets/CodeEditor.js": 16176,
@@ -18,7 +18,7 @@
       "src/navigations/Scaffold.js": 9329,
       "src/widgets/CircularChart.js": 9244,
       "src/navigations/Router.js": 9241,
-      "src/index.js": 8896,
+      "src/index.js": 8911,
       "src/widgets/SettingsScreen.js": 8648,
       "src/widgets/Modal.js": 8188,
       "src/widgets/Accordion.js": 7681,
@@ -29,9 +29,9 @@
       "src/widgets/QRCode.js": 6517,
       "src/widgets/Carousel.js": 6493,
       "src/widgets/DataTable.js": 6381,
+      "src/widgets/Menu.js": 6362,
       "src/widgets/Tooltip.js": 6346,
       "src/widget-factory/assignProps.js": 6327,
-      "src/widgets/Menu.js": 6116,
       "src/widgets/TreeView.js": 6064,
       "src/widgets/FloatingActionButton.js": 5854,
       "src/widgets/Audio.js": 5720,
@@ -212,6 +212,7 @@
       "src/tools/dimensions.js": 498,
       "src/helpers/afterTransition.js": 492,
       "src/tools/delay.js": 491,
+      "src/widgets/MenuBar.js": 488,
       "src/widgets/SafeArea.js": 458,
       "src/tools/grid.js": 417,
       "src/widgets/Card.js": 413,
@@ -255,8 +256,8 @@
     }
   },
   "demo": {
-    "raw": 172746,
-    "gzip": 48957,
-    "brotli": 42332
+    "raw": 172804,
+    "gzip": 48969,
+    "brotli": 42303
   }
 }

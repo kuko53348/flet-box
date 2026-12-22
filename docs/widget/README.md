@@ -240,6 +240,7 @@ Then continue with [State, Router & Services](../guides/state.md) — Chapter 9.
 - [Marquee](Marquee.md)
 - [MediaHeader](MediaHeader.md)
 - [Menu](Menu.md)
+- [MenuBar](MenuBar.md)
 - [MiniBars](MiniBars.md)
 - [Modal](Modal.md)
 - [MultiSelect](MultiSelect.md)

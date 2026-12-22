@@ -80,6 +80,7 @@ const fixtures = {
   Lottie: () => ({ src: "animation.json" }),
   InteractiveViewer: () => ({ child: W.Text({ text: "viewer" }) }),
   BarcodeScanner: () => ({}),
+  MenuBar: () => ({ menus: [{ label: "File", items: [{ text: "Open" }] }] }),
   ReorderableList: () => ({ items: ["a"], renderItem: (item) => W.Text({ text: item }) }),
   CircularBar: () => ({ value: 40 }),
   CircularChart: () => ({ data: [{ value: 1 }] }),

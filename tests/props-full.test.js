@@ -779,6 +779,18 @@ const widgetConfigs = {
     gap: 8,
     handleColor: "#333",
   }),
+  MenuBar: () => ({
+    menus: [
+      {
+        label: "File",
+        items: [{ text: "Open", icon: "folder_open", onPress: () => {} }],
+        width: 200,
+        align: "start",
+        portal: true,
+      },
+    ],
+    gap: 8,
+  }),
   BarcodeScanner: () => ({
     onScan: () => {},
     formats: ["qr_code"],

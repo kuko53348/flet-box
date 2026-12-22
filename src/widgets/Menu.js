@@ -26,6 +26,7 @@ const MENU_PROP_KEYS = [
   "width",
   "align",
   "icon",
+  "triggerText",
   "portal",
   "bgColor",
   "borderRadius",
@@ -49,6 +50,8 @@ export const Menu = (inputProps = {}) => {
     items = [],
     label = "Open menu",
     icon = "more_vert",
+    // Words instead of the icon: what a menubar trigger needs.
+    triggerText,
     width = 200,
     align = "end",
     disabled = false,
@@ -73,10 +76,12 @@ export const Menu = (inputProps = {}) => {
     typeof rest.id === "string" && rest.id ? rest.id : `fletbox-menu-${++menuIdSeed}`;
   const panelId = `${baseId}-panel`;
 
+  const hasTriggerText = triggerText !== undefined && triggerText !== null && triggerText !== "";
   const trigger = Button({
-    icon,
+    ...(hasTriggerText
+      ? { text: String(triggerText), width: "auto", paddingHorizontal: 12, role: "menuitem" }
+      : { icon, width: size }),
     variant: "text",
-    width: size,
     height: size,
     padding: 8,
     borderRadius,
@@ -457,6 +462,11 @@ export const Menu = (inputProps = {}) => {
       if (panel)
         panel.style.borderRadius =
           typeof borderRadius === "number" ? toREM(borderRadius) : borderRadius;
+    }
+    if (newProps.triggerText !== undefined) {
+      triggerText = newProps.triggerText;
+      const hasText = triggerText !== undefined && triggerText !== null && triggerText !== "";
+      trigger.update({ text: hasText ? String(triggerText) : "", icon: hasText ? null : icon });
     }
     if (newProps.icon !== undefined) {
       icon = newProps.icon;

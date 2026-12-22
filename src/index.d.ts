@@ -3339,6 +3339,21 @@ declare module 'flet-box' {
     updatePosition(): void;
   };
 
+  export interface MenuBarProps extends CommonProps {
+    /** One menu per entry: its words, its items and optional panel options. */
+    menus?: Array<{
+      label: string;
+      items: MenuItem[];
+      width?: number | string;
+      align?: 'start' | 'end';
+      portal?: boolean;
+    }>;
+    /** Space between triggers. */
+    gap?: number;
+  }
+  /** A horizontal bar of menus, each trigger a word instead of an icon. */
+  export function MenuBar(props?: MenuBarProps): FletWidget;
+
   export type MenuItem = {
     text: string;
     icon?: string;
@@ -3355,6 +3370,8 @@ declare module 'flet-box' {
 
   export interface MenuProps extends CommonProps {
     items: MenuItem[];
+    /** Words shown on the trigger instead of the icon. */
+    triggerText?: string;
     /** Accessible name of the trigger and of the menu it opens. */
     label?: string;
     icon?: string;

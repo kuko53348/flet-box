@@ -4567,6 +4567,35 @@ async function run() {
     accordion.remove();
   });
 
+  await t("MenuBar lays out text triggers that open their menu", async() => {
+    // Ported from Flet's MenuBar/SubmenuButton: a horizontal bar of menus.
+    const bar = mount(W.MenuBar({
+      menus: [
+        { label: "File", items: [{ text: "Open" }, { text: "Close" }] },
+        { label: "Edit", items: [{ text: "Copy" }] },
+      ],
+    }));
+    ok(bar.getAttribute("role") === "menubar", "not a menubar");
+    let triggers = [...bar.querySelectorAll('[role="menuitem"]')];
+    ok(triggers.length === 2, `triggers ${triggers.length}`);
+    ok(triggers[0].textContent.includes("File"), `first trigger "${triggers[0].textContent}"`);
+    triggers[0].click();
+    await wait(20);
+    const menu = document.querySelector('[role="menu"]');
+    ok(menu !== null, "no menu opened");
+    ok(menu.textContent.includes("Open"), "the File items are missing");
+    document.body.click();
+    await wait(10);
+
+    bar.update({ menus: [{ label: "View", items: [{ text: "Zoom" }] }] });
+    triggers = [...bar.querySelectorAll('[role="menuitem"]')];
+    ok(
+      triggers.length === 1 && triggers[0].textContent.includes("View"),
+      `after update ${triggers.map((node) => node.textContent)}`,
+    );
+    bar.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

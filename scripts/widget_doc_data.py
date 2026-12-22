@@ -228,6 +228,8 @@ DESC = {
     "facingMode": "Back camera (environment) or front camera (user).",
     "onTransform": "Called with { scale, x, y } after every change.",
     "onReorder": "Called with the old and new index after a row is moved.",
+    "menus": "One menu per entry: label, items and optional panel options.",
+    "triggerText": "Words shown on the trigger instead of the icon.",
     "handleColor": "Ink of the drag handle.",
 
     "index": "The slide to show; an update moves the carousel.",

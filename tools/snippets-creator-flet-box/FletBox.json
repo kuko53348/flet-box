@@ -9986,6 +9986,16 @@
       "BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })"
     ]
   },
+  "FletBox widgets MenuBar.basic": {
+    "prefix": "MenuBar.basic",
+    "description": "Make a FletBox widgets MenuBar.basic widget",
+    "body": [
+      "MenuBar({ menus: [{ label: \"File\", items: [{ text: \"Open\" }] }, { label: \"Edit\", items: [{ text: \"Copy\" }] }] })",
+      "",
+      "// One menu can take words too:",
+      "Menu({ label: \"Actions\", triggerText: \"Actions\", items: [{ text: \"Open\" }] })"
+    ]
+  },
   "FletBox widgets ReorderableList.basic": {
     "prefix": "ReorderableList.basic",
     "description": "Make a FletBox widgets ReorderableList.basic widget",

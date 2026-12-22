@@ -1207,6 +1207,10 @@ export const ALL_PROPS = [
   // from the database, so any wrapper that forwards them through `...rest`
   // produced an "unknown prop" warning and an invalid inline style.
 
+  // ---- Menu ----
+  // Words on the trigger instead of the kebab icon (MenuBar builds on it).
+  { prop: "triggerText", domProp: "triggerText", type: "special" },
+
   // ---- AppBar ----
   { prop: "actionsGap", domProp: "actionsGap", type: "special" },
 
