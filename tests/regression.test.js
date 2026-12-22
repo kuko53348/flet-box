@@ -4783,6 +4783,22 @@ async function run() {
     chip.remove();
   });
 
+  await t("Dropdown: counterText shares the hint row and updates", () => {
+    const dropdown = mount(W.Dropdown({
+      options: ["a"],
+      helperText: "Pick one",
+      counterText: "3/10",
+    }));
+    const hint = dropdown.querySelector("[data-fb-dropdown-hint]");
+    const counter = dropdown.querySelector("[data-fb-dropdown-counter]");
+    ok(hint !== null && counter !== null, "hint/counter elements missing");
+    ok(hint.textContent === "Pick one", `helper "${hint.textContent}"`);
+    ok(counter.textContent === "3/10", `counter "${counter.textContent}"`);
+    dropdown.update({ counterText: "4/10" });
+    ok(counter.textContent === "4/10", `counter after update "${counter.textContent}"`);
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

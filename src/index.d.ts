@@ -2138,6 +2138,8 @@ declare module 'flet-box' {
     helperText?: string;
     /** Words under the field while `error` is on. */
     errorText?: string;
+    /** Text on the right of the hint row (a counter, a limit…). */
+    counterText?: string;
     /** Border colour while the field is focused. Defaults to the theme primary. */
     focusedBorderColor?: Color;
     // `text` is not a preset the widget styles — it is the honest name for

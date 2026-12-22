@@ -189,6 +189,7 @@ DESC = {
     "selectedTrailingIcon": "Icon painted instead of trailingIcon when a value is selected.",
     "helperText": "Words under the field, shown unless an error replaces them.",
     "errorText": "Words under the field while error is on.",
+    "counterText": "Text on the right of the hint row (a counter, a limit...).",
     "focusedBorderColor": "Border colour while the field is focused.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "indicatorShape": "Shape of the active pill: rounded, pill or circle.",

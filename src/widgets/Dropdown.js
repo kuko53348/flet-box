@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "counterText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor",
 ];
 
 /**
@@ -75,6 +75,7 @@ export const Dropdown = (inputProps = {}) => {
     // Words under the field: the helper always, the error while error is on.
     helperText,
     errorText,
+    counterText,
     // Focus belongs to the combobox, not to the outer container.
     autofocus = false,
     onFocus,
@@ -424,22 +425,43 @@ export const Dropdown = (inputProps = {}) => {
 
   if (autofocus) container.onMount(() => selector.focus());
 
+  // One row under the field: the hint on the left, the counter on the right.
+  const hintRow = WidgetFactory({
+    tag: "div",
+    display: "none",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 4,
+    width: "100%",
+  });
   const hint = WidgetFactory({
     tag: "span",
     fontSize: 12,
-    marginTop: 4,
     color: colors.textSecondary,
-    display: "none",
+    flex: 1,
+    minWidth: 0,
   });
   hint.setAttribute("data-fb-dropdown-hint", "");
-  container.appendChild(hint);
+  const counter = WidgetFactory({
+    tag: "span",
+    fontSize: 12,
+    color: colors.textSecondary,
+    flexShrink: 0,
+  });
+  counter.setAttribute("data-fb-dropdown-counter", "");
+  hintRow.appendChild(hint);
+  hintRow.appendChild(counter);
+  container.appendChild(hintRow);
   let currentHelperText = helperText;
   let currentErrorText = errorText;
+  let currentCounterText = counterText;
   const paintHint = () => {
     const message = currentError ? currentErrorText : currentHelperText;
     hint.textContent = message || "";
-    hint.style.display = message ? "block" : "none";
     hint.style.color = currentError ? colors.dangerStrong : colors.textSecondary;
+    counter.textContent = currentCounterText || "";
+    counter.style.display = currentCounterText ? "block" : "none";
+    hintRow.style.display = message || currentCounterText ? "flex" : "none";
   };
   paintHint();
 
@@ -871,6 +893,10 @@ export const Dropdown = (inputProps = {}) => {
     }
     if (newProps.helperText !== undefined) {
       currentHelperText = newProps.helperText;
+      paintHint();
+    }
+    if (newProps.counterText !== undefined) {
+      currentCounterText = newProps.counterText;
       paintHint();
     }
     if (newProps.errorText !== undefined) {

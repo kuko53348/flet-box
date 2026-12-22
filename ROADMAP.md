@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 367 - Dropdown's counter
+
+The hint row had one voice. `Dropdown` now takes `counterText` next to `helperText`/`errorText`: the hint keeps the left, the counter sits right-aligned, and the row hides only when both are empty; `update({ counterText })` repaints it. Guard proven red first (`hint/counter elements missing`), then green. npm test exit 0; browser suite 1363 OK, 0 fallos; bundle baseline accepted (+407 B).
+
 ## Batch 366 - Chip's avatar
 
 A chip could carry an icon and a delete button but not a face: `avatar` takes a widget (an image, an initials badge) and paints it before the icon and label; `update({ avatar })` swaps or removes it in place. Guard proven red first (`order "Ada"`), then green. npm test exit 0; browser suite 1362 OK, 0 fallos; bundle baseline accepted (+325 B).
