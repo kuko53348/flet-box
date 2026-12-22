@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "counterText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor", "contentPadding", "interactive",
+  "width", "portal", "menuHeight", "menuWidth", "menuAlign", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "counterText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor", "contentPadding", "interactive",
 ];
 
 /**
@@ -94,6 +94,8 @@ export const Dropdown = (inputProps = {}) => {
     // The panel's own box, independent of the field's width.
     menuHeight,
     menuWidth,
+    // Which edge of the field the panel aligns to.
+    menuAlign = "start",
     leadingIcon,
     trailingIcon,
     contentPadding,
@@ -106,6 +108,7 @@ export const Dropdown = (inputProps = {}) => {
 
   let currentMenuHeight = menuHeight;
   let currentMenuWidth = menuWidth;
+  let currentMenuAlign = menuAlign === "end" ? "end" : "start";
   let currentLeadingIcon = leadingIcon;
   let currentContentPadding = contentPadding;
   let currentTrailingIcon = trailingIcon;
@@ -562,6 +565,13 @@ export const Dropdown = (inputProps = {}) => {
     const paintedWidth = menuElement.offsetWidth || selectorRect.width;
     const paintedLeft = Math.max(8, Math.min(left, window.innerWidth - 8 - paintedWidth));
     menuElement.style.left = toREM(paintedLeft + "px");
+    if (currentMenuAlign === "end") {
+      const aligned = Math.max(
+        8,
+        Math.min(selectorRect.right - paintedWidth, window.innerWidth - 8 - paintedWidth),
+      );
+      menuElement.style.left = toREM(aligned + "px");
+    }
     if (top !== "auto") {
       menuElement.style.top = `${top}px`;
       menuElement.style.bottom = "auto";
@@ -1002,6 +1012,10 @@ export const Dropdown = (inputProps = {}) => {
     }
     if (newProps.menuWidth !== undefined) {
       currentMenuWidth = newProps.menuWidth;
+      if (menuElement && isOpen) updateMenuPosition();
+    }
+    if (newProps.menuAlign !== undefined) {
+      currentMenuAlign = newProps.menuAlign === "end" ? "end" : "start";
       if (menuElement && isOpen) updateMenuPosition();
     }
     if (newProps.enableFilter !== undefined && Boolean(newProps.enableFilter) !== currentEnableFilter) {

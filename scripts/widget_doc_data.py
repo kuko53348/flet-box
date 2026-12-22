@@ -183,6 +183,7 @@ DESC = {
     "labelBehavior": "When labels show: always, only the selected one, or never.",
     "menuHeight": "Height ceiling of the open panel, in framework units or any CSS value.",
     "menuWidth": "Width of the open panel; defaults to the field's width.",
+    "menuAlign": "Which edge of the field the open panel aligns to: start or end.",
     "enableFilter": "Adds a filter field to the open panel: typing narrows the options.",
     "leadingIcon": "Icon painted before the selected value.",
     "trailingIcon": "Icon painted after the arrow.",

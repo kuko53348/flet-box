@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 371 - Dropdown's menu edge
+
+The open panel always grew from the field's left edge. `Dropdown` now accepts `menuAlign`: `start` keeps that, `end` anchors the panel's right edge to the field's (still clamped to the viewport), and `update({ menuAlign })` repositions an open panel. Guard proven red first (start and end landed on the same left), then green with a stubbed field rect. npm test exit 0; browser suite 1367 OK, 0 fallos; bundle baseline accepted (+223 B).
+
 ## Batch 370 - ProgressBar's bar height
 
 The widget had one height for two things: the box it occupies and the bar it paints. `barHeight` splits them (the box takes `height`, the painted track takes `barHeight`, centred and with its own radius), and `update({ barHeight })` retunes both. `height` alone keeps the old single-size behavior. Guard proven red first (`box ""`), then green. npm test exit 0; browser suite 1366 OK, 0 fallos; bundle baseline accepted (+315 B).

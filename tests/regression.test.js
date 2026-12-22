@@ -4831,6 +4831,31 @@ async function run() {
     bar.remove();
   });
 
+  await t("Dropdown: menuAlign end anchors the panel to the field's right edge", () => {
+    const leftOf = (menuAlign) => {
+      const dropdown = mount(W.Dropdown({ options: ["a"], menuWidth: 120, menuAlign }));
+      const selector = dropdown.querySelector('[role="combobox"]');
+      selector.getBoundingClientRect = () => ({
+        left: 100,
+        right: 300,
+        top: 100,
+        bottom: 140,
+        width: 200,
+        height: 40,
+      });
+      dropdown.open();
+      const panel = document.querySelector('[role="listbox"]');
+      const left = parseFloat(panel.style.left);
+      dropdown.close();
+      dropdown.remove();
+      return left;
+    };
+    const start = leftOf("start");
+    const end = leftOf("end");
+    // 80px of difference at a 16px base: the panel's right edge meets the field's.
+    ok(Math.abs(end - start - 5) < 0.01, `start ${start}, end ${end}`);
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -34,6 +34,7 @@ const city = Dropdown({
 | `counterText` | `string` | Text on the right of the hint row (a counter, a limit...). |
 | `contentPadding` | `Size \| Size[]` | Padding inside the selector; defaults to the size preset's. |
 | `interactive` | `boolean` | Lets the user pan and zoom. When false, only the imperative API moves the view. |
+| `menuAlign` | `'start' \| 'end'` | Which edge of the field the open panel aligns to: start or end. |
 | `focusedBorderColor` | `Color` | Border colour while the field is focused. |
 | `variant` | `'outlined' \| 'filled' \| 'text'` | Visual variation or style preset. |
 | `size` | `'small' \| 'medium' \| 'large'` | Overall size preset or pixel value, depending on the widget. |

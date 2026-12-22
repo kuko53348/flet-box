@@ -2146,6 +2146,8 @@ declare module 'flet-box' {
     contentPadding?: Size | Size[];
     /** Keep the field operable. `false` paints it but refuses the gesture (no dimming). */
     interactive?: boolean;
+    /** Which edge of the field the open panel aligns to. Default `start`. */
+    menuAlign?: 'start' | 'end';
     /** Border colour while the field is focused. Defaults to the theme primary. */
     focusedBorderColor?: Color;
     // `text` is not a preset the widget styles — it is the honest name for
