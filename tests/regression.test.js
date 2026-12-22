@@ -4728,6 +4728,27 @@ async function run() {
     }
   });
 
+  await t("tools: device.openUrl opens the platform browser and reports a block", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const original = window.open;
+    let opened = null;
+    window.open = (url, target) => {
+      opened = { url, target };
+      return { opener: "x" };
+    };
+    try {
+      ok(device.openUrl("https://fletbox.dev") === true, "openUrl did not report success");
+      ok(
+        opened && opened.url === "https://fletbox.dev" && opened.target === "_blank",
+        "payload lost " + JSON.stringify(opened),
+      );
+      window.open = () => null;
+      ok(device.openUrl("https://fletbox.dev") === false, "a blocked popup reported success");
+    } finally {
+      window.open = original;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

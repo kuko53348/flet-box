@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 721429,
-    "gzip": 225860,
-    "brotli": 187373,
+    "raw": 721632,
+    "gzip": 225929,
+    "brotli": 187551,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -131,6 +131,7 @@
       "src/widgets/TextArea.js": 1685,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
+      "src/tools/device.js": 1637,
       "src/widgets/JoinedGroup.js": 1625,
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,
@@ -140,7 +141,6 @@
       "src/widget-factory/tools.js": 1484,
       "src/widget-factory/reactivity.js": 1476,
       "src/widget-factory/deprecations.js": 1474,
-      "src/tools/device.js": 1434,
       "src/tools/web.js": 1374,
       "src/widgets/Alert.js": 1331,
       "src/widgets/CheckboxGroup.js": 1331,

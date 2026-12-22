@@ -191,6 +191,31 @@ export const device = {
     }
   },
 
+  /**
+   * Opens a URL in the platform's browser. A blocked popup is reported, not
+   * thrown.
+   *
+   * @param {string} url
+   * @param {{newTab?: boolean}} [options]
+   * @returns {boolean} true when the platform took it.
+   */
+  openUrl: (url, { newTab = true } = {}) => {
+    if (typeof window === "undefined" || !url) return false;
+    const href = String(url);
+    if (!newTab) {
+      window.location.assign(href);
+      return true;
+    }
+    const opened = window.open(href, "_blank");
+    if (!opened) return false;
+    try {
+      opened.opener = null;
+    } catch (error) {
+      // A browser that refuses the assignment already opened it safely.
+    }
+    return true;
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({
