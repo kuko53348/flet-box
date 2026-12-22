@@ -1701,6 +1701,10 @@ declare module 'flet-box' {
     selectionColor?: Color;
     /** Fired with the event when a pointer goes down outside the field. */
     onTapOutside?: (event: Event) => void;
+    /** Compact field: less vertical padding (an explicit `contentPadding` wins). */
+    dense?: boolean;
+    /** Padding inside the native field, in framework units (a number, a list or a CSS string). */
+    contentPadding?: Size | Size[];
     iconLeft?: string;
     iconRight?: string;
     iconColor?: Color;

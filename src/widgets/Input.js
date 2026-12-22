@@ -87,6 +87,9 @@ export const Input = (props = {}) => {
     variant = "outlined",
     fullWidth = false,
     borderRadius = 16,
+    // Flet's dense/content_padding: the field's own vertical rhythm.
+    dense = false,
+    contentPadding,
     // The field wrapper is the painted box (it owns the border and the radius),
     // so the caller's fill belongs there, not on the outer layout container.
     bgColor,
@@ -497,7 +500,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -590,6 +593,16 @@ export const Input = (props = {}) => {
       if (props.onTapOutside !== undefined) {
         onTapOutside = props.onTapOutside;
         delete container._originalProps.onTapOutside;
+      }
+      if (props.dense !== undefined) {
+        dense = Boolean(props.dense);
+        paintFieldPadding();
+        delete container._originalProps.dense;
+      }
+      if (props.contentPadding !== undefined) {
+        contentPadding = props.contentPadding;
+        paintFieldPadding();
+        delete container._originalProps.contentPadding;
       }
       if (props.selectionColor !== undefined) {
         selectionColor = props.selectionColor;
@@ -720,7 +733,19 @@ export const Input = (props = {}) => {
   inputElement.value = currentValue;
 
   inputElement.style.flex = "1";
-  inputElement.style.padding = `${toREM(sz.padding[0])} ${toREM(sz.padding[1])}`;
+  // Padding is the field's density: the size's own, a denser one, or the
+  // caller's explicit contentPadding.
+  const paintFieldPadding = () => {
+    const base =
+      contentPadding !== undefined
+        ? contentPadding
+        : dense
+          ? [Math.max(4, sz.padding[0] - 4), sz.padding[1]]
+          : sz.padding;
+    const parts = Array.isArray(base) ? base : [base];
+    inputElement.style.padding = parts.map((part) => toREM(part)).join(" ");
+  };
+  paintFieldPadding();
   // The length is published for the engine's iOS floor: below 16px WebKit zooms
   // the whole page on focus, and `fieldFont.js` needs this exact rem value to
   // raise only what is under the threshold, not every field.

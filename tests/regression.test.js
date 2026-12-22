@@ -3850,6 +3850,20 @@ async function run() {
     viewer.remove();
   });
 
+  await t("Input: dense and contentPadding size the field", () => {
+    // Ported from Flet's TextField (dense / content_padding).
+    const normal = mount(W.Input({ placeholder: "x" }));
+    const dense = mount(W.Input({ placeholder: "x", dense: true }));
+    const custom = mount(W.Input({ placeholder: "x", contentPadding: 20 }));
+    const normalPad = normal._input.style.padding;
+    const densePad = dense._input.style.padding;
+    ok(densePad !== normalPad, `dense padding "${densePad}" equals "${normalPad}"`);
+    ok(custom._input.style.padding === "1.25rem", `contentPadding "${custom._input.style.padding}"`);
+    normal.remove();
+    dense.remove();
+    custom.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
