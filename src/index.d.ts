@@ -1570,6 +1570,8 @@ declare module 'flet-box' {
     borderColor?: Color;
     showZero?: boolean;
     max?: number;
+    /** Paint the bare dot without its label. Default `true` keeps the label. */
+    showLabel?: boolean;
   }
   export function Badge(props: BadgeProps): FletWidget & {
     updateValue(newValue: string | number): void;

@@ -29,7 +29,7 @@ const darkMode = Switch({
 | `size` | `'small' \| 'medium' \| 'large'` | Overall size preset or pixel value, depending on the widget. |
 | `activeColor` | `Color` | Color used in the active state. |
 | `label` | `string` | Label or caption shown near the control. |
-| `showLabel` | `boolean` | Controls whether the label is shown. |
+| `showLabel` | `boolean` | Whether the widget paints its label. |
 | `labelPosition` | `'left' \| 'right'` | Where the label sits relative to the control's track. |
 | `thumbIcon` | `string` | Material icon name painted inside the thumb. |
 | `inactiveTrackColor` | `Color` | Track colour when the switch is off. |

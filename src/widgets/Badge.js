@@ -58,6 +58,8 @@ export const Badge = (props = {}) => {
     showZero = false,
     max = 99,
     offset = 0,
+    // false paints the bare dot (a presence light) instead of a number.
+    showLabel = true,
     ...rest
   } = props;
 
@@ -71,6 +73,7 @@ export const Badge = (props = {}) => {
   let currentShowZero = Boolean(showZero);
   let currentMax = max;
   let currentOffset = offset;
+  let currentShowLabel = showLabel !== false;
 
   let unsubscribeTheme = null;
   let badgeElement = null;
@@ -100,10 +103,14 @@ export const Badge = (props = {}) => {
     badgeElement.style.transform = pos.transform;
   };
 
+  /** Side padding of the pill (none for the bare dot). */
+  const pillPadding = () =>
+    currentShowLabel ? "0 " + toREM(Math.max(currentSize / 3, 4)) : "0";
+
   const buildPill = () => {
     const finalBgColor = currentBg || currentColor || colors.danger;
     badgeTextEl = Text({
-      text: String(displayFor(currentValue) ?? ""),
+      text: currentShowLabel ? String(displayFor(currentValue) ?? "") : "",
       size: currentSize * 0.55,
       color: currentColor,
       weight: "bold",
@@ -117,10 +124,11 @@ export const Badge = (props = {}) => {
       borderRadius: currentSize,
       minWidth: currentSize,
       height: currentSize,
+      width: currentShowLabel ? undefined : currentSize,
       // Extra horizontal padding for two-digit numbers so they don't clip.
       // At the default size (20) the "99+" pill used to touch its border:
       // three glyphs at 0.55 size need the room too, not just larger badges.
-      padding: `0 ${toREM(Math.max(currentSize / 3, 4))}`,
+      padding: toREM(pillPadding()),
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -195,6 +203,18 @@ export const Badge = (props = {}) => {
       currentColor = next.color;
       if (badgeTextEl) badgeTextEl.style.color = currentColor;
     }
+    if (next.showLabel !== undefined) {
+      currentShowLabel = next.showLabel !== false;
+      if (badgeTextEl) {
+        badgeTextEl.update({
+          text: currentShowLabel ? String(displayFor(currentValue) ?? "") : "",
+        });
+      }
+      if (badgeElement) {
+        badgeElement.style.width = currentShowLabel ? "" : toREM(currentSize);
+        badgeElement.style.padding = toREM(pillPadding());
+      }
+    }
     if (next.size !== undefined) {
       currentSize = next.size;
       if (badgeElement) {
@@ -203,7 +223,8 @@ export const Badge = (props = {}) => {
         badgeElement.style.borderRadius = toREM(currentSize);
         // The pill's side padding is part of its size: leaving the
         // construction padding behind clipped a grown "99+" at its border.
-        badgeElement.style.padding = `0 ${toREM(Math.max(currentSize / 3, 4))}`;
+        badgeElement.style.padding = toREM(pillPadding());
+        badgeElement.style.width = currentShowLabel ? "" : toREM(currentSize);
       }
       if (badgeTextEl) badgeTextEl.update({ size: currentSize * 0.55 });
     }
@@ -226,7 +247,7 @@ export const Badge = (props = {}) => {
   };
   const BADGE_PROP_KEYS = [
     "value", "bgColor", "color", "position", "size", "max", "offset",
-    "showZero", "borderWidth", "borderColor",
+    "showZero", "borderWidth", "borderColor", "showLabel",
   ];
 
   if (!validChild) {

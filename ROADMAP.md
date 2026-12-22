@@ -3241,6 +3241,14 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 415 - The structure gate and a nested app
+
+The framework checkout sometimes carries a scratch app inside it (apagon-habana/ here), and the structure scan walked it as if it were framework source: every module outside src/bin/... was a SOURCE_OUTSIDE_ROOT error. collectProjectSources now skips a nested directory that has its own fletbox.config.json, because that is a project with its own folders and its own gates. A selftest proves the skip and that the existing scan still reports a plain nested folder. npm test exit 0.
+
+## Batch 414 - Badge's dot
+
+showZero said whether a zero shows; showLabel says whether the number shows at all. With showLabel: false the badge paints the bare dot: no text, no side padding and a fixed width, which is the presence light a list row wants. update({ showLabel }) repaints it, and the padding goes through one helper so the scale gate stays clean. Guard proven red first (the dot carried "5"), then green. npm test exit 0; browser suite 1413 OK, 0 fallos; bundle baseline accepted (+221 B).
+
 ## Batch 413 - onTap
 
 A press had three spellings (onPress, onClick, onclick) and not the one Flet taught: onTap. It is now an event alias of click in the registry, typed in CommonProps, listed in COMMON_PROPS with the other aliases, and shown in a snippet. Guard proven red in headless first (a click never reached onTap, which was being attached as a "tap" event), then green. npm test exit 0; browser suite 1412 OK, 0 fallos; bundle baseline accepted (+44 B).

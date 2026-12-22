@@ -193,6 +193,7 @@ DESC = {
     "selectedTrailingIcon": "Icon painted instead of trailingIcon when a value is selected.",
     "panels": "One entry per collapsible panel: title, children and an optional initial expanded/disabled.",
     "allowMultiple": "Keep several panels open at once.",
+    "showLabel": "Whether the widget paints its label.",
     "helperText": "Words under the field, shown unless an error replaces them.",
     "errorText": "Words under the field while error is on.",
     "counterText": "Text on the right of the hint row (a counter, a limit...).",

@@ -5749,6 +5749,13 @@ async function run() {
     tip.remove();
   });
 
+  await t("Badge: showLabel false paints a dot", () => {
+    const dot = mount(W.Badge({ value: 5, showLabel: false }));
+    ok(dot.textContent.trim() === "", `the dot carries "${dot.textContent}"`);
+    ok(dot.style.width !== "", `the dot has no fixed width ("${dot.style.width}")`);
+    dot.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -34,6 +34,7 @@ const badge = Badge({
 | `borderColor` | `Color` | Color used for the border. |
 | `showZero` | `boolean` | Controls whether the zero is shown. |
 | `max` | `number` | Maximum value used to compute the ratio. |
+| `showLabel` | `boolean` | Whether the widget paints its label. |
 
 ### Common props
 
