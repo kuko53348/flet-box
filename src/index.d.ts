@@ -2499,6 +2499,8 @@ declare module 'flet-box' {
     children: Widget[];
     activeIndex?: number;
     onChange?: (index: number) => void;
+    /** How long the indicator takes to slide to the active tab. Default 300; 0 is instant. */
+    animationDuration?: number;
     variant?: 'underline' | 'filled' | 'slider' | 'pills';
     size?: 'small' | 'medium' | 'large';
     color?: Color;

@@ -36,7 +36,7 @@ const toast = SnackBar({
 | `padding` | `number \| string` | Space inside the widget, between its content and its border. |
 | `margin` | `number \| string` | Space outside the widget, between it and its neighbors. |
 | `elevation` | `number` | Shadow depth, from 0 to 4. |
-| `animationDuration` | `number` | Duration for the animation, in milliseconds. |
+| `animationDuration` | `number` | Duration of the widget's animation, in milliseconds. |
 | `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
 | `onShow` | `() => void` | Event handler for the `onShow` event. |
 | `onClose` | `() => void` | Fired when the overlay closes. |

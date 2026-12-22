@@ -36,6 +36,7 @@ Tabs({
 | `tabs` | array | `[]` | Labels: strings or `{ label, icon?, badge? }` objects. |
 | `children` | array | `[]` | One pane per tab; the active pane is mounted at `children[activeIndex]`. |
 | `activeIndex` | number | `0` | The active tab (initial value; also the settable live value). |
+| `animationDuration` | number | `300` | Slide time of the active indicator in ms; `0` is instant. |
 | `onChange` | function | — | Fired with the new index when the tab changes. |
 | `variant` | `'underline'`/`'filled'`/`'slider'`/`'pills'` | `'underline'` | Visual treatment of the tab bar. |
 | `size` | `'small'`/`'medium'`/`'large'` | `'medium'` | Font, padding, icon, and height presets. |

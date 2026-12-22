@@ -1,5 +1,6 @@
 // navigations/Tabs.js
 import { WidgetFactory } from "../widget-factory/index.js";
+import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 import { Container } from "../widgets/Container.js";
 import { Column } from "../widgets/Column.js";
@@ -71,6 +72,8 @@ export const Tabs = (props = {}) => {
     tabs = [],
     children = [],
     activeIndex = 0,
+    // How long the indicator takes to slide to the active tab.
+    animationDuration = 300,
     onChange,
     variant = "underline",
     size = "medium",
@@ -97,6 +100,11 @@ export const Tabs = (props = {}) => {
   } = props;
 
   let currentIndex = Math.min(Math.max(0, activeIndex | 0), Math.max(0, tabs.length - 1));
+  let indicatorMs = Math.max(0, Number(animationDuration) || 0);
+  const indicatorTransition = () =>
+    indicatorMs > 0
+      ? "transform " + indicatorMs + "ms ease, width " + indicatorMs + "ms ease"
+      : "none";
   let activeIndicator = null;
   let tabsWrapperRef = null;
   let tabButtonsRef = [];
@@ -385,10 +393,11 @@ export const Tabs = (props = {}) => {
             backgroundColor: color,
             borderRadius: "2px 2px 0 0",
           }),
-      transition: "transform 0.3s ease, width 0.3s ease",
+      transition: indicatorTransition(),
       pointerEvents: "none",
       zIndex: 1,
     });
+    activeIndicator.setAttribute("data-fb-tabs-indicator", "");
     tabsWrapper.appendChild(activeIndicator);
   }
 
@@ -568,6 +577,13 @@ export const Tabs = (props = {}) => {
   container.setActiveTab = (idx) => {
     container.activeIndex = idx;
   };
+
+  composeUpdate(container, ["animationDuration"], (next) => {
+    if (next.animationDuration === undefined) return;
+    indicatorMs = Math.max(0, Number(next.animationDuration) || 0);
+    if (activeIndicator) activeIndicator.style.transition = indicatorTransition();
+    delete container._originalProps.animationDuration;
+  });
 
   return container;
 };

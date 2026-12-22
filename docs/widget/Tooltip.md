@@ -39,7 +39,7 @@ const tip = Tooltip({
 | `maxWidth` | `number` | Maximum width the widget may grow to. |
 | `textAlign` | `'left' \| 'center' \| 'right'` | The `textAlign` value for the widget. |
 | `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
-| `animationDuration` | `number` | Duration for the animation, in milliseconds. |
+| `animationDuration` | `number` | Duration of the widget's animation, in milliseconds. |
 | `arrowSize` | `number` | Size of the arrow. |
 | `borderColor` | `Color` | Color used for the border. |
 | `borderWidth` | `number` | Width of the border. |

@@ -47,7 +47,7 @@ const faq = Accordion({
 | `divider` | `boolean` | The `divider` value for the widget. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `animate` | `boolean` | The `animate` value for the widget. |
-| `animationDuration` | `number` | Duration for the animation, in milliseconds. |
+| `animationDuration` | `number` | Duration of the widget's animation, in milliseconds. |
 | `elevation` | `number` | Shadow depth, from 0 to 4. |
 | `collapsedBgColor` | `Color` | Fill while collapsed in the contained variant; falls back to `bgColor`. |
 | `collapsedIconColor` | `Color` | Icon color while collapsed; falls back to `iconColor`. |

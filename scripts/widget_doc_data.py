@@ -171,6 +171,7 @@ DESC = {
     "dense": "Compact field: less vertical padding; an explicit contentPadding wins.",
     "contentPadding": "Padding inside the native field, in framework units.",
     "divisions": "Snap the value to this many equal parts of the range.",
+    "animationDuration": "Duration of the widget's animation, in milliseconds.",
     "labelPosition": "Where the label sits relative to the control's track.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "indicatorShape": "Shape of the active pill: rounded, pill or circle.",

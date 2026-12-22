@@ -36,7 +36,7 @@ const progress = CircularBar({
 | `labelSize` | `number` | Size of the label. |
 | `lineCap` | `'butt' \| 'round' \| 'square'` | Shape of the ends of the progress stroke. |
 | `animate` | `boolean` | The `animate` value for the widget. |
-| `animationDuration` | `number` | Duration for the animation, in milliseconds. |
+| `animationDuration` | `number` | Duration of the widget's animation, in milliseconds. |
 | `onComplete` | `() => void` | Called when a non-looping animation ends. |
 | `ref` | `(canvas: HTMLCanvasElement) => void` | Callback that receives the underlying DOM node. |
 | `valueFormat` | `'percent' \| 'value' \| 'custom'` | Formats the displayed value. |

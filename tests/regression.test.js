@@ -4131,6 +4131,25 @@ async function run() {
     loose.remove();
   });
 
+  await t("Tabs: animationDuration sets the indicator transition", () => {
+    // Ported from Flet's Tabs (animation_duration).
+    const tabs = mount(Tabs({
+      tabs: ["One", "Two"],
+      children: [W.Text({ text: "1" }), W.Text({ text: "2" })],
+      variant: "slider",
+      animationDuration: 750,
+    }));
+    const indicator = tabs.querySelector("[data-fb-tabs-indicator]");
+    ok(indicator !== null, "no indicator");
+    ok(indicator.style.transition.includes("750ms"), `transition "${indicator.style.transition}"`);
+    tabs.update({ animationDuration: 0 });
+    ok(
+      indicator.style.transition === "none" || !indicator.style.transition.includes("ms"),
+      `after update "${indicator.style.transition}"`,
+    );
+    tabs.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

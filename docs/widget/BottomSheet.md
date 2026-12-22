@@ -45,7 +45,7 @@ const sheet = BottomSheet({
 | `dragHandlePadding` | `Padding` | Padding for the drag handle. |
 | `dragHandleWidth` | `number` | Width of the drag handle. |
 | `dragHandleHeight` | `number` | Height of the drag handle. |
-| `animationDuration` | `number` | Duration for the animation, in milliseconds. |
+| `animationDuration` | `number` | Duration of the widget's animation, in milliseconds. |
 | `zIndex` | `number` | Stacking order: a widget with a higher value paints above lower ones. |
 | `overlayZIndex` | `number` | Index used for the overlay z. |
 | `onOpen` | `() => void` | Fired when the overlay opens. |

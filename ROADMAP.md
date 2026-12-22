@@ -2753,6 +2753,7 @@ needs one:
 | `Slider` divisions / label | `Slider` | `divisions` snap and `valueLabel` bubble ✅ 303; secondary track ✅ 317 |
 | `Switch` label_position / thumb_icon | `Switch` | label side and thumb glyph ✅ 304; off-state and thumb colours ✅ 319; track outline ✅ 324 |
 | `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305; `indicatorShape`/`groupAlignment` ✅ 318; `scrollable`/width floors/`elevation` ✅ 321 |
+| `Tabs` animation_duration | `Tabs` | indicator slide time ✅ 338 |
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
@@ -3210,6 +3211,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 338 - Tabs' indicator duration (Flet parity)
+
+Flet's Tabs take an `animation_duration`; FletBox's indicator was hard-wired to 0.3s. `Tabs` now accepts `animationDuration` (ms, default 300, 0 = instant) and applies it to the active indicator's transform/width transition, updatable at runtime. The hand-maintained Tabs page documents the prop. Guard proven red first (`no indicator`, then the transition), then green. npm test exit 0; browser suite 1326 OK, 0 fallos; bundle baseline accepted (+321 B).
 
 ## Batch 337 - SwipeToDismiss's per-direction thresholds (Flet parity)
 
