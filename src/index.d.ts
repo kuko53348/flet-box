@@ -4781,6 +4781,12 @@ declare module 'flet-box' {
     isVisible(): boolean;
     /** Subscribes to the page becoming visible or hidden; returns the unsubscribe. */
     onVisibilityChange(callback: (visible: boolean) => void): () => void;
+    /** Asks for fullscreen on an element (the page by default). */
+    fullscreen(element?: HTMLElement): Promise<boolean>;
+    /** Leaves fullscreen. */
+    exitFullscreen(): Promise<boolean>;
+    /** Whether the document is in fullscreen right now. */
+    isFullscreen(): boolean;
     /** Subscribes to battery changes; returns the unsubscribe. */
     onBatteryChange(callback: (battery: {
       level: number;

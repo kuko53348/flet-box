@@ -5150,6 +5150,40 @@ async function run() {
     else delete document.hidden;
   });
 
+  await t("tools: device fullscreen asks and leaves, or says it cannot", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const requestDescriptor = Object.getOwnPropertyDescriptor(document.documentElement, "requestFullscreen");
+    const exitDescriptor = Object.getOwnPropertyDescriptor(document, "exitFullscreen");
+    const elementDescriptor = Object.getOwnPropertyDescriptor(document, "fullscreenElement");
+    let requested = false;
+    let exited = false;
+    Object.defineProperty(document.documentElement, "requestFullscreen", {
+      configurable: true,
+      value: async() => { requested = true; },
+    });
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value: async() => { exited = true; },
+    });
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      value: document.documentElement,
+    });
+    try {
+      ok((await device.fullscreen()) === true, "fullscreen did not report success");
+      ok(requested, "requestFullscreen was not called");
+      ok(device.isFullscreen() === true, "isFullscreen ignored fullscreenElement");
+      ok((await device.exitFullscreen()) === true && exited, "exitFullscreen did not run");
+    } finally {
+      if (requestDescriptor) Object.defineProperty(document.documentElement, "requestFullscreen", requestDescriptor);
+      else delete document.documentElement.requestFullscreen;
+      if (exitDescriptor) Object.defineProperty(document, "exitFullscreen", exitDescriptor);
+      else delete document.exitFullscreen;
+      if (elementDescriptor) Object.defineProperty(document, "fullscreenElement", elementDescriptor);
+      else delete document.fullscreenElement;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

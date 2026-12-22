@@ -451,6 +451,45 @@ export const device = {
     return () => document.removeEventListener("visibilitychange", handler);
   },
 
+  /**
+   * Asks for fullscreen on an element (the page by default).
+   *
+   * @param {HTMLElement} [element]
+   * @returns {Promise<boolean>} true when the platform granted it.
+   */
+  fullscreen: async (element) => {
+    if (typeof document === "undefined") return false;
+    const target = element || document.documentElement;
+    const request = target?.requestFullscreen;
+    if (typeof request !== "function") return false;
+    try {
+      await request.call(target);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  /**
+   * Leaves fullscreen.
+   *
+   * @returns {Promise<boolean>}
+   */
+  exitFullscreen: async () => {
+    if (typeof document === "undefined" || typeof document.exitFullscreen !== "function") {
+      return false;
+    }
+    try {
+      await document.exitFullscreen();
+      return true;
+    } catch (error) {
+      return false;
+    }
+  },
+
+  /** @returns {boolean} Whether the document is in fullscreen right now. */
+  isFullscreen: () => (typeof document === "undefined" ? false : Boolean(document.fullscreenElement)),
+
   onResize: (callback) => {
     const handler = () =>
       callback({
