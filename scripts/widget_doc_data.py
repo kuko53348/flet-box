@@ -167,6 +167,9 @@ DESC = {
     "divisions": "Snap the value to this many equal parts of the range.",
     "labelPosition": "Where the label sits relative to the control's track.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
+    "collapsedBgColor": "Fill while collapsed in the contained variant; falls back to `bgColor`.",
+    "collapsedIconColor": "Icon color while collapsed; falls back to `iconColor`.",
+
     "thumbIcon": "Material icon name painted inside the thumb.",
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",

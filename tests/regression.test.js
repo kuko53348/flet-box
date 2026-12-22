@@ -4335,6 +4335,31 @@ async function run() {
     rail.remove();
   });
 
+  await t("Accordion: the collapsed palette paints while shut and yields when open", async() => {
+    // Ported from Flet's ExpansionTile (collapsed_bgcolor / collapsed_icon_color).
+    const asCss = (value, key = "backgroundColor") => {
+      const probe = document.createElement("div");
+      probe.style[key] = value;
+      return probe.style[key];
+    };
+    const acc = mount(W.Accordion({
+      title: "Details",
+      children: W.Text({ text: "body" }),
+      collapsedBgColor: "#ff0000",
+      collapsedIconColor: "#00ff00",
+    }));
+    const header = acc.querySelector('[role="button"]');
+    const icon = header.lastElementChild;
+    ok(acc.style.backgroundColor === asCss("#ff0000"), `collapsed bg "${acc.style.backgroundColor}"`);
+    ok(icon.style.color === asCss("#00ff00", "color"), `collapsed icon "${icon.style.color}"`);
+
+    header.click();
+    await wait(400);
+    ok(acc.style.backgroundColor === asCss(colors.primaryBg), `expanded bg "${acc.style.backgroundColor}"`);
+    ok(icon.style.color === asCss(colors.textSecondary, "color"), `expanded icon "${icon.style.color}"`);
+    acc.remove();
+  });
+
   await t("KanbanBoard moves a card between columns on drop", () => {
     const moves = [];
     const board = mount(

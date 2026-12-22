@@ -1560,6 +1560,10 @@ declare module 'flet-box' {
     animate?: boolean;
     animationDuration?: number;
     elevation?: number;
+    /** Fill while collapsed (contained variant); falls back to `bgColor`. */
+    collapsedBgColor?: Color;
+    /** Icon color while collapsed; falls back to `iconColor`. */
+    collapsedIconColor?: Color;
   }
   export function Accordion(props: AccordionProps): FletWidget & {
     expanded: boolean;

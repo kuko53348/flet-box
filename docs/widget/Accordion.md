@@ -47,6 +47,8 @@ const faq = Accordion({
 | `animate` | `boolean` | The `animate` value for the widget. |
 | `animationDuration` | `number` | Duration for the animation, in milliseconds. |
 | `elevation` | `number` | Shadow depth level where the widget supports one (0–5 scale); otherwise a raw `box-shadow` value — pass `shadow` for a string. |
+| `collapsedBgColor` | `Color` | Fill while collapsed in the contained variant; falls back to `bgColor`. |
+| `collapsedIconColor` | `Color` | Icon color while collapsed; falls back to `iconColor`. |
 
 ### Common props
 

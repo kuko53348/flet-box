@@ -28,7 +28,7 @@ const ACCORDION_PROP_KEYS = [
   "titleSize", "titleWeight", "titlePadding", "contentPadding",
   "iconCollapsed", "iconExpanded", "iconColor", "iconSize",
   "divider", "dividerColor", "disabled", "animate", "animationDuration",
-  "elevation",
+  "elevation", "collapsedBgColor", "collapsedIconColor",
 ];
 
 /**
@@ -62,6 +62,8 @@ const ACCORDION_PROP_KEYS = [
  * @param {boolean} [props.animate=true] - Whether to animate the expand/collapse transition.
  * @param {number} [props.animationDuration=300] - Duration of the animation in milliseconds.
  * @param {number} [props.elevation=0] - Box-shadow depth level (0–4).
+ * @param {Color} [props.collapsedBgColor=null] - Fill while collapsed (contained variant); falls back to `bgColor`.
+ * @param {Color} [props.collapsedIconColor=null] - Icon color while collapsed; falls back to `iconColor`.
  * @returns {HTMLElement} The accordion container element, augmented with public methods.
  */
 let accordionIdSeed = 0;
@@ -109,6 +111,8 @@ export const Accordion = (props = {}) => {
     animate = true,
     animationDuration = 300,
     elevation = 0,
+    collapsedBgColor = null,
+    collapsedIconColor = null,
     ...rest
   } = props;
 
@@ -136,6 +140,8 @@ export const Accordion = (props = {}) => {
   let currentBorderColor = borderColor;
   let currentBorderWidth = borderWidth;
   let currentElevation = elevation;
+  let currentCollapsedBgColor = collapsedBgColor;
+  let currentCollapsedIconColor = collapsedIconColor;
   let currentAnimationDuration = animationDuration;
   let currentAnimate = animate;
   let currentOnPress = onPress;
@@ -201,7 +207,10 @@ export const Accordion = (props = {}) => {
     iconElement.textContent = isExpanded
       ? currentIconExpanded
       : currentIconCollapsed;
-    iconElement.style.color = currentIconColor;
+    // The shut panel may speak in its own palette; the open one is the accent.
+    iconElement.style.color = isExpanded
+      ? currentIconColor
+      : currentCollapsedIconColor || currentIconColor;
     iconElement.style.fontSize = toREM(currentIconSize);
 
     // Title bar cursor and opacity reflect the disabled state
@@ -248,7 +257,9 @@ export const Accordion = (props = {}) => {
 
     // Background is only painted in 'contained' mode
     if (currentVariant === "contained") {
-      container.style.backgroundColor = currentBgColor;
+      container.style.backgroundColor = isExpanded
+        ? currentBgColor
+        : currentCollapsedBgColor || currentBgColor;
     } else {
       container.style.backgroundColor = "transparent";
     }
@@ -636,6 +647,10 @@ export const Accordion = (props = {}) => {
     if (newProps.borderWidth !== undefined)
       currentBorderWidth = newProps.borderWidth;
     if (newProps.elevation !== undefined) currentElevation = newProps.elevation;
+    if (newProps.collapsedBgColor !== undefined)
+      currentCollapsedBgColor = newProps.collapsedBgColor;
+    if (newProps.collapsedIconColor !== undefined)
+      currentCollapsedIconColor = newProps.collapsedIconColor;
     if (newProps.animationDuration !== undefined)
       currentAnimationDuration = newProps.animationDuration;
     if (newProps.animate !== undefined) currentAnimate = newProps.animate;
@@ -650,6 +665,7 @@ export const Accordion = (props = {}) => {
       "titleWeight", "titlePadding", "iconCollapsed", "iconExpanded",
       "iconColor", "iconSize", "divider", "dividerColor", "borderRadius",
       "border", "borderColor", "borderWidth", "elevation", "animate",
+      "collapsedBgColor", "collapsedIconColor",
     ];
     if (visualKeys.some((key) => newProps[key] !== undefined)) needsUIUpdate = true;
 

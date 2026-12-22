@@ -2730,7 +2730,7 @@ needs one:
 | `Slider` divisions / label | `Slider` | `divisions` snap and `valueLabel` bubble ✅ 303 |
 | `Switch` label_position / thumb_icon | `Switch` | label side and thumb glyph ✅ 304 |
 | `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305 |
-| `ExpansionTile` maintain_state / collapsed_* | `Accordion` | keep state when collapsed, collapsed palette |
+| `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
 | `ReorderableListView`, `InteractiveViewer`, `SelectionArea`, `PageView` | none direct | build only if an app needs one |
@@ -3162,6 +3162,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 306 - Accordion's collapsed palette (Flet parity)
+
+Flet's ExpansionTile paints a different palette while collapsed (`collapsed_bgcolor`, `collapsed_icon_color`, `collapsed_text_color`). `Accordion` now accepts `collapsedBgColor` (contained variant fill while shut) and `collapsedIconColor`, each falling back to the open-state `bgColor`/`iconColor` when absent; both repaint live through `update()`. `maintain_state` is already true by construction (the panel stays in the DOM); a `false` option would need `children` to be a builder so the content can be recreated, which is an API decision and stays registered in Appendix C. Guard proven red first (`collapsed bg "rgb(39, 39, 42)"`), then green. npm test exit 0; browser suite 1288 OK, 0 fallos; bundle baseline accepted (+265 B in Accordion.js).
 
 ## Batch 305 - NavigationRail's labelType (Flet parity)
 
