@@ -11,7 +11,7 @@ import { warnDeprecatedProps } from "./deprecations.js";
 import { onBreakpointChange } from "../tools/breakpoints.js";
 import { stackPosition } from "./stackPosition.js";
 import { addChildren, takePropChildren } from "./addChildren.js";
-import { reactiveKeyOf } from "./reactiveValue.js";
+import { isReactive, reactiveKeyOf, resolveReactive } from "./reactiveValue.js";
 import { registerWidget } from "../tools/useState.js";
 import {
   FAILURE_ATTR,
@@ -420,7 +420,17 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
    *
    * @returns {Object} Copy of `_originalProps`.
    */
-  widget.getProps = () => ({ ...widget._originalProps });
+  // What the screen has, not the live handles that produced it: a reactive
+  // prop resolves to its current value (the function stays in _originalProps
+  // for the binding to keep working). Handlers are values of their own and are
+  // returned as they are.
+  widget.getProps = () => {
+    const props = { ...widget._originalProps };
+    for (const key of Object.keys(props)) {
+      if (isReactive(props[key])) props[key] = resolveReactive(props[key]);
+    }
+    return props;
+  };
 
   // ============================================================
   // 6. REACTIVITY

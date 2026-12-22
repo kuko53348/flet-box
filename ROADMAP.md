@@ -2276,12 +2276,15 @@ silent.
 ### 3.3 Engine DX
 
 - Deprecations that warn at runtime (`deprecations.js` is only read by the CLI).
-- `child` + `children` together: warn (today resolved silently).
+  ✅ `warnDeprecatedProps` runs in `widgetFactory.js` before the props are applied.
+- `child` + `children` together: warn (today resolved silently). ✅ It warns
+  and `children` wins (`widgetFactory.js:205-217`).
 - Error messages that name the widget and prop (`assignProps.js:438-439`).
 - Types generated from `ALL_PROPS`: `CommonProps` declares a subset of the 735
   runtime names, and `ButtonProps.size` disagrees with what the engine routes.
 - `getProps()` returns live values (state functions, handlers), not what the
-  screen shows (`getWidgetProps.js:12-16`).
+  screen shows (`getWidgetProps.js:12-16`). ✅ Batch 309: `getProps()` resolves
+  reactive props to their current value and keeps handlers as they are.
 
 ---
 
@@ -3194,6 +3197,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 309 - getProps() returns the painted props (§3.3)
+
+`getProps()` handed back `_originalProps`, so a reactive prop came back as the live function (`text: count`) instead of the value the screen shows. It now resolves every reactive entry through `resolveReactive` while leaving `_originalProps` untouched (the binding still works), and handlers are returned as they are. Guard proven red first (`getProps().text is function`), then green. The §3.3 rows for runtime deprecation warnings and `child` + `children` were verified too and marked ✅. npm test exit 0; browser suite 1291 OK, 0 fallos; bundle baseline accepted (+69 B in widgetFactory.js).
 
 ## Batch 308 - §3.2 audit: nine rows were already fixed
 

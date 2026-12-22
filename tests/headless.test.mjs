@@ -1440,3 +1440,12 @@ check(
   scalarTuple.valueOf() === 5,
   `scalar tuple.valueOf() returned ${JSON.stringify(scalarTuple.valueOf())}`,
 );
+
+// §3.3: getProps() reports the props as the screen has them, not the live
+// reactive function it was handed.
+const [getPropsText] = useState("headless-getprops", "painted");
+const getPropsProbe = WidgetFactory({ tag: "div", text: getPropsText });
+check(
+  typeof getPropsProbe.getProps().text === "string" && getPropsProbe.getProps().text === "painted",
+  `getProps().text is ${typeof getPropsProbe.getProps().text}`,
+);
