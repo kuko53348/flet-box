@@ -4365,6 +4365,15 @@ async function run() {
     outlined.remove();
   });
 
+  await t("Input: autofocus focuses the native field once it is mounted", async() => {
+    // The autofocus prop was routed to the outer container, so the native
+    // field never got it.
+    const field = mount(W.Input({ autofocus: true, placeholder: "here" }));
+    await wait(30);
+    ok(document.activeElement === field._input, `active element ${document.activeElement?.tagName}`);
+    field.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

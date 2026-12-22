@@ -95,7 +95,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `pattern` | `string` | The `pattern` value for the widget. |
 | `htmlFor` | `string` | The `htmlFor` value for the widget. |
 | `for` | `string` | The `for` value for the widget. |
-| `autofocus` | `boolean` | The `autofocus` value for the widget. |
+| `autofocus` | `boolean` | Takes the focus as soon as the widget is mounted. |
 | `autoCapitalize` | `'off' \| 'none' \| 'on' \| 'sentences' \| 'words' \| 'characters'` | The `autoCapitalize` value for the widget. |
 | `enterKeyHint` | `'enter' \| 'done' \| 'go' \| 'next' \| 'previous' \| 'search' \| 'send'` | The `enterKeyHint` value for the widget. |
 | `preload` | `'none' \| 'metadata' \| 'auto' \| string` | The `preload` value for the widget. |

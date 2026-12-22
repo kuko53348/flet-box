@@ -121,6 +121,7 @@ export const Input = (props = {}) => {
     // is writing now — token fields especially. Callers who want
     // autofill (login forms) pass autocomplete="on" explicitly.
     autocomplete = "off",
+    autofocus = false,
     // The platform's autocorrect hint, whether it offers suggestions, and the
     // colour of the selected text.
     autocorrect,
@@ -500,7 +501,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -603,6 +604,11 @@ export const Input = (props = {}) => {
         contentPadding = props.contentPadding;
         paintFieldPadding();
         delete container._originalProps.contentPadding;
+      }
+      if (props.autofocus !== undefined) {
+        autofocus = props.autofocus;
+        if (autofocus && inputElement) inputElement.focus();
+        delete container._originalProps.autofocus;
       }
       if (props.selectionColor !== undefined) {
         selectionColor = props.selectionColor;
@@ -769,6 +775,11 @@ export const Input = (props = {}) => {
 
   // tabIndex ensures the element participates in keyboard navigation
   inputElement.tabIndex = 0;
+
+  // Focus is a native-field fact, not a container attribute: the prop used to
+  // land on the outer div and the field never got it. Mount, because the
+  // element has to be in the document for focus to stick.
+  if (autofocus) container.onMount(() => inputElement.focus());
 
   // --- Input events ---
   inputElement.addEventListener("input", (e) => {

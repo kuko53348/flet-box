@@ -165,6 +165,7 @@ DESC = {
     "itemSize": "Height of each list item.",
     "helper": "Permanent hint shown below the field; an error message takes its place.",
     "autocorrect": "Native autocorrect hint; maps to the `autocorrect` attribute.",
+    "autofocus": "Takes the focus as soon as the widget is mounted.",
     "enableSuggestions": "Whether the platform offers spelling suggestions; maps to `spellcheck`.",
     "selectionColor": "Background of the selected text, through a scoped `::selection` rule.",
     "onTapOutside": "Fired with the event when a pointer goes down outside the field.",
