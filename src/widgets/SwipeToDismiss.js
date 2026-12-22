@@ -23,6 +23,10 @@ import { colors } from "../utils/themes.js";
  * @param {"right"|"left"|"both"} [props.direction="right"] - Allowed travel.
  * @param {number} [props.threshold=0.35] - Share of the width that commits the swipe.
  * @param {HTMLElement|null} [props.background=null] - Widget revealed under the row.
+ * @param {HTMLElement|null} [props.secondaryBackground=null] - Widget revealed
+ *   when the row is swiped the other way.
+ * @param {Function} [props.confirmDismiss] - Called with "left" or "right" before
+ *   the row leaves; a false (or a promise of false) springs it back.
  * @returns {HTMLElement} The root.
  */
 export const SwipeToDismiss = (props = {}) => {
@@ -34,6 +38,8 @@ export const SwipeToDismiss = (props = {}) => {
     background = null,
     // The layer the other direction reveals (Flet's secondary_background).
     secondaryBackground = null,
+    // Asked before the row leaves (Flet's on_confirm_dismiss).
+    confirmDismiss,
     ...rest
   } = props;
 
@@ -151,22 +157,49 @@ export const SwipeToDismiss = (props = {}) => {
     paintBackgrounds(dx);
   };
 
+  const springBack = (offset) => {
+    paintBackgrounds(0);
+    animateAsync(content, "translateX", offset, 0, MOTION.duration.base, MOTION.easing.enter);
+  };
+
+  const dismiss = (offset, width) => {
+    const sign = offset < 0 ? -1 : 1;
+    animateAsync(content, "translateX", offset, sign * width, MOTION.duration.fast, MOTION.easing.exit)
+      .then(() => {
+        root.remove();
+        if (typeof onDismiss === "function") onDismiss();
+      });
+  };
+
   const onUp = () => {
     if (!dragging) return;
     const width = root.offsetWidth || 1;
     const limit = Math.max(0, Math.min(1, Number(threshold) || 0.35));
-    const passed = Math.abs(dx) >= width * limit;
+    const offset = dx;
+    const passed = Math.abs(offset) >= width * limit;
     endDrag();
-    if (passed) {
-      const sign = dx < 0 ? -1 : 1;
-      animateAsync(content, "translateX", dx, sign * width, MOTION.duration.fast, MOTION.easing.exit)
-        .then(() => {
-          root.remove();
-          if (typeof onDismiss === "function") onDismiss();
-        });
+    if (!passed) {
+      springBack(offset);
+      return;
+    }
+    let verdict = true;
+    if (typeof confirmDismiss === "function") {
+      try {
+        verdict = confirmDismiss(offset < 0 ? "left" : "right");
+      } catch (error) {
+        console.warn("⚠️ [SwipeToDismiss] confirmDismiss threw:", error);
+        verdict = false;
+      }
+    }
+    // Anything but an explicit false is a yes, the way a missing answer is.
+    const settle = (value) => {
+      if (value === false) springBack(offset);
+      else dismiss(offset, width);
+    };
+    if (verdict && typeof verdict.then === "function") {
+      verdict.then(settle, () => settle(false));
     } else {
-      paintBackgrounds(0);
-      animateAsync(content, "translateX", dx, 0, MOTION.duration.base, MOTION.easing.enter);
+      settle(verdict);
     }
   };
 

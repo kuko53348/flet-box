@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 704627,
-    "gzip": 220350,
-    "brotli": 182957,
+    "raw": 704903,
+    "gzip": 220507,
+    "brotli": 182874,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23417,
@@ -98,6 +98,7 @@
       "src/widgets/TransferList.js": 2399,
       "src/widgets/ButtonGroup.js": 2373,
       "src/utils/errorBoundary.js": 2358,
+      "src/widgets/SwipeToDismiss.js": 2358,
       "src/widgets/SignaturePad.js": 2350,
       "src/utils/colors.js": 2324,
       "src/widgets/Splitter.js": 2276,
@@ -107,7 +108,6 @@
       "src/widgets/Avatar.js": 2187,
       "src/widgets/ThemePicker.js": 2103,
       "src/utils/visualEffects.js": 2088,
-      "src/widgets/SwipeToDismiss.js": 2082,
       "src/widgets/KanbanBoard.js": 2044,
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,

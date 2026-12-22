@@ -28,6 +28,7 @@ const row = SwipeToDismiss({
 | `threshold` | `number` | Share of the row's width that commits the swipe; below it the row springs back. |
 | `background` | `Widget \| null` | Widget revealed under the row as it moves (a delete plate, for example). |
 | `secondaryBackground` | `Widget \| null` | Widget revealed under the row when it is swiped the other way. |
+| `confirmDismiss` | `(direction: "left" \| "right") => boolean \| Promise<boolean>` | Called with left or right before the row leaves; false springs it back. |
 
 ### Common props
 

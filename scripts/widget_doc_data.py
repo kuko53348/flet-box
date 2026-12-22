@@ -201,6 +201,7 @@ DESC = {
     "panEnabled": "Whether dragging moves the content.",
     "scaleEnabled": "Whether wheel and pinch scale the content.",
     "secondaryBackground": "Widget revealed under the row when it is swiped the other way.",
+    "confirmDismiss": "Called with left or right before the row leaves; false springs it back.",
     "onTransform": "Called with { scale, x, y } after every change.",
     "onComplete": "Called when a non-looping animation ends.",
     "onLoop": "Called when a looping animation restarts.",

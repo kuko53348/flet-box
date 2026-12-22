@@ -3884,6 +3884,44 @@ async function run() {
     row.remove();
   });
 
+  await t("SwipeToDismiss: confirmDismiss can veto or accept the swipe", async() => {
+    // Ported from Flet's Dismissible (on_confirm_dismiss): the app answers
+    // before the row leaves, and a veto springs it back.
+    let asked = null;
+    let dismissed = 0;
+    const drag = (row, x) => {
+      row.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 0, clientY: 10, bubbles: true }));
+      row.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: x, clientY: 10, bubbles: true }));
+      row.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: x, clientY: 10, bubbles: true }));
+    };
+
+    const veto = mount(W.SwipeToDismiss({
+      child: W.Text({ text: "row" }),
+      threshold: 0.1,
+      confirmDismiss: (direction) => {
+        asked = direction;
+        return false;
+      },
+      onDismiss: () => dismissed++,
+    }));
+    drag(veto, veto.offsetWidth || 200);
+    ok(asked === "right", `asked ${asked}`);
+    await wait(400);
+    ok(dismissed === 0, "a vetoed swipe dismissed");
+    ok(veto.isConnected, "a vetoed row left the DOM");
+    veto.remove();
+
+    const accepted = mount(W.SwipeToDismiss({
+      child: W.Text({ text: "row" }),
+      threshold: 0.1,
+      confirmDismiss: () => Promise.resolve(true),
+      onDismiss: () => dismissed++,
+    }));
+    drag(accepted, accepted.offsetWidth || 200);
+    await wait(500);
+    ok(dismissed === 1, `async confirm dismissed ${dismissed}`);
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

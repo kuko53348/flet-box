@@ -1171,6 +1171,8 @@ declare module 'flet-box' {
     background?: Widget | null;
     /** Widget revealed under the row when it is swiped the other way. */
     secondaryBackground?: Widget | null;
+    /** Called with "left" or "right" before the row leaves; false (or a promise of false) springs it back. */
+    confirmDismiss?: (direction: "left" | "right") => boolean | Promise<boolean>;
   }
   export function SwipeToDismiss(props?: SwipeToDismissProps): FletWidget;
 
