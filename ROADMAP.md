@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 385 - Network information
+
+Choosing a video quality or skipping a prefetch needs to know what the connection is: `network()` reports the effective type, downlink, RTT and saveData from the Network Information API (null where it does not exist), and `onNetworkChange(callback)` subscribes to its change event and returns the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.network is not a function`), then green with a stubbed connection (the shape, one change, the released listener) and the unsupported case. npm test exit 0; browser suite 1379 OK, 0 fallos; bundle baseline accepted (+420 B).
+
 ## Batch 384 - Fullscreen
 
 Media and games need the whole screen: `fullscreen(element?)` asks for it (the page by default) and resolves whether the platform granted it, `exitFullscreen()` leaves it, and `isFullscreen()` reads document.fullscreenElement. A refused or missing API is a false, never a throw. Methods of `device`, so the helper count does not move. Guard proven red first (`device.fullscreen is not a function`), then green with stubbed request/exit/element. npm test exit 0; browser suite 1378 OK, 0 fallos; bundle baseline accepted (+423 B).

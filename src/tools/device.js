@@ -490,6 +490,38 @@ export const device = {
   /** @returns {boolean} Whether the document is in fullscreen right now. */
   isFullscreen: () => (typeof document === "undefined" ? false : Boolean(document.fullscreenElement)),
 
+  /**
+   * The connection's shape, where the Network Information API exists: useful
+   * to pick a video quality or skip a prefetch.
+   *
+   * @returns {{effectiveType: string, downlink: number, rtt: number, saveData: boolean}|null}
+   *   null when the platform reports nothing.
+   */
+  network: () => {
+    const connection = typeof navigator !== "undefined" ? navigator.connection : undefined;
+    if (!connection) return null;
+    return {
+      effectiveType: connection.effectiveType || "unknown",
+      downlink: connection.downlink ?? 0,
+      rtt: connection.rtt ?? 0,
+      saveData: Boolean(connection.saveData),
+    };
+  },
+
+  /**
+   * Subscribes to connection changes.
+   *
+   * @param {(network: {effectiveType: string, downlink: number, rtt: number, saveData: boolean}) => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onNetworkChange: (callback) => {
+    const connection = typeof navigator !== "undefined" ? navigator.connection : undefined;
+    if (!connection || typeof connection.addEventListener !== "function") return () => {};
+    const handler = () => callback(device.network());
+    connection.addEventListener("change", handler);
+    return () => connection.removeEventListener("change", handler);
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

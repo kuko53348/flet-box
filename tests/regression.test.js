@@ -5184,6 +5184,45 @@ async function run() {
     }
   });
 
+  await t("tools: device.network reports the connection and unsubscribes", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "connection");
+    const listeners = new Map();
+    const connection = {
+      effectiveType: "4g",
+      downlink: 10,
+      rtt: 50,
+      saveData: false,
+      addEventListener: (name, fn) => listeners.set(name, fn),
+      removeEventListener: (name, fn) => {
+        if (listeners.get(name) === fn) listeners.delete(name);
+      },
+    };
+    Object.defineProperty(navigator, "connection", { configurable: true, value: connection });
+    try {
+      const info = device.network();
+      ok(
+        info && info.effectiveType === "4g" && info.downlink === 10 && info.saveData === false,
+        "network " + JSON.stringify(info),
+      );
+      let changes = 0;
+      const stop = device.onNetworkChange(() => { changes += 1; });
+      listeners.get("change")();
+      stop();
+      ok(changes === 1, `changes ${changes}`);
+      ok(listeners.size === 0, "listener not released");
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, "connection", descriptor);
+      else delete navigator.connection;
+    }
+    Object.defineProperty(navigator, "connection", { configurable: true, value: undefined });
+    try {
+      ok(device.network() === null, "an unsupported platform returned a network");
+    } finally {
+      delete navigator.connection;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

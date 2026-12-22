@@ -4787,6 +4787,15 @@ declare module 'flet-box' {
     exitFullscreen(): Promise<boolean>;
     /** Whether the document is in fullscreen right now. */
     isFullscreen(): boolean;
+    /** The connection's shape; null when the platform reports nothing. */
+    network(): { effectiveType: string; downlink: number; rtt: number; saveData: boolean } | null;
+    /** Subscribes to connection changes; returns the unsubscribe. */
+    onNetworkChange(callback: (network: {
+      effectiveType: string;
+      downlink: number;
+      rtt: number;
+      saveData: boolean;
+    }) => void): () => void;
     /** Subscribes to battery changes; returns the unsubscribe. */
     onBatteryChange(callback: (battery: {
       level: number;
