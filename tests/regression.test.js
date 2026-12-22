@@ -4799,6 +4799,15 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Dropdown: contentPadding overrides the size padding", () => {
+    const dropdown = mount(W.Dropdown({ options: ["a"], contentPadding: 20 }));
+    const selector = dropdown.querySelector('[role="combobox"]');
+    ok(selector.style.padding === "1.25rem", `padding "${selector.style.padding}"`);
+    dropdown.update({ contentPadding: [8, 12] });
+    ok(selector.style.padding === "0.5rem 0.75rem", `after update "${selector.style.padding}"`);
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

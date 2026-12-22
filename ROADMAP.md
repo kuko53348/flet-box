@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 368 - Dropdown's content padding
+
+The selector's padding was welded to the size preset. `Dropdown` now takes `contentPadding` (one value, a pair or a CSS string), used at construction and repainted by `update()`, so a dense field or a roomy one no longer needs its own size. Guard proven red first (the preset's `0.5rem 0.75rem` instead of `1.25rem`), then green. npm test exit 0; browser suite 1364 OK, 0 fallos; bundle baseline accepted (+123 B).
+
 ## Batch 367 - Dropdown's counter
 
 The hint row had one voice. `Dropdown` now takes `counterText` next to `helperText`/`errorText`: the hint keeps the left, the counter sits right-aligned, and the row hides only when both are empty; `update({ counterText })` repaints it. Guard proven red first (`hint/counter elements missing`), then green. npm test exit 0; browser suite 1363 OK, 0 fallos; bundle baseline accepted (+407 B).

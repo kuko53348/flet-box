@@ -190,6 +190,7 @@ DESC = {
     "helperText": "Words under the field, shown unless an error replaces them.",
     "errorText": "Words under the field while error is on.",
     "counterText": "Text on the right of the hint row (a counter, a limit...).",
+    "contentPadding": "Padding inside the selector; defaults to the size preset's.",
     "focusedBorderColor": "Border colour while the field is focused.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "indicatorShape": "Shape of the active pill: rounded, pill or circle.",

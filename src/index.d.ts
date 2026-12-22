@@ -2140,6 +2140,8 @@ declare module 'flet-box' {
     errorText?: string;
     /** Text on the right of the hint row (a counter, a limit…). */
     counterText?: string;
+    /** Padding inside the selector; defaults to the size preset's. */
+    contentPadding?: Size | Size[];
     /** Border colour while the field is focused. Defaults to the theme primary. */
     focusedBorderColor?: Color;
     // `text` is not a preset the widget styles — it is the honest name for

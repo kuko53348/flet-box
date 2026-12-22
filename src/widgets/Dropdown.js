@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "counterText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "counterText", "autofocus", "onFocus", "onBlur", "borderColor", "focusedBorderColor", "contentPadding",
 ];
 
 /**
@@ -94,6 +94,7 @@ export const Dropdown = (inputProps = {}) => {
     menuWidth,
     leadingIcon,
     trailingIcon,
+    contentPadding,
     selectedTrailingIcon,
     // Type-to-narrow inside the open listbox.
     enableFilter = false,
@@ -104,6 +105,7 @@ export const Dropdown = (inputProps = {}) => {
   let currentMenuHeight = menuHeight;
   let currentMenuWidth = menuWidth;
   let currentLeadingIcon = leadingIcon;
+  let currentContentPadding = contentPadding;
   let currentTrailingIcon = trailingIcon;
   let currentSelectedTrailingIcon = selectedTrailingIcon;
   let currentAutofocus = Boolean(autofocus);
@@ -167,6 +169,16 @@ export const Dropdown = (inputProps = {}) => {
     large: { padding: [12, 16], fontSize: 16, minHeight: 48 },
   };
   let currentSize = sizes[size] || sizes.medium;
+
+  /** The selector's padding: the caller's, or the size preset's pair. */
+  const selectorPadding = () => {
+    const source =
+      currentContentPadding !== undefined && currentContentPadding !== null
+        ? currentContentPadding
+        : [currentSize.padding[0], currentSize.padding[1]];
+    const parts = Array.isArray(source) ? source : [source];
+    return parts.map((part) => toREM(part)).join(" ");
+  };
 
   const getLabel = (opt) =>
     typeof opt === "object" ? opt.label || String(opt.value) : String(opt);
@@ -356,8 +368,7 @@ export const Dropdown = (inputProps = {}) => {
     alignItems: "center",
     justifyContent: "space-between",
     width: "100%",
-    paddingVertical: currentSize.padding[0],
-    paddingHorizontal: currentSize.padding[1],
+    padding: toREM(selectorPadding()),
     minHeight: currentSize.minHeight,
     backgroundColor:
       currentVariant === "filled" ? `${currentBgColor}CC` : "transparent",
@@ -955,6 +966,10 @@ export const Dropdown = (inputProps = {}) => {
       currentSize = sizes[newProps.size];
       needsDisplayUpdate = true;
     }
+    if (newProps.contentPadding !== undefined) {
+      currentContentPadding = newProps.contentPadding;
+      needsDisplayUpdate = true;
+    }
     if (newProps.leadingIcon !== undefined) {
       currentLeadingIcon = newProps.leadingIcon;
       updateDisplay();
@@ -1012,7 +1027,7 @@ export const Dropdown = (inputProps = {}) => {
     if (needsDisplayUpdate) {
       syncControlState();
       updateDisplay();
-      selector.style.padding = `${toREM(currentSize.padding[0])} ${toREM(currentSize.padding[1])}`;
+      selector.style.padding = toREM(selectorPadding());
       selector.style.minHeight = toREM(currentSize.minHeight);
       selector.style.borderRadius = toREM(currentBorderRadius);
       if (currentVariant === "outlined")

@@ -40,7 +40,7 @@ const faq = Accordion({
 | `dense` | `boolean` | Compact header; an explicit `titlePadding` still wins. |
 | `minTileHeight` | `number` | Minimum height of the header, in framework units. |
 | `canTapHeader` | `boolean` | When false only the code opens and closes the panel. |
-| `contentPadding` | `string` | Padding inside the native field, in framework units. |
+| `contentPadding` | `string` | Padding inside the selector; defaults to the size preset's. |
 | `iconCollapsed` | `string` | The `iconCollapsed` value for the widget. |
 | `iconExpanded` | `string` | The `iconExpanded` value for the widget. |
 | `iconColor` | `Color` | Color of the field icons. |

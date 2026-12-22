@@ -40,7 +40,7 @@ const sheet = BottomSheet({
 | `borderRadius` | `number` | Rounds the corners of the widget. |
 | `shadow` | `string` | Raw CSS `box-shadow` value, for a custom shadow. |
 | `headerPadding` | `Padding` | Padding for the header. |
-| `contentPadding` | `Padding` | Padding inside the native field, in framework units. |
+| `contentPadding` | `Padding` | Padding inside the selector; defaults to the size preset's. |
 | `actionPadding` | `Padding` | Padding for the action. |
 | `dragHandlePadding` | `Padding` | Padding for the drag handle. |
 | `dragHandleWidth` | `number` | Width of the drag handle. |
