@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 397 - The vision guide
+
+The seam shipped without a page on how to wire it. `docs/guides/vision.md` explains what the app provides (runtime script, model asset, task), a working `Camera` + `vision.watch` example, the lifecycle (one loop per video, stop the camera too, interval), and the permission/privacy notes. Linked from the guides index. No runtime change; npm test exit 0.
+
 ## Batch 396 - The vision seam
 
 The ML showcase apps need a model runtime, and FletBox bundles none. `vision` is the seam: `available()` tells whether the app loaded MediaPipe (or a compatible runtime), `watch(video, { detector, onResult, interval })` runs the detection loop over a video with one loop per element (a new watch replaces the old) and returns the stop, and `stop(video)` ends it from elsewhere. The detector is the app's: FletBox only frames and drives it, exactly like Lottie drives lottie-web. A frame with no detection or a throwing detector never breaks the loop. Guard proven red first (`vision.watch is not a function`), then green with a fake detector (repeated calls, results, stop). npm test exit 0; browser suite 1393 OK, 0 fallos; bundle baseline accepted (+614 B). The MediaPipe task itself is app-side: the runtime and the model files are the app's assets.
