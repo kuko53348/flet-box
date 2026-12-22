@@ -83,6 +83,8 @@ export const Input = (props = {}) => {
     disabled = false,
     readonly = false,
     readOnly: readOnlyProp,
+    // Whether the field's text can be selected (Flet's interactive selection).
+    selectable = true,
     size = "medium",
     variant = "outlined",
     fullWidth = false,
@@ -515,7 +517,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -618,6 +620,11 @@ export const Input = (props = {}) => {
         contentPadding = props.contentPadding;
         paintFieldPadding();
         delete container._originalProps.contentPadding;
+      }
+      if (props.selectable !== undefined) {
+        selectable = props.selectable !== false;
+        if (inputElement) inputElement.style.userSelect = selectable ? "text" : "none";
+        delete container._originalProps.selectable;
       }
       if (props.autofocus !== undefined) {
         autofocus = props.autofocus;
@@ -787,7 +794,7 @@ export const Input = (props = {}) => {
   inputElement.style.width = "100%";
   inputElement.style.boxSizing = "border-box";
   inputElement.style.touchAction = "manipulation";
-  inputElement.style.userSelect = "text";
+  inputElement.style.userSelect = selectable ? "text" : "none";
   inputElement.style.color = disabled ? colors.textDisabled : colors.text;
   inputElement.style.cursor = disabled ? "not-allowed" : "text";
 

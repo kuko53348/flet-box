@@ -44,6 +44,7 @@ const name = Input({
 | `onTapOutside` | `(event: Event) => void` | Fired with the event when a pointer goes down outside the field. |
 | `dense` | `boolean` | Compact header; an explicit `titlePadding` still wins. |
 | `contentPadding` | `Size \| Size[]` | Padding inside the selector; defaults to the size preset's. |
+| `selectable` | `boolean` | Lets the user select a tree node. |
 | `iconLeft` | `string` | Icon shown to the left of the label. |
 | `iconRight` | `string` | Icon shown to the right of the label. |
 | `iconColor` | `Color` | Color of the field icons. |

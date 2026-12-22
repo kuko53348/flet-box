@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 410 - Input's selectable
+
+A field's text was always selectable. `selectable` (default true) writes `user-select` on the native input, so a display field can refuse selection while still being focusable and readable; `update({ selectable })` flips it. Guard proven red first (`userSelect "text"`), then green. npm test exit 0; browser suite 1406 OK, 0 fallos; bundle baseline accepted (+183 B).
+
 ## Batch 409 - Checkbox's tristate
 
 `indeterminate` was a separate flag that the press cleared; `tristate` is the value itself. With `tristate: true`, `checked` may be null (mixed), a press cycles false -> true -> mixed -> false, `aria-checked` says mixed, and onPress receives null. `setChecked(null)` and `update({ checked: null, tristate })` follow the same rule; the type widens checked/onPress/onCheck to boolean | null. Guard proven red first (second press read false instead of mixed), then green. npm test exit 0; browser suite 1405 OK, 0 fallos; bundle baseline accepted (+191 B).

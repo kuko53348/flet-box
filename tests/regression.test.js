@@ -5699,6 +5699,14 @@ async function run() {
     box.remove();
   });
 
+  await t("Input: selectable false turns text selection off", () => {
+    const field = mount(W.Input({ value: "hello", selectable: false }));
+    ok(field._input.style.userSelect === "none", `userSelect "${field._input.style.userSelect}"`);
+    field.update({ selectable: true });
+    ok(field._input.style.userSelect === "text", `after update "${field._input.style.userSelect}"`);
+    field.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -1746,6 +1746,8 @@ declare module 'flet-box' {
     dense?: boolean;
     /** Padding inside the native field, in framework units (a number, a list or a CSS string). */
     contentPadding?: Size | Size[];
+    /** Whether the field's text can be selected. Default `true`. */
+    selectable?: boolean;
     iconLeft?: string;
     iconRight?: string;
     iconColor?: Color;

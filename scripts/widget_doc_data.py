@@ -173,6 +173,7 @@ DESC = {
     "onTapOutside": "Fired with the event when a pointer goes down outside the field.",
     "dense": "Compact field: less vertical padding; an explicit contentPadding wins.",
     "contentPadding": "Padding inside the native field, in framework units.",
+    "selectable": "Whether the field's text can be selected.",
     "divisions": "Snap the value to this many equal parts of the range.",
     "animationDuration": "Duration of the widget's animation, in milliseconds.",
     "leadingIndent": "Inset from the start edge of the line.",
