@@ -2752,7 +2752,7 @@ needs one:
 | `TextField` helper / counter / prefix / suffix | `Input` | helper/counter ✅ 301; prefix/suffix + `onSelectionChange` ✅ 302; selectionColor/autocorrect/enableSuggestions ✅ 316; `obscuringCharacter` no (native password mask) |
 | `Slider` divisions / label | `Slider` | `divisions` snap and `valueLabel` bubble ✅ 303; secondary track ✅ 317 |
 | `Switch` label_position / thumb_icon | `Switch` | label side and thumb glyph ✅ 304 |
-| `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305 |
+| `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305; `indicatorShape`/`groupAlignment` ✅ 318 |
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
 | `ResponsiveRow` | `Row` + breakpoints | no widget unless an app asks |
@@ -3207,6 +3207,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 318 - NavigationRail's indicator shape and group alignment (Flet parity)
+
+Flet's NavigationRail takes `indicator_shape` and `group_alignment`. `NavigationRail` now accepts `indicatorShape` (`rounded` default, `pill`, `circle`) for the active pill and `groupAlignment` (-1 top … 1 bottom, weighted through two spacers around a dedicated item group) so the destinations can sit anywhere in the free space while header/footer stay pinned. Both repaint live through `update()`. Guard proven red first (`indicator radius "0.5rem"`), then green. npm test exit 0; browser suite 1294 OK, 0 fallos; bundle baseline accepted (+843 B).
 
 ## Batch 317 - Slider's secondary track (Flet parity)
 

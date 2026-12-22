@@ -3424,6 +3424,10 @@ declare module 'flet-box' {
     extended?: boolean;
     /** Which destinations show labels in extended mode. Default `all`. */
     labelType?: 'all' | 'selected' | 'none';
+    /** Shape of the active pill. Default `rounded`. */
+    indicatorShape?: 'rounded' | 'pill' | 'circle';
+    /** Where the destinations sit in the free space: -1 top, 0 centre, 1 bottom. */
+    groupAlignment?: number;
     /** Accessible name of the navigation. Defaults to `"Pages"`. */
     label?: string;
     width?: number | string;

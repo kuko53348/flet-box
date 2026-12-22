@@ -4357,6 +4357,38 @@ async function run() {
     compact.remove();
   });
 
+  await t("NavigationRail: indicatorShape and groupAlignment shape the rail", () => {
+    // Ported from Flet's NavigationRail (indicator_shape / group_alignment).
+    const rail = mount(W.NavigationRail({
+      items: [{ icon: "home", label: "Home" }, { icon: "search", label: "Search" }],
+      indicatorShape: "circle",
+      groupAlignment: 1,
+    }));
+    const active = rail.querySelector('[aria-current="page"]');
+    ok(active.style.borderRadius === "50%", `indicator radius "${active.style.borderRadius}"`);
+    const group = rail.querySelector("[data-fb-rail-group]");
+    ok(group !== null, "no item group");
+    const spacers = [...group.children].filter((el) => el.style && el.style.flexGrow);
+    ok(spacers.length === 2, `spacers ${spacers.length}`);
+    ok(
+      Number(spacers[0].style.flexGrow) === 2 && Number(spacers[1].style.flexGrow) === 0,
+      `alignment bottom ${spacers.map((s) => s.style.flexGrow).join("/")}`,
+    );
+
+    rail.update({ indicatorShape: "pill", groupAlignment: -1 });
+    const activeAfter = rail.querySelector('[aria-current="page"]');
+    ok(
+      parseFloat(activeAfter.style.borderRadius) > 50,
+      `pill radius "${activeAfter.style.borderRadius}"`,
+    );
+    const after = [...group.children].filter((el) => el.style && el.style.flexGrow);
+    ok(
+      Number(after[0].style.flexGrow) === 0 && Number(after[1].style.flexGrow) === 2,
+      `alignment top ${after.map((s) => s.style.flexGrow).join("/")}`,
+    );
+    rail.remove();
+  });
+
   await t("NavigationRail: labelType decides which destinations show their words", () => {
     // Ported from Flet's NavigationRail (label_type): ALL, SELECTED or NONE,
     // while the rail keeps its width and every item its accessible name.

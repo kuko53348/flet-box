@@ -170,6 +170,8 @@ DESC = {
     "divisions": "Snap the value to this many equal parts of the range.",
     "labelPosition": "Where the label sits relative to the control's track.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
+    "indicatorShape": "Shape of the active pill: rounded, pill or circle.",
+    "groupAlignment": "Where the destinations sit in the free space: -1 top, 0 centre, 1 bottom.",
     "collapsedBgColor": "Fill while collapsed in the contained variant; falls back to `bgColor`.",
     "collapsedIconColor": "Icon color while collapsed; falls back to `iconColor`.",
 

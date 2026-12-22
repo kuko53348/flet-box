@@ -9,8 +9,9 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
+import { PILL } from "../tools/index.js";
 
-const ITEM_KEYS = ["items", "selectedIndex", "extended", "labelType"];
+const ITEM_KEYS = ["items", "selectedIndex", "extended", "labelType", "indicatorShape", "groupAlignment"];
 
 /**
  * A vertical navigation rail.
@@ -26,6 +27,10 @@ const ITEM_KEYS = ["items", "selectedIndex", "extended", "labelType"];
  *   `false` is the compact icon rail.
  * @param {"all"|"selected"|"none"} [props.labelType="all"] - Which destinations
  *   show their words in extended mode: every one, only the active one, or none.
+ * @param {"rounded"|"pill"|"circle"} [props.indicatorShape="rounded"] - Shape of
+ *   the active pill.
+ * @param {number} [props.groupAlignment=-1] - Where the destinations sit in the
+ *   free space: -1 top, 0 centre, 1 bottom (values in between weigh the space).
  * @param {string} [props.label="Pages"] - Accessible name of the navigation.
  * @param {number|string} [props.width] - Rail width; defaults to 232 extended,
  *   72 compact.
@@ -43,6 +48,8 @@ export const NavigationRail = (props = {}) => {
     onSelect,
     extended = true,
     labelType = "all",
+    indicatorShape = "rounded",
+    groupAlignment = -1,
     label = "Pages",
     width,
     header = null,
@@ -58,6 +65,17 @@ export const NavigationRail = (props = {}) => {
     selectedIndex: Number(selectedIndex) || 0,
     extended: Boolean(extended),
     labelType: ["all", "selected", "none"].includes(labelType) ? labelType : "all",
+    indicatorShape: ["rounded", "pill", "circle"].includes(indicatorShape)
+      ? indicatorShape
+      : "rounded",
+    groupAlignment: Number.isFinite(Number(groupAlignment)) ? Number(groupAlignment) : -1,
+  };
+
+  /** The active pill's corner for the chosen shape. */
+  const indicatorRadius = () => {
+    if (current.indicatorShape === "circle") return "50%";
+    if (current.indicatorShape === "pill") return PILL;
+    return 8;
   };
 
   const root = WidgetFactory({
@@ -143,7 +161,7 @@ export const NavigationRail = (props = {}) => {
       width: "100%",
       padding: current.extended ? "9px 12px" : "12px",
       border: "none",
-      borderRadius: 8,
+      borderRadius: indicatorRadius(),
       cursor: disabled ? "not-allowed" : "pointer",
       backgroundColor: active ? activeBgColor : "transparent",
       transition: "background-color 160ms ease, color 160ms ease",
@@ -156,15 +174,42 @@ export const NavigationRail = (props = {}) => {
     });
   };
 
+  // The destinations live in their own column so `groupAlignment` can weigh the
+  // free space above and below them; header/footer stay outside.
+  const group = WidgetFactory({
+    tag: "div",
+    display: "flex",
+    flexDirection: "column",
+    gap: 4,
+    width: "100%",
+    flex: 1,
+    minHeight: 0,
+  });
+  group.setAttribute("data-fb-rail-group", "");
+  const spacerTop = WidgetFactory({ tag: "div", flexShrink: 0 });
+  const spacerBottom = WidgetFactory({ tag: "div", flexShrink: 0 });
+
+  /** Distributes the free space around the destinations (-1 top … 1 bottom). */
+  const applyGroupAlignment = () => {
+    const n = Math.max(-1, Math.min(1, current.groupAlignment));
+    spacerTop.style.flexGrow = String(1 + n);
+    spacerBottom.style.flexGrow = String(1 - n);
+  };
+
   const paint = () => {
     root.replaceChildren();
     if (header) root.appendChild(header);
-    current.items.forEach((item, index) => root.appendChild(itemElement(item, index)));
+    applyGroupAlignment();
+    group.replaceChildren(
+      spacerTop,
+      ...current.items.map((item, index) => itemElement(item, index)),
+      spacerBottom,
+    );
+    root.appendChild(group);
     if (footer) {
       root.appendChild(
         WidgetFactory({
           tag: "div",
-          marginTop: "auto",
           paddingTop: 12,
           child: footer,
         }),
@@ -181,6 +226,16 @@ export const NavigationRail = (props = {}) => {
       current.labelType = ["all", "selected", "none"].includes(next.labelType)
         ? next.labelType
         : "all";
+    }
+    if (next.indicatorShape !== undefined) {
+      current.indicatorShape = ["rounded", "pill", "circle"].includes(next.indicatorShape)
+        ? next.indicatorShape
+        : "rounded";
+    }
+    if (next.groupAlignment !== undefined) {
+      current.groupAlignment = Number.isFinite(Number(next.groupAlignment))
+        ? Number(next.groupAlignment)
+        : -1;
     }
     if (next.extended !== undefined && width === undefined) {
       root.style.width = toREM(current.extended ? 232 : 72);
