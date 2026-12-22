@@ -76,6 +76,8 @@ export const Tabs = (props = {}) => {
     animationDuration = 300,
     // Thickness of the underline indicator, in framework units.
     indicatorWeight = 2,
+    // Long strips scroll instead of squeezing every tab.
+    scrollable = false,
     onChange,
     variant = "underline",
     size = "medium",
@@ -104,6 +106,7 @@ export const Tabs = (props = {}) => {
   let currentIndex = Math.min(Math.max(0, activeIndex | 0), Math.max(0, tabs.length - 1));
   let indicatorMs = Math.max(0, Number(animationDuration) || 0);
   let weight = indicatorWeight;
+  let scrollableOn = Boolean(scrollable);
   const indicatorTransition = () =>
     indicatorMs > 0
       ? "transform " + indicatorMs + "ms ease, width " + indicatorMs + "ms ease"
@@ -184,14 +187,14 @@ export const Tabs = (props = {}) => {
     // none of them.
     role: "tablist",
     alignItems: "center",
-    justifyContent: fullWidth ? "space-between" : "flex-start",
+    justifyContent: fullWidth && !scrollableOn ? "space-between" : "flex-start",
     gap: variant === "pills" ? 4 : 0,
     position: "relative",
     flexWrap: "nowrap",
     // Not full width means the bar itself scrolls sideways when the tabs
     // outgrow it, instead of squeezing labels or spilling past the edge.
     width: "100%",
-    ...(fullWidth ? {} : { overflowX: "auto" }),
+    ...(fullWidth && !scrollableOn ? {} : { overflowX: "auto" }),
     backgroundColor: variant === "slider" ? bgColor : "transparent",
     borderRadius: variant === "slider" ? 24 : 0,
     padding: variant === "slider" ? "4px" : 0,
@@ -310,7 +313,7 @@ export const Tabs = (props = {}) => {
       padding: sz.p,
       cursor: "pointer",
       transition: "all 0.2s",
-      flex: fullWidth ? 1 : "0 0 auto",
+      flex: fullWidth && !scrollableOn ? 1 : "0 0 auto",
       whiteSpace: "nowrap",
       ...alignmentMargins(idx),
       // Subtract the slider's internal padding so buttons don't overflow it.
@@ -581,7 +584,16 @@ export const Tabs = (props = {}) => {
     container.activeIndex = idx;
   };
 
-  composeUpdate(container, ["animationDuration", "indicatorWeight"], (next) => {
+  composeUpdate(container, ["animationDuration", "indicatorWeight", "scrollable"], (next) => {
+    if (next.scrollable !== undefined) {
+      scrollableOn = Boolean(next.scrollable);
+      if (tabsWrapperRef) tabsWrapperRef.style.overflowX = scrollableOn ? "auto" : "";
+      tabButtonsRef.forEach((button) => {
+        button.style.flex = fullWidth && !scrollableOn ? "1" : "0 0 auto";
+      });
+      updateSliderPosition();
+      delete container._originalProps.scrollable;
+    }
     if (next.animationDuration !== undefined) {
       indicatorMs = Math.max(0, Number(next.animationDuration) || 0);
       if (activeIndicator) activeIndicator.style.transition = indicatorTransition();

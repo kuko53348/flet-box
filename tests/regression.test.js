@@ -5671,6 +5671,18 @@ async function run() {
     tabs.remove();
   });
 
+  await t("Tabs: scrollable keeps the tabs at their natural width", () => {
+    const tabs = mount(Tabs({
+      tabs: ["One", "Two", "Three"],
+      children: [W.Text({ text: "1" }), W.Text({ text: "2" }), W.Text({ text: "3" })],
+      scrollable: true,
+    }));
+    const button = tabs.querySelector('[role="tab"]');
+    ok(button.style.flex === "0 0 auto", `button flex "${button.style.flex}"`);
+    ok(button.parentElement.style.overflowX === "auto", `wrapper "${button.parentElement.style.overflowX}"`);
+    tabs.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

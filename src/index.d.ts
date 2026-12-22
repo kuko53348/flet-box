@@ -2580,6 +2580,8 @@ declare module 'flet-box' {
     animationDuration?: number;
     /** Thickness of the underline indicator, in framework units. Default 2. */
     indicatorWeight?: number;
+    /** Long tab strips scroll sideways instead of squeezing every tab. */
+    scrollable?: boolean;
     variant?: 'underline' | 'filled' | 'slider' | 'pills';
     size?: 'small' | 'medium' | 'large';
     color?: Color;
