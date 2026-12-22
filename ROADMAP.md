@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 405 - AppBar's toolbar height
+
+The toolbar's height was the Material default written into the widget (minHeight 56) with no way to change it. `toolbarHeight` is now a prop (default 56), so a compact bar or a taller one with a big title is one number; the page documents it. Guard proven red first (`minHeight "3.5rem"`), then green. npm test exit 0; browser suite 1402 OK, 0 fallos; bundle baseline accepted (+15 B).
+
 ## Batch 404 - Switch's hover tint
 
 `hoverColor` tints the track while the pointer is over the switch and `updateUI` restores the state colour on leave; it is live through `update()`. Guard proven red first (hover stayed `rgb(0, 255, 0)`), then green. npm test exit 0; browser suite 1401 OK, 0 fallos; bundle baseline accepted (+205 B).

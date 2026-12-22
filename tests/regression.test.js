@@ -5654,6 +5654,12 @@ async function run() {
     sw.remove();
   });
 
+  await t("AppBar sizes its toolbar from toolbarHeight", () => {
+    const bar = mount(AppBar({ title: "Hi", toolbarHeight: 80 }));
+    ok(bar.style.minHeight === "5rem", `minHeight "${bar.style.minHeight}"`);
+    bar.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -77,6 +77,8 @@ export const AppBar = (props = {}) => {
     iconColor = titleColor,
     elevation = 2,
     centerTitle = false,
+    // The toolbar's own height (Material's kToolbarHeight is 56).
+    toolbarHeight = 56,
     titleSize = 20,
     titleWeight = "500",
 
@@ -186,7 +188,7 @@ export const AppBar = (props = {}) => {
     justifyContent: "space-between",
     width: "100%",
     boxSizing: "border-box",
-    minHeight: 56,
+    minHeight: toolbarHeight,
     borderRadius: finalBorderRadius,
     marginTop: finalMarginTop,
     marginBottom: finalMarginBottom,
