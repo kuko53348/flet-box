@@ -4041,6 +4041,25 @@ async function run() {
     carousel.remove();
   });
 
+  await t("lifecycle: a throwing onMount does not stop the next callback", async() => {
+    // The mount sweep ran its callbacks bare: one throw aborted the rest of
+    // that widget's callbacks and the whole sweep.
+    let reached = 0;
+    const el = WidgetFactory({ tag: "div" });
+    el.onMount(() => { throw new Error("boom"); });
+    el.onMount(() => { reached += 1; });
+    const originalError = console.error;
+    console.error = () => {};
+    try {
+      mount(el);
+      await wait(50);
+    } finally {
+      console.error = originalError;
+    }
+    ok(reached === 1, `second onMount reached ${reached}`);
+    el.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

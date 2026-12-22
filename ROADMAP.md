@@ -2134,7 +2134,7 @@ Pure fixes: same API, same intended behaviour, one guard per bug in
 |---|---|---|
 | `update({ bg: null, bgColor: "blue" })` applies blue and then wipes it: the removed alias clears the shared `domProp` | `widgetFactory.js:255-269`, `assignProps.js:32-36` ✅ | Clear only when no live prop still targets it |
 | `onUnmount` is a method: assigning it with `=` loses the framework's cleanup | `widget-factory/lifecycle.js:182` ✅ | Make it non-overwritable and warn |
-| `onMount` runs without try/catch (unmount has one) | `lifecycle.js:62-65` | One throw aborts the whole sweep |
+| `onMount` runs without try/catch (unmount has one) | `lifecycle.js:62-65` ✅ | Batch 335: each mount callback is isolated and reported |
 | `disabled: "false"` disables (`Boolean("false")`) | `assignProps.js:326-336` | Normalise booleans |
 | An unknown prop warns **once per name per app**, then is applied as an inline style | `warnings.js:15`, `processProps.js:96-114` | Decide: reject or accept, consistently |
 | `warnInvalidPropType` exists, is exported, and is never called | `warnings.js:242-262` ✅ | Wire it or delete it |
@@ -3210,6 +3210,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 335 - A throwing onMount no longer aborts the sweep (§2.3)
+
+The mount path ran every callback bare, so one throw skipped the rest of that widget's mount callbacks and the whole observer sweep; unmount already isolated its own. Each callback now runs in its own try/catch and a failure is reported with `console.error`, like the unmount path. Guard proven red first (the second `onMount` was never reached), then green. npm test exit 0; browser suite 1318 OK, 0 fallos (one earlier run hit a puppeteer page-close flake; the motion harness alone and the full rerun passed).
 
 ## Batch 334 - Carousel's reverse (Flet parity)
 

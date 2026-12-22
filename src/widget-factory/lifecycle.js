@@ -65,7 +65,15 @@ const checkWidget = (widget) => {
     if (isConnected && !widget._mounted) {
       widget._mounted = true;
       widget._orphanScheduled = false;
-      widget._mountFns.forEach((fn) => fn(widget));
+      // One throwing mount callback must not abort the others (the unmount
+      // path already isolates them): a broken observer is not a broken widget.
+      widget._mountFns.forEach((fn) => {
+        try {
+          fn(widget);
+        } catch (error) {
+          console.error("⚠️ [onMount] callback threw:", error);
+        }
+      });
     } else if (!isConnected && widget._mounted) {
       widget._mounted = false;
       // Fired but NOT drained: a quick reparent (drag & drop) re-attaches the

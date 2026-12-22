@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 706571,
-    "gzip": 221045,
-    "brotli": 183494,
+    "raw": 706645,
+    "gzip": 221049,
+    "brotli": 183480,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23414,
@@ -121,11 +121,11 @@
       "src/widgets/Lottie.js": 1845,
       "src/animations/transitions.js": 1809,
       "src/tools/gesture.js": 1804,
+      "src/widget-factory/lifecycle.js": 1798,
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1779,
       "src/widgets/ContextMenu.js": 1763,
       "src/widgets/Popover.js": 1758,
-      "src/widget-factory/lifecycle.js": 1724,
       "src/widgets/TextArea.js": 1685,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
@@ -253,8 +253,8 @@
     }
   },
   "demo": {
-    "raw": 172515,
-    "gzip": 48901,
-    "brotli": 42257
+    "raw": 172589,
+    "gzip": 48904,
+    "brotli": 42413
   }
 }
