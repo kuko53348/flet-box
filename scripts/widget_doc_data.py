@@ -176,6 +176,8 @@ DESC = {
     "thumbIcon": "Material icon name painted inside the thumb.",
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
+    "secondaryTrackValue": "Buffered value painted behind the fill, as on a media bar.",
+    "secondaryTrackColor": "Colour of the buffered track behind the fill.",
     "prefix": "Widget rendered inside the field, before the native input.",
     "suffix": "Widget rendered inside the field, after the native input.",
     "onSelectionChange": "Fired with `{ start, end, value }` whenever the field's selection can change.",

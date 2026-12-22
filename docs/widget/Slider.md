@@ -36,6 +36,8 @@ const volume = Slider({
 | `trackColor` | `Color` | Color of the slider track. |
 | `orientation` | `'horizontal' \| 'vertical'` | Orientation of the widget or control. |
 | `inverted` | `boolean` | Reverses the direction of the control. |
+| `secondaryTrackValue` | `number` | Buffered value painted behind the fill, as on a media bar. |
+| `secondaryTrackColor` | `Color` | Colour of the buffered track behind the fill. |
 | `showValue` | `boolean` | Shows the numeric value next to the indicator. |
 | `valueLabel` | `boolean \| string` | Value bubble over the thumb while dragging: `true` for the live value, or the text to show. |
 | `valuePrefix` | `string` | Text prepended before the displayed value. |

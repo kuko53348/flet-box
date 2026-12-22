@@ -21,7 +21,8 @@ const SLIDER_PROP_KEYS = [
   "value", "min", "max", "step", "disabled",
   "width", "height", "thumbSize",
   "color", "trackColor", "thumbColor", "orientation", "inverted",
-  "showValue", "valuePrefix", "valueSuffix", "showMarks", "marks",
+  "showValue", "valueLabel", "valuePrefix", "valueSuffix", "showMarks", "marks",
+  "divisions", "secondaryTrackValue", "secondaryTrackColor",
   "striped", "animatedStripes", "stripeColor", "glow",
   "onChanged", "onPress", "onChangeEnd",
   // `update({ value, silent: true })` moves the thumb without pretending the
@@ -130,6 +131,9 @@ export const Slider = (props = {}) => {
     thumbColor = "#fff",
     orientation = "horizontal",
     inverted = false,
+    // Flet's secondary_track_value: the buffered part of a media bar.
+    secondaryTrackValue,
+    secondaryTrackColor = colors.primaryBg,
     // Text and marks
     showValue = false,
     valueLabel,
@@ -327,6 +331,40 @@ export const Slider = (props = {}) => {
   }
   track.appendChild(fill);
 
+  // The buffered part of a media bar (Flet's secondary_track_value). It is
+  // after the fill in the DOM but under it, so existing code that reads the
+  // fill as the track's first child keeps working.
+  const secondaryFill = WidgetFactory({
+    tag: "div",
+    position: "absolute",
+    backgroundColor: secondaryTrackColor,
+    borderRadius: trackLength,
+    pointerEvents: "none",
+    zIndex: 0,
+    transition: disabled ? "none" : FILL_EASE,
+    ...(isHorizontal
+      ? { height: "100%", left: 0, top: 0 }
+      : { width: "100%", bottom: 0, left: 0 }),
+  });
+  secondaryFill.setAttribute("data-fb-slider-secondary", "");
+  track.appendChild(secondaryFill);
+  fill.style.zIndex = "1";
+
+  /** Paints the buffered track at its share of the range (and hides it when unset). */
+  const paintSecondaryTrack = () => {
+    if (!secondaryFill) return;
+    const hasSecondary = secondaryTrackValue !== undefined && secondaryTrackValue !== null;
+    secondaryFill.style.display = hasSecondary ? "block" : "none";
+    if (!hasSecondary) return;
+    const span = currentMax - currentMin;
+    const ratio = span ? (Number(secondaryTrackValue) - currentMin) / span : 0;
+    const clamped = Math.min(Math.max(Number.isFinite(ratio) ? ratio : 0, 0), 1);
+    const shown = inverted ? 1 - clamped : clamped;
+    if (isHorizontal) secondaryFill.style.width = `${shown * 100}%`;
+    else secondaryFill.style.height = `${shown * 100}%`;
+  };
+  paintSecondaryTrack();
+
   // ---------- Thumb (knob) ----------
   const thumb = WidgetFactory({
     tag: "div",
@@ -503,6 +541,7 @@ export const Slider = (props = {}) => {
     } else {
       fill.style.height = `${displayPercent * 100}%`;
     }
+    paintSecondaryTrack();
     updateThumbPosition();
     if (valueDisplay) {
       valueDisplay.textContent = `${valuePrefix}${currentValue}${valueSuffix}`;
@@ -827,6 +866,11 @@ export const Slider = (props = {}) => {
     assign("thumbColor", (v) => { thumbColor = v; thumb.style.backgroundColor = v; });
     assign("orientation", (v) => { orientation = v; });
     assign("inverted", (v) => { inverted = v; });
+    assign("secondaryTrackValue", (v) => { secondaryTrackValue = v; });
+    assign("secondaryTrackColor", (v) => {
+      secondaryTrackColor = v;
+      if (secondaryFill) secondaryFill.style.backgroundColor = v;
+    });
     assign("showValue", (v) => { showValue = v; });
     assign("valueLabel", (v) => {
       valueLabel = v;

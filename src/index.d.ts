@@ -1562,6 +1562,10 @@ declare module 'flet-box' {
     trackColor?: Color;
     orientation?: 'horizontal' | 'vertical';
     inverted?: boolean;
+    /** Buffered/secondary value painted behind the fill (a media bar's buffer). */
+    secondaryTrackValue?: number;
+    /** Colour of the buffered track behind the fill. Defaults to the theme's `primaryBg`. */
+    secondaryTrackColor?: Color;
     showValue?: boolean;
     /** Value bubble over the thumb while dragging: `true` for the live value, or the text to show. */
     valueLabel?: boolean | string;

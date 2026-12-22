@@ -3703,6 +3703,22 @@ async function run() {
     field.remove();
   });
 
+  await t("Slider: secondaryTrackValue paints a second track behind the fill", () => {
+    // Ported from Flet's Slider (secondary_track_value / secondary_active_color):
+    // the buffered part of a media seek bar.
+    const slider = mount(W.Slider({
+      value: 40,
+      secondaryTrackValue: 70,
+      secondaryTrackColor: "#123456",
+    }));
+    const secondary = slider.querySelector("[data-fb-slider-secondary]");
+    ok(secondary !== null, "no secondary track");
+    ok(secondary.style.width === "70%", `secondary width "${secondary.style.width}"`);
+    slider.update({ secondaryTrackValue: 20 });
+    ok(secondary.style.width === "20%", `after update "${secondary.style.width}"`);
+    slider.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
