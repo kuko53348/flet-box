@@ -5558,6 +5558,32 @@ async function run() {
     ok(flooredShort > unboundedShort, `floored ${flooredShort} vs ${unboundedShort}`);
   });
 
+  await t("Menu: Escape closes the floating submenu before the menu", async() => {
+    const menu = mount(W.Menu({
+      label: "Actions",
+      submenuMode: "floating",
+      items: [{ text: "More", items: [{ text: "Child A" }] }],
+    }));
+    menu.open();
+    await wait(30);
+    const parent = [...document.querySelectorAll('[role="menuitem"]')].find((row) =>
+      row.textContent.includes("More"),
+    );
+    parent.click();
+    await wait(20);
+    const floating = document.querySelector("[data-fb-submenu-panel]");
+    ok(floating !== null, "no floating panel");
+    ok(parent.getAttribute("aria-controls") === floating.id, "no aria-controls wiring");
+    parent.focus();
+    parent.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(document.querySelector("[data-fb-submenu-panel]") === null, "Escape did not close the submenu");
+    ok(document.querySelector('[role="menu"]') !== null, "Escape closed the whole menu");
+    ok(document.activeElement === parent, "Escape did not return the focus");
+    menu.close();
+    menu.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

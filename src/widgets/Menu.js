@@ -142,6 +142,7 @@ export const Menu = (inputProps = {}) => {
       entry.release?.();
       entry.panel.remove();
       entry.owner?.setAttribute("aria-expanded", "false");
+      entry.owner?.removeAttribute("aria-controls");
       const glyph = entry.owner?.querySelector("[data-fb-submenu-icon]");
       if (glyph) glyph.textContent = "chevron_right";
     }
@@ -321,7 +322,9 @@ export const Menu = (inputProps = {}) => {
               boxShadow: "0 12px 32px rgba(15,23,42,0.16)",
               boxSizing: "border-box",
             });
+            node.id = baseId + "-submenu-" + depth;
             node.setAttribute("data-fb-submenu-panel", "");
+            row.setAttribute("aria-controls", node.id);
             const rows = [];
             buildItems(node, item.items, depth + 1, row, rows);
             document.body.appendChild(node);
@@ -418,6 +421,13 @@ export const Menu = (inputProps = {}) => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
+      // One level at a time: a floating submenu closes before the menu.
+      if (floatingOpen.length) {
+        const top = floatingOpen[floatingOpen.length - 1];
+        closeFloatingFrom(top.depth);
+        focusNode(top.owner);
+        return;
+      }
       const owner = document.activeElement?._submenuOwner;
       if (owner && owner._submenu && !owner._submenu.floating && owner._submenu.style.display !== "none") {
         setGroupOpen(owner, false);
