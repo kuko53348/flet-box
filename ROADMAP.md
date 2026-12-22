@@ -3221,6 +3221,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 352 - The notify platform bridge
+
+The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
+
 ## Batch 351 - Slider's interaction modes
 
 A press on the rail always jumped and always followed the pointer. `Slider` now accepts `interaction`: `tap-and-slide` (default, unchanged), `tap-only` (the press commits, travel is ignored), `slide-only` (no jump: the value moves with the drag from where it started) and `slide-thumb` (only a gesture that starts on the thumb moves it). Both axes use the same relative math, and `update({ interaction })` retunes it. Guard proven red first (tap-only followed to 80), then green for all three modes. npm test exit 0; browser suite 1339 OK, 0 fallos; bundle baseline accepted (+537 B).

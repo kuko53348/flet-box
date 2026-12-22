@@ -4502,6 +4502,11 @@ declare module 'flet-box' {
   export function stopSpeaking(): void;
   /** Reads the device position; resolves `null` when unsupported or refused. */
   export function getLocation(options?: LocationOptions): Promise<LocationPosition | null>;
+  /** Shows a platform notification; resolves `false` when unsupported or refused. */
+  export function notify(
+    title: string,
+    options?: { body?: string; icon?: string; tag?: string; silent?: boolean },
+  ): Promise<boolean>;
 
   /** One media entry: from the device library, or from files handed to the web scan. */
   export interface MediaItem {

@@ -502,7 +502,7 @@ export const sampleUser = () => ({
     color: random.hexColor()
 });''',
 
-    'createModule.web': '''import { share, speak, stopSpeaking, getLocation } from 'flet-box';
+    'createModule.web': '''import { share, speak, stopSpeaking, getLocation, notify } from 'flet-box';
 
 export const sendInvite = () => share({
     title: 'FletBox',
@@ -512,6 +512,7 @@ export const sendInvite = () => share({
 
 export const announce = (message, lang = 'en-US') => speak(message, { rate: 1, lang });
 export const hush = () => stopSpeaking();
+export const ping = (message) => notify('FletBox', { body: message });
 
 export const whereAmI = async () => {
     const position = await getLocation({ enableHighAccuracy: true, timeout: 8000 });

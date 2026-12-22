@@ -69,6 +69,7 @@ export {
   speak,
   stopSpeaking,
   getLocation,
+  notify,
   createList,
   debounce,
   throttle,

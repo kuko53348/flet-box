@@ -61,6 +61,36 @@ export const stopSpeaking = () => {
  * @returns {Promise<{latitude: number, longitude: number, accuracy: number, altitude: number|null, heading: number|null, speed: number|null, timestamp: number}|null>}
  *   `null` when geolocation is unsupported or the reader refuses it.
  */
+/**
+ * Shows a platform notification.
+ *
+ * Asks for permission the first time, and answers `false` instead of
+ * throwing when the platform has no Notification API or the reader refuses.
+ *
+ * @param {string} title
+ * @param {{body?: string, icon?: string, tag?: string, silent?: boolean}} [options={}]
+ * @returns {Promise<boolean>} `true` when it was shown.
+ */
+export const notify = async (title, options = {}) => {
+  if (typeof window === "undefined" || typeof window.Notification !== "function") return false;
+  let permission = window.Notification.permission;
+  if (permission === "default" && typeof window.Notification.requestPermission === "function") {
+    try {
+      permission = await window.Notification.requestPermission();
+    } catch (error) {
+      permission = "denied";
+    }
+  }
+  if (permission !== "granted") return false;
+  try {
+    new window.Notification(String(title), options);
+    return true;
+  } catch (error) {
+    console.warn("[flet-box] notification failed:", error);
+    return false;
+  }
+};
+
 export const getLocation = (options = {}) =>
   new Promise((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {

@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 715132,
-    "gzip": 223626,
-    "brotli": 185808,
+    "raw": 715564,
+    "gzip": 223724,
+    "brotli": 185784,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23417,
@@ -18,7 +18,7 @@
       "src/navigations/Scaffold.js": 9329,
       "src/widgets/CircularChart.js": 9244,
       "src/navigations/Router.js": 9241,
-      "src/index.js": 8860,
+      "src/index.js": 8874,
       "src/widgets/SettingsScreen.js": 8648,
       "src/widgets/Modal.js": 8188,
       "src/widgets/Accordion.js": 7395,
@@ -139,6 +139,7 @@
       "src/widget-factory/tools.js": 1484,
       "src/widget-factory/reactivity.js": 1476,
       "src/widget-factory/deprecations.js": 1474,
+      "src/tools/web.js": 1374,
       "src/widgets/Alert.js": 1331,
       "src/widgets/CheckboxGroup.js": 1331,
       "src/services/RamStore.js": 1305,
@@ -163,7 +164,6 @@
       "src/tools/filter.js": 1005,
       "src/animations/color.js": 999,
       "src/tools/csv.js": 957,
-      "src/tools/web.js": 956,
       "src/tools/breakpoints.js": 853,
       "src/utils/focusScope.js": 838,
       "src/widgets/MediaHeader.js": 827,
@@ -255,7 +255,7 @@
   },
   "demo": {
     "raw": 172746,
-    "gzip": 48955,
-    "brotli": 42318
+    "gzip": 48956,
+    "brotli": 42444
   }
 }

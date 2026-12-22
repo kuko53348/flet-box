@@ -10632,6 +10632,30 @@ async function run() {
     ok(buildQuery({ a: 1, b: null, c: undefined }) === "a=1", "empty values were written");
   });
 
+  await t("tools: notify uses the platform Notification and degrades when refused", async() => {
+    const { notify } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(window, "Notification");
+    const sent = [];
+    class FakeNotification {
+      static permission = "granted";
+      static requestPermission = async() => "granted";
+      constructor(title, options) { sent.push({ title, options }); }
+    }
+    Object.defineProperty(window, "Notification", { configurable: true, value: FakeNotification });
+    try {
+      ok((await notify("Hola", { body: "mundo" })) === true, "notify did not report success");
+      ok(
+        sent.length === 1 && sent[0].title === "Hola" && sent[0].options.body === "mundo",
+        "payload lost: " + JSON.stringify(sent),
+      );
+      FakeNotification.permission = "denied";
+      ok((await notify("Nope")) === false, "a denied permission still reported success");
+    } finally {
+      if (descriptor) Object.defineProperty(window, "Notification", descriptor);
+      else delete window.Notification;
+    }
+  });
+
   await t("tools: buildUrl fills every segment, shares the query codec and throws on a missing param", async() => {
     const { buildUrl } = await import("../src/navigations/Router.js");
     const url = buildUrl("/org/:org/user/:id", { org: "acme", id: "a b" }, { tag: ["x", "y"], skip: null });
