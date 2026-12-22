@@ -4312,6 +4312,29 @@ async function run() {
     compact.remove();
   });
 
+  await t("NavigationRail: labelType decides which destinations show their words", () => {
+    // Ported from Flet's NavigationRail (label_type): ALL, SELECTED or NONE,
+    // while the rail keeps its width and every item its accessible name.
+    const rail = mount(W.NavigationRail({
+      items: [{ icon: "home", label: "Home" }, { icon: "search", label: "Search" }],
+      selectedIndex: 1,
+      labelType: "selected",
+    }));
+    let buttons = [...rail.querySelectorAll("button")];
+    ok(!buttons[0].textContent.includes("Home"), `inactive words "${buttons[0].textContent}"`);
+    ok(buttons[1].textContent.includes("Search"), `active words "${buttons[1].textContent}"`);
+    ok(buttons[0].getAttribute("aria-label") === "Home", "the icon-only item lost its name");
+
+    rail.update({ labelType: "none" });
+    buttons = [...rail.querySelectorAll("button")];
+    ok(buttons.every((b) => !b.textContent.includes("Search")), "a label stayed with labelType none");
+
+    rail.update({ labelType: "all" });
+    buttons = [...rail.querySelectorAll("button")];
+    ok(buttons[0].textContent.includes("Home"), `labels did not come back: "${buttons[0].textContent}"`);
+    rail.remove();
+  });
+
   await t("KanbanBoard moves a card between columns on drop", () => {
     const moves = [];
     const board = mount(

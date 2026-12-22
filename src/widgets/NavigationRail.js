@@ -10,7 +10,7 @@ import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 
-const ITEM_KEYS = ["items", "selectedIndex", "extended"];
+const ITEM_KEYS = ["items", "selectedIndex", "extended", "labelType"];
 
 /**
  * A vertical navigation rail.
@@ -24,6 +24,8 @@ const ITEM_KEYS = ["items", "selectedIndex", "extended"];
  *   index and the item when a destination is pressed.
  * @param {boolean} [props.extended=true] - Shows the labels beside the icons;
  *   `false` is the compact icon rail.
+ * @param {"all"|"selected"|"none"} [props.labelType="all"] - Which destinations
+ *   show their words in extended mode: every one, only the active one, or none.
  * @param {string} [props.label="Pages"] - Accessible name of the navigation.
  * @param {number|string} [props.width] - Rail width; defaults to 232 extended,
  *   72 compact.
@@ -40,6 +42,7 @@ export const NavigationRail = (props = {}) => {
     selectedIndex = 0,
     onSelect,
     extended = true,
+    labelType = "all",
     label = "Pages",
     width,
     header = null,
@@ -54,6 +57,7 @@ export const NavigationRail = (props = {}) => {
     items: Array.isArray(items) ? items : [],
     selectedIndex: Number(selectedIndex) || 0,
     extended: Boolean(extended),
+    labelType: ["all", "selected", "none"].includes(labelType) ? labelType : "all",
   };
 
   const root = WidgetFactory({
@@ -75,6 +79,11 @@ export const NavigationRail = (props = {}) => {
     const active = index === current.selectedIndex;
     const disabled = item.disabled === true;
     const ink = disabled ? colors.textSecondary : active ? activeColor : color;
+    // Extended is the room; labelType decides who uses it. A destination with
+    // no visible words keeps its accessible name.
+    const showLabel =
+      current.extended &&
+      (current.labelType === "all" || (current.labelType === "selected" && active));
     const children = [
       WidgetFactory({
         tag: "span",
@@ -92,7 +101,7 @@ export const NavigationRail = (props = {}) => {
           : null,
       }),
     ];
-    if (current.extended) {
+    if (showLabel) {
       children.push(
         WidgetFactory({
           tag: "span",
@@ -141,7 +150,7 @@ export const NavigationRail = (props = {}) => {
       disabled: disabled || undefined,
       onPress: disabled ? undefined : () => onSelect?. (index, item),
       // Compact keeps the label off screen but not out of the accessibility tree.
-      ...(current.extended ? {} : { "aria-label": String(item.label ?? item.icon ?? "") }),
+      ...(showLabel ? {} : { "aria-label": String(item.label ?? item.icon ?? "") }),
       ...(active ? { "aria-current": "page" } : {}),
       child: children,
     });
@@ -168,6 +177,11 @@ export const NavigationRail = (props = {}) => {
     if (next.items !== undefined) current.items = Array.isArray(next.items) ? next.items : [];
     if (next.selectedIndex !== undefined) current.selectedIndex = Number(next.selectedIndex) || 0;
     if (next.extended !== undefined) current.extended = Boolean(next.extended);
+    if (next.labelType !== undefined) {
+      current.labelType = ["all", "selected", "none"].includes(next.labelType)
+        ? next.labelType
+        : "all";
+    }
     if (next.extended !== undefined && width === undefined) {
       root.style.width = toREM(current.extended ? 232 : 72);
     }

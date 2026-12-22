@@ -166,6 +166,7 @@ DESC = {
     "helper": "Permanent hint shown below the field; an error message takes its place.",
     "divisions": "Snap the value to this many equal parts of the range.",
     "labelPosition": "Where the label sits relative to the control's track.",
+    "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "thumbIcon": "Material icon name painted inside the thumb.",
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",

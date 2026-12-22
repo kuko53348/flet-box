@@ -30,6 +30,7 @@ const rail = NavigationRail({
 | `selectedIndex` | `number` | Index used for the selected. |
 | `onSelect` | `(index: number, item: NavigationRailItem) => void` | Fired when the widget or an option is selected. |
 | `extended` | `boolean` | Extends the FAB to show a label next to the icon. |
+| `labelType` | `'all' \| 'selected' \| 'none'` | Which destinations show their labels in extended mode: all, only the selected one, or none. |
 | `label` | `string` | Label or caption shown near the control. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `header` | `Widget \| null` | The `header` value for the widget. |

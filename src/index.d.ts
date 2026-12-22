@@ -3344,6 +3344,8 @@ declare module 'flet-box' {
     onSelect?: (index: number, item: NavigationRailItem) => void;
     /** `true` shows labels beside the icons; `false` is the compact icon rail. */
     extended?: boolean;
+    /** Which destinations show labels in extended mode. Default `all`. */
+    labelType?: 'all' | 'selected' | 'none';
     /** Accessible name of the navigation. Defaults to `"Pages"`. */
     label?: string;
     width?: number | string;
