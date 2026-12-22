@@ -24,7 +24,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal",
+  "width", "portal", "menuHeight", "menuWidth",
 ];
 
 /**
@@ -77,9 +77,15 @@ export const Dropdown = (inputProps = {}) => {
     optionHoverColor = colors.border, // ← hover background on option
     clearable = false,
     width = "100%",
+    // The panel's own box, independent of the field's width.
+    menuHeight,
+    menuWidth,
     portal = true,
     ...rest
   } = props;
+
+  let currentMenuHeight = menuHeight;
+  let currentMenuWidth = menuWidth;
 
   // onPress is the canonical callback name; onChange is kept as a deprecated alias.
   // Mutable: update({onChange/onPress}) replaces it (it used to be a
@@ -389,7 +395,7 @@ export const Dropdown = (inputProps = {}) => {
   const updateMenuPosition = () => {
     if (!menuElement) return;
     const selectorRect = selector.getBoundingClientRect();
-    const menuHeight = menuElement.offsetHeight;
+    const panelHeight = menuElement.offsetHeight;
     const viewportHeight = window.innerHeight;
 
     let left = selectorRect.left;
@@ -400,17 +406,27 @@ export const Dropdown = (inputProps = {}) => {
 
     let top = selectorRect.bottom + 4;
     let bottom = "auto";
-    if (top + menuHeight > viewportHeight) {
+    if (top + panelHeight > viewportHeight) {
       top = "auto";
       bottom = viewportHeight - selectorRect.top + 4;
       // On a short viewport neither side fits whole: keep the flipped menu
       // on screen instead of letting its top edge run past the viewport.
-      bottom = Math.max(8, Math.min(bottom, viewportHeight - 8 - menuHeight));
+      bottom = Math.max(8, Math.min(bottom, viewportHeight - 8 - panelHeight));
     }
 
     menuElement.style.position = "fixed";
     menuElement.style.left = `${left}px`;
-    menuElement.style.width = `${Math.min(selectorRect.width, window.innerWidth - 16)}px`;
+    const panelWidth =
+      currentMenuWidth !== undefined
+        ? typeof currentMenuWidth === "number"
+          ? toREM(currentMenuWidth)
+          : String(currentMenuWidth)
+        : Math.min(selectorRect.width, window.innerWidth - 16) + "px";
+    menuElement.style.width = toREM(panelWidth);
+    // A wider panel than the field still stays on screen.
+    const paintedWidth = menuElement.offsetWidth || selectorRect.width;
+    const paintedLeft = Math.max(8, Math.min(left, window.innerWidth - 8 - paintedWidth));
+    menuElement.style.left = toREM(paintedLeft + "px");
     if (top !== "auto") {
       menuElement.style.top = `${top}px`;
       menuElement.style.bottom = "auto";
@@ -478,7 +494,12 @@ export const Dropdown = (inputProps = {}) => {
       boxShadow: "0 4px 12px rgba(0,0,0,0.15)",
       // Capped by the viewport too, so the flip calculation above always
       // has a menu that can fit on the shorter side.
-      maxHeight: "min(250px, calc(100vh - 16px))",
+      maxHeight:
+        currentMenuHeight !== undefined
+          ? typeof currentMenuHeight === "number"
+            ? toREM(currentMenuHeight)
+            : String(currentMenuHeight)
+          : "min(250px, calc(100vh - 16px))",
       overflowY: "auto",
       margin: 0,
       padding: 0,
@@ -739,6 +760,19 @@ export const Dropdown = (inputProps = {}) => {
     if (newProps.size !== undefined && sizes[newProps.size]) {
       currentSize = sizes[newProps.size];
       needsDisplayUpdate = true;
+    }
+    if (newProps.menuHeight !== undefined) {
+      currentMenuHeight = newProps.menuHeight;
+      if (menuElement) {
+        menuElement.style.maxHeight =
+          typeof currentMenuHeight === "number"
+            ? toREM(currentMenuHeight)
+            : String(currentMenuHeight);
+      }
+    }
+    if (newProps.menuWidth !== undefined) {
+      currentMenuWidth = newProps.menuWidth;
+      if (menuElement && isOpen) updateMenuPosition();
     }
     if (newProps.onChange !== undefined) changeHandler = newProps.onChange;
     if (newProps.onPress !== undefined) changeHandler = newProps.onPress;

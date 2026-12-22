@@ -179,6 +179,8 @@ DESC = {
     "labelPosition": "Where the label sits relative to the control's track.",
     "toggleable": "Pressing an already selected radio (or switch) clears it.",
     "labelBehavior": "When labels show: always, only the selected one, or never.",
+    "menuHeight": "Height ceiling of the open panel, in framework units or any CSS value.",
+    "menuWidth": "Width of the open panel; defaults to the field's width.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "indicatorShape": "Shape of the active pill: rounded, pill or circle.",
     "groupAlignment": "Where the destinations sit in the free space: -1 top, 0 centre, 1 bottom.",

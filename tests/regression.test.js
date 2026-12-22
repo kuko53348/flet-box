@@ -4301,6 +4301,17 @@ async function run() {
     bar.remove();
   });
 
+  await t("Dropdown: menuHeight and menuWidth size the open panel", () => {
+    const dropdown = mount(W.Dropdown({ options: ["a", "b"], menuHeight: 120, menuWidth: 240 }));
+    dropdown.open();
+    const panel = document.querySelector('[role="listbox"]');
+    ok(panel !== null, "no panel");
+    ok(panel.style.maxHeight === "7.5rem", `maxHeight "${panel.style.maxHeight}"`);
+    ok(panel.style.width === "15rem", `width "${panel.style.width}"`);
+    dropdown.close();
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

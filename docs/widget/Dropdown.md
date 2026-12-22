@@ -38,6 +38,8 @@ const city = Dropdown({
 | `optionHoverColor` | `Color` | Background color of an option while hovered. |
 | `clearable` | `boolean` | Shows a button that clears the field. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
+| `menuHeight` | `number \| string` | Height ceiling of the open panel, in framework units or any CSS value. |
+| `menuWidth` | `number \| string` | Width of the open panel; defaults to the field's width. |
 | `portal` | `boolean` | Renders the dropdown menu in a portal above the page. |
 | `onChange` | `(value: any) => void` | Deprecated alias of `onPress`. |
 | `onPress` | `(value: any) => void` | Called with the chosen value. |

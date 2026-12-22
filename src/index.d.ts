@@ -2133,6 +2133,10 @@ declare module 'flet-box' {
     optionHoverColor?: Color;
     clearable?: boolean;
     width?: number | string;
+    /** Height ceiling of the open panel, in framework units or any CSS value. */
+    menuHeight?: number | string;
+    /** Width of the open panel; defaults to the field's width. */
+    menuWidth?: number | string;
     portal?: boolean;
     /**
      * @deprecated Use `onPress` instead — it receives the same value.

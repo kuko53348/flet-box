@@ -3217,6 +3217,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 345 - Dropdown's menu height and width
+
+The open panel was always the field's width and capped at 250px. `Dropdown` now accepts `menuHeight` (a framework number or any CSS value for the panel's max height) and `menuWidth` (its own width; the panel still clamps to the viewport). Both are live through `update()` while the panel is open. The measured pixel offsets are routed through `toREM`, so the panel keeps scaling with the base font. Guard proven red first (`maxHeight "min(250px, -16px + 100vh)"`), then green. npm test exit 0; browser suite 1333 OK, 0 fallos; bundle baseline accepted (+368 B).
+
 ## Batch 344 - BottomBar's label behavior, and shipped files stop naming another framework
 
 Flet's NavigationBar has `label_behavior` (always/selected/never). `BottomBar` already had `showLabels`; it now accepts `labelBehavior`, which wins when given: labels stay in the DOM and only the selected one is shown in "selected" mode, updated by `setActiveIndex` and by router changes. In the same pass the framework's shipped sources and widget docs stopped attributing features to the framework they were compared against: comments now explain the feature itself (28 mentions removed from `src`, 1 from COMMON_PROPS). The ROADMAP keeps the analysis because it is the audit record. Guard proven red first (inactive label `""`). npm test exit 0; browser suite 1332 OK, 0 fallos; bundle baseline accepted (+252 B).
