@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "helperText", "errorText",
 ];
 
 /**
@@ -69,6 +69,9 @@ export const Dropdown = (inputProps = {}) => {
     disabled = false,
     label,
     error = false,
+    // Words under the field: the helper always, the error while error is on.
+    helperText,
+    errorText,
     variant = "outlined",
     size = "medium",
     borderRadius = 8,
@@ -365,6 +368,25 @@ export const Dropdown = (inputProps = {}) => {
     container.appendChild(labelEl);
   }
   container.appendChild(selector);
+
+  const hint = WidgetFactory({
+    tag: "span",
+    fontSize: 12,
+    marginTop: 4,
+    color: colors.textSecondary,
+    display: "none",
+  });
+  hint.setAttribute("data-fb-dropdown-hint", "");
+  container.appendChild(hint);
+  let currentHelperText = helperText;
+  let currentErrorText = errorText;
+  const paintHint = () => {
+    const message = currentError ? currentErrorText : currentHelperText;
+    hint.textContent = message || "";
+    hint.style.display = message ? "block" : "none";
+    hint.style.color = currentError ? colors.dangerStrong : colors.textSecondary;
+  };
+  paintHint();
 
   // The states that follow these props are set here instead of in the props
   // object, because `update()` patches this child directly and the factory never
@@ -773,6 +795,15 @@ export const Dropdown = (inputProps = {}) => {
     if (newProps.error !== undefined) {
       currentError = newProps.error;
       needsDisplayUpdate = true;
+      paintHint();
+    }
+    if (newProps.helperText !== undefined) {
+      currentHelperText = newProps.helperText;
+      paintHint();
+    }
+    if (newProps.errorText !== undefined) {
+      currentErrorText = newProps.errorText;
+      paintHint();
     }
     if (newProps.variant !== undefined) {
       currentVariant = newProps.variant;

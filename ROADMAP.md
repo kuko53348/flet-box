@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 354 - Dropdown's helper and error text
+
+The field could only mark `error: true`; it had no words under it. `Dropdown` now takes `helperText` (shown by default) and `errorText` (shown while `error` is on, in the readable danger ink), with one hint element that switches between them and repaints through `update()`. Guard proven red first (`no hint element`), then green. npm test exit 0; browser suite 1346 OK, 0 fallos; bundle baseline accepted (+437 B).
+
 ## Batch 353 - The barcode scanner bridge
 
 Camera scanning is the third platform capability and the first one that needed its own surface: `BarcodeScanner` renders a named video preview, asks `getUserMedia` only when `start()` is called (a camera is a permission), detects with the platform's `BarcodeDetector` and reports each new code once through `onScan(value, format)`. `stop()` (and unmount) releases the stream and its tracks. Without the detector or a camera, `start()` resolves `false` and a visible placeholder explains it; a rejected stream or a frame with no code is never thrown. `formats`, `facingMode`, `scanInterval` and the callbacks are live through `update()`. Guard proven red first (`W.BarcodeScanner is not a function`), then green with stubbed detector and camera. npm test exit 0; browser suite 1345 OK, 0 fallos; bundle baseline accepted (+2,087 B).

@@ -2127,6 +2127,10 @@ declare module 'flet-box' {
     disabled?: boolean;
     label?: string;
     error?: boolean;
+    /** Words under the field, shown unless an error replaces them. */
+    helperText?: string;
+    /** Words under the field while `error` is on. */
+    errorText?: string;
     // `text` is not a preset the widget styles — it is the honest name for
     // "no chrome": transparent, borderless, just the label and the chevron,
     // which is how an inline model picker inside a composer is built.

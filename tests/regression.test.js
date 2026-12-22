@@ -4495,6 +4495,19 @@ async function run() {
     }
   });
 
+  await t("Dropdown: helperText and errorText speak under the field", () => {
+    const dropdown = mount(W.Dropdown({ options: ["a"], helperText: "Pick one" }));
+    const hint = dropdown.querySelector("[data-fb-dropdown-hint]");
+    ok(hint !== null, "no hint element");
+    ok(hint.textContent === "Pick one", `helper "${hint.textContent}"`);
+    ok(hint.style.display !== "none", "the helper is hidden");
+    dropdown.update({ error: true, errorText: "Required" });
+    ok(hint.textContent === "Required", `error "${hint.textContent}"`);
+    dropdown.update({ error: false });
+    ok(hint.textContent === "Pick one", `back to helper "${hint.textContent}"`);
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

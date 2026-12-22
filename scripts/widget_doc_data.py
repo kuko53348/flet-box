@@ -184,6 +184,8 @@ DESC = {
     "menuWidth": "Width of the open panel; defaults to the field's width.",
     "enableFilter": "Adds a filter field to the open panel: typing narrows the options.",
     "leadingIcon": "Icon painted before the selected value.",
+    "helperText": "Words under the field, shown unless an error replaces them.",
+    "errorText": "Words under the field while error is on.",
     "labelType": "Which destinations show their labels in extended mode: all, only the selected one, or none.",
     "indicatorShape": "Shape of the active pill: rounded, pill or circle.",
     "groupAlignment": "Where the destinations sit in the free space: -1 top, 0 centre, 1 bottom.",
