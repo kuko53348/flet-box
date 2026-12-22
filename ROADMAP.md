@@ -2751,7 +2751,7 @@ needs one:
 |---|---|---|
 | `TextField` helper / counter / prefix / suffix | `Input` | helper/counter ✅ 301; prefix/suffix + `onSelectionChange` ✅ 302; selectionColor/autocorrect/enableSuggestions ✅ 316; `obscuringCharacter` no (native password mask) |
 | `Slider` divisions / label | `Slider` | `divisions` snap and `valueLabel` bubble ✅ 303; secondary track ✅ 317 |
-| `Switch` label_position / thumb_icon | `Switch` | label side and thumb glyph ✅ 304 |
+| `Switch` label_position / thumb_icon | `Switch` | label side and thumb glyph ✅ 304; off-state and thumb colours ✅ 319 |
 | `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305; `indicatorShape`/`groupAlignment` ✅ 318 |
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
@@ -3207,6 +3207,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 319 - Switch's off-state and thumb colours (Flet parity)
+
+Flet's Switch exposes `inactive_track_color`, `thumb_color` and `inactive_thumb_color`; FletBox hardcoded the off track to the theme grey and the knob to `onSecondary`. `Switch` now accepts all three (and live `activeColor` updates through `update()`) and repaints both halves of both states. Guard proven red first (`on thumb "rgb(255, 255, 255)"`), then green. npm test exit 0; browser suite 1295 OK, 0 fallos; bundle baseline accepted (+464 B).
 
 ## Batch 318 - NavigationRail's indicator shape and group alignment (Flet parity)
 

@@ -32,7 +32,7 @@ const volume = Slider({
 | `height` | `number` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `thumbSize` | `number` | Size of the slider thumb. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
-| `thumbColor` | `Color` | Color used for the thumb. |
+| `thumbColor` | `Color` | Knob colour when the switch is on. |
 | `trackColor` | `Color` | Color of the slider track. |
 | `orientation` | `'horizontal' \| 'vertical'` | Orientation of the widget or control. |
 | `inverted` | `boolean` | Reverses the direction of the control. |

@@ -3719,6 +3719,31 @@ async function run() {
     slider.remove();
   });
 
+  await t("Switch: inactive and thumb colours paint both states", () => {
+    // Ported from Flet's Switch (inactive_track_color / inactive_thumb_color /
+    // thumb_color): the off state was hardcoded to the theme grey.
+    const asCss = (value, key = "backgroundColor") => {
+      const probe = document.createElement("div");
+      probe.style[key] = value;
+      return probe.style[key];
+    };
+    const sw = mount(W.Switch({
+      value: true,
+      activeColor: "#ff0000",
+      inactiveTrackColor: "#00ff00",
+      thumbColor: "#0000ff",
+      inactiveThumbColor: "#ffff00",
+    }));
+    const track = sw.querySelector("[data-fb-switch-track]");
+    const thumb = sw.querySelector("[data-fb-switch-thumb]");
+    ok(track.style.backgroundColor === asCss("#ff0000"), `on track "${track.style.backgroundColor}"`);
+    ok(thumb.style.backgroundColor === asCss("#0000ff"), `on thumb "${thumb.style.backgroundColor}"`);
+    sw.update({ value: false });
+    ok(track.style.backgroundColor === asCss("#00ff00"), `off track "${track.style.backgroundColor}"`);
+    ok(thumb.style.backgroundColor === asCss("#ffff00"), `off thumb "${thumb.style.backgroundColor}"`);
+    sw.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -32,6 +32,9 @@ const darkMode = Switch({
 | `showLabel` | `boolean` | Controls whether the label is shown. |
 | `labelPosition` | `'left' \| 'right'` | Where the label sits relative to the control's track. |
 | `thumbIcon` | `string` | Material icon name painted inside the thumb. |
+| `inactiveTrackColor` | `Color` | Track colour when the switch is off. |
+| `thumbColor` | `Color` | Knob colour when the switch is on. |
+| `inactiveThumbColor` | `Color` | Knob colour when the switch is off; defaults to `thumbColor`. |
 
 ### Common props
 

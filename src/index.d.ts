@@ -2040,6 +2040,12 @@ declare module 'flet-box' {
     labelPosition?: 'left' | 'right';
     /** Material icon name painted inside the thumb. */
     thumbIcon?: string;
+    /** Track colour when off. Defaults to the theme's grey. */
+    inactiveTrackColor?: Color;
+    /** Knob colour when on. */
+    thumbColor?: Color;
+    /** Knob colour when off; defaults to `thumbColor`. */
+    inactiveThumbColor?: Color;
   }
   export function Switch(props: SwitchProps): FletWidget & {
     updateValue(value: boolean): void;

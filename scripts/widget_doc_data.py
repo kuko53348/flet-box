@@ -176,6 +176,9 @@ DESC = {
     "collapsedIconColor": "Icon color while collapsed; falls back to `iconColor`.",
 
     "thumbIcon": "Material icon name painted inside the thumb.",
+    "inactiveTrackColor": "Track colour when the switch is off.",
+    "thumbColor": "Knob colour when the switch is on.",
+    "inactiveThumbColor": "Knob colour when the switch is off; defaults to `thumbColor`.",
 
     "valueLabel": "Value bubble over the thumb while dragging: `true` for the live value, or the text to show.",
     "secondaryTrackValue": "Buffered value painted behind the fill, as on a media bar.",

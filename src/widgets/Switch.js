@@ -19,6 +19,11 @@ export const Switch = (props = {}) => {
     disabled = false,
     size = "medium",
     activeColor = colors.success,
+    // Both halves of both states: the off track and the knob used to be
+    // hardcoded, so an app could not paint them.
+    inactiveTrackColor = colors.gray300,
+    thumbColor = colors.onSecondary,
+    inactiveThumbColor = thumbColor,
     label = null,
     // A switch with no words beside it is a real control (a settings row's
     // trailing toggle); the label is optional, not welded to the track.
@@ -70,9 +75,10 @@ export const Switch = (props = {}) => {
   const updateUI = (newValue) => {
     if (switchContainer) switchContainer.setAttribute("aria-checked", String(Boolean(newValue)));
     if (switchRef) {
-      switchRef.style.backgroundColor = newValue ? activeColor : colors.gray300;
+      switchRef.style.backgroundColor = newValue ? activeColor : inactiveTrackColor;
     }
     if (knobRef) {
+      knobRef.style.backgroundColor = newValue ? thumbColor : inactiveThumbColor;
       knobRef.style.transform = newValue ? `translateX(${travel()})` : "translateX(0)";
     }
   };
@@ -85,7 +91,7 @@ export const Switch = (props = {}) => {
   const knob = WidgetFactory({
     width: sz.knob,
     height: sz.knob,
-    backgroundColor: colors.onSecondary,
+    backgroundColor: thumbColor,
     borderRadius: "50%",
     display: "flex",
     alignItems: "center",
@@ -102,7 +108,7 @@ export const Switch = (props = {}) => {
   const track = WidgetFactory({
     width: sz.width,
     height: sz.height,
-    backgroundColor: internalValue ? activeColor : colors.gray300,
+    backgroundColor: internalValue ? activeColor : inactiveTrackColor,
     borderRadius: PILL,
     display: "flex",
     alignItems: "center",
@@ -214,7 +220,7 @@ export const Switch = (props = {}) => {
     }
   };
 
-  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel", "labelPosition", "thumbIcon"], (next) => {
+  composeUpdate(switchContainer, ["value", "disabled", "onPress", "onToggle", "label", "showLabel", "labelPosition", "thumbIcon", "activeColor", "inactiveTrackColor", "thumbColor", "inactiveThumbColor"], (next) => {
     if (next.value !== undefined) {
       internalValue = Boolean(next.value);
       updateUI(internalValue);
@@ -241,6 +247,18 @@ export const Switch = (props = {}) => {
     if (next.thumbIcon !== undefined) {
       currentThumbIcon = next.thumbIcon;
       paintThumbIcon();
+    }
+    if (
+      next.activeColor !== undefined ||
+      next.inactiveTrackColor !== undefined ||
+      next.thumbColor !== undefined ||
+      next.inactiveThumbColor !== undefined
+    ) {
+      if (next.activeColor !== undefined) activeColor = next.activeColor;
+      if (next.inactiveTrackColor !== undefined) inactiveTrackColor = next.inactiveTrackColor;
+      if (next.thumbColor !== undefined) thumbColor = next.thumbColor;
+      if (next.inactiveThumbColor !== undefined) inactiveThumbColor = next.inactiveThumbColor;
+      updateUI(internalValue);
     }
     if (switchContainer._originalProps) switchContainer._originalProps.onPress = handleClick;
   });
