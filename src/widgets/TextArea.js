@@ -33,7 +33,7 @@ import { colors } from "../utils/themes.js";
  * @returns {HTMLElement} The root, with `getValue()`, `setValue()` and `focus()`.
  */
 export const TextArea = (props = {}) => {
-  const {
+  let {
     value = "",
     placeholder = "",
     label = null,
@@ -44,6 +44,9 @@ export const TextArea = (props = {}) => {
     disabled = false,
     readOnly = false,
     autoResize = false,
+    // Bounds for the grown field, in lines.
+    minLines,
+    maxLines,
     resize = "vertical",
     ariaLabel,
     ...rest
@@ -80,9 +83,23 @@ export const TextArea = (props = {}) => {
     backgroundColor: colors.surface,
   });
 
+  /** One rendered line, read from the field and falling back to its type. */
+  const lineHeightOf = () => {
+    const style = typeof getComputedStyle === "function" ? getComputedStyle(field) : null;
+    const parsed = parseFloat(style?.lineHeight);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+    const fontSize = parseFloat(style?.fontSize) || 16;
+    return fontSize * 1.4;
+  };
+
   const grow = () => {
     field.style.height = "auto";
-    field.style.height = `${field.scrollHeight}px`;
+    const line = lineHeightOf();
+    const floor = minLines === undefined ? 0 : Math.max(0, Number(minLines) || 0) * line;
+    const ceiling = maxLines === undefined ? Infinity : Math.max(0, Number(maxLines) || 0) * line;
+    field.style.height = Math.min(Math.max(field.scrollHeight, floor), ceiling) + "px";
+    // Past the ceiling the field scrolls instead of growing.
+    field.style.overflowY = field.scrollHeight > ceiling ? "auto" : "hidden";
   };
 
   const counter = limit !== null ? Text({ text: "", size: 12, color: colors.textSecondary, alignSelf: "flex-end" }) : null;
@@ -134,7 +151,12 @@ export const TextArea = (props = {}) => {
   };
   root.focus = () => field.focus();
 
-  composeUpdate(root, ["value", "disabled", "readOnly"], (next) => {
+  composeUpdate(root, ["value", "disabled", "readOnly", "minLines", "maxLines"], (next) => {
+    if (next.minLines !== undefined) minLines = next.minLines;
+    if (next.maxLines !== undefined) maxLines = next.maxLines;
+    if (next.minLines !== undefined || next.maxLines !== undefined) {
+      if (autoResize) grow();
+    }
     if (next.value !== undefined) root.setValue(next.value);
     if (next.disabled !== undefined) field.disabled = Boolean(next.disabled);
     if (next.readOnly !== undefined) field.readOnly = Boolean(next.readOnly);

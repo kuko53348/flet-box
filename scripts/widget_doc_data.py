@@ -843,6 +843,8 @@ WIDGET_DESC = {
         "autoResize": "Grow with the content instead of keeping the rows height.",
         "resize": "Native resize handle: none, both, horizontal or vertical.",
         "rows": "Visible lines when the field is empty (the native textarea attribute).",
+        "minLines": "Minimum height of an auto-resizing field, in lines.",
+        "maxLines": "Maximum height of an auto-resizing field, in lines (it scrolls past it).",
         "label": "Visible label above the box; it also names the field for a screen reader.",
     },
     "TagInput": {

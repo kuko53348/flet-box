@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 399 - TextArea's line bounds
+
+autoResize grew the field with its content and nothing could stop it: `minLines` and `maxLines` now floor and cap the computed height (measured from the field's own line height, with a type-size fallback) and the field switches to scrolling once the content passes the ceiling. `update({ minLines }/{ maxLines })` re-grows a live field. Guard proven red first (`capped 964 vs 964`), then green by comparing a bounded field with an unbounded one for a long and a short text. npm test exit 0; browser suite 1395 OK, 0 fallos; bundle baseline accepted (+506 B).
+
 ## Batch 398 - The face-detection example
 
 `docs/examples/face-detection/` is the first showcase app built on the vision seam: `app.js` wires `Camera` + `vision.watch` to a MediaPipe FaceDetector task and paints clamped boxes over the preview, `faceBoxes.js` is the pure mapping from detections to boxes (score filter, both ends clamped to the frame), and `index.html` loads the runtime (CDN by default) with a README on where the wasm and the .task model go. It lives under docs because the repo's structure only accepts src/bin/scripts/tests/tools/docs. The mapping is guarded in the browser suite: a fake result with an out-of-frame box and a low score. Guard proven red first (module missing), then green. npm test exit 0; browser suite 1394 OK, 0 fallos; no bundle change (the example is not in the app entry graph). The end-to-end run still needs the MediaPipe runtime and model assets.

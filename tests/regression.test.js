@@ -5540,6 +5540,24 @@ async function run() {
     ok(boxes[1].x === 0 && boxes[1].w === 40, "clamped " + JSON.stringify(boxes[1]));
   });
 
+  await t("TextArea bounds its auto-resize with minLines and maxLines", () => {
+    const longText = Array.from({ length: 40 }, (_, i) => "line " + i).join("\n");
+    const heightOf = (options, text) => {
+      // One row, so the content - not the default four-row box - decides.
+      const area = mount(W.TextArea({ autoResize: true, rows: 1, ...options }));
+      area.setValue(text);
+      const height = parseFloat(area.querySelector("textarea").style.height) || 0;
+      area.remove();
+      return height;
+    };
+    const unboundedLong = heightOf({}, longText);
+    const cappedLong = heightOf({ maxLines: 2 }, longText);
+    ok(cappedLong > 0 && cappedLong < unboundedLong, `capped ${cappedLong} vs ${unboundedLong}`);
+    const unboundedShort = heightOf({}, "one line");
+    const flooredShort = heightOf({ minLines: 3 }, "one line");
+    ok(flooredShort > unboundedShort, `floored ${flooredShort} vs ${unboundedShort}`);
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

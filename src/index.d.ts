@@ -1344,6 +1344,10 @@ declare module 'flet-box' {
   };
 
   export interface TextAreaProps extends CommonProps {
+    /** Minimum height of an auto-resizing field, in lines. */
+    minLines?: number;
+    /** Maximum height of an auto-resizing field, in lines (it scrolls past it). */
+    maxLines?: number;
     value?: string;
     placeholder?: string;
     /** Visible label above the box. */

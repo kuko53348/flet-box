@@ -22,6 +22,8 @@ const notes = TextArea({
 
 | Prop | Type | Description |
 | --- | --- | --- |
+| `minLines` | `number` | Minimum height of an auto-resizing field, in lines. |
+| `maxLines` | `number` | Maximum height of an auto-resizing field, in lines (it scrolls past it). |
 | `value` | `string` | Current value controlled by the widget. |
 | `placeholder` | `string` | Fallback text shown while the ad is unavailable. |
 | `label` | `string \| null` | Visible label above the box; it also names the field for a screen reader. |
