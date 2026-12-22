@@ -4777,6 +4777,10 @@ declare module 'flet-box' {
     storageEstimate(): Promise<{ usage: number; quota: number; available: number } | null>;
     /** Asks the platform to keep this origin's storage; false when unsupported or refused. */
     persistStorage(): Promise<boolean>;
+    /** Whether the page is visible (not in a hidden tab or minimized window). */
+    isVisible(): boolean;
+    /** Subscribes to the page becoming visible or hidden; returns the unsubscribe. */
+    onVisibilityChange(callback: (visible: boolean) => void): () => void;
     /** Subscribes to battery changes; returns the unsubscribe. */
     onBatteryChange(callback: (battery: {
       level: number;

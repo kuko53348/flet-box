@@ -5129,6 +5129,27 @@ async function run() {
     }
   });
 
+  await t("tools: device visibility reports and unsubscribes", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(document, "hidden");
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    const seen = [];
+    const stop = device.onVisibilityChange((visible) => seen.push(visible));
+    ok(device.isVisible() === false, "isVisible ignored document.hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    document.dispatchEvent(new Event("visibilitychange"));
+    stop();
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+    ok(
+      seen.length === 2 && seen[0] === false && seen[1] === true,
+      "visibility " + JSON.stringify(seen),
+    );
+    if (descriptor) Object.defineProperty(document, "hidden", descriptor);
+    else delete document.hidden;
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

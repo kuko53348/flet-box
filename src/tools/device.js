@@ -430,6 +430,27 @@ export const device = {
     }
   },
 
+  /**
+   * Whether the page is visible (not in a hidden tab or minimized window).
+   *
+   * @returns {boolean}
+   */
+  isVisible: () => (typeof document === "undefined" ? true : !document.hidden),
+
+  /**
+   * Subscribes to the page becoming visible or hidden: the moment a player
+   * should pause, a poll should stop, or a refresh should run.
+   *
+   * @param {(visible: boolean) => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onVisibilityChange: (callback) => {
+    if (typeof document === "undefined") return () => {};
+    const handler = () => callback(!document.hidden);
+    document.addEventListener("visibilitychange", handler);
+    return () => document.removeEventListener("visibilitychange", handler);
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

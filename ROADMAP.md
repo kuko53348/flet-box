@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 383 - Page visibility
+
+A player that keeps playing in a hidden tab, or a poll that keeps asking, is the usual bug. `isVisible()` reads document.hidden and `onVisibilityChange(callback)` subscribes to visibilitychange with the boolean already resolved, returning the unsubscribe. Methods of `device`, so the helper count does not move. Guard proven red first (`device.onVisibilityChange is not a function`), then green across hidden → visible and the unsubscribe. npm test exit 0; browser suite 1377 OK, 0 fallos; bundle baseline accepted (+254 B).
+
 ## Batch 382 - Storage space and persistence
 
 The storage services could save but not say how much room there was: `storageEstimate()` reads the Storage API and reports usage, quota and what is left (null where it cannot estimate), and `persistStorage()` asks the platform to keep the origin's data instead of evicting it (false when unsupported or refused). Methods of `device`, so the helper count does not move. Guard proven red first (`device.storageEstimate is not a function`), then green with a stubbed Storage API (the numbers, the persist answer) and the unsupported case. npm test exit 0; browser suite 1376 OK, 0 fallos; bundle baseline accepted (+449 B).
