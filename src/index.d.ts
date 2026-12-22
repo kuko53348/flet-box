@@ -1685,6 +1685,12 @@ declare module 'flet-box' {
     maxLength?: number;
     /** Native `autocomplete` attribute (`"off"` by default; pass `"on"`, `"email"`, … for autofill). */
     autocomplete?: string;
+    /** Native autocorrect hint (`autocorrect` attribute; honoured by Safari). */
+    autocorrect?: boolean;
+    /** Whether the platform offers spelling suggestions (`spellcheck`). */
+    enableSuggestions?: boolean;
+    /** Background of the selected text (a `::selection` rule scoped to the field). */
+    selectionColor?: Color;
     iconLeft?: string;
     iconRight?: string;
     iconColor?: Color;

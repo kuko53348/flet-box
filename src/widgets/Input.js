@@ -9,6 +9,7 @@ import { TAP_MINIMUM } from "../tools/index.js";
 import { Icon } from "./Icon.js";
 import { TextInputValidator } from "../utils/TextInputValidator.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { injectStyle } from "../utils/styleInjector.js";
 
 /**
  * @typedef {Object} InputProps
@@ -117,6 +118,11 @@ export const Input = (props = {}) => {
     // is writing now — token fields especially. Callers who want
     // autofill (login forms) pass autocomplete="on" explicitly.
     autocomplete = "off",
+    // Flet's TextField spellings: the platform's autocorrect hint, whether it
+    // offers suggestions, and the colour of the selected text.
+    autocorrect,
+    enableSuggestions,
+    selectionColor,
 
     onInput,
     onChange,
@@ -490,7 +496,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -567,6 +573,31 @@ export const Input = (props = {}) => {
       if (props.onSelectionChange !== undefined) {
         onSelectionChange = props.onSelectionChange;
         delete container._originalProps.onSelectionChange;
+      }
+      if (props.autocorrect !== undefined) {
+        autocorrect = props.autocorrect;
+        if (inputElement) {
+          inputElement.setAttribute("autocorrect", autocorrect ? "on" : "off");
+        }
+        delete container._originalProps.autocorrect;
+      }
+      if (props.enableSuggestions !== undefined) {
+        enableSuggestions = props.enableSuggestions;
+        if (inputElement) inputElement.spellcheck = Boolean(enableSuggestions);
+        delete container._originalProps.enableSuggestions;
+      }
+      if (props.selectionColor !== undefined) {
+        selectionColor = props.selectionColor;
+        if (inputElement) {
+          if (selectionColor === null || selectionColor === undefined) {
+            inputElement.removeAttribute("data-fb-selection");
+            inputElement.style.removeProperty("--fb-selection-color");
+          } else {
+            inputElement.setAttribute("data-fb-selection", "");
+            inputElement.style.setProperty("--fb-selection-color", selectionColor);
+          }
+        }
+        delete container._originalProps.selectionColor;
       }
     },
   );
@@ -661,6 +692,22 @@ export const Input = (props = {}) => {
   inputElement = document.createElement("input");
   inputElement.id = fieldId;
   inputElement.autocomplete = autocomplete;
+  if (autocorrect !== undefined) {
+    inputElement.setAttribute("autocorrect", autocorrect ? "on" : "off");
+  }
+  if (enableSuggestions !== undefined) {
+    inputElement.spellcheck = Boolean(enableSuggestions);
+  }
+  if (selectionColor !== undefined && selectionColor !== null) {
+    // ::selection is a pseudo-element, not an inline declaration: one shared rule
+    // reads the custom property each field sets for itself.
+    injectStyle(
+      "fletbox-input-selection",
+      "[data-fb-selection]::selection { background-color: var(--fb-selection-color); }",
+    );
+    inputElement.setAttribute("data-fb-selection", "");
+    inputElement.style.setProperty("--fb-selection-color", selectionColor);
+  }
   inputElement.type = type;
   inputElement.placeholder = placeholder || "";
   inputElement.disabled = disabled || false;

@@ -2749,7 +2749,7 @@ needs one:
 
 | Flet | FletBox | Next step |
 |---|---|---|
-| `TextField` helper / counter / prefix / suffix | `Input` | helper/counter ✅ 301; prefix/suffix slots and `onSelectionChange` ✅ 302 |
+| `TextField` helper / counter / prefix / suffix | `Input` | helper/counter ✅ 301; prefix/suffix + `onSelectionChange` ✅ 302; selectionColor/autocorrect/enableSuggestions ✅ 316; `obscuringCharacter` no (native password mask) |
 | `Slider` divisions / label | `Slider` | `divisions` snap and `valueLabel` bubble ✅ 303 |
 | `Switch` label_position / thumb_icon | `Switch` | label side and thumb glyph ✅ 304 |
 | `NavigationRail` extended / label_type / leading | `NavigationRail` | extended + header/footer already there; `labelType` ✅ 305 |
@@ -3207,6 +3207,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 316 - Input's selection colour, autocorrect and suggestions (Flet parity)
+
+Flet's TextField exposes `selection_color`, `autocorrect` and `enable_suggestions`. `Input` now maps `autocorrect` to the attribute, `enableSuggestions` to `spellcheck`, and `selectionColor` to a shared `[data-fb-selection]::selection` rule reading a per-field custom property (injected once by the new `injectStyle` in `styleInjector`). All three are live through `update()`. `obscuringCharacter` is not ported: a native password field's mask character cannot be changed without replacing the field, which would break password managers. Guard proven red first (`autocorrect "null"`), then green. npm test exit 0; browser suite 1292 OK, 0 fallos; bundle baseline accepted (+1,095 B).
 
 ## Batch 315 - CommonProps covers the generic registry surface (§3.3)
 

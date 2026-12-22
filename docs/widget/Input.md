@@ -38,6 +38,9 @@ const name = Input({
 | `validation` | `'none' \| 'letters' \| 'numbers' \| 'email' \| 'alphanumeric' \| 'safe' \| 'custom'` | Built-in validation rule, such as `email` or `numbers`. |
 | `maxLength` | `number` | Maximum number of characters accepted. |
 | `autocomplete` | `string` | The `autocomplete` value for the widget. |
+| `autocorrect` | `boolean` | Native autocorrect hint; maps to the `autocorrect` attribute. |
+| `enableSuggestions` | `boolean` | Whether the platform offers spelling suggestions; maps to `spellcheck`. |
+| `selectionColor` | `Color` | Background of the selected text, through a scoped `::selection` rule. |
 | `iconLeft` | `string` | Icon shown to the left of the label. |
 | `iconRight` | `string` | Icon shown to the right of the label. |
 | `iconColor` | `Color` | Color of the field icons. |

@@ -60,4 +60,27 @@ export function injectKeyframes(name, frames, styleId) {
   document.head.appendChild(style);
 }
 
+/** Stylesheet ids already injected in this document. */
+const injectedStyles = new Set();
+
+/**
+ * Injects a plain stylesheet once per document, the way {@link injectKeyframes}
+ * does for animations. A widget that needs a pseudo-element rule
+ * (`::selection`, `::placeholder`) cannot write it inline, and each widget
+ * appending its own `<style>` duplicated tags and made ownership unclear.
+ *
+ * @param {string} id - The `<style>` id, also the key of the once-only check.
+ * @param {string} css - The stylesheet text.
+ * @returns {void}
+ */
+export function injectStyle(id, css) {
+  if (injectedStyles.has(id) || typeof document === "undefined") return;
+  injectedStyles.add(id);
+  if (document.getElementById(id)) return;
+  const style = document.createElement("style");
+  style.id = id;
+  style.textContent = css;
+  document.head.appendChild(style);
+}
+
 export default injectKeyframes;

@@ -3674,6 +3674,35 @@ async function run() {
     right.remove();
   });
 
+  await t("Input: selectionColor, autocorrect and enableSuggestions reach the field", () => {
+    // Ported from Flet's TextField (selection_color / autocorrect /
+    // enable_suggestions). The native password mask has no HTML equivalent,
+    // so obscuringCharacter stays out.
+    const field = mount(W.Input({
+      selectionColor: "#ff0000",
+      autocorrect: false,
+      enableSuggestions: false,
+    }));
+    const native = field._input;
+    ok(native.getAttribute("autocorrect") === "off", `autocorrect "${native.getAttribute("autocorrect")}"`);
+    ok(native.spellcheck === false, `spellcheck ${native.spellcheck}`);
+    ok(
+      native.style.getPropertyValue("--fb-selection-color") !== "",
+      "the selection colour never reached the field",
+    );
+    ok(
+      [...document.querySelectorAll("style")].some((style) =>
+        (style.textContent || "").includes("--fb-selection-color"),
+      ),
+      "the ::selection rule was not injected",
+    );
+    field.update({ autocorrect: true, enableSuggestions: true, selectionColor: "#00ff00" });
+    ok(native.getAttribute("autocorrect") === "on", "autocorrect did not update");
+    ok(native.spellcheck === true, "enableSuggestions did not update");
+    ok(native.style.getPropertyValue("--fb-selection-color") === "#00ff00", "selectionColor did not update");
+    field.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
