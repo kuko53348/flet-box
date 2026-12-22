@@ -3392,6 +3392,8 @@ declare module 'flet-box' {
     items: MenuItem[];
     /** Words shown on the trigger instead of the icon. */
     triggerText?: string;
+    /** Open a nested group when the pointer enters it. Default `true`; set `false` on touch. */
+    openSubmenusOnHover?: boolean;
     /** Accessible name of the trigger and of the menu it opens. */
     label?: string;
     icon?: string;

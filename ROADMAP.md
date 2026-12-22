@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 374 - Menu's hover opt-out
+
+A nested group opened on hover, which is right for a mouse and wrong on a touch surface where the emulated hover opens what the reader never asked for. `Menu` now takes `openSubmenusOnHover` (default true, so nothing changes): with false only a click or the keyboard opens a group, and `update()` toggles it live. Guard proven red first (hover opened the submenu), then green with the click still opening it. npm test exit 0; browser suite 1369 OK, 0 fallos; bundle baseline accepted (+104 B).
+
 ## Batch 373 - The absent-means-unchanged contract, and dirty-key tracking
 
 `assignProps` treated every application as complete: a prop it was not given had its listener removed and its implicit transition cleared, so a partial pass could never be safe (a Checkbox stopped toggling). Now an absent event or `animate` is left alone; explicit removal is what clears them (`clearRemovedProp` handles events, including the click property, and the animate transition, with `claimedTargets` protecting a target another surviving alias still owns). `update()` then takes the fast path it could not take before: a patch made only of plain style props is processed by itself, not merged with every other prop; anything coupled (specials, events, text, removals, children, background family) still takes the full pass. Guards proven red first (a subset apply dropped the handler and the transition; a one-prop patch processed the whole set), then green. npm test exit 0; browser suite 1368 OK, 0 fallos; bundle baseline accepted (+820 B).

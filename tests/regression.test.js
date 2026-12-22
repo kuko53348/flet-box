@@ -4876,6 +4876,39 @@ async function run() {
     field.remove();
   });
 
+  await t("Menu: hover can be told not to open a submenu", async() => {
+    // Hover-open is right for a mouse and wrong for a touch surface, where the
+    // emulated hover opens a group the reader never asked for.
+    const menu = mount(W.Menu({
+      label: "Actions",
+      openSubmenusOnHover: false,
+      items: [{ text: "More", items: [{ text: "Child A" }] }],
+    }));
+    menu.open();
+    await wait(30);
+    const parent = [...document.querySelectorAll('[role="menuitem"]')].find((row) =>
+      row.textContent.includes("More"),
+    );
+    parent.dispatchEvent(new MouseEvent("mouseenter"));
+    await wait(10);
+    ok(
+      ![...document.querySelectorAll('[role="menuitem"]')].some(
+        (row) => row.textContent.includes("Child A") && row.getClientRects().length > 0,
+      ),
+      "hover opened the submenu",
+    );
+    parent.click();
+    await wait(10);
+    ok(
+      [...document.querySelectorAll('[role="menuitem"]')].some(
+        (row) => row.textContent.includes("Child A") && row.getClientRects().length > 0,
+      ),
+      "click did not open the submenu",
+    );
+    menu.close();
+    menu.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

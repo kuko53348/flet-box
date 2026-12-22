@@ -27,6 +27,7 @@ const MENU_PROP_KEYS = [
   "align",
   "icon",
   "triggerText",
+  "openSubmenusOnHover",
   "portal",
   "bgColor",
   "borderRadius",
@@ -52,6 +53,8 @@ export const Menu = (inputProps = {}) => {
     icon = "more_vert",
     // Words instead of the icon: what a menubar trigger needs.
     triggerText,
+    // A group opens on hover for a mouse; a touch surface should say no.
+    openSubmenusOnHover = true,
     width = 200,
     align = "end",
     disabled = false,
@@ -237,7 +240,9 @@ export const Menu = (inputProps = {}) => {
         if (!itemDisabled && item.focusOnHover) row.focus();
         if (!itemDisabled) row.style.backgroundColor = colors.border;
         // Hover opens a submenu, like a desktop menubar.
-        if (!itemDisabled && item.items && item.items.length) setGroupOpen(row, true);
+        if (!itemDisabled && openSubmenusOnHover && item.items && item.items.length) {
+          setGroupOpen(row, true);
+        }
       };
       row.onmouseleave = () => {
         row.style.backgroundColor = "transparent";
@@ -464,6 +469,9 @@ export const Menu = (inputProps = {}) => {
       if (panel)
         panel.style.borderRadius =
           typeof borderRadius === "number" ? toREM(borderRadius) : borderRadius;
+    }
+    if (newProps.openSubmenusOnHover !== undefined) {
+      openSubmenusOnHover = Boolean(newProps.openSubmenusOnHover);
     }
     if (newProps.triggerText !== undefined) {
       triggerText = newProps.triggerText;

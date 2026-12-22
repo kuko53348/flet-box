@@ -238,6 +238,7 @@ DESC = {
     "onReorder": "Called with the old and new index after a row is moved.",
     "menus": "One menu per entry: label, items and optional panel options.",
     "triggerText": "Words shown on the trigger instead of the icon.",
+    "openSubmenusOnHover": "Open a nested group when the pointer enters it.",
     "handleColor": "Ink of the drag handle.",
 
     "index": "The slide to show; an update moves the carousel.",
