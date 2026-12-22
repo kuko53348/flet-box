@@ -1966,8 +1966,34 @@ async function run() {
     setN(1);
     await wait(150);
     const box2 = root.querySelector("#scroll-box");
-    ok(box2 && box2 !== box1, "the tree was not rebuilt");
+    ok(box2 && box2 === box1, "the tree was rebuilt instead of adopted");
     ok(Math.abs(box2.scrollTop - 120) <= 2, `scrollTop lost across re-render: ${box2?.scrollTop}`);
+    handle?.destroy?. ();
+    root.remove();
+  });
+
+  await t("runApp: a value-only re-render adopts the tree instead of rebuilding it", async() => {
+    const root = document.createElement("div");
+    root.id = "reconcile-root";
+    document.body.appendChild(root);
+    let setter = null;
+    const App = () => {
+      const [n, setN] = useState("reconcileN", 0);
+      setter = setN;
+      return W.Column({
+        children: [W.Text({ text: "N=" + n }), W.Input({ placeholder: "type" })],
+      });
+    };
+    const handle = runApp(App, "reconcile-root");
+    await wait(80);
+    const first = root.querySelector("input");
+    ok(first !== null, "the field was not built");
+    first.value = "hola";
+    setter(1);
+    await wait(150);
+    const now = root.querySelector("input");
+    ok(now === first, "the field was rebuilt instead of adopted");
+    ok(now.value === "hola", `the typed value was lost: "${now.value}"`);
     handle?.destroy?. ();
     root.remove();
   });
@@ -11008,7 +11034,11 @@ async function run() {
         overlay = modal.getElement();
         modal.open();
       }
-      return W.Container({ child: W.Text({ text: `n${n}` }) });
+      // A structural change on purpose: the point is what a REBUILD does to
+      // a portal, and a same-shape render is now adopted instead.
+      return n.valueOf() === 0
+        ? W.Container({ child: W.Text({ text: `n${n}` }) })
+        : W.Column({ child: W.Text({ text: `n${n}` }) });
     };
     const app = runApp(App, "portal-root");
     await wait(60);

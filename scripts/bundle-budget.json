@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 727554,
-    "gzip": 227685,
-    "brotli": 189054,
+    "raw": 728780,
+    "gzip": 228086,
+    "brotli": 189280,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -38,12 +38,12 @@
       "src/widgets/DraggBox.js": 5662,
       "src/navigations/Tabs.js": 5555,
       "src/widgets/Stepper.js": 5343,
+      "src/core/runApp.js": 5115,
       "src/animations/animate.js": 5014,
       "src/widgets/Rating.js": 4944,
       "src/tools/jsTokenize.js": 4922,
       "src/widgets/CircularBar.js": 4903,
       "src/widgets/ProgressBar.js": 4871,
-      "src/core/runApp.js": 4840,
       "src/widgets/MultiSelect.js": 4394,
       "src/navigations/CollapsibleSideBar.js": 4367,
       "src/widgets/FilePicker.js": 4339,
@@ -166,6 +166,7 @@
       "src/tools/filter.js": 1005,
       "src/animations/color.js": 999,
       "src/tools/csv.js": 957,
+      "src/core/reconcile.js": 935,
       "src/tools/breakpoints.js": 853,
       "src/utils/focusScope.js": 838,
       "src/widgets/MenuBar.js": 831,
@@ -206,9 +207,9 @@
       "src/animations/animateList.js": 549,
       "src/navigations/shellNav.js": 529,
       "src/navigations/AppShell.js": 526,
+      "src/widget-factory/addChildren.js": 524,
       "src/services/toast.js": 524,
       "src/tools/gradient.js": 510,
-      "src/widget-factory/addChildren.js": 508,
       "src/widgets/AnimatedSwitcher.js": 503,
       "src/tools/dimensions.js": 498,
       "src/helpers/afterTransition.js": 492,
@@ -256,8 +257,8 @@
     }
   },
   "demo": {
-    "raw": 173894,
-    "gzip": 49307,
-    "brotli": 42735
+    "raw": 175151,
+    "gzip": 49718,
+    "brotli": 43039
   }
 }

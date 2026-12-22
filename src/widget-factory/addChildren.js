@@ -76,6 +76,22 @@ export const addChildren = (parent, children, options = {}) => {
  *   removed.
  * @returns {Array<Node>} The nodes that were taken out.
  */
+/**
+ * Whether a node was attached through props (`child`/`children`) rather than
+ * built by the widget itself.
+ *
+ * @param {Node} node
+ * @returns {boolean}
+ */
+export const isPropChild = (node) => PROP_CHILDREN.has(node);
+
+/**
+ * Removes the children that were previously appended via props (i.e. tracked in
+ * `PROP_CHILDREN`) and **returns them**, so a caller can put them back.
+ *
+ * @param {HTMLElement} parent
+ * @returns {Array<Node>}
+ */
 export const takePropChildren = (parent) => {
   const taken = [];
 

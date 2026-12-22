@@ -12,9 +12,10 @@ import { setGlobalRender } from "../tools/useState.js";
 import { beginRenderPass, endRenderPass } from "../widget-factory/reactiveValue.js";
 import { renderFailure } from "../utils/errorBoundary.js";
 import { ensureErrorReporter } from "../services/errorReporter.js";
-import { takePortals } from "./portals.js";
+import { registerPortal, takePortals } from "./portals.js";
+import { reconcileTree } from "./reconcile.js";
 import { captureScroll } from "../helpers/captureScroll.js";
-import { detachKeptScreens, clearKeptScreens, pruneKeptScreens, beginKeptRebuild, endKeptRebuild } from "./keepAlive.js";
+import { detachKeptScreens, clearKeptScreens, pruneKeptScreens, beginKeptRebuild, endKeptRebuild, keptScreens } from "./keepAlive.js";
 
 /**
  * Callbacks that run after the app tree is painted.
@@ -301,16 +302,11 @@ export const runApp = (
       ? captureScroll(currentMainContainer)
       : null;
 
-    if (currentMainContainer) {
-      // keepAlive screens belong to the app, not to this tree: they leave it
-      // before its cleanup runs and the next shell re-appends them.
-      beginKeptRebuild();
-      detachKeptScreens();
-      teardownTree(currentMainContainer);
-      if (currentMainContainer.parentNode) currentMainContainer.remove();
-      currentMainContainer = null;
-    }
-    teardownPortals();
+    // The tree is built BEFORE the old one is torn down, so a render that only
+    // changed values can adopt it (see ./reconcile.js). The portals leave the
+    // registry first: the old tree's overlays must survive a reuse, and the
+    // ones this build creates must not be mistaken for them.
+    const previousPortals = takePortals();
 
     // Wrap the component call in a render pass. A reactive value the component
     // reads *here* — a template literal, a conditional, a list — is a structural
@@ -336,6 +332,20 @@ export const runApp = (
     // still counts as a failure: the flag, not the value, decides.
     dismissSplash();
     if (failed) {
+      // What the failed build left registered goes; the old tree and its
+      // portals go too, exactly as a failed rebuild did before.
+      teardownPortals();
+      if (currentMainContainer) {
+        beginKeptRebuild();
+        detachKeptScreens();
+        teardownTree(currentMainContainer);
+        if (currentMainContainer.parentNode) currentMainContainer.remove();
+        currentMainContainer = null;
+      }
+      for (const portal of previousPortals) {
+        teardownTree(portal);
+        if (portal.parentNode) portal.parentNode.removeChild(portal);
+      }
       renderFailure(root, failure, { widgetName: "App", phase: "app" });
       return;
     }
@@ -355,6 +365,38 @@ export const runApp = (
       transition: "background-color 0.3s ease, color 0.3s ease",
       child: appContent,
     });
+
+    // Same shape: adopt the new values into the tree on screen instead of
+    // throwing it away (focus, scroll and widget state survive).
+    if (
+      currentMainContainer &&
+      keptScreens().length === 0 &&
+      reconcileTree(currentMainContainer, mainContainer)
+    ) {
+      // The built tree was never inserted: release it and the portals it
+      // opened, then hand the old ones back to the registry.
+      teardownTree(mainContainer);
+      teardownPortals();
+      previousPortals.forEach((portal) => registerPortal(portal));
+      restoreFocus(focusSnapshot, currentMainContainer);
+      restoreScroll(scrollSnapshot, currentMainContainer);
+      notifyAfterRender();
+      endKeptRebuild();
+      return;
+    }
+
+    // Fallback: the old tree goes and the new one mounts.
+    if (currentMainContainer) {
+      beginKeptRebuild();
+      detachKeptScreens();
+      teardownTree(currentMainContainer);
+      if (currentMainContainer.parentNode) currentMainContainer.remove();
+      currentMainContainer = null;
+    }
+    for (const portal of previousPortals) {
+      teardownTree(portal);
+      if (portal.parentNode) portal.parentNode.removeChild(portal);
+    }
 
     root.appendChild(mainContainer);
     if (mainContainer.triggerMount) mainContainer.triggerMount();

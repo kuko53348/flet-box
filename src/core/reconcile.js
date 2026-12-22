@@ -6,13 +6,27 @@
  * survive a re-render. Anything else answers false and the caller keeps its
  * rebuild path.
  *
+ * Only the prop-managed children are walked: the internals a widget builds for
+ * itself (the native input of Input, its icons) are that widget's business and
+ * are repainted by its own `update`, never adopted from outside.
+ *
  * The first pass only validates; nothing is written until the whole tree is
  * known to be reusable, because a half-applied adoption cannot be undone.
+ *
+ * A node carrying a live binding is refused: adopting it calls update() with a
+ * reactive prop, and the binder's nested-update branch overwrites the handle
+ * with its current value, so the binding would never hear the next change.
  */
+import { isReactive } from "../widget-factory/reactiveValue.js";
+import { isPropChild } from "../widget-factory/addChildren.js";
+
+/** The children the app handed to a widget through props, in order. */
+const propChildren = (node) =>
+  Array.from(node.childNodes || []).filter((child) => isPropChild(child));
 
 /**
  * Whether every node of `next` can be adopted by `current`: same node kind,
- * tag, widget name, key and child count, and every element either speaks
+ * tag, widget name, key and prop children, and every element either speaks
  * `update` or is already byte-identical.
  *
  * @param {Node} current
@@ -29,16 +43,23 @@ export const canReuseTree = (current, next) => {
   if (typeof current.update !== "function" && current.outerHTML !== next.outerHTML) {
     return false;
   }
-  if (current.childNodes.length !== next.childNodes.length) return false;
-  for (let index = 0; index < current.childNodes.length; index++) {
-    if (!canReuseTree(current.childNodes[index], next.childNodes[index])) return false;
+  if (next._originalProps) {
+    for (const value of Object.values(next._originalProps)) {
+      if (isReactive(value)) return false;
+    }
+  }
+  const currentKids = propChildren(current);
+  const nextKids = propChildren(next);
+  if (currentKids.length !== nextKids.length) return false;
+  for (let index = 0; index < currentKids.length; index++) {
+    if (!canReuseTree(currentKids[index], nextKids[index])) return false;
   }
   return true;
 };
 
 /**
  * Copies one node's props (and text) from the new tree onto the old one.
- * `child`/`children` stay out: the children are reconciled node by node.
+ * `child`/`children` stay out: the prop children are reconciled node by node.
  *
  * @param {Node} current
  * @param {Node} next
@@ -60,8 +81,10 @@ const adopt = (current, next) => {
     }
     current.update(patch);
   }
-  for (let index = 0; index < current.childNodes.length; index++) {
-    adopt(current.childNodes[index], next.childNodes[index]);
+  const currentKids = propChildren(current);
+  const nextKids = propChildren(next);
+  for (let index = 0; index < currentKids.length; index++) {
+    adopt(currentKids[index], nextKids[index]);
   }
 };
 

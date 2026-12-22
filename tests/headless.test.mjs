@@ -1441,6 +1441,13 @@ check(
 );
 check(reconcileTree(W.Row({}), W.Column({})) === false, "different widgets were reconciled");
 check(reconcileTree(Text({ text: "a" }), Text({ text: "b" })) === true, "a same-shape text was not reusable");
+// Adopting a node whose prop is a live binding would register it inside
+// update() and lose the reactive handle, so those nodes are refused.
+const [reconcileLive] = useState("reconcile-live", "x");
+check(
+  reconcileTree(Text({ text: "old" }), Text({ text: reconcileLive })) === false,
+  "a reactive prop was adopted",
+);
 
 // §9: an update of one plain style prop processes that prop, not the whole
 // merged set again.
