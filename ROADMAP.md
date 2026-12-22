@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 401 - NavigationRail's useIndicator
+
+The active destination always wore its pill. `useIndicator` (default true) lets an app keep the colour and drop the plate, for a rail that is just a list of icons; `update({ useIndicator })` toggles it live. Guard proven red first (`hidden "rgb(39, 39, 42)"`), then green. npm test exit 0; browser suite 1397 OK, 0 fallos; bundle baseline accepted (+131 B).
+
 ## Batch 400 - Floating submenu Escape and wiring
 
 Two refinements of the floating mode: Escape in the main panel used to close the whole menu even with a submenu open (it now closes one level, focuses its owner and leaves the menu), and the owner row is wired to its floating panel with aria-controls (removed on close) so the popup relationship is announced. Guard proven red first (no aria-controls wiring), then green (Escape keeps the main menu open and returns the focus). npm test exit 0; browser suite 1396 OK, 0 fallos; bundle baseline accepted (+169 B).

@@ -204,6 +204,7 @@ DESC = {
     "minWidth": "Width floor of the compact rail.",
     "minExtendedWidth": "Width floor of the extended rail; falls back to `minWidth`.",
     "elevation": "Shadow depth, from 0 to 4.",
+    "useIndicator": "Whether the active destination wears its pill.",
     "collapsedBgColor": "Fill while collapsed in the contained variant; falls back to `bgColor`.",
     "dense": "Compact header; an explicit `titlePadding` still wins.",
     "minTileHeight": "Minimum height of the header, in framework units.",

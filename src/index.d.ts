@@ -3578,6 +3578,8 @@ declare module 'flet-box' {
     minExtendedWidth?: Size;
     /** Shadow depth, 0–4. */
     elevation?: number;
+    /** Whether the active destination wears its pill. Default `true`. */
+    useIndicator?: boolean;
     /** Accessible name of the navigation. Defaults to `"Pages"`. */
     label?: string;
     width?: number | string;

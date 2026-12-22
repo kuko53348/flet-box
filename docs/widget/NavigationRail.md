@@ -37,6 +37,7 @@ const rail = NavigationRail({
 | `minWidth` | `Size` | Width floor of the compact rail. |
 | `minExtendedWidth` | `Size` | Width floor of the extended rail; falls back to `minWidth`. |
 | `elevation` | `number` | Shadow depth, from 0 to 4. |
+| `useIndicator` | `boolean` | Whether the active destination wears its pill. |
 | `label` | `string` | Label or caption shown near the control. |
 | `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `header` | `Widget \| null` | The `header` value for the widget. |

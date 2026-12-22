@@ -5584,6 +5584,24 @@ async function run() {
     menu.remove();
   });
 
+  await t("NavigationRail: useIndicator can hide the active pill", () => {
+    const rail = mount(W.NavigationRail({
+      items: [{ icon: "home", label: "Home" }],
+      useIndicator: false,
+    }));
+    const active = () => rail.querySelector('[aria-current="page"]');
+    ok(
+      active().style.backgroundColor === "" || active().style.backgroundColor === "transparent",
+      `hidden "${active().style.backgroundColor}"`,
+    );
+    rail.update({ useIndicator: true });
+    ok(
+      active().style.backgroundColor !== "" && active().style.backgroundColor !== "transparent",
+      `shown "${active().style.backgroundColor}"`,
+    );
+    rail.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

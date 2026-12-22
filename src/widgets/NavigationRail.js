@@ -15,6 +15,7 @@ import { SHADOW_LEVELS } from "../tools/shadow.js";
 const ITEM_KEYS = [
   "items", "selectedIndex", "extended", "labelType", "indicatorShape",
   "groupAlignment", "scrollable", "minWidth", "minExtendedWidth", "elevation",
+  "useIndicator",
 ];
 
 /**
@@ -56,6 +57,8 @@ export const NavigationRail = (props = {}) => {
     groupAlignment = -1,
     // Layout knobs: a scrolling rail, width floors and depth.
     scrollable = false,
+    // Whether the active destination wears its pill.
+    useIndicator = true,
     minWidth,
     minExtendedWidth,
     elevation = 0,
@@ -79,6 +82,7 @@ export const NavigationRail = (props = {}) => {
       : "rounded",
     groupAlignment: Number.isFinite(Number(groupAlignment)) ? Number(groupAlignment) : -1,
     scrollable: Boolean(scrollable),
+    useIndicator: useIndicator !== false,
     minWidth,
     minExtendedWidth,
     elevation: Number(elevation) || 0,
@@ -182,7 +186,7 @@ export const NavigationRail = (props = {}) => {
       border: "none",
       borderRadius: indicatorRadius(),
       cursor: disabled ? "not-allowed" : "pointer",
-      backgroundColor: active ? activeBgColor : "transparent",
+      backgroundColor: active && current.useIndicator ? activeBgColor : "transparent",
       transition: "background-color 160ms ease, color 160ms ease",
       disabled: disabled || undefined,
       onPress: disabled ? undefined : () => onSelect?. (index, item),
@@ -258,6 +262,7 @@ export const NavigationRail = (props = {}) => {
         : -1;
     }
     if (next.scrollable !== undefined) current.scrollable = Boolean(next.scrollable);
+    if (next.useIndicator !== undefined) current.useIndicator = next.useIndicator !== false;
     if (next.minWidth !== undefined) current.minWidth = next.minWidth;
     if (next.minExtendedWidth !== undefined) current.minExtendedWidth = next.minExtendedWidth;
     if (next.elevation !== undefined) {
