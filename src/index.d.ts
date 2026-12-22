@@ -4732,6 +4732,8 @@ declare module 'flet-box' {
     online(): boolean;
     /** Subscribes to online/offline changes; returns the unsubscribe. */
     onConnectivityChange(callback: (online: boolean) => void): () => void;
+    /** Keeps the screen awake; resolves the idempotent release, or null when unsupported. */
+    keepAwake(): Promise<(() => void) | null>;
   };
 
   /** The five viewport widths a screen answers to, in CSS pixels. */

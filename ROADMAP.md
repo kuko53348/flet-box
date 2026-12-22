@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 363 - Keeping the screen awake
+
+The device namespace could vibrate and hear the network but not hold the screen: `keepAwake()` requests the Screen Wake Lock, resolves an idempotent release function, and resolves null when the platform has no Wake Lock API or refuses (battery saver, insecure context). A hidden tab drops the sentinel on its own, and the release tolerates that. Guard proven red first (`device.keepAwake is not a function`), then green with a stubbed wakeLock. npm test exit 0; browser suite 1359 OK, 0 fallos; bundle baseline accepted (+253 B).
+
 ## Batch 362 - Accordion's canTapHeader
 
 The header was always the hinge. `Accordion` now accepts `canTapHeader` (default true): with false the header keeps its role and state but loses the press handler, the Tab stop and the pointer cursor, so only code opens or closes it (`update({ expanded })`, `setExpanded`) while `aria-disabled` says so out loud. It repaints live through `update()`. Guard proven red first (a click expanded a non-tappable header), then green. npm test exit 0; browser suite 1358 OK, 0 fallos; bundle baseline accepted (+183 B).

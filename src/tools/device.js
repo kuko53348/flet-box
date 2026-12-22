@@ -159,6 +159,38 @@ export const device = {
     };
   },
 
+  /**
+   * Asks the platform to keep the screen awake (a video, a recipe, a timer).
+   * The returned function releases the lock and is idempotent.
+   *
+   * @returns {Promise<(() => void)|null>} The release, or null when the platform
+   *   has no Wake Lock API or refuses it.
+   */
+  keepAwake: async () => {
+    if (
+      typeof navigator === "undefined" ||
+      !navigator.wakeLock ||
+      typeof navigator.wakeLock.request !== "function"
+    ) {
+      return null;
+    }
+    try {
+      const sentinel = await navigator.wakeLock.request("screen");
+      let released = false;
+      return () => {
+        if (released) return;
+        released = true;
+        try {
+          sentinel.release?.();
+        } catch (error) {
+          // The platform already dropped it (tab hidden, battery saver).
+        }
+      };
+    } catch (error) {
+      return null;
+    }
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

@@ -4694,6 +4694,40 @@ async function run() {
     accordion.remove();
   });
 
+  await t("tools: device.keepAwake holds and releases the screen lock", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(navigator, "wakeLock");
+    let requested = null;
+    let released = 0;
+    Object.defineProperty(navigator, "wakeLock", {
+      configurable: true,
+      value: {
+        request: async(type) => {
+          requested = type;
+          return { release: async() => { released += 1; } };
+        },
+      },
+    });
+    try {
+      const release = await device.keepAwake();
+      ok(typeof release === "function", "no release function");
+      ok(requested === "screen", `requested "${requested}"`);
+      release();
+      release();
+      ok(released === 1, `released ${released} times`);
+    } finally {
+      if (descriptor) Object.defineProperty(navigator, "wakeLock", descriptor);
+      else delete navigator.wakeLock;
+    }
+
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: undefined });
+    try {
+      ok((await device.keepAwake()) === null, "an unsupported platform returned a release");
+    } finally {
+      delete navigator.wakeLock;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.
