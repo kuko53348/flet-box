@@ -22,16 +22,16 @@ export const Carousel = (props = {}) => {
     height = 300,
     width = "100%",
     borderRadius = 12,
-    // Flet/PageView: how much of the viewport one slide takes, and whether
-    // the first/last slide is centred instead of flush with the edge.
+    // How much of the viewport one slide takes, and whether the first/last
+    // slide is centred instead of flush with the edge.
     viewportFraction = 1,
     padEnds = true,
-    // Flet/PageView: horizontal pages by default; vertical stacks them.
+    // Horizontal pages by default; vertical stacks them.
     orientation = "horizontal",
-    // Flet/PageView reverse: mirror the visual order and the spatial gestures.
+    // Mirror the visual order and the spatial gestures.
     reverse = false,
     onIndexChange,
-    // The slide to show (Flet's selected_index); update({ index }) jumps.
+    // The slide to show; update({ index }) jumps.
     index,
     // `onPress` is a common prop (a press on the widget): it stays in `rest`
     // and reaches the engine. It used to double as the index callback.

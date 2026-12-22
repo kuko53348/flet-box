@@ -23,8 +23,8 @@ export const Checkbox = (props = {}) => {
     disabled = false,
     size = 20,
     activeColor = colors.primary,
-    // Flet's check_color/fill_color: an explicit ink for the tick and an
-    // explicit plate, each winning over the variant's own choice.
+    // An explicit ink for the tick and an explicit plate, each winning over
+    // the variant's own choice.
     checkColor,
     fillColor,
     indeterminate = false,

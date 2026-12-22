@@ -43,6 +43,7 @@ BottomBar({
 | `selectedColor` | Color | `colors.primary` | Icon/label color of the active tab. |
 | `unselectedColor` | Color | `colors.textSecondary` | Color of inactive tabs. |
 | `showLabels` | boolean | `true` | Show the label under each icon. |
+| `labelBehavior` | `'always'`/`'selected'`/`'never'` | from `showLabels` | When labels show; wins over `showLabels` when given. |
 | `barTheme` | string | `body[data-bartheme]` or `"solid"` | Theme preset: `solid`, `glass`, `neon`, `floating`, `bounce` or `spotlight`. |
 | `iconSize` | number | `24` | Icon size in pixels. |
 | `height` | number | `65` | Bar height in pixels. |

@@ -273,7 +273,7 @@ declare module 'flet-box' {
     /** Alias of `bgColor`. */
     bg?: Color;
     // Alias kept because the engine routes it and every generated template uses
-    // it: `bgColor` is the Flet-style short name for the same style.
+    // it: `bgColor` is the short name for the same style.
     backgroundColor?: Color;
     color?: Color;
     borderRadius?: number | string;
@@ -1626,7 +1626,7 @@ declare module 'flet-box' {
     titleSize?: number;
     titleWeight?: string;
     titlePadding?: string;
-    /** Compact header (Flet's `dense`); an explicit `titlePadding` still wins. */
+    /** Compact header; an explicit `titlePadding` still wins. */
     dense?: boolean;
     /** Minimum height of the header, in framework units. */
     minTileHeight?: number;
@@ -2453,6 +2453,8 @@ declare module 'flet-box' {
     selectedColor?: Color;
     unselectedColor?: Color;
     showLabels?: boolean;
+    /** When labels show: always (default), only the active one, or never. */
+    labelBehavior?: 'always' | 'selected' | 'never';
     iconSize?: number;
     height?: number;
     margin?: Margin;

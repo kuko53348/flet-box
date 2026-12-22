@@ -36,13 +36,13 @@ export const SwipeToDismiss = (props = {}) => {
     direction = "right",
     threshold = 0.35,
     background = null,
-    // The layer the other direction reveals (Flet's secondary_background).
+    // The layer the other direction reveals.
     secondaryBackground = null,
-    // Asked before the row leaves (Flet's on_confirm_dismiss).
+    // Asked before the row leaves.
     confirmDismiss,
-    // How long the exit and the spring back take (Flet's movement_duration).
+    // How long the exit and the spring back take.
     movementDuration,
-    // Live drag details (Flet's on_update).
+    // Live drag details.
     onUpdate,
     ...rest
   } = props;
@@ -192,7 +192,7 @@ export const SwipeToDismiss = (props = {}) => {
   const onUp = () => {
     if (!dragging) return;
     const width = root.offsetWidth || 1;
-    // Flet's dismiss_thresholds: a map keyed by direction, or one number.
+    // A threshold per direction, or one number for both.
     const configured =
       threshold && typeof threshold === "object"
         ? dx < 0

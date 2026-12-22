@@ -142,8 +142,8 @@ export const Menu = (inputProps = {}) => {
    *  focus after the trigger has already got it back. */
   const activate = (item) => {
     if (!item || item.disabled || currentDisabled) return;
-    // Flet's close_on_click: an item that acts without leaving the menu
-    // (a pin, a toggle) keeps it open.
+    // An item that acts without leaving the menu (a pin, a toggle) keeps it
+    // open.
     if (item.closeOnClick !== false) closeMenu(true);
     item.onPress?. ();
   };

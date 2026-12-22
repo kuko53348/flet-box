@@ -54,7 +54,7 @@ export const NavigationRail = (props = {}) => {
     labelType = "all",
     indicatorShape = "rounded",
     groupAlignment = -1,
-    // Flet's layout knobs: a scrolling rail, width floors and depth.
+    // Layout knobs: a scrolling rail, width floors and depth.
     scrollable = false,
     minWidth,
     minExtendedWidth,

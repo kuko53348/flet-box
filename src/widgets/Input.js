@@ -87,7 +87,7 @@ export const Input = (props = {}) => {
     variant = "outlined",
     fullWidth = false,
     borderRadius = 16,
-    // Flet's dense/content_padding: the field's own vertical rhythm.
+    // The field's own vertical rhythm: a denser one or an explicit padding.
     dense = false,
     contentPadding,
     // The field wrapper is the painted box (it owns the border and the radius),
@@ -121,8 +121,8 @@ export const Input = (props = {}) => {
     // is writing now — token fields especially. Callers who want
     // autofill (login forms) pass autocomplete="on" explicitly.
     autocomplete = "off",
-    // Flet's TextField spellings: the platform's autocorrect hint, whether it
-    // offers suggestions, and the colour of the selected text.
+    // The platform's autocorrect hint, whether it offers suggestions, and the
+    // colour of the selected text.
     autocorrect,
     enableSuggestions,
     selectionColor,
@@ -693,7 +693,7 @@ export const Input = (props = {}) => {
     inputWrapper.appendChild(iconEl);
   }
 
-  // --- Widget slots around the native input (Flet's prefix/suffix) ---
+  // --- Widget slots around the native input ---
   prefixSlot = document.createElement("span");
   prefixSlot.setAttribute("data-fb-prefix", "");
   prefixSlot.style.display = "flex";

@@ -2757,6 +2757,7 @@ needs one:
 | `Divider` leading/trailing_indent | `Divider` | ✅ 340 |
 | `Checkbox` check_color/fill_color | `Checkbox` | ✅ 341 |
 | `Radio` label_position/toggleable | `Radio` | ✅ 343 |
+| `NavigationBar` | `BottomBar` | `labelBehavior` ✅ 344 |
 | `MenuBar` / `SubmenuButton` / `MenuItemButton` | `Menu` | item trailing icon + `closeOnClick` ✅ 339; nested submenus ✅ 342 |
 | `ExpansionTile` maintain_state / collapsed_* | `Accordion` | collapsed palette ✅ 306; dense/minTileHeight ✅ 322; state is already kept (a `false` option needs a builder contract) |
 | `Shimmer` | `Skeleton` | already covered by shimmer/pulse |
@@ -3215,6 +3216,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 ## Batch 287 - Audio onError contract (§2.6)
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
+
+## Batch 344 - BottomBar's label behavior, and shipped files stop naming another framework
+
+Flet's NavigationBar has `label_behavior` (always/selected/never). `BottomBar` already had `showLabels`; it now accepts `labelBehavior`, which wins when given: labels stay in the DOM and only the selected one is shown in "selected" mode, updated by `setActiveIndex` and by router changes. In the same pass the framework's shipped sources and widget docs stopped attributing features to the framework they were compared against: comments now explain the feature itself (28 mentions removed from `src`, 1 from COMMON_PROPS). The ROADMAP keeps the analysis because it is the audit record. Guard proven red first (inactive label `""`). npm test exit 0; browser suite 1332 OK, 0 fallos; bundle baseline accepted (+252 B).
 
 ## Batch 343 - Radio's label position and toggle (Flet parity)
 

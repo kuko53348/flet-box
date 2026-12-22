@@ -96,7 +96,7 @@ export const Accordion = (props = {}) => {
     titleSize = 14,
     titleWeight = "500",
     titlePadding = "12px 16px",
-    // Flet's ExpansionTile dense/min_tile_height.
+    // A compact header and a minimum height.
     dense = false,
     minTileHeight,
     // Content

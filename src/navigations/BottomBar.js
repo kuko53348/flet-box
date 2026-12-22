@@ -70,6 +70,8 @@ export const BottomBar = (props = {}) => {
     selectedColor = colors.primary,
     unselectedColor = colors.textSecondary,
     showLabels = true,
+    // When labels show: always, selected or never.
+    labelBehavior,
     iconSize = 24,
     height = 65,
     margin = 0,
@@ -88,6 +90,14 @@ export const BottomBar = (props = {}) => {
     safeArea = true,
     ...rest
   } = props;
+
+  // The behavior wins over showLabels when it is one of its three words.
+  const labelMode =
+    labelBehavior === "selected" || labelBehavior === "never" || labelBehavior === "always"
+      ? labelBehavior
+      : showLabels
+        ? "always"
+        : "never";
 
   let activeIndex = currentIndex;
   const buttons = [];
@@ -317,6 +327,7 @@ export const BottomBar = (props = {}) => {
       if (label) {
         label.style.color = isActive ? selectedColor : unselectedColor;
         label.style.fontWeight = isActive ? "500" : "400";
+        if (labelMode === "selected") label.style.display = isActive ? "" : "none";
       }
     });
     if (onTabChange) onTabChange(index);
@@ -345,6 +356,9 @@ export const BottomBar = (props = {}) => {
       if (btnData.labelWidget) {
         btnData.labelWidget.style.color = color;
         btnData.labelWidget.style.fontWeight = isSelected ? "500" : "400";
+        if (labelMode === "selected") {
+          btnData.labelWidget.style.display = isSelected ? "" : "none";
+        }
       }
 
       if (isSelected) { activeIndex = idx; foundSelected = true; }
@@ -454,7 +468,7 @@ export const BottomBar = (props = {}) => {
     );
 
     let labelWidget = null;
-    if (showLabels && item.label) {
+    if (labelMode !== "never" && item.label) {
       // FIX: `value` es una prop `special` que `applySpecial` solo maneja
       // en <input>/<textarea>. En un <span> no hace nada → el label quedaba
       // empty. The correct prop for text content is `text`.
@@ -465,6 +479,9 @@ export const BottomBar = (props = {}) => {
         fontWeight: isActive ? "500" : "400",
         className: "bottom-nav-label",
       });
+      // Only the active tab speaks in "selected"; the others keep the label
+      // in the DOM for the switch to reveal.
+      if (labelMode === "selected" && !isActive) labelWidget.style.display = "none";
       btn.appendChild(labelWidget);
     }
 

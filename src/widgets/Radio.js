@@ -20,8 +20,7 @@ export const Radio = (props = {}) => {
     name,
     activeColor = colors.primary,
     label = null,
-    // Flet's label_position/toggleable: the words on either side, and whether
-    // pressing a chosen radio may clear it.
+    // The words on either side, and whether pressing a chosen radio clears it.
     labelPosition = "right",
     toggleable = false,
     ...rest
@@ -163,7 +162,7 @@ export const Radio = (props = {}) => {
     if (isDisabled) return;
     e.stopPropagation();
     if (internalSelected) {
-      // Flet's toggleable: a chosen radio can be cleared by pressing it again.
+      // A chosen radio can be cleared by pressing it again.
       if (!toggleable) return;
       internalSelected = false;
       updateUI(false);

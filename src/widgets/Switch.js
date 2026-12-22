@@ -59,7 +59,7 @@ export const Switch = (props = {}) => {
   let currentLabelPosition = labelPosition === "right" ? "right" : "left";
   let currentThumbIcon = thumbIcon;
 
-  /** Repaints the knob's glyph (Flet's thumb_icon). */
+  /** Repaints the knob's glyph. */
   const paintThumbIcon = () => {
     if (!knobRef) return;
     const previous = knobRef.querySelector("[data-fb-thumb-icon]");

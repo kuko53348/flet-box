@@ -131,7 +131,7 @@ export const Slider = (props = {}) => {
     thumbColor = "#fff",
     orientation = "horizontal",
     inverted = false,
-    // Flet's secondary_track_value: the buffered part of a media bar.
+    // The buffered part of a media bar.
     secondaryTrackValue,
     secondaryTrackColor = colors.primaryBg,
     // Text and marks
@@ -166,8 +166,8 @@ export const Slider = (props = {}) => {
   let currentMin = min;
   let currentMax = max;
   let currentStep = step;
-  // Flet's `divisions`: snap to that many equal parts, which is a step of
-  // (max - min) / divisions. It wins over `step` while it is positive.
+  // Snap to that many equal parts, which is a step of (max - min) /
+  // divisions. It wins over `step` while it is positive.
   let currentDivisions = Number(divisions) || 0;
   const applyDivisions = () => {
     if (currentDivisions > 0 && currentMax > currentMin) {
@@ -331,7 +331,7 @@ export const Slider = (props = {}) => {
   }
   track.appendChild(fill);
 
-  // The buffered part of a media bar (Flet's secondary_track_value). It is
+  // The buffered part of a media bar. It is
   // after the fill in the DOM but under it, so existing code that reads the
   // fill as the track's first child keeps working.
   const secondaryFill = WidgetFactory({
@@ -391,7 +391,7 @@ export const Slider = (props = {}) => {
   });
   wrapper.appendChild(thumb);
 
-  // ---------- Value bubble (Flet's `label`) ----------
+  // ---------- Value bubble ----------
   // A pill over the thumb while the gesture lasts: `true` shows the live value,
   // a string shows itself. It is decoration for the eye; the slider's
   // aria-valuenow is the number a reader hears.

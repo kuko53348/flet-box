@@ -12,7 +12,7 @@ export const Divider = (props = {}) => {
     color = colors.border,
     thickness = 1,
     margin = 16,
-    // Flet's leading/trailing indent: inset along the line's own axis.
+    // Leading/trailing indent: inset along the line's own axis.
     leadingIndent = 0,
     trailingIndent = 0,
     orientation = "horizontal",

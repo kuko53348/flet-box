@@ -4281,6 +4281,26 @@ async function run() {
     radio.remove();
   });
 
+  await t("BottomBar: labelBehavior shows only the selected label", () => {
+    // Ported from Flet's NavigationBar (label_behavior).
+    const bar = mount(BottomBar({
+      useRouter: false,
+      currentIndex: 1,
+      labelBehavior: "selected",
+      items: [{ icon: "home", label: "Home" }, { icon: "search", label: "Search" }],
+    }));
+    const labels = [...bar.querySelectorAll(".bottom-nav-label")];
+    ok(labels.length === 2, `labels ${labels.length}`);
+    ok(labels[0].style.display === "none", `inactive label "${labels[0].style.display}"`);
+    ok(labels[1].style.display !== "none", `active label "${labels[1].style.display}"`);
+    bar.setActiveIndex(0);
+    ok(
+      labels[0].style.display !== "none" && labels[1].style.display === "none",
+      "setActiveIndex did not move the label",
+    );
+    bar.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -23,7 +23,7 @@ you will recognize these props on every widget.
 ## Aliases (multi-dialect props)
 
 FletBox intentionally accepts several spellings for the same thing, so developers
-coming from Flet, Flutter, React, or vanilla JavaScript can write what feels
+coming from Flutter, React, or vanilla JavaScript can write what feels
 natural. Each group below maps to the same underlying style or behavior:
 
 | Canonical | Aliases | Applies to |

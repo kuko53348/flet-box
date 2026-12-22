@@ -43,7 +43,7 @@ export const Stack = (props = {}, childrenArg) => {
     ...rest
   } = props;
 
-  // The corner a child with no edges of its own lands on. Flet's stack puts the
+  // The corner a child with no edges of its own lands on. A stack puts the
   // first control in the top-left, and a stack that anchored nothing would place
   // its floating children wherever the flow would have put them — which is the
   // bug this widget is meant to fix, not a default.
