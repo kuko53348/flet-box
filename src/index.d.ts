@@ -4756,6 +4756,15 @@ declare module 'flet-box' {
     keepAwake(): Promise<(() => void) | null>;
     /** Opens a URL in the platform browser; false when a popup is blocked. */
     openUrl(url: string, options?: { newTab?: boolean }): boolean;
+    /** Subscribes to device motion; returns the unsubscribe. */
+    onMotionChange(callback: (motion: {
+      acceleration: { x: number; y: number; z: number } | null;
+      accelerationIncludingGravity: { x: number; y: number; z: number } | null;
+      rotationRate: { alpha: number; beta: number; gamma: number } | null;
+      interval: number;
+    }) => void): () => void;
+    /** Asks for the motion permission a gesture-gated platform needs. */
+    requestMotionPermission(): Promise<boolean>;
   };
 
   /** The five viewport widths a screen answers to, in CSS pixels. */

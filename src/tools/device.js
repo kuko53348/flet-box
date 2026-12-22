@@ -216,6 +216,47 @@ export const device = {
     return true;
   },
 
+  /**
+   * Subscribes to device motion (accelerometer and gyroscope) when the
+   * platform provides it. Nothing is emitted on a desktop without sensors.
+   *
+   * @param {(motion: { acceleration: Object|null, accelerationIncludingGravity: Object|null, rotationRate: Object|null, interval: number }) => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onMotionChange: (callback) => {
+    if (typeof window === "undefined" || typeof window.DeviceMotionEvent === "undefined") {
+      return () => {};
+    }
+    const handler = (event) =>
+      callback({
+        acceleration: event.acceleration ?? null,
+        accelerationIncludingGravity: event.accelerationIncludingGravity ?? null,
+        rotationRate: event.rotationRate ?? null,
+        interval: event.interval ?? 0,
+      });
+    window.addEventListener("devicemotion", handler);
+    return () => window.removeEventListener("devicemotion", handler);
+  },
+
+  /**
+   * Asks for motion permission where the platform requires a gesture (iOS).
+   * Resolves true when there is nothing to ask or the reader grants it.
+   *
+   * @returns {Promise<boolean>}
+   */
+  requestMotionPermission: async () => {
+    if (typeof window === "undefined" || typeof window.DeviceMotionEvent === "undefined") {
+      return false;
+    }
+    const ask = window.DeviceMotionEvent.requestPermission;
+    if (typeof ask !== "function") return true;
+    try {
+      return (await ask.call(window.DeviceMotionEvent)) === "granted";
+    } catch (error) {
+      return false;
+    }
+  },
+
   onResize: (callback) => {
     const handler = () =>
       callback({

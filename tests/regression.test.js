@@ -4952,6 +4952,37 @@ async function run() {
     menu.remove();
   });
 
+  await t("tools: device.onMotionChange reports motion and unsubscribes", async() => {
+    const { device } = await import("../src/tools/index.js");
+    const descriptor = Object.getOwnPropertyDescriptor(window, "DeviceMotionEvent");
+    if (!descriptor) {
+      Object.defineProperty(window, "DeviceMotionEvent", {
+        configurable: true,
+        value: function DeviceMotionEvent() {},
+      });
+    }
+    try {
+      const seen = [];
+      const stop = device.onMotionChange((motion) => seen.push(motion));
+      const event = new Event("devicemotion");
+      Object.defineProperties(event, {
+        accelerationIncludingGravity: { value: { x: 0, y: 9.8, z: 0 } },
+        rotationRate: { value: { alpha: 1, beta: 2, gamma: 3 } },
+        interval: { value: 16 },
+      });
+      window.dispatchEvent(event);
+      stop();
+      window.dispatchEvent(event);
+      ok(seen.length === 1, `motion events ${seen.length}`);
+      ok(seen[0].accelerationIncludingGravity.y === 9.8, "gravity lost");
+      ok(seen[0].rotationRate.gamma === 3, "rotation lost");
+      ok(seen[0].interval === 16, "interval lost");
+    } finally {
+      if (descriptor) Object.defineProperty(window, "DeviceMotionEvent", descriptor);
+      else delete window.DeviceMotionEvent;
+    }
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 726932,
-    "gzip": 227540,
-    "brotli": 188973,
+    "raw": 727554,
+    "gzip": 227685,
+    "brotli": 189054,
     "modules": {
       "src/widget-factory/translateProps.js": 55165,
       "src/widgets/Markdown.js": 23417,
@@ -103,6 +103,7 @@
       "src/widgets/SignaturePad.js": 2350,
       "src/utils/colors.js": 2324,
       "src/widgets/Splitter.js": 2276,
+      "src/tools/device.js": 2259,
       "src/tools/jsFormat.js": 2248,
       "src/widgets/Image.js": 2233,
       "src/widgets/PullToRefresh.js": 2230,
@@ -131,7 +132,6 @@
       "src/widgets/TextArea.js": 1685,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
-      "src/tools/device.js": 1637,
       "src/widgets/JoinedGroup.js": 1625,
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,

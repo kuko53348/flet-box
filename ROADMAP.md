@@ -3220,6 +3220,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 376 - Motion sensors
+
+The device namespace knew orientation but not motion: `onMotionChange(callback)` subscribes to the platform's devicemotion event (acceleration, gravity, rotation rate, interval) and returns the unsubscribe, doing nothing where the API or the sensors are absent; `requestMotionPermission()` resolves the gesture-gated permission iOS asks for (true when there is nothing to ask). Both are methods of `device`, so the helper count does not move. Guard proven red first (`device.onMotionChange is not a function`), then green with a dispatched motion event and its unsubscribe. npm test exit 0; browser suite 1371 OK, 0 fallos; bundle baseline accepted (+622 B).
+
 ## Batch 375 - Floating submenus
 
 A submenu could only grow the main panel inline. `Menu` now takes `submenuMode` (`inline` default, `floating` opt-in): a floating group is a separate `role=menu` panel beside the row, built lazily on open, flipped left when there is no room, clamped to the viewport, repositioned with the main panel, and closed with ArrowLeft/Escape (returning focus to the owner) or when the menu closes. The stack closes deeper levels when a new one opens, each floating panel takes the framework's focus scope and gives it back, and a click inside one no longer counts as an outside click. Guard proven red first (`panels 1`), then green for opening, position, click-inside, ArrowLeft and close. npm test exit 0; browser suite 1370 OK, 0 fallos; bundle baseline accepted (+2,464 B).
