@@ -1657,6 +1657,10 @@ declare module 'flet-box' {
     thickness?: number;
     margin?: number | { top?: number; right?: number; bottom?: number; left?: number };
     orientation?: 'horizontal' | 'vertical';
+    /** Inset from the start edge of the line. */
+    leadingIndent?: number;
+    /** Inset from the end edge of the line. */
+    trailingIndent?: number;
   }
   export function Divider(props?: DividerProps): FletWidget;
 

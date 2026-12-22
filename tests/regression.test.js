@@ -4177,6 +4177,18 @@ async function run() {
     menu.remove();
   });
 
+  await t("Divider: leadingIndent and trailingIndent inset the line", () => {
+    // Ported from Flet's Divider (leading_indent / trailing_indent).
+    const row = mount(W.Divider({ leadingIndent: 8, trailingIndent: 12 }));
+    ok(row.style.marginLeft === "0.5rem", `marginLeft "${row.style.marginLeft}"`);
+    ok(row.style.marginRight === "0.75rem", `marginRight "${row.style.marginRight}"`);
+    const col = mount(W.Divider({ orientation: "vertical", leadingIndent: 4, trailingIndent: 6 }));
+    ok(col.style.marginTop === "0.25rem", `marginTop "${col.style.marginTop}"`);
+    ok(col.style.marginBottom === "0.375rem", `marginBottom "${col.style.marginBottom}"`);
+    row.remove();
+    col.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

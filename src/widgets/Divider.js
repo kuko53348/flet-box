@@ -12,6 +12,9 @@ export const Divider = (props = {}) => {
     color = colors.border,
     thickness = 1,
     margin = 16,
+    // Flet's leading/trailing indent: inset along the line's own axis.
+    leadingIndent = 0,
+    trailingIndent = 0,
     orientation = "horizontal",
     width = "100%",
     height = "100%",
@@ -74,6 +77,8 @@ export const Divider = (props = {}) => {
       width: width,
       marginTop: finalMarginTop,
       marginBottom: finalMarginBottom,
+      marginLeft: leadingIndent,
+      marginRight: trailingIndent,
     });
   } else {
     widget.update({
@@ -82,6 +87,8 @@ export const Divider = (props = {}) => {
       minHeight: 1,
       marginLeft: finalMarginLeft,
       marginRight: finalMarginRight,
+      marginTop: leadingIndent,
+      marginBottom: trailingIndent,
     });
   }
 

@@ -24,6 +24,8 @@ const divider = Divider({});
 | `thickness` | `number` | The `thickness` value for the widget. |
 | `margin` | `number \| { top?: number; right?: number; bottom?: number; left?: number }` | Space outside the widget, between it and its neighbors. |
 | `orientation` | `'horizontal' \| 'vertical'` | Orientation of the widget or control. |
+| `leadingIndent` | `number` | Inset from the start edge of the line. |
+| `trailingIndent` | `number` | Inset from the end edge of the line. |
 
 ### Common props
 

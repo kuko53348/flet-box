@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 710389,
-    "gzip": 222141,
-    "brotli": 184362,
+    "raw": 710480,
+    "gzip": 222186,
+    "brotli": 184529,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23417,
@@ -177,6 +177,7 @@
       "src/widgets/EmptyState.js": 741,
       "src/tools/store.js": 733,
       "src/tools/mapList.js": 733,
+      "src/widgets/Divider.js": 729,
       "src/utils/mediaTime.js": 712,
       "src/services/Session.js": 706,
       "src/utils/stopWebRefresh.js": 698,
@@ -187,7 +188,6 @@
       "src/tools/print.js": 661,
       "src/widget-factory/reactiveValue.js": 659,
       "src/services/errorReporter.js": 644,
-      "src/widgets/Divider.js": 638,
       "src/widget-factory/schema.js": 632,
       "src/utils/fieldFont.js": 627,
       "src/tools/insets.js": 623,
