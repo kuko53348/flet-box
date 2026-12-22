@@ -44,6 +44,8 @@ const city = Dropdown({
 | `menuWidth` | `number \| string` | Width of the open panel; defaults to the field's width. |
 | `enableFilter` | `boolean` | Adds a filter field to the open panel: typing narrows the options. |
 | `leadingIcon` | `string` | Icon painted before the selected value. |
+| `trailingIcon` | `string` | Icon painted after the arrow. |
+| `selectedTrailingIcon` | `string` | Icon painted instead of trailingIcon when a value is selected. |
 | `portal` | `boolean` | Renders the dropdown menu in a portal above the page. |
 | `onChange` | `(value: any) => void` | Deprecated alias of `onPress`. |
 | `onPress` | `(value: any) => void` | Called with the chosen value. |

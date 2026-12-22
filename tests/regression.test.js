@@ -4525,6 +4525,22 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Dropdown: trailingIcon and selectedTrailingIcon swap with the value", () => {
+    const dropdown = mount(W.Dropdown({
+      options: [{ label: "A", value: "a" }],
+      trailingIcon: "star",
+      selectedTrailingIcon: "check",
+    }));
+    const right = dropdown.querySelector('[role="combobox"]').children[1];
+    ok(right.textContent.includes("star"), `initial "${right.textContent}"`);
+    dropdown.update({ value: "a" });
+    ok(
+      right.textContent.includes("check") && !right.textContent.includes("star"),
+      `selected "${right.textContent}"`,
+    );
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

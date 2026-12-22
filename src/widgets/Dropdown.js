@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "helperText", "errorText", "autofocus", "onFocus", "onBlur",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "trailingIcon", "selectedTrailingIcon", "helperText", "errorText", "autofocus", "onFocus", "onBlur",
 ];
 
 /**
@@ -89,6 +89,8 @@ export const Dropdown = (inputProps = {}) => {
     menuHeight,
     menuWidth,
     leadingIcon,
+    trailingIcon,
+    selectedTrailingIcon,
     // Type-to-narrow inside the open listbox.
     enableFilter = false,
     portal = true,
@@ -98,6 +100,8 @@ export const Dropdown = (inputProps = {}) => {
   let currentMenuHeight = menuHeight;
   let currentMenuWidth = menuWidth;
   let currentLeadingIcon = leadingIcon;
+  let currentTrailingIcon = trailingIcon;
+  let currentSelectedTrailingIcon = selectedTrailingIcon;
   let currentAutofocus = Boolean(autofocus);
   let focusHandler = onFocus;
   let blurHandler = onBlur;
@@ -202,6 +206,17 @@ export const Dropdown = (inputProps = {}) => {
       while (rightRow.firstChild) rightRow.removeChild(rightRow.firstChild);
       if (currentClearable && selectedValue && !currentDisabled) rightRow.appendChild(makeClearIcon());
       if (arrowIcon) rightRow.appendChild(arrowIcon);
+      if (currentTrailingIcon || currentSelectedTrailingIcon) {
+        rightRow.appendChild(
+          Icon({
+            name:
+              selectedValue && currentSelectedTrailingIcon
+                ? currentSelectedTrailingIcon
+                : currentTrailingIcon,
+            size: 16,
+          }),
+        );
+      }
     }
 
     if (selector.style) {
@@ -274,6 +289,14 @@ export const Dropdown = (inputProps = {}) => {
     transition: "transform 0.2s",
   });
   rightContent.push(arrowIcon);
+  if (currentTrailingIcon || currentSelectedTrailingIcon) {
+    rightContent.push(
+      Icon({
+        name: selectedValue && currentSelectedTrailingIcon ? currentSelectedTrailingIcon : currentTrailingIcon,
+        size: 16,
+      }),
+    );
+  }
 
   // The engine decides whether a control is keyboard-operable by reading
   // `widget.onclick` while the factory runs, so the press path belongs in these
@@ -879,6 +902,14 @@ export const Dropdown = (inputProps = {}) => {
     }
     if (newProps.leadingIcon !== undefined) {
       currentLeadingIcon = newProps.leadingIcon;
+      updateDisplay();
+    }
+    if (newProps.trailingIcon !== undefined) {
+      currentTrailingIcon = newProps.trailingIcon;
+      updateDisplay();
+    }
+    if (newProps.selectedTrailingIcon !== undefined) {
+      currentSelectedTrailingIcon = newProps.selectedTrailingIcon;
       updateDisplay();
     }
     if (newProps.menuHeight !== undefined) {

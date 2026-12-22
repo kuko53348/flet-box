@@ -2151,6 +2151,10 @@ declare module 'flet-box' {
     enableFilter?: boolean;
     /** Icon painted before the selected value. */
     leadingIcon?: string;
+    /** Icon painted after the arrow. */
+    trailingIcon?: string;
+    /** Icon painted instead of `trailingIcon` when a value is selected. */
+    selectedTrailingIcon?: string;
     portal?: boolean;
     /**
      * @deprecated Use `onPress` instead — it receives the same value.
