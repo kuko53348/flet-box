@@ -246,7 +246,7 @@ Column({
 })''',
 
 'Button.basic': 'Button({ text: "Click" })',
-'Button.normal': 'Button({ text: "Submit", variant: "filled", onPress: () => console.log("submit"), onLongPress: () => console.log("hold"), longPressDelay: 500 })',
+'Button.normal': 'Button({ text: "Submit", variant: "filled", onPress: () => console.log("submit"), onTap: () => console.log("tap"), onLongPress: () => console.log("hold"), longPressDelay: 500 })',
 'Button.full': '''Button({
     text: "Download",
     variant: "outlined",

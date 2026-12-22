@@ -413,6 +413,8 @@ declare module 'flet-box' {
     // so a correct `onPress: (checked: boolean) => ...` was underlined.
     onPress?: (event?: Event) => void;
     onClick?: (event?: Event) => void;
+    /** The spelling Flet uses for a press; the same click event. */
+    onTap?: (event?: Event) => void;
     /** Fires once when a press is held down (pointer or touch). */
     onLongPress?: (event?: Event) => void;
     /** How long a press must be held, in ms. Default 500. */

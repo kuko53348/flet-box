@@ -329,6 +329,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `onPress` | `(event?: Event) => void` | Called with the new value while the thumb moves. |
 | `onClick` | `(event?: Event) => void` | Callback fired when the widget is clicked. Alias: `onPress`. |
+| `onTap` | `(event?: Event) => void` | Event handler for the `onTap` event. |
 | `onLongPress` | `(event?: Event) => void` | Event handler for the `onLongPress` event. |
 | `longPressDelay` | `number` | Delay before the long press, in milliseconds. |
 | `onHover` | `(event?: Event) => void` | Event handler for the `onHover` event. |

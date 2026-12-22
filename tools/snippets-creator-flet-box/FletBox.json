@@ -7648,7 +7648,7 @@
     "prefix": "Button.normal",
     "description": "Make a FletBox widgets Button.normal widget",
     "body": [
-      "Button({ text: \"Submit\", variant: \"filled\", onPress: () => console.log(\"submit\"), onLongPress: () => console.log(\"hold\"), longPressDelay: 500 })"
+      "Button({ text: \"Submit\", variant: \"filled\", onPress: () => console.log(\"submit\"), onTap: () => console.log(\"tap\"), onLongPress: () => console.log(\"hold\"), longPressDelay: 500 })"
     ]
   },
   "FletBox widgets Button.full": {

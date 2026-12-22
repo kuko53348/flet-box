@@ -86,7 +86,7 @@ natural. Each group below maps to the same underlying style or behavior:
 | `flexWrap` | `wrap` | CSS `flex-wrap` |
 | `lineHeight` | `lineH` | CSS `line-height` |
 | `letterSpacing` | `letterSpace` | CSS `letter-spacing` |
-| `onClick` | `onPress`, `onclick` | click handler |
+| `onClick` | `onPress`, `onclick`, `onTap` | click handler |
 
 > Note: some widgets reuse a common name for a widget-specific meaning. For
 > example, in [`Text`](Text.md) the `align` prop sets **text alignment**
@@ -273,7 +273,7 @@ These set the element's text: `text`, `label`, `title`, `caption`, `description`
 
 ## Events
 
-`onClick` (`onPress`, `onclick`), `onDoublePress`, `onRightClick`, `onHover`,
+`onClick` (`onPress`, `onclick`, `onTap`), `onDoublePress`, `onRightClick`, `onHover`,
 `onHoverEnd`, `onFocus`, `onBlur`, `onChange`, `onInput`, `onScroll`, `onKeyDown`,
 `onKeyUp`, `onKeyPress`, `onMouseDown`, `onMouseUp`, `onMouseMove`,
 `onTouchStart`, `onTouchMove`, `onTouchEnd`. Any other `on<Event>` prop with a

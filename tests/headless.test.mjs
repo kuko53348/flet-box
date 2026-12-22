@@ -1477,6 +1477,12 @@ check(subsetPresses === 2, "a subset update dropped the handler (" + subsetPress
 check(subsetProbe.style.transition !== "", "a subset update dropped the implicit transition");
 check(subsetProbe.style.padding === "0.5rem", "the patched style did not apply: " + subsetProbe.style.padding);
 
+// §3.1: onTap is the Flet spelling of a press, so it is the click event.
+let tapCount = 0;
+const tapProbe = WidgetFactory({ tag: "div", onTap: () => { tapCount += 1; } });
+tapProbe.dispatchEvent(new Event("click"));
+check(tapCount === 1, "onTap did not become a click (" + tapCount + ")");
+
 // §3.1: a special nobody owns falls back to its platform meaning. The
 // tooltip special belongs to CircularBar; everywhere else it is the native
 // title attribute, not a silent no-op.

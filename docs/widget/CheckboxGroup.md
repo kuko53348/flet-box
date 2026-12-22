@@ -302,6 +302,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `disabled` | `boolean` | Disables every option. |
 | `onPress` | `(event?: Event) => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
 | `onClick` | `(event?: Event) => void` | Callback fired when the widget is clicked. Alias: `onPress`. |
+| `onTap` | `(event?: Event) => void` | Event handler for the `onTap` event. |
 | `onLongPress` | `(event?: Event) => void` | Event handler for the `onLongPress` event. |
 | `longPressDelay` | `number` | Delay before the long press, in milliseconds. |
 | `onHover` | `(event?: Event) => void` | Event handler for the `onHover` event. |

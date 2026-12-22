@@ -3241,6 +3241,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 413 - onTap
+
+A press had three spellings (onPress, onClick, onclick) and not the one Flet taught: onTap. It is now an event alias of click in the registry, typed in CommonProps, listed in COMMON_PROPS with the other aliases, and shown in a snippet. Guard proven red in headless first (a click never reached onTap, which was being attached as a "tap" event), then green. npm test exit 0; browser suite 1412 OK, 0 fallos; bundle baseline accepted (+44 B).
+
 ## Batch 412 - Tooltip's showDuration
 
 A shown bubble stayed until the pointer left or the child blurred. `showDuration` (ms) hides it on its own after that time, and the timer is cleared on leave, blur and unmount so a second hover never races the first. `update({ showDuration })` changes it live; unset keeps the old behavior. Guard proven red first (still `visible` after the duration), then green. npm test exit 0; browser suite 1412 OK, 0 fallos; bundle baseline accepted (+175 B).

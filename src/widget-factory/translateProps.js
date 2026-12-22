@@ -470,6 +470,8 @@ export const ALL_PROPS = [
   // EVENTS (standard DOM events)
   // ============================================================
   { prop: "onPress", domProp: "click", type: "event" },
+  // The spelling Flet uses for a press.
+  { prop: "onTap", domProp: "click", type: "event" },
   { prop: "onClick", domProp: "click", type: "event" },
   { prop: "onclick", domProp: "click", type: "event" },
   { prop: "onDoublePress", domProp: "dblclick", type: "event" },
