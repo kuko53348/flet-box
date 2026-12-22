@@ -4206,6 +4206,58 @@ async function run() {
     checkbox.remove();
   });
 
+  await t("Menu: a nested item group expands with click and with ArrowRight", async() => {
+    // Ported from Flet's SubmenuButton/MenuBar: a menu item can own a group.
+    const presses = [];
+    const menu = mount(W.Menu({
+      label: "Actions",
+      items: [
+        {
+          text: "More",
+          items: [
+            { text: "Child A", closeOnClick: false, onPress: () => presses.push("A") },
+            { text: "Child B" },
+          ],
+        },
+        { text: "Close" },
+      ],
+    }));
+    menu.open();
+    await wait(30);
+    const rows = () => [...document.querySelectorAll('[role="menuitem"]')];
+    const visibleChild = () =>
+      rows().find((row) => row.textContent.includes("Child A") && row.getClientRects().length > 0);
+
+    let parent = rows().find((row) => row.textContent.includes("More"));
+    ok(parent !== undefined, "no parent row");
+    ok(parent.getAttribute("aria-haspopup") === "menu", "the parent is not a submenu");
+    ok(visibleChild() === undefined, "the group starts open");
+
+    parent.click();
+    await wait(20);
+    const child = visibleChild();
+    ok(child !== undefined, "the click did not expand the group");
+    child.click();
+    await wait(20);
+    ok(presses.length === 1 && presses[0] === "A", `child press ${JSON.stringify(presses)}`);
+
+    parent = rows().find((row) => row.textContent.includes("More"));
+    parent.click();
+    await wait(20);
+    ok(visibleChild() === undefined, "the second click did not collapse");
+
+    parent.focus();
+    parent.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(visibleChild() !== undefined, "ArrowRight did not expand");
+    const focused = document.activeElement;
+    ok(focused.textContent.includes("Child A"), "ArrowRight did not move the focus into the group");
+    focused.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(visibleChild() === undefined, "ArrowLeft did not collapse");
+    menu.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

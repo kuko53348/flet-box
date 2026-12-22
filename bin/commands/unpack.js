@@ -777,8 +777,13 @@ const objectSampleFor = (type, api) => {
     }
     const named = api?.interfaces.get(member);
     if (named) {
+      // A field that points back at this same interface (MenuItem.items) is
+      // skipped: sampling it would recurse forever.
+      const selfReference = new RegExp("\\b" + member + "\\b");
       const built = sampleObject(
-        [...named.props].map(([key, info]) => ({ prop: key, ...info })),
+        [...named.props]
+          .filter(([, info]) => !selfReference.test(info.type))
+          .map(([key, info]) => ({ prop: key, ...info })),
         api,
       );
       if (built) return built;

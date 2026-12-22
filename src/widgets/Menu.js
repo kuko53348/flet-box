@@ -101,17 +101,46 @@ export const Menu = (inputProps = {}) => {
     children: [trigger],
   });
 
+  // A row inside a shut submenu is not reachable by the arrows.
+  const isVisible = (node) => {
+    let el = node;
+    while (el && el.getAttribute) {
+      if (el.hasAttribute("data-fb-menu-group") && el.style.display === "none") return false;
+      el = el.parentElement;
+    }
+    return true;
+  };
   const enabledNodes = () =>
-    itemNodes.filter((node) => node.getAttribute("aria-disabled") !== "true");
+    itemNodes.filter(
+      (node) => node.getAttribute("aria-disabled") !== "true" && isVisible(node),
+    );
 
   const focusNode = (node) => {
     if (node) node.focus();
   };
 
+  /**
+   * Opens or shuts a submenu group. `focusFirst` moves the focus into it,
+   * which is what ArrowRight promises.
+   */
+  const setGroupOpen = (owner, open, focusFirst = false) => {
+    const group = owner._submenu;
+    if (!group) return;
+    group.style.display = open ? "flex" : "none";
+    owner.setAttribute("aria-expanded", String(open));
+    const glyph = owner.querySelector("[data-fb-submenu-icon]");
+    if (glyph) glyph.textContent = open ? "expand_more" : "chevron_right";
+    if (open && focusFirst) {
+      const first = [...group.querySelectorAll('[role="menuitem"]')].find((candidate) =>
+        enabledNodes().includes(candidate),
+      );
+      focusNode(first);
+    }
+  };
+
   /** Close first, then run the action: a modal opened by the action takes the
    *  focus after the trigger has already got it back. */
-  const activate = (index) => {
-    const item = currentItems[index];
+  const activate = (item) => {
     if (!item || item.disabled || currentDisabled) return;
     // Flet's close_on_click: an item that acts without leaving the menu
     // (a pin, a toggle) keeps it open.
@@ -137,7 +166,8 @@ export const Menu = (inputProps = {}) => {
       boxSizing: "border-box",
     });
 
-    currentItems.forEach((item, index) => {
+    const buildItems = (parentNode, entries, depth, owner = null) => {
+      entries.forEach((item) => {
       const danger = Boolean(item.danger);
       const itemDisabled = Boolean(item.disabled) || currentDisabled;
       const ink = danger ? colors.dangerStrong : colors.text;
@@ -157,7 +187,11 @@ export const Menu = (inputProps = {}) => {
         opacity: itemDisabled ? 0.5 : 1,
         disableTransform: true,
         bgColor: "transparent",
-        onclick: itemDisabled ? undefined : () => activate(index),
+        onclick: itemDisabled
+          ? undefined
+          : item.items && item.items.length
+            ? () => setGroupOpen(row, row._submenu?.style.display === "none")
+            : () => activate(item),
         children: [
           item.icon
             ? Icon({
@@ -183,17 +217,46 @@ export const Menu = (inputProps = {}) => {
                 color: danger ? colors.dangerStrong : colors.textSecondary,
               })
             : null,
+          item.items && item.items.length
+            ? Icon({
+                name: "chevron_right",
+                size: 18,
+                color: colors.textSecondary,
+                "data-fb-submenu-icon": "",
+              })
+            : null,
         ].filter(Boolean),
       });
       row.onmouseenter = () => {
         if (!itemDisabled) row.style.backgroundColor = colors.border;
+        // Hover opens a submenu, like a desktop menubar.
+        if (!itemDisabled && item.items && item.items.length) setGroupOpen(row, true);
       };
       row.onmouseleave = () => {
         row.style.backgroundColor = "transparent";
       };
-      node.appendChild(row);
+      parentNode.appendChild(row);
       itemNodes.push(row);
-    });
+      row._submenuOwner = owner;
+      if (Array.isArray(item.items) && item.items.length) {
+        const group = Column({
+          display: "none",
+          flexDirection: "column",
+          gap: 4,
+          paddingLeft: 16,
+          width: "100%",
+          boxSizing: "border-box",
+        });
+        group.setAttribute("data-fb-menu-group", "");
+        row._submenu = group;
+        row.setAttribute("aria-haspopup", "menu");
+        row.setAttribute("aria-expanded", "false");
+        parentNode.appendChild(group);
+        buildItems(group, item.items, depth + 1, row);
+      }
+      });
+    };
+    buildItems(node, currentItems, 0);
 
     return node;
   };
@@ -227,7 +290,13 @@ export const Menu = (inputProps = {}) => {
     if (event.key === "Escape") {
       event.preventDefault();
       event.stopPropagation();
-      closeMenu(true);
+      const owner = document.activeElement?._submenuOwner;
+      if (owner && owner._submenu && owner._submenu.style.display !== "none") {
+        setGroupOpen(owner, false);
+        focusNode(owner);
+      } else {
+        closeMenu(true);
+      }
       return;
     }
     if (event.key === "Tab") {
@@ -238,6 +307,23 @@ export const Menu = (inputProps = {}) => {
         releaseFocus = null;
       }
       closeMenu(false);
+      return;
+    }
+    if (event.key === "ArrowRight") {
+      const owner = document.activeElement;
+      if (owner && owner._submenu) {
+        event.preventDefault();
+        setGroupOpen(owner, true, true);
+      }
+      return;
+    }
+    if (event.key === "ArrowLeft") {
+      const owner = document.activeElement?._submenuOwner;
+      if (owner) {
+        event.preventDefault();
+        setGroupOpen(owner, false);
+        focusNode(owner);
+      }
       return;
     }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {

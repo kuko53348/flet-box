@@ -3311,6 +3311,8 @@ declare module 'flet-box' {
   export type MenuItem = {
     text: string;
     icon?: string;
+    /** A nested group: this item opens a submenu instead of running an action. */
+    items?: MenuItem[];
     /** Material icon painted after the label. */
     trailingIcon?: string;
     onPress?: () => void;

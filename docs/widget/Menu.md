@@ -26,7 +26,7 @@ const actions = Menu({
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `items` | `MenuItem[]` | The actions, as `{ text, icon?, trailingIcon?, onPress?, disabled?, danger?, closeOnClick? }` records. `danger: true` writes the row in `colors.dangerStrong`; `closeOnClick: false` keeps the menu open after the action. |
+| `items` | `MenuItem[]` | The actions, as `{ text, icon?, items?, trailingIcon?, onPress?, disabled?, danger?, closeOnClick? }` records. `items` nests a group, `danger: true` writes the row in `colors.dangerStrong` and `closeOnClick: false` keeps the menu open after the action. |
 | `label` | `string` | Accessible name of the trigger and of the open menu. An icon-only trigger has no visible text, so this is the name a screen reader reads. |
 | `icon` | `string` | Glyph drawn in the trigger. Defaults to `more_vert`, the vertical ellipsis a row menu is recognised by. |
 | `width` | `number \| string` | Width of the open panel, in framework units. The trigger itself is a square `size` wide. |
