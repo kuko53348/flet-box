@@ -4508,6 +4508,23 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Dropdown: autofocus and the focus callbacks reach the combobox", async() => {
+    const events = [];
+    const dropdown = mount(W.Dropdown({
+      options: ["a"],
+      autofocus: true,
+      onFocus: () => events.push("focus"),
+      onBlur: () => events.push("blur"),
+    }));
+    await wait(30);
+    const selector = dropdown.querySelector('[role="combobox"]');
+    ok(document.activeElement === selector, `active element ${document.activeElement?.tagName}`);
+    selector.blur();
+    await wait(10);
+    ok(events.includes("focus") && events.includes("blur"), `events ${JSON.stringify(events)}`);
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

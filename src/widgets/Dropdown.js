@@ -25,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "helperText", "errorText",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter", "leadingIcon", "helperText", "errorText", "autofocus", "onFocus", "onBlur",
 ];
 
 /**
@@ -72,6 +72,10 @@ export const Dropdown = (inputProps = {}) => {
     // Words under the field: the helper always, the error while error is on.
     helperText,
     errorText,
+    // Focus belongs to the combobox, not to the outer container.
+    autofocus = false,
+    onFocus,
+    onBlur,
     variant = "outlined",
     size = "medium",
     borderRadius = 8,
@@ -94,6 +98,9 @@ export const Dropdown = (inputProps = {}) => {
   let currentMenuHeight = menuHeight;
   let currentMenuWidth = menuWidth;
   let currentLeadingIcon = leadingIcon;
+  let currentAutofocus = Boolean(autofocus);
+  let focusHandler = onFocus;
+  let blurHandler = onBlur;
   let currentEnableFilter = Boolean(enableFilter);
 
   // onPress is the canonical callback name; onChange is kept as a deprecated alias.
@@ -290,6 +297,8 @@ export const Dropdown = (inputProps = {}) => {
 
   const selector = Row({
     role: "combobox",
+    onFocus,
+    onBlur,
     "aria-haspopup": "listbox",
     "aria-expanded": "false",
     // The label is a sibling `<label>` that describes nothing of its own; naming
@@ -368,6 +377,8 @@ export const Dropdown = (inputProps = {}) => {
     container.appendChild(labelEl);
   }
   container.appendChild(selector);
+
+  if (autofocus) container.onMount(() => selector.focus());
 
   const hint = WidgetFactory({
     tag: "span",
@@ -791,6 +802,15 @@ export const Dropdown = (inputProps = {}) => {
       currentDisabled = newProps.disabled;
       needsDisplayUpdate = true;
       if (currentDisabled && isOpen) closeMenu();
+    }
+    if (newProps.autofocus !== undefined) {
+      currentAutofocus = Boolean(newProps.autofocus);
+      if (currentAutofocus) selector.focus();
+    }
+    if (newProps.onFocus !== undefined || newProps.onBlur !== undefined) {
+      if (newProps.onFocus !== undefined) focusHandler = newProps.onFocus;
+      if (newProps.onBlur !== undefined) blurHandler = newProps.onBlur;
+      selector.update({ onFocus: focusHandler, onBlur: blurHandler });
     }
     if (newProps.error !== undefined) {
       currentError = newProps.error;

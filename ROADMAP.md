@@ -3222,6 +3222,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 355 - Dropdown's focus
+
+`autofocus` was a container attribute and `onFocus`/`onBlur` were bound to the container, which is not focusable: the combobox is. `Dropdown` now focuses the selector on mount (and on `update({ autofocus: true })`) and hands the two callbacks to the selector, where the engine can wire them to the element that really takes the keyboard. Guard proven red first (`active element BODY`), then green for the autofocus and the focus/blur events. npm test exit 0; browser suite 1347 OK, 0 fallos; bundle baseline accepted (+402 B).
+
 ## Batch 354 - Dropdown's helper and error text
 
 The field could only mark `error: true`; it had no words under it. `Dropdown` now takes `helperText` (shown by default) and `errorText` (shown while `error` is on, in the readable danger ink), with one hint element that switches between them and repaints through `update()`. Guard proven red first (`no hint element`), then green. npm test exit 0; browser suite 1346 OK, 0 fallos; bundle baseline accepted (+437 B).
