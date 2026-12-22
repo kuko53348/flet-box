@@ -3217,6 +3217,10 @@ The engine passes the native DOM Event to onLoad and onError, but ImageProps and
 
 Audio now names onError explicitly: the error listener calls it with the native DOM error Event instead of only logging a warning (and keeps the warning when no callback is passed). Typed in AudioProps, described in docs/widget/Audio.md via widget_doc_data, and covered by a headless guard. npm test exit 0; browser suite 1279 OK, 0 fallos.
 
+## Batch 346 - Dropdown's filter field
+
+The listbox had no way to narrow a long option list. `Dropdown` now accepts `enableFilter`: the open panel gets a search field, typing repaints only the matching rows, and clearing it restores all of them. The rows are painted from a visible-options list, so the highlight, the selected state and the commit all keep pointing at the right option; ArrowDown from the filter moves to the list and Escape closes. The filter is a tab stop inside the panel, so it takes the framework's focus scope (released when the panel closes). Guard proven red first (`no filter input`), then green. npm test exit 0; browser suite 1334 OK, 0 fallos; bundle baseline accepted (+1,087 B).
+
 ## Batch 345 - Dropdown's menu height and width
 
 The open panel was always the field's width and capped at 250px. `Dropdown` now accepts `menuHeight` (a framework number or any CSS value for the panel's max height) and `menuWidth` (its own width; the panel still clamps to the viewport). Both are live through `update()` while the panel is open. The measured pixel offsets are routed through `toREM`, so the panel keeps scaling with the base font. Guard proven red first (`maxHeight "min(250px, -16px + 100vh)"`), then green. npm test exit 0; browser suite 1333 OK, 0 fallos; bundle baseline accepted (+368 B).

@@ -4312,6 +4312,27 @@ async function run() {
     dropdown.remove();
   });
 
+  await t("Dropdown: enableFilter narrows the options as the reader types", async() => {
+    const dropdown = mount(W.Dropdown({ options: ["Apple", "Banana", "Cherry"], enableFilter: true }));
+    dropdown.open();
+    const filter = document.querySelector("[data-fb-dropdown-filter]");
+    ok(filter !== null, "no filter input");
+    filter.value = "an";
+    filter.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(10);
+    const labels = [...document.querySelectorAll('[role="option"]')].map((node) => node.textContent);
+    ok(labels.length === 1 && labels[0].includes("Banana"), "filtered " + JSON.stringify(labels));
+    filter.value = "";
+    filter.dispatchEvent(new Event("input", { bubbles: true }));
+    await wait(10);
+    ok(
+      document.querySelectorAll('[role="option"]').length === 3,
+      "clearing the filter did not restore the options",
+    );
+    dropdown.close();
+    dropdown.remove();
+  });
+
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
     // The three controls hardcoded the theme color when active, so the documented
     // `activeColor` prop changed nothing.

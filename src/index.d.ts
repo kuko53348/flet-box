@@ -2137,6 +2137,8 @@ declare module 'flet-box' {
     menuHeight?: number | string;
     /** Width of the open panel; defaults to the field's width. */
     menuWidth?: number | string;
+    /** Adds a filter field to the open panel: typing narrows the options. */
+    enableFilter?: boolean;
     portal?: boolean;
     /**
      * @deprecated Use `onPress` instead — it receives the same value.

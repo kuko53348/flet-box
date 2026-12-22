@@ -1,27 +1,27 @@
 {
   "framework": {
-    "raw": 712944,
-    "gzip": 222931,
-    "brotli": 185016,
+    "raw": 714031,
+    "gzip": 223214,
+    "brotli": 185508,
     "modules": {
       "src/widget-factory/translateProps.js": 55107,
       "src/widgets/Markdown.js": 23417,
       "src/widgets/Maps.js": 18728,
-      "src/widgets/CodeEditor.js": 16174,
+      "src/widgets/CodeEditor.js": 16131,
       "src/utils/themes.js": 14796,
-      "src/widgets/Slider.js": 13873,
+      "src/widgets/Slider.js": 13950,
       "src/animations/AnimatedBox.js": 13424,
-      "src/widgets/Input.js": 12393,
-      "src/widgets/Chart.js": 11599,
-      "src/widgets/ListView.js": 10598,
-      "src/widgets/Dropdown.js": 9544,
+      "src/widgets/Input.js": 12357,
+      "src/widgets/Chart.js": 11561,
+      "src/widgets/Dropdown.js": 10622,
+      "src/widgets/ListView.js": 10614,
       "src/navigations/Scaffold.js": 9429,
+      "src/widgets/CircularChart.js": 9243,
       "src/navigations/Router.js": 9241,
-      "src/widgets/CircularChart.js": 9218,
       "src/index.js": 8860,
       "src/widgets/SettingsScreen.js": 8648,
       "src/widgets/Modal.js": 8191,
-      "src/widgets/Accordion.js": 7387,
+      "src/widgets/Accordion.js": 7395,
       "src/tools/time.js": 7322,
       "src/navigations/BottomBar.js": 6806,
       "src/widgets/Button.js": 6679,
@@ -255,7 +255,7 @@
   },
   "demo": {
     "raw": 172589,
-    "gzip": 48906,
-    "brotli": 42386
+    "gzip": 48909,
+    "brotli": 42294
   }
 }

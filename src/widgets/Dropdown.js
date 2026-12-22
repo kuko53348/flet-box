@@ -15,6 +15,7 @@ import { Icon } from "./Icon.js";
 import { toREM } from "../utils/units.js";
 import { TAP_MINIMUM } from "../tools/index.js";
 import { slideIn } from "../animations/transitions.js";
+import { trapFocus } from "../utils/focusScope.js";
 
 /**
  * Props owned by the Dropdown's closure state. Routed to the widget's `update`
@@ -24,7 +25,7 @@ const DROPDOWN_PROP_KEYS = [
   "options", "value", "onChange", "onPress", "placeholder", "disabled",
   "label", "error", "variant", "size", "borderRadius",
   "color", "bgColor", "textColor", "optionHoverColor", "clearable",
-  "width", "portal", "menuHeight", "menuWidth",
+  "width", "portal", "menuHeight", "menuWidth", "enableFilter",
 ];
 
 /**
@@ -80,12 +81,15 @@ export const Dropdown = (inputProps = {}) => {
     // The panel's own box, independent of the field's width.
     menuHeight,
     menuWidth,
+    // Type-to-narrow inside the open listbox.
+    enableFilter = false,
     portal = true,
     ...rest
   } = props;
 
   let currentMenuHeight = menuHeight;
   let currentMenuWidth = menuWidth;
+  let currentEnableFilter = Boolean(enableFilter);
 
   // onPress is the canonical callback name; onChange is kept as a deprecated alias.
   // Mutable: update({onChange/onPress}) replaces it (it used to be a
@@ -119,6 +123,10 @@ export const Dropdown = (inputProps = {}) => {
   // menu needs its option nodes in build order, and one index into them.
   let optionNodes = [];
   let activeIndex = -1;
+  // The rows the filter lets through, with the option each one paints.
+  let visibleOptions = [];
+  let filterInput = null;
+  let releaseFilterFocus = null;
 
   const baseId =
     typeof rest.id === "string" && rest.id
@@ -371,6 +379,12 @@ export const Dropdown = (inputProps = {}) => {
     }
     menuElement = null;
     optionNodes = [];
+    visibleOptions = [];
+    filterInput = null;
+    if (releaseFilterFocus) {
+      releaseFilterFocus();
+      releaseFilterFocus = null;
+    }
     activeIndex = -1;
     arrowIcon.style.transform = "rotate(0deg)";
     isOpen = false;
@@ -441,7 +455,7 @@ export const Dropdown = (inputProps = {}) => {
    *  mouse cannot paint two different answers. */
   const optionBackground = (index) => {
     if (index === activeIndex) return currentOptionHoverColor;
-    const opt = currentOptions[index];
+    const opt = visibleOptions[index]?.opt;
     return opt !== undefined && getValue(opt) === selectedValue
       ? currentColor + "15"
       : "transparent";
@@ -469,9 +483,10 @@ export const Dropdown = (inputProps = {}) => {
 
   /** The single path that commits a value — the click on a row and Enter on the
    *  highlighted row both come through here, so `onPress` fires exactly once. */
-  const chooseOption = (index) => {
-    const opt = currentOptions[index];
-    if (opt === undefined) return;
+  const chooseOption = (position) => {
+    const entry = visibleOptions[position];
+    if (!entry) return;
+    const opt = entry.opt;
     const optValue = getValue(opt);
     selectedValue = optValue;
     if (changeHandler) changeHandler(optValue);
@@ -506,7 +521,16 @@ export const Dropdown = (inputProps = {}) => {
       color: currentTextColor, // inherit textColor
     });
 
-    currentOptions.forEach((opt, index) => {
+    const renderOptions = (query = "") => {
+      const needle = String(query).trim().toLowerCase();
+      visibleOptions = currentOptions
+        .map((opt, index) => ({ opt, index }))
+        .filter((entry) => !needle || String(getLabel(entry.opt)).toLowerCase().includes(needle));
+      optionNodes.forEach((node) => node.remove());
+      optionNodes = [];
+      activeIndex = -1;
+      visibleOptions.forEach((entry, index) => {
+      const opt = entry.opt;
       const optValue = getValue(opt);
       const optLabel = getLabel(opt);
       const optIcon = getIcon(opt);
@@ -569,7 +593,40 @@ export const Dropdown = (inputProps = {}) => {
       };
       menuElement.appendChild(optionItem);
       optionNodes.push(optionItem);
-    });
+      });
+    };
+
+    if (currentEnableFilter) {
+      filterInput = document.createElement("input");
+      filterInput.type = "search";
+      filterInput.placeholder = "Filtrar...";
+      filterInput.setAttribute("aria-label", "Filtrar opciones");
+      filterInput.setAttribute("data-fb-dropdown-filter", "");
+      filterInput.style.width = "100%";
+      filterInput.style.boxSizing = "border-box";
+      filterInput.style.border = "none";
+      filterInput.style.borderBottom = "1px solid " + colors.border;
+      filterInput.style.padding = toREM(8) + " " + toREM(12);
+      filterInput.style.fontSize = toREM(currentSize.fontSize);
+      filterInput.style.backgroundColor = "transparent";
+      filterInput.style.color = currentTextColor;
+      filterInput.addEventListener("input", () => renderOptions(filterInput.value));
+      filterInput.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          closeMenu();
+        } else if (event.key === "ArrowDown") {
+          event.preventDefault();
+          setActive(0);
+          selector.focus();
+        }
+      });
+      menuElement.insertBefore(filterInput, menuElement.firstChild);
+      // The filter is a tab stop inside the panel: the one scope keeps Tab
+      // from walking behind it.
+      releaseFilterFocus = trapFocus(menuElement);
+    }
+    renderOptions();
 
     if (currentPortal) {
       document.body.appendChild(menuElement);
@@ -773,6 +830,13 @@ export const Dropdown = (inputProps = {}) => {
     if (newProps.menuWidth !== undefined) {
       currentMenuWidth = newProps.menuWidth;
       if (menuElement && isOpen) updateMenuPosition();
+    }
+    if (newProps.enableFilter !== undefined && Boolean(newProps.enableFilter) !== currentEnableFilter) {
+      currentEnableFilter = Boolean(newProps.enableFilter);
+      if (isOpen) {
+        closeMenu();
+        openMenu();
+      }
     }
     if (newProps.onChange !== undefined) changeHandler = newProps.onChange;
     if (newProps.onPress !== undefined) changeHandler = newProps.onPress;
