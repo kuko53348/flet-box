@@ -30,6 +30,10 @@ const FLET_CURVES = {
   EASE_OUT_BACK: "easeOutBack",
   EASE_OUT: "easeOut",
   EASE_IN: "easeIn",
+  EASE_OUT_CUBIC: "easeOutCubic",
+  EASE_IN_CUBIC: "easeInCubic",
+  EASE_IN_QUAD: "easeInQuad",
+  DECELERATE: "cubicBezier(0, 0, 0.2, 1)",
   LINEAR: "linear",
 };
 
@@ -63,6 +67,64 @@ const animateCssScale = (widget, from, to, duration, curve) => {
   requestAnimationFrame(step);
 };
 
+const animateCssRotate = (widget, fromRad, toRad, duration, curve) => {
+  const start = performance.now();
+  const ease = resolveEasing(curve);
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / Math.max(1, duration));
+    const eased = ease(t);
+    widget.style.rotate = `${fromRad + (toRad - fromRad) * eased}rad`;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+
+const animateCssOffset = (widget, from, to, duration, curve) => {
+  const start = performance.now();
+  const ease = resolveEasing(curve);
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / Math.max(1, duration));
+    const eased = ease(t);
+    const x = from[0] + (to[0] - from[0]) * eased;
+    const y = from[1] + (to[1] - from[1]) * eased;
+    // Flet offsets are in control-size units; CSS translate percentages are
+    // the same fraction of the element's own box.
+    widget.style.translate = `${x * 100}% ${y * 100}%`;
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+};
+
+// A null on the update disables the animation (Flet sets animateX = None);
+// a missing key keeps the previous spec.
+const specFor = (next, previous, key) => {
+  if (key in next) return parseAnimation(next[key]);
+  if (key in previous) return parseAnimation(previous[key]);
+  return null;
+};
+
+const parseAngle = (value) => {
+  if (value == null) return 0;
+  if (typeof value === "number") return value;
+  if (typeof value === "string") {
+    const text = value.trim();
+    if (text.endsWith("deg")) return (parseFloat(text) * Math.PI) / 180;
+    if (text.endsWith("rad")) return parseFloat(text);
+    if (text.endsWith("turn")) return parseFloat(text) * Math.PI * 2;
+    return parseFloat(text) || 0;
+  }
+  if (typeof value === "object") return parseAngle(value.angle ?? value.degree ?? 0);
+  return 0;
+};
+
+const parseOffset = (value) => {
+  if (value == null) return [0, 0];
+  if (typeof value === "number") return [value, 0];
+  if (Array.isArray(value)) return [Number(value[0] ?? 0), Number(value[1] ?? 0)];
+  if (typeof value === "object") return [Number(value.x ?? 0), Number(value.y ?? 0)];
+  return [0, 0];
+};
+
 const changed = (from, to) => {
   if (typeof from === "number" && typeof to === "number") {
     return Math.abs(from - to) > 1e-6;
@@ -83,9 +145,11 @@ const changed = (from, to) => {
  */
 export const applyImplicitAnimations = (widget, previous, next) => {
   if (!widget) return;
-  const opacityAnimation = parseAnimation(next.animateOpacity ?? previous.animateOpacity);
-  const scaleAnimation = parseAnimation(next.animateScale ?? previous.animateScale);
-  if (!opacityAnimation && !scaleAnimation) return;
+  const opacityAnimation = specFor(next, previous, "animateOpacity");
+  const scaleAnimation = specFor(next, previous, "animateScale");
+  const rotateAnimation = specFor(next, previous, "animateRotation");
+  const offsetAnimation = specFor(next, previous, "animateOffset");
+  if (!opacityAnimation && !scaleAnimation && !rotateAnimation && !offsetAnimation) return;
 
   const previousOpacity = previous.opacity === undefined ? 1 : Number(previous.opacity);
   const nextOpacity = next.opacity === undefined ? previousOpacity : Number(next.opacity);
@@ -107,5 +171,29 @@ export const applyImplicitAnimations = (widget, previous, next) => {
     // function, so it is interpolated directly; the engine's "scale" would
     // animate a transform string and leave the CSS property untouched.
     animateCssScale(widget, previousScale, nextScale, motionDuration(scaleAnimation.duration), scaleAnimation.curve);
+  }
+
+  const previousRotate = parseAngle(previous.rotate);
+  const nextRotate = parseAngle(next.rotate);
+  if (rotateAnimation && changed(previousRotate, nextRotate)) {
+    animateCssRotate(
+      widget,
+      previousRotate,
+      nextRotate,
+      motionDuration(rotateAnimation.duration),
+      rotateAnimation.curve,
+    );
+  }
+
+  const previousOffset = parseOffset(previous.offset);
+  const nextOffset = parseOffset(next.offset);
+  if (offsetAnimation && changed(previousOffset.join("|"), nextOffset.join("|"))) {
+    animateCssOffset(
+      widget,
+      previousOffset,
+      nextOffset,
+      motionDuration(offsetAnimation.duration),
+      offsetAnimation.curve,
+    );
   }
 };

@@ -15862,6 +15862,50 @@ async function run() {
     el.remove();
   });
 
+  await t("implicit animations: rotate and offset animate on update", async () => {
+    const el = W.Container({
+      width: 100,
+      height: 100,
+      rotate: "0rad",
+      offset: [0, 0],
+      animateRotation: { duration: 260, curve: "easeOut" },
+      animateOffset: { duration: 260, curve: "easeOut" },
+    });
+    mount(el);
+    await wait(50);
+    const read = () => {
+      const style = getComputedStyle(el);
+      const rotateText = style.rotate;
+      // The CSS rotate property reports degrees even though the helper writes
+      // radians; normalize to radians before comparing.
+      const rotate = rotateText.endsWith("deg")
+        ? (parseFloat(rotateText) * Math.PI) / 180
+        : rotateText.endsWith("rad")
+          ? parseFloat(rotateText)
+          : parseFloat(rotateText);
+      return {
+        rotate,
+        translate: style.translate,
+        left: el.getBoundingClientRect().left,
+        width: el.offsetWidth,
+      };
+    };
+    const start = read();
+    ok(Math.abs(start.rotate) < 1e-6 && start.translate === "0% 0%", `start was ${JSON.stringify(start)}`);
+    el.update({ rotate: "180deg", offset: [1.6, 0] });
+    await wait(120);
+    const mid = read();
+    ok(mid.rotate > 0 && mid.rotate < Math.PI, `rotate did not interpolate (${mid.rotate})`);
+    ok(mid.translate !== "0% 0%", `offset did not interpolate (${mid.translate})`);
+    await wait(500);
+    const end = read();
+    ok(Math.abs(end.rotate - Math.PI) < 0.01, `rotate did not land on 180deg (${end.rotate})`);
+    ok(end.translate === "160% 0%", `offset did not land on 160% (${end.translate})`);
+    // Offset is expressed in control-size units: 1.6 = 160% of the own box.
+    ok(Math.abs(end.left - start.left - 1.6 * start.width) < 2, `offset box units moved ${end.left - start.left} for width ${start.width}`);
+    el.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

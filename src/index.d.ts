@@ -454,6 +454,10 @@ declare module 'flet-box' {
     animateOpacity?: number | { duration?: number; curve?: string } | null;
     /** Animate changes to `scale` from the current transform (Flet `animate_scale`). */
     animateScale?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `rotate` from the current angle (Flet `animate_rotation`). */
+    animateRotation?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `offset` from the current translation (Flet `animate_offset`). */
+    animateOffset?: number | { duration?: number; curve?: string } | null;
     ref?: (widget: Widget) => void;
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */

@@ -267,6 +267,15 @@ const applySpecial = (widget, key, value) => {
       }
       break;
     }
+    case "offset": {
+      // Flet offsets are in control-size units; the CSS translate percentage
+      // is the same fraction of the element's own box, so a 1.6 offset is 160%.
+      const offset = val == null ? [0, 0] : Array.isArray(val) ? val : typeof val === "number" ? [val, 0] : val;
+      const x = Number(offset?.x ?? offset?.[0] ?? 0) || 0;
+      const y = Number(offset?.y ?? offset?.[1] ?? 0) || 0;
+      widget.style.translate = `${x * 100}% ${y * 100}%`;
+      break;
+    }
     case "visible": {
       // Hiding must not destroy the `display` the widget's own styles chose
       // (`flex` for a Row, `inline-flex` for an Input…), so the previous inline

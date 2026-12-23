@@ -508,6 +508,8 @@ export const ALL_PROPS = [
   { prop: "animateCurve", domProp: "animateCurve", type: "special" },
   { prop: "animateOpacity", domProp: "animateOpacity", type: "special" },
   { prop: "animateScale", domProp: "animateScale", type: "special" },
+  { prop: "animateRotation", domProp: "animateRotation", type: "special" },
+  { prop: "animateOffset", domProp: "animateOffset", type: "special" },
   { prop: "child", domProp: "child", type: "special" },
   { prop: "children", domProp: "children", type: "special" },
   { prop: "disableTransform", domProp: "disableTransform", type: "special" },
