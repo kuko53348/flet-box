@@ -33,8 +33,8 @@ import { Text } from "./Text.js";
  */
 export const SignaturePad = (props = {}) => {
   const {
-    width = 320,
-    height = 160,
+    width = null,
+    height = null,
     penColor = colors.text,
     penWidth = 2,
     backgroundColor = colors.surface,
@@ -46,8 +46,11 @@ export const SignaturePad = (props = {}) => {
     ...rest
   } = props;
 
-  const w = Math.max(1, Number(width) || 320);
-  const h = Math.max(1, Number(height) || 160);
+  // Responsive by default (no width/height): the surface fills the container.
+  // Explicit numbers keep the fixed authored size.
+  const responsive = width == null || height == null;
+  const w = Math.max(1, Number(width ?? 320));
+  const h = Math.max(1, Number(height ?? 160));
   const dpr = (typeof window !== "undefined" && window.devicePixelRatio) || 1;
   let changeHandler = onChange;
   let saved = "";
@@ -61,14 +64,19 @@ export const SignaturePad = (props = {}) => {
     display: "inline-flex",
     flexDirection: "column",
     gap: 8,
+    width: "100%",
+    maxWidth: "100%",
+    boxSizing: "border-box",
     ...rest,
   });
 
   const surface = Canvas({
-    width: w,
-    height: h,
-    bufferWidth: Math.round(w * dpr),
-    bufferHeight: Math.round(h * dpr),
+    width: responsive ? "100%" : w,
+    height: responsive ? "100%" : h,
+    bufferWidth: responsive ? undefined : Math.round(w * dpr),
+    bufferHeight: responsive ? undefined : Math.round(h * dpr),
+    pixelRatio: responsive ? "auto" : dpr,
+    autoResize: responsive,
     borderRadius: 12,
     borderWidth: 1,
     borderStyle: "solid",
@@ -76,6 +84,29 @@ export const SignaturePad = (props = {}) => {
     touchAction: "none",
     cursor: disabled ? "not-allowed" : "crosshair",
   });
+  surface.style.boxSizing = "border-box";
+  if (responsive) {
+    // The Canvas owns the buffer (autoResize + pixelRatio auto); this observer
+    // only re-applies the transform and repaints the background after a box
+    // change, so the drawing stays in CSS pixels and stays sharp.
+    let raf = 0;
+    const resizeSurface = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const rect = surface.getBoundingClientRect();
+        const c = surface.getContext("2d");
+        if (c) {
+          c.setTransform(dpr, 0, 0, dpr, 0, 0);
+          c.fillStyle = backgroundColor;
+          c.fillRect(0, 0, rect.width, rect.height);
+        }
+      });
+    };
+    const observer = new ResizeObserver(resizeSurface);
+    observer.observe(surface);
+    resizeSurface();
+    root.onUnmount(() => observer.disconnect());
+  }
   surface.setAttribute("aria-label", ariaLabel);
   surface.setAttribute("tabindex", disabled ? "-1" : "0");
   if (disabled) surface.setAttribute("aria-disabled", "true");
@@ -86,10 +117,13 @@ export const SignaturePad = (props = {}) => {
 
   const paintBackground = () => {
     if (!ctx) return;
+    const rect = surface.getBoundingClientRect();
+    const cw = responsive ? (rect.width || w) : w;
+    const ch = responsive ? (rect.height || h) : h;
     ctx.save();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.fillStyle = backgroundColor;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, cw, ch);
     ctx.restore();
   };
   paintBackground();
@@ -178,7 +212,10 @@ export const SignaturePad = (props = {}) => {
     const image = new Image();
     image.onload = () => {
       if (saved !== next) return;
-      ctx.drawImage(image, 0, 0, w, h);
+      const rect = surface.getBoundingClientRect();
+      const cw = responsive ? (rect.width || w) : w;
+      const ch = responsive ? (rect.height || h) : h;
+      ctx.drawImage(image, 0, 0, cw, ch);
     };
     image.src = saved;
   };

@@ -78,6 +78,15 @@ export const Canvas = (props = {}) => {
       if (typeof height === "number") canvas.style.height = toREM(height);
       else if (height !== undefined) canvas.style.height = height;
 
+      // A percentage box must fill the real container, not a shrink-to-fit
+      // wrapper sized by the canvas's intrinsic buffer: make the box block and
+      // its parent full-width so the canvas follows the host (the 600px
+      // default came from the buffer/attribute, not the CSS size).
+      if (isCssSize(width) || isCssSize(height)) {
+        canvas.style.display = "block";
+        if (canvas.parentElement) canvas.parentElement.style.width = "100%";
+      }
+
       if (bufferWidth !== undefined || bufferHeight !== undefined) {
         setBuffer(bufferWidth, bufferHeight);
         return;

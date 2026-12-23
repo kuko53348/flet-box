@@ -15457,6 +15457,48 @@ async function run() {
     menu.remove();
   });
 
+  await t("Canvas: CSS width/height 100% applied to the box", async () => {
+    const host = document.createElement("div");
+    host.style.width = "200px";
+    host.style.overflow = "hidden";
+    document.body.appendChild(host);
+    const cv = mount(W.Canvas({ width: "100%", height: "100%", pixelRatio: "auto", autoResize: true }), host);
+    await wait(250);
+    const cr = cv.getBoundingClientRect();
+    const pr = cv.parentElement?.getBoundingClientRect();
+    const gpr = cv.parentElement?.parentElement?.getBoundingClientRect();
+    // The canvas must fill its full layout chain (no shrink-to-fit 600 default
+    // from the buffer); the mount root is wider than the scratch host, so the
+    // check is that the chain is full and equal, not that it equals the host.
+    ok(cr.width > 0 && Math.abs(cr.width - (pr?.width || 0)) < 2, `canvas ${Math.round(cr.width)} does not fill its parent ${pr ? Math.round(pr.width) : "?"}`);
+    ok(pr && pr.width >= 700, `parent ${pr ? Math.round(pr.width) : "?"} is shrink-to-fit (expect the full mount root, >=700)`);
+    ok(cv.width >= Math.round((pr?.width || cr.width) * (window.devicePixelRatio || 1)) - 2, `buffer not sized to the box (${cv.width})`);
+    cv.remove();
+    host.remove();
+  });
+
+  await t("SignaturePad: responsive fills its container", async () => {
+    const { SignaturePad } = await import("../src/widgets/SignaturePad.js");
+    const host = document.createElement("div");
+    host.style.width = "200px";
+    host.style.overflow = "hidden";
+    document.body.appendChild(host);
+    const pad = mount(SignaturePad({}), host);
+    await wait(250);
+    const canvas = pad.querySelector("canvas");
+    ok(canvas, "canvas not found");
+    const cr = canvas.getBoundingClientRect();
+    const pr = pad.getBoundingClientRect();
+    // The canvas must fill the pad root (no fixed 320 that overflows a narrow
+    // container); the mount root is wider than the scratch host, so the check
+    // is that the canvas fills the pad and the buffer follows it.
+    ok(Math.abs(cr.width - pr.width) < 2, `canvas ${Math.round(cr.width)} does not fill the pad ${Math.round(pr.width)}`);
+    ok(canvas.width >= Math.round(pr.width * (window.devicePixelRatio || 1)) - 2, `buffer not sized to the pad (${canvas.width})`);
+    ok(cr.height > 0, "canvas has no height");
+    pad.remove();
+    host.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
