@@ -15304,6 +15304,37 @@ async function run() {
     } finally { host.style.width = original; }
   });
 
+  await t("GridView/ListView: breakpoint maps for columns resolve instead of collapsing to 1", async () => {
+    // The engine's breakpoint is window-based, so the harness mounts at the
+    // current (large) viewport: the map { xs: 1, md: 3 } must resolve to 3
+    // there, not collapse to 1 (the old Number(map) || 1 bug). The small
+    // width needs a viewport reset the harness does not expose per case.
+    const colCount = (el) => {
+      const m = /repeat\((\d+),/.exec(el.style.gridTemplateColumns || "");
+      return m ? Number(m[1]) : 0;
+    };
+    const grid = mount(W.GridView({
+      columns: { xs: 1, md: 3 },
+      data: [1, 2, 3, 4, 5, 6],
+      itemHeight: 60,
+      renderItem: (it) => W.Text({ text: String(it) }),
+    }));
+    await wait(150);
+    ok(colCount(grid) === 3, `GridView map template "${grid.style.gridTemplateColumns}" (want 3, not 1)`);
+    grid.remove();
+
+    const list = mount(W.ListView({
+      wrapItems: true,
+      crossAxisCount: { xs: 1, md: 3 },
+      height: 300,
+      data: [1, 2, 3, 4, 5, 6],
+      renderItem: (it) => W.Text({ text: String(it) }),
+    }));
+    await wait(150);
+    ok(colCount(list) === 3, `ListView map template "${list.style.gridTemplateColumns}" (want 3, not 1)`);
+    list.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

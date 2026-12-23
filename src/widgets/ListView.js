@@ -9,6 +9,7 @@ import { toREM, getBaseFontSize } from "../utils/units.js";
 import { watchResize } from "../utils/resizeWatcher.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { releaseGridLayout, retainGridLayout } from "../utils/gridLayout.js";
+import { isBreakpointValue, pick } from "../tools/breakpoints.js";
 
 /**
  * @typedef {Object} ListViewProps
@@ -67,7 +68,8 @@ import { releaseGridLayout, retainGridLayout } from "../utils/gridLayout.js";
  */
 const gridTemplateFor = (columns) => {
   if (typeof columns === "string" && columns.trim()) return columns;
-  const count = Math.max(1, Math.floor(Number(columns) || 1));
+  const resolved = isBreakpointValue(columns) ? pick(columns, 2) : columns;
+  const count = Math.max(1, Math.floor(Number(resolved) || 1));
   return "repeat(" + count + ", minmax(0, 1fr))";
 };
 
@@ -365,7 +367,7 @@ export const ListView = (props = {}, options = {}) => {
   // Grid mode (wrapItems) lays the virtual rows out in `cols` columns; the
   // list is one column. Both modes share the same row window and wrappers.
   let isGridMode = Boolean(wrapItems);
-  let cols = isGridMode ? Math.max(1, Math.floor(Number(crossAxisCount)) || 1) : 1;
+  let cols = isGridMode ? Math.max(1, Math.floor(Number(isBreakpointValue(crossAxisCount) ? pick(crossAxisCount, 2) : crossAxisCount)) || 1) : 1;
   let _refreshing = false;
   let itemCache = new Map(); // index → rendered element, capped to avoid unbounded growth
   let visibleStart = 0,
@@ -836,7 +838,7 @@ export const ListView = (props = {}, options = {}) => {
       if (next.wrapItems !== undefined || next.crossAxisCount !== undefined) {
         if (next.wrapItems !== undefined) isGridMode = Boolean(next.wrapItems);
         if (next.crossAxisCount !== undefined) {
-          crossAxisCount = Math.max(1, Math.floor(Number(next.crossAxisCount)) || 1);
+          crossAxisCount = Math.max(1, Math.floor(Number(isBreakpointValue(next.crossAxisCount) ? pick(next.crossAxisCount, 2) : next.crossAxisCount)) || 1);
         }
         cols = isGridMode ? crossAxisCount : 1;
         layoutChanged = true;
