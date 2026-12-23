@@ -192,6 +192,23 @@ const baseScaffold = (props = {}) => {
   if (!originalBottomBar && rest.paddingBottom === undefined && container.style) {
     container.style.paddingBottom = "env(safe-area-inset-bottom, 0px)";
   }
+  // Left/right insets: a landscape notched phone can put content under the
+  // corner bars even when top/bottom are handled. The root carries them so
+  // the appBar, body and sidebars all stay inside the safe area.
+  if (rest.paddingLeft === undefined && container.style) {
+    container.style.paddingLeft = "env(safe-area-inset-left, 0px)";
+  }
+  if (rest.paddingRight === undefined && container.style) {
+    container.style.paddingRight = "env(safe-area-inset-right, 0px)";
+  }
+  // 100dvh follows the browser toolbar/url bar; 100vh is the fallback for
+  // engines without it. A caller-supplied height still wins.
+  if (rest.height === undefined && container.style) {
+    container.style.height = "100vh";
+    if (typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh")) {
+      container.style.height = "100dvh";
+    }
+  }
 
   // Slot references — populated during buildStructure().
   let appBarContainer = null;

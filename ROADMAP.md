@@ -3503,6 +3503,12 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 359 - Scaffold safe-area left/right and 100dvh
+
+The Scaffold root now carries left/right safe-area padding (`env(safe-area-inset-left/right)`) in addition to the existing top/bottom, so a landscape notched phone keeps content out of the corner bars; the root height switches to `100dvh` with a `100vh` fallback (a caller-supplied height still wins). The appBar, body and sidebars inherit the insets through the root; the Drawer already padded all four. Guard: the root `paddingLeft`/`paddingRight` include `env(safe-area-inset-*)` and the height is `100dvh` when supported. Red with `Scaffold.js` stashed ("left padding \"\"").
+
+Evidence: regression 617 OK / 0 fallos; `npm test` exit 0; full browser 1432 OK / 0 fallos; bundle +321 B raw / +67 B gzip. Follow-up: the `runApp`/`App` roots still use `100vh`.
+
 ## Batch 358 - DataTable scrolls below a phone width
 
 Below a 600px container the `DataTable` gets a 600px min-width and the container's `overflowX: auto` engages, so a narrow viewport scrolls the table instead of crushing six columns into 53px slivers; desktop keeps the full-width fixed layout. The existing "columns share the width" test now covers the desktop path at an 800px box. Guard: 6 columns at 320 → the root scrolls (sw 600 > cw 320), the table min-width is 37.5rem, and the host has no overflow. Red with `DataTable.js` stashed ("table does not scroll: sw 320 cw 320").

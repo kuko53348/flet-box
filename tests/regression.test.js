@@ -15233,6 +15233,21 @@ async function run() {
     } finally { host.style.width = original; }
   });
 
+  await t("Scaffold: root uses 100dvh and pads left/right safe insets", async () => {
+    const original = host.style.width;
+    host.style.width = "400px";
+    host.innerHTML = "";
+    try {
+      const sc = mount(Scaffold({ body: W.Text({ text: "Body" }) }));
+      await wait(150);
+      ok(/env\(safe-area-inset-left/.test(sc.style.paddingLeft), `left padding "${sc.style.paddingLeft}"`);
+      ok(/env\(safe-area-inset-right/.test(sc.style.paddingRight), `right padding "${sc.style.paddingRight}"`);
+      const supportsDvh = typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh");
+      if (supportsDvh) ok(sc.style.height === "100dvh", `height "${sc.style.height}" (expected 100dvh)`);
+      sc.remove();
+    } finally { host.style.width = original; }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
