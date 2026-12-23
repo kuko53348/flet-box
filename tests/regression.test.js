@@ -15966,6 +15966,58 @@ async function run() {
     box.remove();
   });
 
+  await t("AnimatedSwitcher: scale transition with separate in/out timing", async () => {
+    const first = W.Text({ text: "Uno" });
+    const second = W.Text({ text: "Dos" });
+    const switcher = mount(
+      W.AnimatedSwitcher({
+        content: first,
+        transition: "scale",
+        duration: 160,
+        reverseDuration: 640,
+        switchOutCurve: "linear",
+        switchInCurve: "linear",
+      }),
+    );
+    await wait(30);
+    switcher.switchTo(second);
+    await wait(60);
+    const midOutOpacity = Number(getComputedStyle(switcher).opacity);
+    ok(midOutOpacity > 0 && midOutOpacity < 1, `out opacity did not interpolate (${midOutOpacity})`);
+    ok((switcher.style.transform || "").includes("scale("), `no scale transform during out (${switcher.style.transform})`);
+    ok(switcher.contains(first), "the old content left before the outgoing half ended");
+    await wait(80);
+    ok(switcher.contains(second) && !switcher.contains(first), "content did not swap at the outgoing end");
+    const midInOpacity = Number(getComputedStyle(switcher).opacity);
+    ok(midInOpacity > 0 && midInOpacity < 1, `in opacity used the outgoing timing (${midInOpacity})`);
+    await wait(700);
+    ok(Math.abs(Number(getComputedStyle(switcher).opacity) - 1) < 0.02, "fade did not land");
+    switcher.remove();
+  });
+
+  await t("AnimatedSwitcher: rotation transition turns the slot", async () => {
+    const first = W.Text({ text: "A" });
+    const second = W.Text({ text: "B" });
+    const switcher = mount(
+      W.AnimatedSwitcher({
+        content: first,
+        transition: "rotation",
+        duration: 160,
+        reverseDuration: 160,
+        switchOutCurve: "linear",
+        switchInCurve: "linear",
+      }),
+    );
+    await wait(30);
+    switcher.switchTo(second);
+    await wait(70);
+    ok((switcher.style.transform || "").includes("rotate("), `no rotate transform during the swap (${switcher.style.transform})`);
+    await wait(500);
+    ok(switcher.contains(second) && !switcher.contains(first), "rotation swap did not complete");
+    ok(Math.abs(Number(getComputedStyle(switcher).opacity) - 1) < 0.02, "rotation fade did not land");
+    switcher.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

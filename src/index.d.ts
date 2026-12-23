@@ -1409,8 +1409,16 @@ declare module 'flet-box' {
   export interface AnimatedSwitcherProps extends CommonProps {
     /** What is shown; `update({ content })` crossfades to the new one. */
     content?: Widget;
-    /** Total fade time in milliseconds (half out, half in). */
+    /** Total outgoing time in milliseconds (half is the outgoing sweep). */
     duration?: number;
+    /** Transition style: "fade" (default), "scale" or "rotation" (Flet `AnimatedSwitcherTransition` names are accepted). */
+    transition?: "fade" | "scale" | "rotation" | string;
+    /** Total incoming time in milliseconds; defaults to `duration`. */
+    reverseDuration?: number;
+    /** Easing of the incoming half; defaults to "easeOut". */
+    switchInCurve?: string;
+    /** Easing of the outgoing half; defaults to "easeIn". */
+    switchOutCurve?: string;
   }
   export function AnimatedSwitcher(props?: AnimatedSwitcherProps): FletWidget & {
     switchTo(next: Widget): Promise<void>;

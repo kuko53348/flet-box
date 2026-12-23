@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 760558,
-    "gzip": 237583,
-    "brotli": 196883,
+    "raw": 761439,
+    "gzip": 237891,
+    "brotli": 197140,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23401,
@@ -146,6 +146,7 @@
       "src/widget-factory/reactivity.js": 1476,
       "src/widget-factory/deprecations.js": 1474,
       "src/widgets/Row.js": 1394,
+      "src/widgets/AnimatedSwitcher.js": 1384,
       "src/tools/web.js": 1374,
       "src/widgets/Alert.js": 1331,
       "src/widgets/CheckboxGroup.js": 1331,
@@ -218,7 +219,6 @@
       "src/widget-factory/addChildren.js": 524,
       "src/services/toast.js": 524,
       "src/tools/gradient.js": 510,
-      "src/widgets/AnimatedSwitcher.js": 503,
       "src/tools/dimensions.js": 498,
       "src/helpers/afterTransition.js": 492,
       "src/tools/delay.js": 491,

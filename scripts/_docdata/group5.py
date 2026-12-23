@@ -1051,6 +1051,7 @@ Edit the **props** and render.`,
         "tips": [
             "Keep both contents the same size or give the switcher a height: a crossfade does not reserve space.",
             "Call switchTo() or update({ content }) with a built widget; the old one is removed after it faded.",
+            "`transition` picks the swap style: `fade` (default), `scale` or `rotation`; `duration` and `reverseDuration` time the outgoing and incoming halves separately, with `switchOutCurve`/`switchInCurve` easing each.",
         ],
         "accessibility": [
             "A fade is polite motion: the content is there at the end of it, and reduced motion lands it in one frame.",
@@ -1058,12 +1059,17 @@ Edit the **props** and render.`,
         "behavior": [
             "content is the switcher's own slot, so update({ content }) animates instead of the engine swapping children.",
             "A second swap during the first wins: the older one stops at its next await.",
+            "scale shrinks the slot to 0.92 on the way out and grows it back on the way in; rotation turns it to 90deg and back; duration is the outgoing total (half sweep) and reverseDuration the incoming total, both defaulting to the same time.",
         ],
         "basic": '''const switcher = AnimatedSwitcher({
   content: Text({ text: "3 resultados" }),
 });''',
         "normal": '''const switcher = AnimatedSwitcher({
   duration: 260,
+  reverseDuration: 320,
+  transition: "scale",
+  switchOutCurve: "easeIn",
+  switchInCurve: "easeOut",
   content: Text({ text: "Cargando…" }),
 });
 switcher.switchTo(Text({ text: "Listo" }));''',

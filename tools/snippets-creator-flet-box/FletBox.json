@@ -10160,6 +10160,14 @@
       "switcher.switchTo(Text({ text: \"Listo\" }));"
     ]
   },
+  "FletBox widgets AnimatedSwitcher.transition": {
+    "prefix": "AnimatedSwitcher.transition",
+    "description": "Make a FletBox widgets AnimatedSwitcher.transition widget",
+    "body": [
+      "const switcher = AnimatedSwitcher({ content: Text({ text: \"A\" }), transition: \"scale\", duration: 200, reverseDuration: 320, switchOutCurve: \"easeIn\", switchInCurve: \"easeOut\" });",
+      "switcher.switchTo(Text({ text: \"B\" }));"
+    ]
+  },
   "FletBox widgets AnimatedSwitcher.full": {
     "prefix": "AnimatedSwitcher.full",
     "description": "Make a FletBox widgets AnimatedSwitcher.full widget",
