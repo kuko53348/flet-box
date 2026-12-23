@@ -105,6 +105,54 @@ try {
     fail("flet-box create . did not scaffold the current folder");
   }
 
+  // The default project is the adaptive shell: one plain create gives a
+  // drawer + bottom bar on a phone and a sidebar on a desktop, not an opt-in.
+  const adaptiveCwd = path.join(tmp, "create-default");
+  fs.mkdirSync(adaptiveCwd, { recursive: true });
+  const adaptive = spawnSync(process.execPath, [cli, "create", "adaptive-default", "--quiet"], {
+    cwd: adaptiveCwd,
+    encoding: "utf8",
+    timeout: 120000,
+  });
+  if (adaptive.status !== 0) {
+    fail(
+      `flet-box create (default) exited ${adaptive.status}: ${((adaptive.stdout || "") + (adaptive.stderr || "")).split("\n").find((l) => l.trim()) || ""}`,
+    );
+  } else {
+    const adaptiveRoot = path.join(adaptiveCwd, "adaptive-default");
+    for (const rel of [
+      "src/components/layouts/Sidebar.js",
+      "src/components/layouts/BottomNav.js",
+      "src/screens/ProfileScreen.js",
+    ]) {
+      if (!fs.existsSync(path.join(adaptiveRoot, rel))) {
+        fail(`the default project is not the adaptive template: missing ${rel}`);
+      }
+    }
+    const adaptiveApp = fs.readFileSync(path.join(adaptiveRoot, "src", "app.js"), "utf8");
+    for (const needle of ["leftNavBar", "bottomBar", "onBreakpointChange"]) {
+      if (!adaptiveApp.includes(needle)) {
+        fail(`the default app.js does not build the adaptive shell (no ${needle})`);
+      }
+    }
+  }
+
+  // `--basic` still hands back the fixed AppBar + Drawer layout.
+  const basicCwd = path.join(tmp, "create-basic");
+  fs.mkdirSync(basicCwd, { recursive: true });
+  const basic = spawnSync(process.execPath, [cli, "create", "basic-no-flag", "--basic", "--quiet"], {
+    cwd: basicCwd,
+    encoding: "utf8",
+    timeout: 120000,
+  });
+  if (basic.status !== 0) {
+    fail(
+      `flet-box create --basic exited ${basic.status}: ${((basic.stdout || "") + (basic.stderr || "")).split("\n").find((l) => l.trim()) || ""}`,
+    );
+  } else if (fs.existsSync(path.join(basicCwd, "basic-no-flag", "src/components/layouts/Sidebar.js"))) {
+    fail("flet-box create --basic scaffolded the adaptive template instead of the basic one");
+  }
+
   // `lint` and `structure` existed as command modules but not in the dispatch.
   const lintCwd = path.join(tmp, "lint-cwd");
   fs.mkdirSync(path.join(lintCwd, "src"), { recursive: true });

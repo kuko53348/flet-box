@@ -3,11 +3,11 @@
  * @description Scaffolds a new FletBox project from one of several built-in templates.
  *
  * Supported templates:
- * - `basic`    — AppBar + Drawer (default)
+ * - `adaptive` — Responsive layout that adapts between mobile and desktop (default)
+ * - `basic`    — AppBar + Drawer
  * - `blank`    — Minimal app with a single screen
  * - `full`     — AppBar + Drawer + BottomBar
  * - `sidebar`  — AppBar + Sidebar (desktop-first)
- * - `adaptive` — Responsive layout that adapts between mobile and desktop
  */
 
 import fs from "fs";
@@ -49,10 +49,11 @@ const capacitorAppId = (projectName) => {
  *
  * Flag-to-template mapping:
  * - `--adaptive` → `"adaptive"`
+ * - `--basic`    → `"basic"`
  * - `--blank`    → `"blank"`
  * - `--full`     → `"full"`
  * - `--sidebar`  → `"sidebar"`
- * - (none)       → `"basic"` (default)
+ * - (none)       → `"adaptive"` (default: the screen adapts between phone and desktop)
  *
  * Any non-flag argument (does not start with `--`) is treated as the project name.
  * `--repo` consumes the next positional as its value (a GitHub user/repo or URL).
@@ -62,7 +63,7 @@ const capacitorAppId = (projectName) => {
  */
 const parseCreateArgs = (args) => {
   const TEMPLATES = ["basic", "adaptive", "blank", "full", "sidebar"];
-  let template = "basic"; // default template
+  let template = "adaptive"; // default: adaptive screen (phone shell + desktop shell)
   let projectName = null;
   let repo = null;
   for (let i = 0; i < args.length; i++) {
@@ -194,7 +195,7 @@ export const createProject = async(projectName, rawArgs = []) => {
     console.log(
       c(
         "gray",
-        "Usage: flet-box create <name> [--adaptive|--blank|--full|--sidebar|--repo user/repo]",
+        "Usage: flet-box create <name> [--adaptive|--basic|--blank|--full|--sidebar|--template <name>|--repo user/repo]",
       ),
     );
     process.exit(1);

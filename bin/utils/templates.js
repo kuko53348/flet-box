@@ -4306,7 +4306,7 @@ components with \`flet-box component <Name>\`.`,
 │   ├── components/
 │   │   ├── Backdrop.js
 │   │   └── layouts/
-${layouts(layoutNames[key] || layoutNames.basic)}
+${layouts(layoutNames[key] || layoutNames.adaptive)}
 │   ├── screens/
 ${screensTree(screens)}
 │   ├── database/
@@ -4319,7 +4319,7 @@ ${screensTree(screens)}
 ├── package.json
 └── run.sh`;
     };
-    const kind = template && describe[template] ? template : "basic";
+    const kind = template && describe[template] ? template : "adaptive";
 
     return `# ${name}
 
