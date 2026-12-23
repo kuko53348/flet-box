@@ -1,10 +1,10 @@
 {
   "framework": {
-    "raw": 756246,
-    "gzip": 236260,
-    "brotli": 195944,
+    "raw": 757443,
+    "gzip": 236672,
+    "brotli": 196116,
     "modules": {
-      "src/widget-factory/translateProps.js": 55448,
+      "src/widget-factory/translateProps.js": 55572,
       "src/widgets/Markdown.js": 23401,
       "src/widgets/Maps.js": 18739,
       "src/widgets/CodeEditor.js": 16233,
@@ -45,8 +45,8 @@
       "src/widgets/Rating.js": 4933,
       "src/tools/jsTokenize.js": 4922,
       "src/widgets/ProgressBar.js": 4871,
+      "src/widget-factory/widgetFactory.js": 4404,
       "src/widgets/MultiSelect.js": 4390,
-      "src/widget-factory/widgetFactory.js": 4380,
       "src/navigations/CollapsibleSideBar.js": 4361,
       "src/widgets/FilePicker.js": 4339,
       "src/navigations/AppBar.js": 4319,
@@ -163,6 +163,7 @@
       "src/utils/uiPrefs.js": 1121,
       "src/widgets/Breadcrumb.js": 1077,
       "src/utils/focusRing.js": 1057,
+      "src/animations/implicit.js": 1049,
       "src/widgets/Stack.js": 1031,
       "src/widgets/Icon.js": 1022,
       "src/widgets/AccordionGroup.js": 1020,
@@ -264,8 +265,8 @@
     }
   },
   "demo": {
-    "raw": 179425,
-    "gzip": 51052,
-    "brotli": 44148
+    "raw": 181447,
+    "gzip": 51791,
+    "brotli": 44814
   }
 }

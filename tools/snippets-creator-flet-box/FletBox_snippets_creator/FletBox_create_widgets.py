@@ -1014,6 +1014,7 @@ GridView({
 'BlurContainer.frosted': 'BlurContainer({ backdropBlur: 12, borderRadius: 16, child: Text({ text: "Frosted glass, no image needed" }) })',
 'ButtonGroup.basic': 'ButtonGroup({ items: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }], value: "week" })',
 'ButtonGroup.selectedIcon': 'ButtonGroup({ value: "mid", showSelectedIcon: true, items: [{ value: "a", label: "A", icon: "edit" }, { value: "mid", label: "Mid", icon: "edit", selectedIcon: "check" }, { value: "c", label: "C", icon: "star" }] })',
+'ImplicitAnimation.opacityScale': 'Container({ opacity: 0.2, scale: "1", animateOpacity: { duration: 260, curve: "easeOut" }, animateScale: { duration: 260, curve: "easeOut" }, child: Text({ text: "Implicit" }) })',
 'JoinedGroup.basic': '''JoinedGroup({
     joined: true,
     grow: false,

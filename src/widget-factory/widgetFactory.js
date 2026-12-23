@@ -20,6 +20,7 @@ import {
   renderFailure,
   reportFailure,
 } from "../utils/errorBoundary.js";
+import { applyImplicitAnimations } from "../animations/implicit.js";
 
 /**
  * Style props whose paint depends on another prop (the bgBlur special moves
@@ -402,6 +403,10 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
         }
       }
       widget._originalProps = merged;
+      // Implicit animateOpacity/animateScale: start before the new
+      // styles land, then the normal apply writes the target and the rAF
+      // loop takes over with the interpolation.
+      applyImplicitAnimations(widget, widget._appliedProps, merged);
 
       // Fast path: a patch made only of plain style props owns nothing else,
       // so processing just those keys is the same paint without rewriting

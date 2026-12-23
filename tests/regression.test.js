@@ -15833,6 +15833,35 @@ async function run() {
     bar.remove();
   });
 
+  // ------------------------------------------------- batch 383: implicit animations
+  await t("implicit animations: opacity and scale animate on update", async () => {
+    const el = W.Container({
+      width: 100,
+      height: 100,
+      opacity: 0.2,
+      scale: "1",
+      animateOpacity: { duration: 260, curve: "easeOut" },
+      animateScale: { duration: 260, curve: "easeOut" },
+    });
+    mount(el);
+    await wait(50);
+    const read = () => {
+      const style = getComputedStyle(el);
+      return { opacity: parseFloat(style.opacity), scale: parseFloat(style.scale) };
+    };
+    const start = read();
+    ok(Math.abs(start.opacity - 0.2) < 0.01 && Math.abs(start.scale - 1) < 1e-6, `start was ${JSON.stringify(start)}`);
+    el.update({ opacity: 1, scale: "1.2" });
+    await wait(120);
+    const mid = read();
+    ok(mid.opacity > start.opacity && mid.opacity < 1, `opacity did not interpolate (${mid.opacity})`);
+    ok(mid.scale > 1 && mid.scale < 1.2, `scale did not interpolate (${mid.scale})`);
+    await wait(500);
+    const end = read();
+    ok(Math.abs(end.opacity - 1) < 0.01 && Math.abs(end.scale - 1.2) < 0.01, `did not land on the end values (${JSON.stringify(end)})`);
+    el.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

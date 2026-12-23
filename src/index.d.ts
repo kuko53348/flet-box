@@ -450,6 +450,10 @@ declare module 'flet-box' {
     animate?: number | string;
     /** Curve for `animate`: a framework easing name (`easeOut`) or any CSS timing function. */
     animateCurve?: string;
+    /** Animate changes to `opacity` from the current value (Flet `animate_opacity`). */
+    animateOpacity?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `scale` from the current transform (Flet `animate_scale`). */
+    animateScale?: number | { duration?: number; curve?: string } | null;
     ref?: (widget: Widget) => void;
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */
