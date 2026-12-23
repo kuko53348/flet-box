@@ -347,7 +347,7 @@ export const CircularBar = (props = {}) => {
       "aria-valuemin": "0",
       "aria-valuemax": String(ariaMax),
       "aria-valuenow": String(ariaNow),
-      ...(label ? { "aria-label": label } : null),
+      ...(label ? { "aria-label": label } : { "aria-label": "Circular bar" }),
       display: isFixedSize ? "inline-block" : "block",
       // Through toREM like every other box: a bare px size ignored the
       // reader's base font while the ring text around it scaled.
@@ -411,7 +411,7 @@ export const CircularBar = (props = {}) => {
     }
     if (next.label !== undefined) {
       if (next.label) container.setAttribute("aria-label", String(next.label));
-      else container.removeAttribute("aria-label");
+      else container.setAttribute("aria-label", "Circular bar");
     }
     if (next.value !== undefined || next.max !== undefined) {
       container.updateValue(

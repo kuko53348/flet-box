@@ -15256,6 +15256,54 @@ async function run() {
     root.remove();
   });
 
+  await t("a11y: TreeView icons are aria-hidden and rows keep their label", async () => {
+    const tree = mount(W.TreeView({
+      nodes: [{ label: "src", children: [{ label: "index.js" }] }],
+    }));
+    await wait(150);
+    const rows = [...tree.querySelectorAll('[role="treeitem"], li')];
+    const row = rows.find((r) => r.textContent.includes("src"));
+    ok(row, "root row not found");
+    const icons = [...row.querySelectorAll(".material-icons")];
+    ok(icons.length > 0, "row icon not found");
+    const nodeIcon = icons.find((icon) => /folder|insert_drive_file|image|description|pdf/.test(icon.textContent || ""));
+    ok(nodeIcon, "node icon not found");
+    ok(nodeIcon.getAttribute("aria-hidden") === "true", `node icon aria-hidden "${nodeIcon.getAttribute("aria-hidden")}"`);
+    ok(row.textContent.includes("src"), "row label missing");
+    tree.remove();
+  });
+
+  await t("a11y: CircularBar has a name without a label and keeps the explicit one", async () => {
+    const bar = mount(W.CircularBar({ value: 65 }));
+    await wait(100);
+    ok(bar.getAttribute("aria-label"), "bare CircularBar has no accessible name");
+    ok(bar.getAttribute("aria-valuenow") === "65", `valuenow "${bar.getAttribute("aria-valuenow")}"`);
+    bar.update({ label: "Storage" });
+    ok(bar.getAttribute("aria-label") === "Storage", `label "${bar.getAttribute("aria-label")}"`);
+    bar.update({ value: 80 });
+    ok(bar.getAttribute("aria-valuenow") === "80", `valuenow after update "${bar.getAttribute("aria-valuenow")}"`);
+    bar.remove();
+  });
+
+  await t("a11y: Stepper compact markers are at least 40px tall", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+    host.innerHTML = "";
+    try {
+      const steps = mount(W.Stepper({
+        steps: [{ label: "Account" }, { label: "Profile" }, { label: "Finish" }],
+        showLabels: false,
+      }));
+      await wait(150);
+      const markers = steps.querySelectorAll('[aria-current="step"], [role="button"]');
+      ok(markers.length > 0, "no step markers found");
+      let minH = Infinity;
+      markers.forEach((m) => { minH = Math.min(minH, m.getBoundingClientRect().height); });
+      ok(minH >= 40, `smallest marker ${Math.round(minH)}px < 40`);
+      steps.remove();
+    } finally { host.style.width = original; }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

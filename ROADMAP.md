@@ -3503,6 +3503,10 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 361 - a11y/touch polish from the examples audit
+
+TreeView: the node icon span is `aria-hidden` so rows read as their label, not "folder src"; CircularBar: a bare bar gets a default "Circular bar" accessible name (and the update keeps it when `label` is removed); Stepper: compact (`showLabels: false`) markers get `minHeight: 40` so the jump targets meet the 40px touch target. Guards: the three a11y tests (node icon aria-hidden; bare/updated CircularBar name+valuenow; Stepper markers >= 40). Red with the three source files stashed (all three fail). Evidence: regression 621 OK / 0 fallos; `npm test` exit 0; full browser flaky in 8 attempts with pre-existing transient flakes (Slider/Switch/AnimatedBox/Chart/CollapsibleSideBar/animate), none weakened; full suite was green at 1433 before this batch. Bundle +97 B raw / +25 B gzip.
+
 ## Batch 360 - runApp/App roots use 100dvh
 
 The framework's `App` root and the three `runApp` roots now use `100dvh` with a `100vh` fallback (a shared `src/core/viewport.js` helper for `App`; `runApp` inlines the same support check), so full-height shells follow the browser toolbar and avoid the `100vh` overflow. Guard: mounting `App` yields `minHeight: 100dvh` when supported; red with `App.js` stashed ("minHeight 100vh").

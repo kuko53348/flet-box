@@ -247,6 +247,7 @@ export const Stepper = (props = {}) => {
               alignItems: "center",
               flex: needsWrap ? "auto" : 1,
               minWidth: needsWrap ? `${wrapStepMin}px` : "0",
+              minHeight: !showLabels ? 40 : undefined,
               ...press,
               children: [indicator, label].filter(Boolean),
             });

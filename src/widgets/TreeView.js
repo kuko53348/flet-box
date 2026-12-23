@@ -245,6 +245,9 @@ export const TreeView = (props = {}) => {
         color: node.iconColor || (hasChildren ? folderIconColor : iconColor),
         textContent: iconName,
       });
+      // The icon is decoration: keep it out of the accessible name so the row
+      // reads as the label, not "folder src".
+      iconSpan.setAttribute("aria-hidden", "true");
       nodeRow.appendChild(iconSpan);
     }
 
