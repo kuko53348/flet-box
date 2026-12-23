@@ -995,6 +995,26 @@ declare module 'flet-box' {
   }
   export function Button(props: ButtonProps): FletWidget;
 
+  export interface IconButtonProps extends CommonProps {
+    /** Icon name (material icon or the app's icon set). */
+    icon?: string;
+    /** Accessible name; preferred when present. */
+    label?: string;
+    /** Accessible name, overrides `label`. */
+    ariaLabel?: string;
+    /** Square target in framework units; the icon is 55% of it. Defaults to 40. */
+    size?: number | string;
+    /** Icon and foreground color; defaults to the theme text color. */
+    color?: Color;
+    /** Icon color, overriding `color`. */
+    iconColor?: Color;
+    /** Disables the control and removes it from the tab order. */
+    disabled?: boolean;
+    /** Called on click/Enter/Space. */
+    onPress?: (event?: Event) => void;
+  }
+  export function IconButton(props: IconButtonProps): FletWidget;
+
   export interface IconProps extends CommonProps {
     // `icon` is the runtime alias the widget reads first (`icon || name`), so
     // both spellings describe a glyph and neither is the odd one out.
@@ -1193,6 +1213,51 @@ declare module 'flet-box' {
     onUpdate?: (details: { direction: "left" | "right" | null; offset: number; progress: number }) => void;
   }
   export function SwipeToDismiss(props?: SwipeToDismissProps): FletWidget;
+
+  export interface PanDetails {
+    dx: number;
+    dy: number;
+    deltaX: number;
+    deltaY: number;
+    distance: number;
+    velocityX: number;
+    velocityY: number;
+    velocity: number;
+    pointerId: number;
+  }
+  export interface SwipeDetails {
+    direction: "left" | "right" | "up" | "down";
+    dx: number;
+    dy: number;
+    distance: number;
+    velocityX: number;
+    velocityY: number;
+  }
+  export interface PanEndDetails {
+    dx: number;
+    dy: number;
+    distance: number;
+    cancelled: boolean;
+    velocityX: number;
+    velocityY: number;
+  }
+  export interface GestureDetectorProps extends CommonProps {
+    /** Content to wrap. */
+    child?: Widget;
+    /** Alias for `child`. */
+    children?: Widget | Widget[];
+    /** Called on every move with the travel and velocity. */
+    onPan?: (details: PanDetails) => void;
+    /** Called on release when the travel reaches `swipeThreshold`. */
+    onSwipe?: (details: SwipeDetails) => void;
+    /** Called on release or cancel with the travel. */
+    onPanEnd?: (details: PanEndDetails) => void;
+    /** Ignores pointers. */
+    disabled?: boolean;
+    /** Travel in pixels that commits a swipe. Defaults to 24. */
+    swipeThreshold?: number;
+  }
+  export function GestureDetector(props?: GestureDetectorProps): FletWidget;
 
   export interface ContextMenuItem {
     label: string;

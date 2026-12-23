@@ -9980,6 +9980,20 @@
       "Lottie({ src: \"animation.json\", width: 200, height: 200, loop: true, autoplay: true })"
     ]
   },
+  "FletBox widgets GestureDetector.basic": {
+    "prefix": "GestureDetector.basic",
+    "description": "Make a FletBox widgets GestureDetector.basic widget",
+    "body": [
+      "GestureDetector({ child: Text({ text: \"Drag me\" }), onPan: (d) => console.log(d.dx, d.dy), onSwipe: (d) => console.log(d.direction) })"
+    ]
+  },
+  "FletBox widgets IconButton.basic": {
+    "prefix": "IconButton.basic",
+    "description": "Make a FletBox widgets IconButton.basic widget",
+    "body": [
+      "IconButton({ icon: \"save\", label: \"Save\", onPress: () => console.log(\"saved\") })"
+    ]
+  },
   "FletBox widgets InteractiveViewer.basic": {
     "prefix": "InteractiveViewer.basic",
     "description": "Make a FletBox widgets InteractiveViewer.basic widget",

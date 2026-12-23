@@ -307,6 +307,86 @@ const trailer = Video({
   ref: (video) => video.playVideo(),
 });''',
     },
+    "IconButton": {
+        "summary": "A square icon-only button with a 40-unit hit target and an accessible name.",
+        "when": "Use it for toolbar actions, row actions and compact controls where the icon is the whole content and the surrounding text or the button's label gives the action its meaning.",
+        "related": ["Button", "Icon", "FloatingActionButton"],
+        "tips": [
+            "Pass `label` (or `ariaLabel`) always: an icon-only control with no name is invisible to a screen reader.",
+            "The default size is 40, the framework tap minimum; pass a larger size for a prominent action and the icon scales with it.",
+            "It is a native `<button type=\"button\">`, so it submits nothing inside a form and is keyboard operable with Enter/Space.",
+        ],
+        "accessibility": [
+            "`label` or `ariaLabel` is the accessible name; without one the widget warns and falls back to a generic name, so a build warning is a cue to fix it.",
+            "Disabled controls are not focusable and announce as disabled; keep the action discoverable elsewhere if it is essential.",
+        ],
+        "behavior": [
+            "`onPress` updates live; changing `icon`, `size`, `color` or `disabled` repaints the control without recreating it.",
+            "The icon is 55% of the target size, so a 40 button carries a 22-unit glyph and keeps the tap area intact.",
+        ],
+        "basic": '''const save = IconButton({
+  icon: "save",
+  label: "Save",
+  onPress: () => console.log("saved"),
+});''',
+        "normal": '''const toolbar = Row({
+  gap: 8,
+  children: [
+    IconButton({ icon: "edit", label: "Edit", onPress: () => edit() }),
+    IconButton({ icon: "delete", label: "Delete", disabled: !canDelete, onPress: () => remove() }),
+  ],
+});''',
+        "full": '''const actions = Column({
+  gap: 4,
+  children: [
+    IconButton({ icon: "share", label: "Share", color: colors.primary, size: 48, onPress: () => share() }),
+    IconButton({ icon: "favorite", label: "Favorite", iconColor: colors.amber, onPress: () => toggleFavorite() }),
+    IconButton({ icon: "close", label: "Close", disabled: true, onPress: () => close() }),
+  ],
+});''',
+    },
+    "GestureDetector": {
+        "summary": "Wraps content in pointer gestures: a two-axis pan with velocity and a swipe when the travel passes a threshold.",
+        "when": "Use it for drag-to-reveal, swipe-to-dismiss actions, carousel sliders and any custom gesture that needs the travel and velocity instead of a plain press.",
+        "related": ["SwipeToDismiss", "Slider", "Draggable"],
+        "tips": [
+            "One pointer owns the gesture at a time; a second pointer is ignored rather than mixed into the deltas.",
+            "The wrapper sets `touch-action: none` only while it can pan or swipe, so ordinary scrolling outside a gesture still works.",
+            "Use `onPan` for live feedback and `onSwipe`/`onPanEnd` for the commit; `swipeThreshold` is in pixels, not framework units.",
+        ],
+        "accessibility": [
+            "A gesture is not a keyboard operation: keep the action reachable by a button or a key handler for keyboard and screen-reader users.",
+            "The wrapper exposes no role of its own; it is a container, so do not announce it as a control.",
+        ],
+        "behavior": [
+            "`onPan` fires on every move; `onSwipe` fires once on release when the travel passes the threshold, choosing the axis with the larger travel.",
+            "Pointer cancellation reports `cancelled: true` through `onPanEnd` and does not fire `onSwipe`.",
+            "Handlers update live without recreating the wrapper; changing `disabled` stops new gestures immediately.",
+        ],
+        "basic": '''const card = GestureDetector({
+  child: Text({ text: "Drag me" }),
+  onPan: (d) => console.log("drag", d.dx, d.dy),
+  onSwipe: (d) => console.log("swiped", d.direction),
+});''',
+        "normal": '''const swipeRow = GestureDetector({
+  child: Text({ text: "Swipe to reveal" }),
+  onSwipe: ({ direction }) => {
+    if (direction === "left") archive();
+  },
+  swipeThreshold: 40,
+});''',
+        "full": '''const pannable = GestureDetector({
+  child: Card({ child: Text({ text: "Drag and release" }) }),
+  onPan: ({ dx, dy, velocity }) => setOffset(dx, dy),
+  onSwipe: ({ direction, velocity }) => {
+    if (velocity > 0.5) commit(direction);
+  },
+  onPanEnd: ({ cancelled, distance }) => {
+    if (cancelled || distance < 24) reset();
+  },
+  disabled: isBusy,
+});''',
+    },
     "Lottie": {
         "summary": "Plays a Lottie animation through lottie-web, with a placeholder when the library is not loaded.",
         "when": "Use it for lightweight vector illustrations, loading states and onboarding art exported from After Effects or Figma as Lottie JSON.",

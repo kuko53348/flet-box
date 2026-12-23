@@ -14969,6 +14969,84 @@ async function run() {
     clearRouter();
   });
 
+  await t("GestureDetector: pan reports travel, swipe commits, disabled and updates hold", async () => {
+    const pans = [], swipes = [], ends = [];
+    const det = mount(W.GestureDetector({
+      child: W.Text({ text: "drag" }),
+      onPan: (d) => pans.push(d),
+      onSwipe: (d) => swipes.push(d),
+      onPanEnd: (d) => ends.push(d),
+    }));
+    const pointer = (type, x, y, id = 1) => new PointerEvent(type, {
+      pointerId: id, pointerType: "mouse", button: 0, clientX: x, clientY: y, bubbles: true,
+    });
+
+    det.dispatchEvent(pointer("pointerdown", 200, 100));
+    det.dispatchEvent(pointer("pointermove", 240, 130));
+    det.dispatchEvent(pointer("pointerup", 240, 130));
+    ok(pans.length >= 1, `onPan calls ${pans.length}`);
+    const last = pans.at(-1);
+    ok(last.dx === 40 && last.dy === 30, `last travel ${last.dx},${last.dy}`);
+    ok(swipes.length === 1 && swipes[0].direction === "right", `swipe ${JSON.stringify(swipes[0])}`);
+    ok(ends.length === 1 && ends[0].distance === 50 && !ends[0].cancelled, `pan end ${JSON.stringify(ends[0])}`);
+
+    // A short travel is a pan, not a swipe.
+    pans.length = 0; swipes.length = 0; ends.length = 0;
+    det.dispatchEvent(pointer("pointerdown", 100, 100));
+    det.dispatchEvent(pointer("pointermove", 110, 100));
+    det.dispatchEvent(pointer("pointerup", 110, 100));
+    ok(pans.length >= 1 && swipes.length === 0, `short travel pan=${pans.length} swipe=${swipes.length}`);
+
+    // disabled ignores new pointers.
+    const before = pans.length;
+    const off = mount(W.GestureDetector({
+      child: W.Text({ text: "off" }),
+      disabled: true,
+      onPan: (d) => pans.push(d),
+      onSwipe: (d) => swipes.push(d),
+    }));
+    off.dispatchEvent(pointer("pointerdown", 50, 50));
+    off.dispatchEvent(pointer("pointermove", 90, 50));
+    off.dispatchEvent(pointer("pointerup", 90, 50));
+    ok(pans.length === before && swipes.length === 0, `disabled fired pan=${pans.length - before} swipe=${swipes.length}`);
+
+    // Handlers update live without recreating the wrapper.
+    const replaced = [];
+    det.update({ onSwipe: (d) => replaced.push(d.direction) });
+    det.dispatchEvent(pointer("pointerdown", 300, 100));
+    det.dispatchEvent(pointer("pointermove", 250, 100));
+    det.dispatchEvent(pointer("pointerup", 250, 100));
+    ok(replaced.length === 1 && replaced[0] === "left", `updated swipe ${JSON.stringify(replaced)}`);
+
+    det.remove();
+    off.remove();
+  });
+
+  await t("IconButton: names, disables, updates and does not fire when disabled", () => {
+    let presses = 0;
+    const btn = mount(W.IconButton({ icon: "save", label: "Save", size: 40, onPress: () => presses++ }));
+    ok(btn.getAttribute("aria-label") === "Save", `aria "${btn.getAttribute("aria-label")}"`);
+    ok(btn.getAttribute("type") === "button", `type "${btn.getAttribute("type")}"`);
+    ok(btn.tabIndex === 0, `tabIndex ${btn.tabIndex}`);
+    ok(btn.children.length === 1, `children ${btn.children.length}`);
+    btn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    ok(presses === 1, `presses ${presses}`);
+
+    btn.update({ disabled: true });
+    ok(btn.getAttribute("aria-disabled") === "true", `aria-disabled ${btn.getAttribute("aria-disabled")}`);
+    ok(btn.tabIndex === -1, `tabIndex disabled ${btn.tabIndex}`);
+    btn.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    ok(presses === 1, `disabled press fired (${presses})`);
+
+    const width = btn.style.width;
+    btn.update({ label: "Save draft", size: 56, icon: "edit" });
+    ok(btn.getAttribute("aria-label") === "Save draft", `label ${btn.getAttribute("aria-label")}`);
+    ok(btn.style.width !== width && btn.style.width.includes("3.5"), `width ${btn.style.width} (was ${width})`);
+    ok(btn.children.length === 1, `children after update ${btn.children.length}`);
+
+    btn.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

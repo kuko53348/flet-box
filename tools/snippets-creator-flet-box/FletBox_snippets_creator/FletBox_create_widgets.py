@@ -1238,6 +1238,8 @@ map.setFollowUser(true);''',
 
 'Audio.basic': 'Audio({ src: "song.mp3" })',
 'Lottie.basic': 'Lottie({ src: "animation.json", width: 200, height: 200, loop: true, autoplay: true })',
+'GestureDetector.basic': 'GestureDetector({ child: Text({ text: "Drag me" }), onPan: (d) => console.log(d.dx, d.dy), onSwipe: (d) => console.log(d.direction) })',
+'IconButton.basic': 'IconButton({ icon: "save", label: "Save", onPress: () => console.log("saved") })',
 'InteractiveViewer.basic': 'InteractiveViewer({ child: Image({ src: "photo.jpg" }), height: 320 })',
 'BarcodeScanner.basic': 'BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })',
 'Camera.basic': 'Camera({ height: 320, mirrored: false })',

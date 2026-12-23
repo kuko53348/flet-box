@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 743096,
-    "gzip": 232171,
-    "brotli": 192623,
+    "raw": 746592,
+    "gzip": 233279,
+    "brotli": 193396,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23417,
@@ -19,7 +19,7 @@
       "src/widgets/CircularChart.js": 9250,
       "src/navigations/Router.js": 9241,
       "src/widgets/Menu.js": 9163,
-      "src/index.js": 8961,
+      "src/index.js": 9002,
       "src/widgets/SettingsScreen.js": 8648,
       "src/widgets/Modal.js": 8188,
       "src/widgets/Accordion.js": 7872,
@@ -121,6 +121,7 @@
       "src/widgets/OTP.js": 1948,
       "src/widgets/RadioGroup.js": 1923,
       "src/widgets/DatePicker.js": 1897,
+      "src/widgets/GestureDetector.js": 1885,
       "src/widgets/FunnelChart.js": 1860,
       "src/utils/TextInputValidator.js": 1847,
       "src/widgets/Lottie.js": 1845,
@@ -136,6 +137,7 @@
       "src/widgets/JoinedGroup.js": 1625,
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,
+      "src/widgets/IconButton.js": 1570,
       "src/widgets/Canvas.js": 1564,
       "src/tools/useState.js": 1525,
       "src/widgets/MiniBars.js": 1521,
@@ -262,6 +264,6 @@
   "demo": {
     "raw": 177533,
     "gzip": 50476,
-    "brotli": 43654
+    "brotli": 43623
   }
 }

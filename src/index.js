@@ -274,6 +274,8 @@ export {
   Stack,
   ListView,
   GridView,
+  GestureDetector,
+  IconButton,
   Lottie,
   InteractiveViewer,
   ReorderableList,

@@ -7,6 +7,8 @@ export { Column } from "./Column.js";
 export { Stack } from "./Stack.js";
 export { ListView } from "./ListView.js";
 export { GridView } from "./GridView.js";
+export { GestureDetector } from "./GestureDetector.js";
+export { IconButton } from "./IconButton.js";
 export { Lottie } from "./Lottie.js";
 export { InteractiveViewer } from "./InteractiveViewer.js";
 export { ReorderableList } from "./ReorderableList.js";

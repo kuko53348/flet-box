@@ -3503,6 +3503,14 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 353 - GestureDetector and the IconButton finish
+
+- `GestureDetector` (new widget): wraps content in pointer gestures — a two-axis pan with velocity, a swipe commit at a pixel threshold, pointer capture, the first pointer wins, `disabled`, live handler updates, and `touch-action: none` only while it can pan or swipe. Surfaces: widget, barrel, package export, `index.d.ts` with named `PanDetails`/`SwipeDetails`/`PanEndDetails` (the inline object was flattened into phantom `dx`/`dy` props and failed the API contract; named types fixed it), docdata, snippet, and a regression guard for pan travel, a short travel that must not swipe, disabled pointers and live updates.
+- `IconButton` (finished): a native `<button type="button">` with a 40-unit target, `icon`/`label`/`ariaLabel`, `size`, `color`/`iconColor`, `disabled` and `onPress`. The width is owned by the widget rather than the factory, so `update({ size })` actually applies; it warns when an icon-only control has no accessible name. Guard: names, presses, disabled does not fire, and label/size/icon update.
+- The `SegmentedControl` lead from the audit is **not** a gap: ROADMAP retired it in favor of `ButtonGroup`, and `SafeArea`/`Hero` already exist. The remaining audit item is app-only (the examples shell not using `SafeArea`/`pick`), not framework work.
+
+Evidence: `npm test` exit 0; regression harness 608 OK / 0 fallos; full browser suite 1423 OK / 0 fallos; bundle baseline accepted (+3496 B raw, +1108 B gzip framework).
+
 ## Batch 352 - The breakpoint sweep survives a hidden tab, Input's align and Slider's label
 
 Three small fixes with guards, no new public surface beyond `Slider.label` (aria-only; `Input.align` was already typed).
