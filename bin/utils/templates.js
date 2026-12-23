@@ -520,6 +520,7 @@ export const AboutScreen = () => {
                             ]
                         }),
                         Slider({
+                            label: 'Text size',
                             min: 14,
                             max: 22,
                             step: 1,
@@ -4951,14 +4952,14 @@ export const Sidebar = ({ items = [] } = {}) => {
         });
     };
     const paintPanel = () => {
-        const expanded = (sidebar.getExpansion?.() || 'rail') !== 'rail';
+        const expanded = (sidebar.getExpansion?. () || 'rail') !== 'rail';
         sidebar.update({
             bgColor: expanded ? colors.surface : 'transparent',
             borderRight: expanded ? '1px solid ' + colors.border : 'none'
         });
     };
     const sync = () => {
-        layout((sidebar.getExpansion?.() || 'rail') === 'rail');
+        layout((sidebar.getExpansion?. () || 'rail') === 'rail');
         paintPanel();
     };
     const observer = new ResizeObserver(() => {
@@ -4977,7 +4978,7 @@ export const Sidebar = ({ items = [] } = {}) => {
     // Rail position) without rebuilding: pin moves the level, the rail
     // position moves the pill anchors.
     const offPrefs = uiPrefs.subscribe(() => {
-        if (sidebar.isPinned?.() !== sidebarPinnedNow()) {
+        if (sidebar.isPinned?. () !== sidebarPinnedNow()) {
             sidebar.setPinned(sidebarPinnedNow());
         }
         sidebar.setRailPosition(currentRailPosition());

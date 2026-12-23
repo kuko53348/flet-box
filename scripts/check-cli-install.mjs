@@ -135,6 +135,25 @@ try {
         fail(`the default app.js does not build the adaptive shell (no ${needle})`);
       }
     }
+    // The default template must pass the gates a consumer runs on it: a
+    // scaffold that ships a non-canonical file or an unlabeled field makes the
+    // first `flet-box verify` a correction instead of a clean start.
+    const modules = path.join(adaptiveRoot, "node_modules");
+    fs.mkdirSync(modules, { recursive: true });
+    fs.symlinkSync(pkg, path.join(modules, "flet-box"), "dir");
+    const verified = spawnSync(process.execPath, [cli, "verify", "--no-tests", "--root", adaptiveRoot], {
+      cwd: adaptiveRoot,
+      encoding: "utf8",
+      timeout: 120000,
+    });
+    if (verified.status !== 0) {
+      const findings = ((verified.stdout || "") + (verified.stderr || ""))
+        .split("\n")
+        .filter((line) => /✗|error\(s\)|not in canonical|UNLABELED/.test(line))
+        .slice(0, 4)
+        .join(" | ");
+      fail(`the default project fails its own verify: ${findings || "exit " + verified.status}`);
+    }
   }
 
   // `--basic` still hands back the fixed AppBar + Drawer layout.
