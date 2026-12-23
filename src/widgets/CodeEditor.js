@@ -347,8 +347,8 @@ export const CodeEditor = (props = {}) => {
   Object.assign(snippetHeading.style, { fontWeight: "700", fontSize: toREM(14) });
   const snippetSearch = document.createElement("input");
   snippetSearch.type = "search";
-  snippetSearch.placeholder = "Buscar por nombre o prefijo…";
-  snippetSearch.setAttribute("aria-label", "Buscar snippets");
+  snippetSearch.placeholder = "Search by name or prefix…";
+  snippetSearch.setAttribute("aria-label", "Search snippets");
   Object.assign(snippetSearch.style, {
     width: "100%",
     boxSizing: "border-box",

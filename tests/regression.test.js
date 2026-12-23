@@ -13644,7 +13644,7 @@ async function run() {
   await t("DataTable: empty, loading and selection states", () => {
     // The table had no state for "nothing yet" and no way to pick rows.
     const empty = mount(W.DataTable({ columns: ["a", "b"], rows: [] }));
-    ok(empty.textContent.includes("Sin datos"), "no empty state");
+    ok(empty.textContent.includes("No data"), "no empty state");
     const loading = mount(W.DataTable({ columns: ["a", "b"], rows: [], loading: true }));
     ok(loading.querySelector("table").getAttribute("aria-busy") === "true", "no aria-busy while loading");
     const seen = [];
@@ -15641,6 +15641,30 @@ async function run() {
     await wait(50);
     ok(panned > 0, "single-pointer pan did not work after two-finger");
     gd.remove(); host.remove();
+  });
+
+  await t("framework defaults: empty/placeholder strings are English, not Spanish", async () => {
+    const { DataTable } = await import("../src/widgets/DataTable.js");
+    const { MultiSelect } = await import("../src/widgets/MultiSelect.js");
+    const { Autocomplete } = await import("../src/widgets/Autocomplete.js");
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    // DataTable with no rows shows the default empty message.
+    const dt = mount(DataTable({ columns: [{ name: "A", key: "a" }], rows: [] }), host);
+    await wait(100);
+    ok(dt.textContent.includes("No data"), `DataTable empty text not "No data": "${dt.textContent}"`);
+    ok(!dt.textContent.includes("Sin datos"), "DataTable still shows the Spanish empty text");
+    // MultiSelect default placeholder.
+    const ms = mount(MultiSelect({ items: [{ value: "a", label: "A" }] }), host);
+    await wait(100);
+    ok(ms.textContent.includes("Select…") || ms.querySelector('[placeholder="Select…"]'), `MultiSelect placeholder not "Select…": "${ms.textContent}"`);
+    ok(!ms.textContent.includes("Selecciona…"), "MultiSelect still shows the Spanish placeholder");
+    // Autocomplete default placeholder.
+    const ac = mount(Autocomplete({ items: [{ value: "a", label: "A" }] }), host);
+    await wait(100);
+    const acInput = ac.querySelector("input");
+    ok(acInput && acInput.placeholder === "Search", `Autocomplete placeholder "${acInput && acInput.placeholder}"`);
+    dt.remove(); ms.remove(); ac.remove(); host.remove();
   });
 
   // ------------------------------------------------------------------ report

@@ -47,7 +47,7 @@ export const DataTable = (props = {}) => {
     sortable = true,
     // States: nothing yet, still arriving, and picking rows.
     loading = false,
-    emptyText = "Sin datos",
+    emptyText = "No data",
     selectable = false,
     selectedRows = [],
     onSelectionChange,

@@ -36,7 +36,7 @@ const normalize = (item) => {
  * @param {Array<string|{ value: any, label?: string, disabled?: boolean }>} [props.items=[]]
  * @param {string[]} [props.value=[]] - Chosen values.
  * @param {(values: string[]) => void} [props.onChange] - Called with the whole list after a toggle.
- * @param {string} [props.placeholder="Selecciona…"]
+ * @param {string} [props.placeholder="Select…"]
  * @param {string} [props.label]
  * @param {string} [props.ariaLabel] - Accessible name when there is no label.
  * @param {number} [props.maxSelected] - Ceiling: further options are ignored.
@@ -49,7 +49,7 @@ export const MultiSelect = (props = {}) => {
     items = [],
     value = [],
     onChange,
-    placeholder = "Selecciona…",
+    placeholder = "Select…",
     label,
     ariaLabel,
     maxSelected,
