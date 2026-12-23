@@ -3557,6 +3557,13 @@
       "CircularBar({ value: 75 })"
     ]
   },
+  "FletBox widgets CircularBar.indeterminate": {
+    "prefix": "CircularBar.indeterminate",
+    "description": "Make a FletBox widgets CircularBar.indeterminate widget",
+    "body": [
+      "CircularBar({ indeterminate: true, size: 24, label: \"Loading\" })"
+    ]
+  },
   "FletBox widgets CircularBar.normal": {
     "prefix": "CircularBar.normal",
     "description": "Make a FletBox widgets CircularBar.normal widget",

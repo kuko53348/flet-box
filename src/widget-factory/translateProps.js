@@ -1241,6 +1241,7 @@ export const ALL_PROPS = [
   // ---- CircularBar ----
   { prop: "customValueFormatter", domProp: "customValueFormatter", type: "special" },
   { prop: "gradientAngle", domProp: "gradientAngle", type: "special" },
+  { prop: "indeterminate", domProp: "indeterminate", type: "special" },
 
   // ---- CircularChart ----
   { prop: "startAngle", domProp: "startAngle", type: "special" },

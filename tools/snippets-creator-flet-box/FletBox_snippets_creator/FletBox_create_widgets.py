@@ -1610,6 +1610,7 @@ map.setFollowUser(true);''',
 })''',
 
 'CircularBar.basic': 'CircularBar({ value: 75 })',
+'CircularBar.indeterminate': 'CircularBar({ indeterminate: true, size: 24, label: "Loading" })',
 'CircularBar.normal': 'CircularBar({ value: 85, size: 120, strokeWidth: 10, color: colors.primary, showValue: true })',
 'CircularBar.full': '''CircularBar({
     value: 68,

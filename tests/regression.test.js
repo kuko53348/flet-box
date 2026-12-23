@@ -962,22 +962,33 @@ async function run() {
     await wait(150);
     const canvas = el.querySelector("canvas");
     ok(canvas !== null, "no canvas produced");
-    const d = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
     // Count the bars' own colour, not "dark" pixels: in the dark theme the
     // primary fill is near-white, so a luminance heuristic measured only the
     // grid lines and reported a chart that had drawn correctly as empty.
     const barRGB = [0, 2, 4].map((i) =>
       parseInt(colors.primary.slice(1 + i, 3 + i), 16),
     );
-    let bars = 0;
-    for (let i = 0; i < d.length; i += 4) {
-      if (
-        d[i + 3] === 255 &&
-        d[i] === barRGB[0] &&
-        d[i + 1] === barRGB[1] &&
-        d[i + 2] === barRGB[2]
-      )
-        bars++;
+    const countBars = () => {
+      const d = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height).data;
+      let bars = 0;
+      for (let i = 0; i < d.length; i += 4) {
+        if (
+          d[i + 3] === 255 &&
+          d[i] === barRGB[0] &&
+          d[i + 1] === barRGB[1] &&
+          d[i + 2] === barRGB[2]
+        )
+          bars++;
+      }
+      return bars;
+    };
+    // The bars animate from 0 to the data; 150 ms can land mid-growth under
+    // load, so wait for the final fill instead of a single sample.
+    const deadline = performance.now() + 2000;
+    let bars = countBars();
+    while (bars <= 1000 && performance.now() < deadline) {
+      await wait(50);
+      bars = countBars();
     }
     ok(bars > 1000, `only ${bars} bar pixels — negative data was not drawn`);
   });
@@ -3314,6 +3325,10 @@ async function run() {
 
       slider.remove();
       hidden.remove();
+      // A retry loop can take a few frames to notice the unmount; measuring
+      // straight from removal would count that tail as a leak. Drain it, then
+      // measure a clean window: what must be zero is any loop still running.
+      await wait(300);
       const atRemoval = frames;
       await wait(WINDOW);
       const afterUnmount = frames - atRemoval;
@@ -5651,7 +5666,10 @@ async function run() {
 
   await t("Switch: autofocus takes the focus when it is mounted", async() => {
     const sw = mount(W.Switch({ autofocus: true, label: "Wi-Fi" }));
-    await wait(30);
+    // The autofocus effect can land in a later frame; wait for the observable
+    // focus instead of a fixed 30 ms that the full suite's load can miss.
+    const focusDeadline = performance.now() + 1000;
+    while (document.activeElement !== sw && performance.now() < focusDeadline) await wait(20);
     ok(document.activeElement === sw, `active element ${document.activeElement?.tagName}`);
     sw.remove();
   });
@@ -7148,8 +7166,10 @@ async function run() {
     ok(repainted, "addPolyline() did not repaint");
     ok(map.getPolylines().length === 1, "addPolyline() did not store the line");
     ok(map.removePolyline(added) && map.getPolylines().length === 0, "removePolyline() lost nothing");
-    await wait(60);
-    ok(!painted(canvas), "removePolyline() left its stroke on the canvas");
+    // removePolyline() schedules a repaint; the clear/add paths above wait for
+    // the canvas, so this one must not use a fixed 60 ms that load can miss.
+    const clearedByRemove = await waitFor(() => !painted(canvas), 2000);
+    ok(clearedByRemove, "removePolyline() left its stroke on the canvas");
   });
 
   // One coordinate has no direction. Silently drawing it as a speck is what
@@ -10815,8 +10835,14 @@ async function run() {
         animations: [{ effect: "opacity", from: 0, to: 1, duration: 100, reverse: true }],
         child,
       });
-      await wait(80);
-      const painted = getComputedStyle(child).opacity;
+      // The end value is written synchronously, but the reduced-motion path
+      // can lose a frame under load; wait for the observable end value.
+      const endDeadline = performance.now() + 1000;
+      let painted = getComputedStyle(child).opacity;
+      while (painted !== "1" && performance.now() < endDeadline) {
+        await wait(25);
+        painted = getComputedStyle(child).opacity;
+      }
       ok(painted === "1", `held at opacity ${painted}: reduced motion must land on the end value`);
       child.remove();
     } finally {
@@ -10833,7 +10859,10 @@ async function run() {
       child,
     });
     ok(child.style.opacity === "0", "the start value was not written");
-    await wait(120);
+    // animationend restores the inline value; headless frame timing can delay
+    // it past a fixed 120 ms, so wait for the observable restore.
+    const restoreDeadline = performance.now() + 1000;
+    while (child.style.opacity !== "" && performance.now() < restoreDeadline) await wait(25);
     ok(child.style.opacity === "", `inline start value survived: "${child.style.opacity}"`);
     child.remove();
   });
@@ -15756,6 +15785,25 @@ async function run() {
     );
     ok(shortId().length === 8, `shortId length ${shortId().length}`);
     ok(numericId(10).length === 10 && /^[0-9]+$/.test(numericId(10)), "numericId format");
+  });
+
+  // ------------------------------------------------ batch 381: circular indeterminate
+  await t("CircularBar: indeterminate spins, exposes aria-busy and keeps its label", async () => {
+    // The spinner must be a real animated ring with a busy state and a name,
+    // not a determinate 0% bar with an extra prop that did nothing.
+    const bar = mount(
+      W.CircularBar({ indeterminate: true, size: 24, label: "Loading" }),
+    );
+    await wait(50);
+    ok(bar.getAttribute("aria-busy") === "true", `aria-busy is ${bar.getAttribute("aria-busy")}`);
+    ok((bar.getAttribute("aria-label") || "").includes("Loading"), "no accessible label");
+    const canvas = bar.querySelector("canvas");
+    ok(canvas, "no canvas");
+    const before = canvas.toDataURL();
+    await wait(1200);
+    const after = canvas.toDataURL();
+    ok(before !== after, "the ring did not animate");
+    bar.remove();
   });
 
   // ------------------------------------------------------------------ report

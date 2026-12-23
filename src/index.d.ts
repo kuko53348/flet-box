@@ -4090,6 +4090,7 @@ declare module 'flet-box' {
     lineCap?: 'butt' | 'round' | 'square';
     animate?: boolean;
     animationDuration?: number;
+    indeterminate?: boolean;
     onComplete?: () => void;
     ref?: (canvas: HTMLCanvasElement) => void;
     // New props
