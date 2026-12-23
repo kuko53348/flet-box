@@ -657,7 +657,14 @@ const baseScaffold = (props = {}) => {
       // Static mode mounts the shell zones too. They used to be router-only, so
       // the documented `Scaffold({ appBar, body })` example rendered the body
       // with no top bar, bottom bar or FAB at all.
-      updateAppBar(originalAppBar !== false);
+      // A leftNavBar-only scaffold has no AppBar of its own; on mobile that
+      // nav is a drawer with no way to open it. Add the standard menu trigger
+      // so the drawer is reachable; the auto-wire below opens it.
+      updateAppBar(
+        originalAppBar === undefined && finalLeftNavBar && !originalBottomBar && window.innerWidth < BREAKPOINTS.md
+          ? Icon({ name: "menu", size: 24, "aria-label": "Open menu" })
+          : originalAppBar !== false,
+      );
       updateBottomBar(originalBottomBar !== false);
       updateFab(originalFab !== false);
       if (finalLeftNavBar) updateLeftBar(true);

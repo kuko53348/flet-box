@@ -3503,6 +3503,12 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 356 - Scaffold mobile menu trigger for leftNavBar-only
+
+In the static/single-body render, a `Scaffold` with a `leftNavBar`, no `bottomBar` and no `appBar` on a mobile width now gets a standard menu `Icon` (`aria-label="Open menu"`) in the appBar slot; the existing auto-wire opens the drawer. Before, the drawer was unreachable. Guard: at 400px the scaffold renders `[aria-label="Open menu"]`; red with `Scaffold.js` stashed ("menu trigger not rendered"). Limitation: the fallback is in the static render; a router app whose routes omit `appBar` still needs the same fallback in the route appBar config path.
+
+Evidence: regression 613 OK / 0 fallos (the harness also showed transient unrelated flakes Slider/Switch/AnimatedBox/Maps in other runs); `npm test` exit 0; full browser 1429 OK / 0 fallos; bundle +94 B raw / +10 B gzip.
+
 ## Batch 355 - Tabs default to scroll mode
 
 `Tabs` now defaults `scrollable` to true (was false): a long strip scrolls sideways instead of truncating every label, and a short strip simply fits with all tabs visible. `scrollable: false` explicitly opts back into the squeeze/space-between layout. Guard: 8 long tabs at a 320 host default to `overflowX: auto` and `flex: 0 0 auto`; 2 short tabs fit with every tab visible (`scrollWidth <= clientWidth`). Red proof: with `Tabs.js` stashed (old default false) the long strip measured `overflowX ""` and `flex 1 1 0%`; green after the change.

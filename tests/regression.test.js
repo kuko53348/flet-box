@@ -15170,6 +15170,27 @@ async function run() {
     } finally { host.style.width = original; }
   });
 
+  await t("Scaffold leftNavBar-only without AppBar gets a menu trigger on mobile", async () => {
+    await withWidth(400, async () => {
+      const original = host.style.width;
+      host.style.width = "400px";
+      host.innerHTML = "";
+      try {
+        const sc = mount(Scaffold({
+          leftNavBar: W.Text({ text: "Sidebar" }),
+          body: W.Text({ text: "Body" }),
+        }));
+        window.dispatchEvent(new Event("resize"));
+        await wait(200);
+        const menu = sc.querySelector('[aria-label="Open menu"]');
+        ok(menu, "menu trigger not rendered for a leftNavBar-only scaffold on mobile");
+        menu.click();
+        await wait(100);
+        sc.remove();
+      } finally { host.style.width = original; }
+    });
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
