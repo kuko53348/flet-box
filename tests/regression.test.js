@@ -15140,6 +15140,36 @@ async function run() {
     });
   });
 
+  await t("Tabs: a long strip scrolls by default and a short strip shows every tab", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+    host.innerHTML = "";
+    try {
+      const many = mount(Tabs({
+        tabs: ["Favourites", "Notifications", "Settings & Privacy", "Profile Details", "Message Center", "Search bar", "Help & Support", "About"],
+        children: [0, 1, 2, 3, 4, 5, 6, 7].map((i) => W.Text({ text: "p" + i })),
+      }));
+      await wait(200);
+      const list = many.querySelector('[role="tablist"]');
+      ok(list, "tablist not found");
+      const button = many.querySelector('[role="tab"]');
+      ok(list.style.overflowX === "auto", `long strip overflowX "${list.style.overflowX}" cw ${list.clientWidth} sw ${list.scrollWidth} flex ${button.style.flex}`);
+      ok(button.style.flex === "0 0 auto", `long tab flex "${button.style.flex}" (expected 0 0 auto)`);
+      many.remove();
+
+      host.innerHTML = "";
+      const few = mount(Tabs({
+        tabs: ["One", "Two"],
+        children: [W.Text({ text: "a" }), W.Text({ text: "b" })],
+      }));
+      await wait(200);
+      const list2 = few.querySelector('[role="tablist"]');
+      ok(list2.scrollWidth <= list2.clientWidth + 1, `short strip scrolls: sw ${list2.scrollWidth} cw ${list2.clientWidth}`);
+      ok(few.querySelectorAll('[role="tab"]').length === 2, "short strip missing a tab");
+      few.remove();
+    } finally { host.style.width = original; }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
