@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 747718,
-    "gzip": 233539,
-    "brotli": 193550,
+    "raw": 747977,
+    "gzip": 233618,
+    "brotli": 193580,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23403,
@@ -39,7 +39,7 @@
       "src/widgets/Audio.js": 5720,
       "src/widgets/DraggBox.js": 5662,
       "src/widgets/Stepper.js": 5340,
-      "src/core/runApp.js": 5115,
+      "src/core/runApp.js": 5257,
       "src/animations/animate.js": 5014,
       "src/widgets/Rating.js": 4936,
       "src/tools/jsTokenize.js": 4922,
@@ -232,8 +232,8 @@
       "src/utils/resizeWatcher.js": 315,
       "src/tools/intersection.js": 308,
       "src/tools/uuid.js": 305,
-      "src/core/App.js": 297,
       "src/tools/animation.js": 282,
+      "src/core/App.js": 277,
       "src/tools/useBreakpoint.js": 264,
       "src/widgets/ScrollRow.js": 258,
       "src/tools/native.js": 254,
@@ -247,6 +247,7 @@
       "src/tools/transition.js": 178,
       "src/utils/getWidgetProps.js": 142,
       "src/tools/flex.js": 140,
+      "src/core/viewport.js": 137,
       "src/helpers/html.js": 113,
       "src/core/portals.js": 102,
       "src/widget-factory/warnings.js": 93,
@@ -262,8 +263,8 @@
     }
   },
   "demo": {
-    "raw": 177498,
-    "gzip": 50459,
-    "brotli": 43698
+    "raw": 177709,
+    "gzip": 50501,
+    "brotli": 43729
   }
 }

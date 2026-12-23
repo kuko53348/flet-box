@@ -354,7 +354,7 @@ export const runApp = (
       margin: 0,
       padding: 0,
       width: "100vw", // ← 100% of the viewport
-      minHeight: "100vh", // ← 100% of the viewport
+      minHeight: (typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh")) ? "100dvh" : "100vh", // ← 100% of the viewport
       display: "flex",
       flexDirection: "column",
       backgroundColor: colors.background,
@@ -423,7 +423,7 @@ export const runApp = (
   root.style.margin = "0";
   root.style.padding = "0";
   root.style.width = "100vw"; // ← 100% of the viewport
-  root.style.minHeight = "100vh"; // ← 100% of the viewport
+  root.style.minHeight = (typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh")) ? "100dvh" : "100vh"; // ← 100% of the viewport
   root.style.display = "flex";
   root.style.flexDirection = "column";
   root.style.backgroundColor = colors.background;

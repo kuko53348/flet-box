@@ -17,6 +17,8 @@
  *   stretched to fill the root container.
  * @returns {HTMLElement} The root container element.
  */
+import { applyViewportHeight } from "./viewport.js";
+
 export const App = (widget) => {
   let root = document.getElementById("root");
   if (!root) {
@@ -31,7 +33,7 @@ export const App = (widget) => {
   root.style.padding = "0";
 
   root.style.width = "100%";
-  root.style.minHeight = "100vh";
+  applyViewportHeight(root);
 
   if (widget && widget.nodeType === 1) {
     widget.style.width = "100%";

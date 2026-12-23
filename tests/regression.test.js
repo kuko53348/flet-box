@@ -15248,6 +15248,14 @@ async function run() {
     } finally { host.style.width = original; }
   });
 
+  await t("App root uses the viewport height (dvh with vh fallback)", async () => {
+    const { App } = await import("../src/core/App.js");
+    const root = App(W.Text({ text: "x" }));
+    const supportsDvh = typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh");
+    ok(root.style.minHeight === (supportsDvh ? "100dvh" : "100vh"), `minHeight "${root.style.minHeight}"`);
+    root.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
