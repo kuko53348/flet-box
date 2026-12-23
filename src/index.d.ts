@@ -1931,6 +1931,8 @@ declare module 'flet-box' {
     itemHeight?: number;
     /** Rows shown; the middle one is the value. */
     visible?: number;
+    /** Wrap the wheel at both ends instead of clamping. */
+    looping?: boolean;
     width?: number;
     ariaLabel?: string;
   }

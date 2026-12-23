@@ -27,6 +27,7 @@ const month = WheelPicker({
 | `onChange` | `(value: string, index: number, item: { value: string; label: string }) => void` | Called with the value, its index and the item once the wheel settles on a new row (setValue is silent). |
 | `itemHeight` | `number` | Height of one row, in framework units; the wheel height is visible × itemHeight. |
 | `visible` | `number` | Rows shown; keep it odd, the middle one is the value. |
+| `looping` | `boolean` | The `looping` value for the widget. |
 | `width` | `number` | Width of the widget. A number is pixels; a string uses any CSS unit. |
 | `ariaLabel` | `string` | Accessible name of the listbox. |
 

@@ -15335,6 +15335,24 @@ async function run() {
     list.remove();
   });
 
+  await t("WheelPicker: looping wraps at both ends, default clamps", async () => {
+    const seen = [];
+    const wheel = mount(W.WheelPicker({ items: ["a", "b", "c"], value: "b", looping: true, onChange: (v, i) => seen.push(i) }));
+    await wait(200);
+    const scroller = wheel.firstElementChild;
+    scroller.scrollTop = scroller.scrollHeight; await wait(250);
+    ok(wheel.getValue() === "a", `looping bottom wrap value "${wheel.getValue()}" (want "a")`);
+    ok(seen.includes(0), `looping onChange indices ${JSON.stringify(seen)} (want 0)`);
+    wheel.remove();
+
+    const plain = mount(W.WheelPicker({ items: ["a", "b", "c"] }));
+    await wait(200);
+    const pscroller = plain.firstElementChild;
+    pscroller.scrollTop = pscroller.scrollHeight; await wait(250);
+    ok(plain.getValue() === "c", `non-looping end value "${plain.getValue()}" (want "c")`);
+    plain.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
