@@ -10,6 +10,8 @@ import { getPropDefinition, PROP_MAP } from "./translateProps.js";
 import { warnDeprecatedProps } from "./deprecations.js";
 import { isBreakpointValue, onBreakpointChange } from "../tools/breakpoints.js";
 import { stackPosition } from "./stackPosition.js";
+import { watchResize } from "../utils/resizeWatcher.js";
+import { guardHandler } from "../utils/errorBoundary.js";
 import { addChildren, takePropChildren } from "./addChildren.js";
 import { isReactive, reactiveKeyOf, resolveReactive } from "./reactiveValue.js";
 import { registerWidget } from "../tools/useState.js";
@@ -169,6 +171,34 @@ const watchResponsiveProps = (widget) => {
   }
 };
 
+const watchElementResize = (widget, props) => {
+  const callback = props && typeof props.onResize === "function" ? props.onResize : null;
+  if (callback) {
+    widget._fbResizeCallback = guardHandler(callback, {
+      widgetName: widget._widgetName,
+      event: "resize",
+    });
+    if (!widget._fbResizeStop) {
+      widget._fbResizeStop = watchResize(widget, (entry) => {
+        const box = entry && entry.contentRect;
+        if (!box || !widget._fbResizeCallback) return;
+        widget._fbResizeCallback({ width: box.width, height: box.height });
+      });
+      widget.onUnmount(() => {
+        if (widget._fbResizeStop) {
+          widget._fbResizeStop();
+          widget._fbResizeStop = null;
+        }
+        widget._fbResizeCallback = null;
+      });
+    }
+  } else if (widget._fbResizeStop) {
+    widget._fbResizeStop();
+    widget._fbResizeStop = null;
+    widget._fbResizeCallback = null;
+  }
+};
+
 const bindReactiveProps = (widget, props) => {
   for (const [prop, value] of Object.entries(props || {})) {
     const key = reactiveKeyOf(value);
@@ -297,6 +327,7 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
     widget._appliedProps = { ...finalProps };
     bindReactiveProps(widget, finalProps);
     stackPosition(widget, finalProps);
+    watchElementResize(widget, finalProps);
 
     if (finalProps.child !== undefined) {
       addChildren(widget, finalProps.child);
@@ -435,6 +466,7 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       // construction were registered then.
       bindReactiveProps(widget, normalized);
       stackPosition(widget, merged);
+      watchElementResize(widget, merged);
 
       if (hasChild || hasChildren) {
         // The old content comes out first, but it is kept: if attaching the new

@@ -340,6 +340,7 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
 | `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
 | `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |

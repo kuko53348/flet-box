@@ -15939,6 +15939,33 @@ async function run() {
     el.remove();
   });
 
+  await t("resize: any widget reports its box changes through onResize", async () => {
+    const sizes = [];
+    const box = W.Container({
+      width: 120,
+      height: 80,
+      onResize: ({ width, height }) => sizes.push([Math.round(width), Math.round(height)]),
+    });
+    mount(box);
+    await wait(120);
+    box.update({ width: 240 });
+    await wait(120);
+    ok(
+      sizes.some(([w]) => Math.abs(w - 240) <= 2),
+      `no 240 resize reported: ${JSON.stringify(sizes)}`,
+    );
+    // Updating the callback swaps it without restarting the observer.
+    const swapped = [];
+    box.update({ onResize: (size) => swapped.push(Math.round(size.width)) });
+    box.update({ width: 300 });
+    await wait(120);
+    ok(
+      swapped.some((w) => Math.abs(w - 300) <= 2),
+      `the new callback did not receive 300: ${JSON.stringify(swapped)}`,
+    );
+    box.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

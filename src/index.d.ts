@@ -462,6 +462,8 @@ declare module 'flet-box' {
     animatePosition?: number | { duration?: number; curve?: string } | null;
     /** Animate changes to `width`/`height` from the current size (Flet `animate_size`). */
     animateSize?: number | { duration?: number; curve?: string } | null;
+    /** Called with the widget's box size whenever a ResizeObserver reports a change (e.g. `onResize: ({ width, height }) => ...`). */
+    onResize?: (size: { width: number; height: number }) => void;
     ref?: (widget: Widget) => void;
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */
