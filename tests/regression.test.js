@@ -15532,6 +15532,22 @@ async function run() {
     table.remove();
   });
 
+  await t("Heatmap: grid fits a narrow container (no horizontal overflow)", async () => {
+    const { Heatmap } = await import("../src/widgets/Heatmap.js");
+    const host = document.createElement("div");
+    host.style.width = "200px";
+    host.style.overflow = "hidden";
+    document.body.appendChild(host);
+    const hm = mount(Heatmap({ weeks: 26, startDate: "2026-01-01" }), host);
+    await wait(250);
+    const grid = hm.querySelector("[data-date]")?.parentElement;
+    ok(grid, "heatmap grid not found");
+    const overflow = grid.scrollWidth - grid.clientWidth;
+    ok(overflow <= 1, `grid overflows by ${overflow}px in a ${Math.round(host.getBoundingClientRect().width)}px container`);
+    hm.remove();
+    host.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

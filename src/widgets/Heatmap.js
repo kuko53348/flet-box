@@ -192,6 +192,22 @@ export const Heatmap = (props = {}) => {
         "data-date": iso,
       }));
     }
+    // Fit the cells to the container so the grid does not overflow narrow
+    // screens: the cell shrinks to (available - gaps) / weekCount, capped at
+    // the authored size. Recomputed on resize.
+    const fitCells = () => {
+      const avail = grid.clientWidth || root.clientWidth || 0;
+      if (!avail) return;
+      const computed = Math.max(6, Math.min(cell, Math.floor((avail - (weekCount - 1) * gap) / weekCount)));
+      grid.style.gridTemplateRows = `repeat(7, ${toREM(computed)})`;
+      [...grid.children].forEach((c) => {
+        c.style.width = toREM(computed);
+        c.style.height = toREM(computed);
+      });
+    };
+    new ResizeObserver(fitCells).observe(root);
+    fitCells();
+
     nodes.push(grid);
 
     if (current.showLegend) {
