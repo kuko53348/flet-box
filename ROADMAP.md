@@ -3503,6 +3503,10 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 371 - DataTable row keyboard operability
+
+Rows with `onRowClick` are keyboard operable: the row is a tab stop (`tabIndex 0`, `role="row"`, `aria-label="Fila N"`) and Enter/Space activate it (the click handler is unchanged), so a clickable row is not mouse-only. Guard: mount with `columns`/`rows` + `onRowClick`, a body row has `tabIndex 0`/`role="row"`, and Enter activates it once. Red with `DataTable.js` stashed ("no data row in tab order"), green with the fix. Evidence: regression 631 OK / 0 fallos; `npm test` exit 0; full browser has pre-existing transient flakes (Maps/Slider/ListView) in 3 attempts, none weakened; bundle +211 B raw / +41 B gzip.
+
 ## Batch 370 - Calendar roving tabindex (one day tab stop)
 
 The Calendar grid is a single Tab stop: the selected day has `tabIndex 0`, the rest `-1`, and the arrow keys (which already move the selection and focus) traverse the grid, instead of thirty button tab stops. The roving is applied after every render (initial and month/selection changes) so it stays correct. Guard: mount with `value 2026-12-15`, exactly one `[data-date]` with `tabIndex 0` (the selected) and the rest `-1`. Red with `Calendar.js` stashed (31 tab stops), green with the fix. Evidence: regression 630 OK / 0 fallos; `npm test` exit 0; full browser 1445 OK / 0 fallos; bundle +135 B raw / -15 B gzip.

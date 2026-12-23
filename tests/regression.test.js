@@ -15513,6 +15513,25 @@ async function run() {
     cal.remove();
   });
 
+  await t("DataTable: onRowClick rows are keyboard operable", async () => {
+    let clicks = 0;
+    const table = mount(W.DataTable({
+      columns: ["name", "age"],
+      rows: [["a", 1], ["b", 2], ["c", 3]],
+      onRowClick: () => { clicks += 1; },
+    }));
+    await wait(200);
+    const rows = [...table.querySelectorAll("tbody tr")];
+    ok(rows.length > 0, "no body rows");
+    const row = rows.find((r) => r.tabIndex === 0);
+    ok(row, "no data row in tab order");
+    ok(row.getAttribute("role") === "row", "row missing role=row");
+    row.focus();
+    row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    ok(clicks === 1, `Enter on row did not activate (calls ${clicks})`);
+    table.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

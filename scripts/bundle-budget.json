@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 751103,
-    "gzip": 234569,
-    "brotli": 194497,
+    "raw": 751314,
+    "gzip": 234610,
+    "brotli": 194601,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23401,
@@ -26,7 +26,7 @@
       "src/tools/device.js": 7643,
       "src/tools/time.js": 7322,
       "src/navigations/BottomBar.js": 6981,
-      "src/widgets/DataTable.js": 6687,
+      "src/widgets/DataTable.js": 6898,
       "src/widgets/Button.js": 6677,
       "src/widgets/Calendar.js": 6661,
       "src/widgets/Carousel.js": 6597,

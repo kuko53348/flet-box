@@ -315,7 +315,18 @@ export const DataTable = (props = {}) => {
       // Row click handler
       if (onRowClick) {
         tr.style.cursor = "pointer";
+        // Keyboard operable: the row is a tab stop and Enter/Space activate it,
+        // so a clickable row is not mouse-only.
+        tr.tabIndex = 0;
+        tr.setAttribute("role", "row");
+        tr.setAttribute("aria-label", `Fila ${(originalIndex >= 0 ? originalIndex : index) + 1}`);
         tr.addEventListener("click", () => onRowClick(row, originalIndex >= 0 ? originalIndex : index));
+        tr.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onRowClick(row, originalIndex >= 0 ? originalIndex : index);
+          }
+        });
       }
 
       if (selectionOn) {
