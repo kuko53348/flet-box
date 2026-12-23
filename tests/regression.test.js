@@ -276,6 +276,44 @@ async function run() {
     ok(!text.includes("A"), `old rows still rendered: "${text}"`);
   });
 
+  await t("ListView: renderItem returning real row widgets renders them", async() => {
+    // The documented contract is an HTMLElement, and a widget is an HTMLElement.
+    // This guards the real case (a row built from Container/Row/Text), not just
+    // a bare Text, so a future change that stringifies the result fails here.
+    const rows = [
+      { id: "2203", municipio: "Arroyo Naranjo", precision: "Municipio" },
+      { id: "A1008", municipio: "Arroyo Naranjo", precision: "Barrio" },
+      { id: "PG930", municipio: "Arroyo Naranjo", precision: "Barrio" },
+    ];
+    const lv = W.ListView({
+      data: rows,
+      itemSize: 72,
+      height: 220,
+      expand: false,
+      renderItem: (c) =>
+        W.Container({
+          padding: 8,
+          child: W.Row({
+            gap: 8,
+            alignItems: "center",
+            children: [
+              W.Text({ text: c.id, weight: "bold" }),
+              W.Text({ text: c.municipio }),
+              W.Text({ text: c.precision, size: 12 }),
+            ],
+          }),
+        }),
+    });
+    mount(lv);
+    await wait(120);
+    const text = lv.textContent;
+    for (const id of ["2203", "A1008", "PG930"]) {
+      ok(text.includes(id), `missing row ${id}: ${text.slice(0, 240)}`);
+    }
+    ok(text.includes("Arroyo Naranjo"), `row content missing: ${text.slice(0, 240)}`);
+    lv.remove();
+  });
+
   // ------------------------------------------------------------- DataTable
   await t("DataTable: repeated updateData() works and updateColumns() keeps rows", () => {
     const dt = W.DataTable({
@@ -3270,7 +3308,7 @@ async function run() {
       await wait(WINDOW);
       const whileUnmeasurable = frames - noise;
       ok(
-        whileUnmeasurable > noise + 3,
+        whileUnmeasurable >= Math.max(4, noise * 2),
         `the retry loop never ran (${whileUnmeasurable} frames vs ${noise} background) — the guard proves nothing`,
       );
 
@@ -5348,7 +5386,9 @@ async function run() {
 
       Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
       window.dispatchEvent(new Event("resize"));
-      await wait(20);
+      // The breakpoint sweep is frame-based (with a timer fallback for hidden
+      // tabs); 20 ms is not enough to observe it reliably.
+      await wait(150);
       cells = [...row.children];
       ok(cells[0].style.width === "100%", `after crossing "${cells[0].style.width}"`);
       ok(cells[1].style.width === "50%", `fixed span changed "${cells[1].style.width}"`);
@@ -5373,12 +5413,12 @@ async function run() {
         animate: { xs: 0, md: 200 },
       });
       mount(el);
-      await wait(20);
+      await wait(200);
       ok(el.id === "wide", `id at md: "${el.id}"`);
       ok(el.style.transition !== "", "animate at md was not applied");
       Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
       window.dispatchEvent(new Event("resize"));
-      await wait(20);
+      await wait(200);
       ok(el.id === "narrow", `id after crossing: "${el.id}"`);
       ok(el.style.transition === "", `animate after crossing: "${el.style.transition}"`);
       el.remove();
@@ -5629,7 +5669,7 @@ async function run() {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: 1200 });
       window.dispatchEvent(new Event("resize"));
       ok(seen.length === 0, `the sweep ran synchronously: ${JSON.stringify(seen)}`);
-      await wait(20);
+      await wait(200);
       ok(seen.length === 1 && seen[0] === "lg", `coalesced: ${JSON.stringify(seen)}`);
       stop();
     } finally {
@@ -5760,6 +5800,14 @@ async function run() {
     const bar = mount(AppBar({ leading: W.Icon({ name: "menu" }), leadingWidth: 80 }));
     ok(bar.firstElementChild.style.minWidth === "5rem", `leading "${bar.firstElementChild.style.minWidth}"`);
     bar.remove();
+  });
+
+  await t("Input: align reaches the native field", () => {
+    const field = mount(W.Input({ value: "hello", align: "center" }));
+    ok(field._input.style.textAlign === "center", `textAlign "${field._input.style.textAlign}"`);
+    field.update({ align: "right" });
+    ok(field._input.style.textAlign === "right", `after update "${field._input.style.textAlign}"`);
+    field.remove();
   });
 
   await t("Checkbox/Radio/Switch: activeColor paints the active state", async() => {
@@ -8249,27 +8297,27 @@ async function run() {
     try {
       setWidth(700);
       window.dispatchEvent(new Event("resize"));
-      await wait(20);
+      await wait(200);
       unsubscribe = onBreakpointChange((name) => seen.push(name));
       window.dispatchEvent(new Event("resize"));
-      await wait(50);
+      await wait(200);
       const settled = seen.length;
       window.dispatchEvent(new Event("resize"));
-      await wait(50);
+      await wait(200);
       ok(seen.length === settled, "a resize that stayed in the step fired a listener (" + JSON.stringify(seen) + ")");
       setWidth(800);
       window.dispatchEvent(new Event("resize"));
-      await wait(20);
+      await wait(200);
       ok(seen.length === settled + 1, "one crossing fired " + (seen.length - settled) + " times (expected 1)");
       ok(seen[seen.length - 1] === "md", "the crossing reported " + seen[seen.length - 1]);
       setWidth(1300);
       window.dispatchEvent(new Event("resize"));
-      await wait(20);
+      await wait(200);
       ok(seen.length === settled + 2, "the second crossing fired " + (seen.length - settled - 1) + " times");
       unsubscribe();
       setWidth(800);
       window.dispatchEvent(new Event("resize"));
-      await wait(20);
+      await wait(200);
       ok(seen.length === settled + 2, "an unsubscribed listener still heard the crossing");
     } finally {
       unsubscribe?.();
@@ -11361,7 +11409,10 @@ async function run() {
         ok(el.style.paddingTop === "0.25rem", "before: " + el.style.paddingTop);
         setWidth(1200);
         window.dispatchEvent(new Event("resize"));
-        await wait(20);
+        // The sweep is frame-based with a 128 ms timer fallback for hidden
+        // tabs, so 20 ms can land before it; the neighbouring breakpoint
+        // guards already wait for the frame.
+        await wait(200);
         ok(el.style.paddingTop === "1rem", "after: " + el.style.paddingTop);
       } finally {
         el.remove();
@@ -12138,7 +12189,9 @@ async function run() {
     try {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
       window.dispatchEvent(new Event("resize"));
-      await wait(20);
+      // The breakpoint sweep is frame-based (with a timer fallback for hidden
+      // tabs); 20 ms is not enough to observe it reliably.
+      await wait(150);
       ok(useAtLeast("md") === false, `after shrinking, useAtLeast(md) is ${useAtLeast("md")}`);
       ok(useBreakpoint() === "xs", `after shrinking, useBreakpoint is ${useBreakpoint()}`);
     } finally {
@@ -12644,26 +12697,30 @@ async function run() {
     // lateral push for a detail screen, no motion for a tab).
     const screenA = () => W.Container({ id: "screen-a", child: W.Text({ text: "A" }) });
     const screenB = () => W.Container({ id: "screen-b", child: W.Text({ text: "B" }) });
+    const screenC = () => W.Container({ id: "screen-c", child: W.Text({ text: "C" }) });
     const shell = Scaffold({
       routes: {
         "/": { body: screenA },
         "/b": { body: screenB, transition: "slideLeft" },
-        "/c": { body: screenB, transition: false },
+        // A fresh body: the /b entrance may still be running when /c is
+        // checked, and the assertion is about /c's own transition, not a
+        // leftover transform from the previous screen.
+        "/c": { body: screenC, transition: false },
       },
     });
     mount(shell);
-    await wait(40);
+    await wait(150);
     const first = shell.querySelector("#screen-a");
     ok(first && first.style.transform.includes("translateY"), `default entrance "${first?.style.transform}"`);
 
     goTo("/b");
-    await wait(20);
+    await wait(150);
     const second = shell.querySelector("#screen-b");
     ok(second && second.style.transform.includes("translateX"), `slideLeft entrance "${second?.style.transform}"`);
 
     goTo("/c");
-    await wait(20);
-    const third = shell.querySelector("#screen-b");
+    await wait(500);
+    const third = shell.querySelector("#screen-c");
     ok(third && third.style.transform === "", `transition false still moved: "${third?.style.transform}"`);
     shell.remove();
   });

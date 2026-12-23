@@ -100,11 +100,16 @@ export const pick = (input, fallback) => {
 // own layout changed the scrollbar.
 let lastName = null;
 let scheduledFrame = null;
+let scheduledFallback = null;
 const listeners = new Set();
 let removeResize = null;
 
 const flush = () => {
   scheduledFrame = null;
+  if (scheduledFallback !== null) {
+    clearTimeout(scheduledFallback);
+    scheduledFallback = null;
+  }
   const name = lastName;
   // A throwing listener must not stop the others (or the resize handler).
   for (const listener of [...listeners]) {
@@ -116,6 +121,24 @@ const flush = () => {
   }
 };
 
+const scheduleFlush = () => {
+  if (scheduledFrame !== null) return;
+  if (typeof requestAnimationFrame !== "function") {
+    flush();
+    return;
+  }
+  scheduledFrame = requestAnimationFrame(flush);
+  // A hidden or background tab may not produce frames at all. The breakpoint
+  // is a fact about the window, not about the compositor, so a timer guarantees
+  // it lands; the frame normally wins and cancels the timer.
+  scheduledFallback = setTimeout(() => {
+    if (scheduledFrame === null) return;
+    cancelAnimationFrame(scheduledFrame);
+    scheduledFrame = null;
+    flush();
+  }, 128);
+};
+
 const handleResize = () => {
   const next = currentBreakpoint();
   if (next === lastName) return;
@@ -123,11 +146,7 @@ const handleResize = () => {
   // One sweep per frame: a burst of resize events repaints once, not once per
   // event, which matters when a crossing updates many adaptive widgets. The
   // flush reads the final name, so intermediate steps are skipped by design.
-  if (typeof requestAnimationFrame !== "function") {
-    flush();
-    return;
-  }
-  if (scheduledFrame === null) scheduledFrame = requestAnimationFrame(flush);
+  scheduleFlush();
 };
 
 /**

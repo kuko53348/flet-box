@@ -23,7 +23,7 @@ const SLIDER_PROP_KEYS = [
   "color", "trackColor", "thumbColor", "orientation", "inverted",
   "showValue", "valueLabel", "valuePrefix", "valueSuffix", "showMarks", "marks",
   "divisions", "secondaryTrackValue", "secondaryTrackColor", "interaction", "round",
-  "striped", "animatedStripes", "stripeColor", "glow",
+  "striped", "animatedStripes", "stripeColor", "glow", "label",
   "onChanged", "onPress", "onChangeEnd",
   // `update({ value, silent: true })` moves the thumb without pretending the
   // reader touched it (a player painting its clock must not re-seek).
@@ -138,6 +138,9 @@ export const Slider = (props = {}) => {
     secondaryTrackColor = colors.primaryBg,
     // Text and marks
     showValue = false,
+    // An accessible name; a visual label is the field's own text, not a second
+    // copy of the value.
+    label,
     // The bubble and the readout show a whole number.
     round = false,
     valueLabel,
@@ -224,6 +227,7 @@ export const Slider = (props = {}) => {
     "aria-valuenow": String(currentValue),
     "aria-orientation": isHorizontal ? "horizontal" : "vertical",
     "aria-disabled": String(Boolean(disabled)),
+    ...(label ? { "aria-label": label } : {}),
     width: isHorizontal ? width : "auto",
     height: !isHorizontal ? width : "auto",
     opacity: disabled ? 0.5 : 1,
@@ -949,6 +953,11 @@ export const Slider = (props = {}) => {
       glow = v;
       if (glow) { fill.style.animation = "slider-glow 1.5s ease-in-out infinite"; markMotionLoop(fill); }
       else if (!(striped && animatedStripes)) fill.style.animation = "";
+    });
+    assign("label", (v) => {
+      label = v;
+      if (v) container.setAttribute("aria-label", v);
+      else container.removeAttribute("aria-label");
     });
     if (newProps.onPress !== undefined || newProps.onChanged !== undefined) {
       effectiveOnChange = newProps.onPress ?? newProps.onChanged;

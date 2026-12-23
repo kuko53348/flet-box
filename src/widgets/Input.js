@@ -54,6 +54,14 @@ import { injectStyle } from "../utils/styleInjector.js";
 /** Suffix for generated field ids, so two Inputs never share one. */
 let inputIdSeed = 0;
 
+/** Maps the public `align` values to the native CSS text-align. */
+const ALIGN_TO_TEXT_ALIGN = (align) => {
+  const value = String(align ?? "left").toLowerCase();
+  if (value === "start") return "left";
+  if (value === "end") return "right";
+  return ["left", "center", "right", "justify"].includes(value) ? value : "left";
+};
+
 /**
  * A fully-featured text input widget with built-in validation, icons, and theme support.
  *
@@ -517,7 +525,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable", "align"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -625,6 +633,13 @@ export const Input = (props = {}) => {
         selectable = props.selectable !== false;
         if (inputElement) inputElement.style.userSelect = selectable ? "text" : "none";
         delete container._originalProps.selectable;
+      }
+      if (props.align !== undefined) {
+        // The public `align` is the text alignment of the value inside the
+        // native field, not a flex alignment of the wrapper. Before this,
+        // declaring it in the types changed nothing on the page.
+        if (inputElement) inputElement.style.textAlign = ALIGN_TO_TEXT_ALIGN(props.align);
+        delete container._originalProps.align;
       }
       if (props.autofocus !== undefined) {
         autofocus = props.autofocus;
@@ -1083,6 +1098,13 @@ export const Input = (props = {}) => {
 
   // Direct reference to the native <input> for advanced use cases
   container._input = inputElement;
+
+  // `composeUpdate` reacts to updates, but the factory does not replay every
+  // prop through it on first render. Apply `align` here so the initial value
+  // is aligned too, not just the ones that arrive via `update()`.
+  if (props.align !== undefined) {
+    inputElement.style.textAlign = ALIGN_TO_TEXT_ALIGN(props.align);
+  }
 
   // A tap outside is a document-level fact: listen only while mounted, and
   // read the handler live so an update can replace or remove it.

@@ -4,9 +4,9 @@
 >
 > - **Repo:** `flet-box` (pure framework). The backend `flet-box-server` is **out of scope** by author decision.
 > - **Branch:** `features`
-> - **Status:** `npm test` green · `npm run test:browser` **470 OK / 0 failures** (44 guards)
-> - **Commits:** rounds 1–6 are committed and pushed (`refactory` → `065a3c9`, v1.0.4). **Round 7 is uncommitted** (13 files modified + `scripts/check-router-base.mjs`); `flet-box-docs` also has the deep links uncommitted. The author decides when to commit.
-> - **Rounds completed:** 12 (see *History* below)
+> - **Status:** `npm test` green · `npm run test:browser` **1416 OK / 0 failures** (11 harnesses)
+> - **Commits:** rounds 1–6 are committed and pushed (`refactory` → `065a3c9`, v1.0.4). Batch 352 (breakpoint timer fallback, `Input.align`, `Slider.label`) is in the commit made for this round; the Maps clustering experiment was reverted and shelved. The author decides when to commit.
+> - **Rounds completed:** 13 (see *History* below)
 
 ---
 
@@ -576,3 +576,4 @@ Typical use: `const W = await import("/src/index.js"); const el = W.Chart({...})
 | Round | What was done | Suite on close |
 |---|---|---|
 | 12 | 16 medium bugs from §4.2: Badge/Rating/Modal/Container/Slider/Dropdown/Icon/Divider/Text/DraggBox/Chart/CircularChart/QRCode/Pagination/DroppBox/InstallButton | **149 OK / 0 failures** |
+| 13 | Batch 352: breakpoint sweep gets a 128 ms timer fallback for hidden tabs (frame coalescing kept); `Input.align` reaches the native field as `text-align` (initial + `update`); `Slider.label` sets `aria-label` live. Guards: Input align (red: `textAlign ""`), responsive crossing (red at 20 ms, now waits 200 ms), ListView `renderItem` returning real row widgets. The Maps clustering experiment was reverted after pin-reuse flakes and shelved for its own batch | regression 606 OK / 0 fallos; full browser 1416 OK / 0 fallos; bundle +571 B |

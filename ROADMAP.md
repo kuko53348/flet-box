@@ -3503,6 +3503,18 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 352 - The breakpoint sweep survives a hidden tab, Input's align and Slider's label
+
+Three small fixes with guards, no new public surface beyond `Slider.label` (aria-only; `Input.align` was already typed).
+
+- `src/tools/breakpoints.js`: the shared resize listener coalesces a burst into one frame and keeps a 128 ms timer fallback. A hidden or background tab may not produce frames at all; the breakpoint is a fact about the window, so it must still land. The flush reads the final name, so intermediate steps are skipped by design. The crossing guards now wait for the frame (200 ms) instead of 20 ms, which could land before the fallback.
+- `src/widgets/Input.js`: the public `align` now reaches the native `<input>` as `text-align` (`start`→left, `end`→right, unknown→left) on first render and through `update()`. It was declared and accepted but did nothing: the factory routed it as a wrapper style and the field kept the default alignment.
+- `src/widgets/Slider.js`: a new `label` gives the slider an accessible name (`aria-label`) and updates live. It names the field; it is not a visual duplicate of the value.
+
+Guards proven red first: `Input: align reaches the native field` (`textAlign ""`), and the responsive-crossing guard failed at 20 ms with the pre-frame value. New regression coverage: `ListView: renderItem returning real row widgets renders them` (a row built from Container/Row/Text, not just a bare Text). The Maps clustering experiment was reverted after its guards exposed pin-reuse flakes; it returns as its own batch with a fixture that matches the viewport.
+
+Evidence: `node tests/headless.test.mjs` ok; regression harness 606 OK / 0 fallos; full browser suite 1416 OK / 0 fallos; `npm test` exit 0; bundle baseline accepted (+571 B framework, +426 B demo).
+
 ## Batch 351 - Slider's interaction modes
 
 A press on the rail always jumped and always followed the pointer. `Slider` now accepts `interaction`: `tap-and-slide` (default, unchanged), `tap-only` (the press commits, travel is ignored), `slide-only` (no jump: the value moves with the drag from where it started) and `slide-thumb` (only a gesture that starts on the thumb moves it). Both axes use the same relative math, and `update({ interaction })` retunes it. Guard proven red first (tap-only followed to 80), then green for all three modes. npm test exit 0; browser suite 1339 OK, 0 fallos; bundle baseline accepted (+537 B).
