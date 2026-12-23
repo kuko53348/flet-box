@@ -3896,7 +3896,7 @@ Modal clamps its dialog to the viewport (border-aware) and re-clamps on resize; 
 
 ## Batch 379 - 2026-12-23: boolean strings, reduced-motion last step, deterministic guards
 
-`Button` and `assignProps` now accept the strings `"true"`/`"false"` for boolean props, so `disabled: "false"` / `loading: "false"` coming from state or JSON no longer become `true`; `AnimatedBox` under reduced motion writes the **last** step per effect, so a 0→1→0 sequence lands on 0 instead of the first step's 1. The Slider retry guard measures a 400 ms background window and the animate transform guard waits a two-frame barrier, removing the isolated-run flakes. New guards: `Button` with `disabled: "false"` is not disabled and presses; `AnimatedBox` with two opacity steps under reduced motion lands on the last `to`. Full browser 1457 OK / 0 fallos; npm test exit 0; bundle baseline accepted. The framework audit also flags B3 (ListView initial-window guard gap) and B4 (`uuid`/`shortId` still `Math.random`, `scanMedia` object URLs not revoked) as the next small batch.
+`Button` and `assignProps` now accept the strings `"true"`/`"false"` for boolean props, so `disabled: "false"` / `loading: "false"` coming from state or JSON no longer become `true`; `AnimatedBox` under reduced motion writes the **last** step per effect, so a 0→1→0 sequence lands on 0 instead of the first step's 1. The Slider retry guard measures a 400 ms background window and the animate transform guard waits a two-frame barrier, removing the isolated-run flakes. New guards: `Button` with `disabled: "false"` is not disabled and presses; `AnimatedBox` with two opacity steps under reduced motion lands on the last `to`. Full browser 1457 OK / 0 fallos; npm test exit 0; bundle baseline accepted. B4's crypto ids are fixed in Batch 380 (`9bf3341`); B3 (ListView initial-window guard) remains a guard gap, and `scanMedia` still needs a release API to revoke object URLs.
 
 ## Showcase audit - 2026-12-23 (read-only, 81 apps)
 
@@ -3917,3 +3917,6 @@ Top gaps, in blast-radius order. Nothing here is implemented yet; each needs a g
 
 **Below the top 10:** native sensor/device-info bridge; matplotlib figure/zoom; SafeArea per-edge minimum padding/zero; `FilledTonalButton`; live `InputFilter` regex; Menu custom trigger.
 
+## Batch 380 - 2026-12-23: crypto ids
+
+`uuid`, `shortId`, `numericId` and `timestampId` no longer use `Math.random` by default: `crypto.randomUUID` when present, `crypto.getRandomValues` otherwise, with Math.random only as an explicit fallback in non-secure environments. New guard: 500 unique v4 uuids, `shortId` length 8, `numericId` format. Full browser 1458 OK / 0 fallos; npm test exit 0; bundle baseline accepted. Still open: B3 (ListView initial-window guard gap; the second-frame fix is in the code) and a `scanMedia` release API to revoke object URLs. The showcase top-10 audit remains the next implementation batch.
