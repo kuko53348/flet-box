@@ -15742,6 +15742,22 @@ async function run() {
     }
   });
 
+  // ------------------------------------------------ batch 380: crypto ids
+  await t("tools: uuid/shortId use CSPRNG output and keep their formats", async () => {
+    const { uuid, shortId, numericId } = await import("../src/tools/uuid.js");
+    const ids = new Set();
+    for (let i = 0; i < 500; i++) ids.add(uuid());
+    ok(ids.size === 500, `only ${ids.size} unique uuids in 500`);
+    ok(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(
+        uuid(),
+      ),
+      "uuid is not v4",
+    );
+    ok(shortId().length === 8, `shortId length ${shortId().length}`);
+    ok(numericId(10).length === 10 && /^[0-9]+$/.test(numericId(10)), "numericId format");
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

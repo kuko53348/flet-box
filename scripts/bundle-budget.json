@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 755113,
-    "gzip": 235846,
-    "brotli": 195518,
+    "raw": 755366,
+    "gzip": 235949,
+    "brotli": 195592,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23401,
@@ -210,6 +210,7 @@
       "src/widgets/GridView.js": 562,
       "src/tools/debounce.js": 561,
       "src/tools/number.js": 558,
+      "src/tools/uuid.js": 558,
       "src/animations/animateList.js": 549,
       "src/navigations/shellNav.js": 529,
       "src/navigations/AppShell.js": 526,
@@ -232,7 +233,6 @@
       "src/widgets/Column.js": 321,
       "src/utils/resizeWatcher.js": 315,
       "src/tools/intersection.js": 308,
-      "src/tools/uuid.js": 305,
       "src/tools/animation.js": 282,
       "src/core/App.js": 277,
       "src/tools/useBreakpoint.js": 264,
