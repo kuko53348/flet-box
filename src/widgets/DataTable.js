@@ -456,6 +456,20 @@ export const DataTable = (props = {}) => {
     if (handlerChanged && !rebuilt) container.updateData(rowList);
   });
 
+  // Below a phone width the table must scroll instead of crushing every
+  // column into a sliver: give it a min-width and let the container's
+  // overflowX auto engage. Desktop keeps the full-width fixed layout.
+  const applyMobileTable = () => {
+    const mobile = container.clientWidth > 0 && container.clientWidth < 600;
+    table.style.minWidth = mobile ? toREM(600) : "";
+  };
+  applyMobileTable();
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(applyMobileTable);
+    ro.observe(container);
+    if (typeof container.onUnmount === "function") container.onUnmount(() => ro.disconnect());
+  }
+
   return container;
 };
 

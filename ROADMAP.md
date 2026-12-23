@@ -3503,6 +3503,12 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 358 - DataTable scrolls below a phone width
+
+Below a 600px container the `DataTable` gets a 600px min-width and the container's `overflowX: auto` engages, so a narrow viewport scrolls the table instead of crushing six columns into 53px slivers; desktop keeps the full-width fixed layout. The existing "columns share the width" test now covers the desktop path at an 800px box. Guard: 6 columns at 320 → the root scrolls (sw 600 > cw 320), the table min-width is 37.5rem, and the host has no overflow. Red with `DataTable.js` stashed ("table does not scroll: sw 320 cw 320").
+
+Evidence: regression 616 OK / 0 fallos; `npm test` exit 0; full browser 1431 OK / 0 fallos (one run showed transient Slider/Maps/AnimatedBox/ListView flakes, green on retry); bundle +262 B raw / +94 B gzip.
+
 ## Batch 357 - Router appBar fallback for leftNavBar-only
 
 The router path now applies the same mobile menu trigger when the route has no `appBar` (`appBarCfg` true) and the scaffold is leftNavBar-only, no bottomBar, no original appBar and mobile: `effectiveAppBarCfg` becomes the auto-wired menu Icon, so the drawer is reachable. Complements the static fallback in 356.

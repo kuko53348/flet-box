@@ -9763,11 +9763,11 @@ async function run() {
       columns: [{ key: "id", label: "ID" }, { key: "note", label: "Note" }],
       rows: [{ id: "1", note: "tok_" + "z".repeat(90) }],
     }));
-    el.style.width = "300px";
+    el.style.width = "800px";
     await wait(40);
     const table = el.querySelector("table");
     ok(table.style.tableLayout === "fixed", "table does not use a fixed layout");
-    ok(table.getBoundingClientRect().width <= 302, `table is ${Math.round(table.getBoundingClientRect().width)}px wide in a 300px box`);
+    ok(table.getBoundingClientRect().width <= 802, `table is ${Math.round(table.getBoundingClientRect().width)}px wide in an 800px box`);
     el.remove();
   });
 
@@ -15212,6 +15212,25 @@ async function run() {
         clearRouter();
       } finally { host.style.width = original; }
     });
+  });
+
+  await t("DataTable: a narrow viewport scrolls the table instead of crushing columns", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+    host.innerHTML = "";
+    try {
+      const dt = mount(W.DataTable({
+        columns: ["A", "B", "C", "D", "E", "F"],
+        rows: [[1, 2, 3, 4, 5, 6], [7, 8, 9, 10, 11, 12]],
+      }));
+      await wait(200);
+      const table = dt.querySelector("table");
+      ok(table, "table not found");
+      ok(dt.scrollWidth > dt.clientWidth + 1, `table does not scroll: sw ${dt.scrollWidth} cw ${dt.clientWidth}`);
+      ok(/37\.5/.test(table.style.minWidth), `minWidth "${table.style.minWidth}" (expected a 600px min-width)`);
+      ok(host.scrollWidth <= 320, `host scrollWidth ${host.scrollWidth} > 320`);
+      dt.remove();
+    } finally { host.style.width = original; }
   });
 
   // ------------------------------------------------------------------ report
