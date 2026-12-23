@@ -15601,6 +15601,48 @@ async function run() {
     rich.remove(); solo.remove(); host.remove();
   });
 
+  await t("GestureDetector: two-finger pinch scales and rotates; single pan still works", async () => {
+    const { GestureDetector } = await import("../src/widgets/GestureDetector.js");
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    let scales = 0;
+    let rotations = 0;
+    let lastScale = 1;
+    let lastRotation = 0;
+    let panned = 0;
+    const gd = mount(GestureDetector({
+      onScale: (e) => { scales += 1; lastScale = e.scale; },
+      onRotate: (e) => { rotations += 1; lastRotation = e.rotation; },
+      onPan: () => { panned += 1; },
+      child: W.Text({ text: "pinch" }),
+    }), host);
+    await wait(100);
+    // Two pointers down -> two-finger mode.
+    gd.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 1, clientX: 100, clientY: 100, bubbles: true }));
+    gd.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 2, clientX: 140, clientY: 100, bubbles: true }));
+    await wait(50);
+    ok(scales === 0 && rotations === 0, "two-finger fired before a move");
+    // Move apart (scale) and off-axis (rotate).
+    gd.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 80, clientY: 120, bubbles: true }));
+    gd.dispatchEvent(new PointerEvent("pointermove", { pointerId: 2, clientX: 160, clientY: 100, bubbles: true }));
+    await wait(50);
+    ok(scales > 0 && lastScale > 1, `pinch did not scale (scales ${scales}, lastScale ${lastScale})`);
+    ok(rotations > 0 && lastRotation !== 0, `rotate did not fire (rotations ${rotations}, lastRotation ${lastRotation})`);
+    ok(panned === 0, "two-finger gesture also panned");
+    // Lift the second finger, then the first, so a fresh single-pointer pan can start.
+    gd.dispatchEvent(new PointerEvent("pointerup", { pointerId: 2, clientX: 160, clientY: 100, bubbles: true }));
+    await wait(50);
+    ok(lastScale > 1, "scale did not settle after one finger lifted");
+    gd.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1, clientX: 80, clientY: 120, bubbles: true }));
+    await wait(50);
+    // Single pointer still pans.
+    gd.dispatchEvent(new PointerEvent("pointerdown", { pointerId: 3, clientX: 200, clientY: 200, bubbles: true }));
+    gd.dispatchEvent(new PointerEvent("pointermove", { pointerId: 3, clientX: 240, clientY: 220, bubbles: true }));
+    await wait(50);
+    ok(panned > 0, "single-pointer pan did not work after two-finger");
+    gd.remove(); host.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

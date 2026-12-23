@@ -37,6 +37,10 @@ export const GestureDetector = (props = {}) => {
     onPan,
     onSwipe,
     onPanEnd,
+    onScale,
+    onRotate,
+    onScaleEnd,
+    onRotateEnd,
     disabled = false,
     swipeThreshold = DEFAULT_THRESHOLD,
     ...rest
@@ -45,6 +49,10 @@ export const GestureDetector = (props = {}) => {
   let currentOnPan = onPan;
   let currentOnSwipe = onSwipe;
   let currentOnPanEnd = onPanEnd;
+  let currentOnScale = onScale;
+  let currentOnRotate = onRotate;
+  let currentOnScaleEnd = onScaleEnd;
+  let currentOnRotateEnd = onRotateEnd;
   let currentDisabled = Boolean(disabled);
   let currentThreshold = swipeThreshold;
 
@@ -58,6 +66,12 @@ export const GestureDetector = (props = {}) => {
   });
 
   let pointerId = null;
+  const pointers = new Map(); // pointerId -> { x, y } (two-finger scale/rotate)
+  let twoFinger = false;
+  let pinchStartDist = 0;
+  let pinchStartAngle = 0;
+  let lastScale = 1;
+  let lastRotation = 0;
   let startX = 0;
   let startY = 0;
   let lastX = 0;
@@ -68,13 +82,29 @@ export const GestureDetector = (props = {}) => {
 
   const syncTouch = () => {
     root.style.touchAction =
-      currentDisabled || (!currentOnPan && !currentOnSwipe) ? "auto" : "none";
+      currentDisabled || (!currentOnPan && !currentOnSwipe && !currentOnScale && !currentOnRotate)
+        ? "auto"
+        : "none";
   };
 
   const onPointerDown = (event) => {
     if (currentDisabled) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
-    if (pointerId !== null) return; // the first pointer owns the gesture
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 2) {
+      twoFinger = true;
+      pointerId = null;
+      const [a, b] = [...pointers.values()];
+      pinchStartDist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      pinchStartAngle = Math.atan2(b.y - a.y, b.x - a.x);
+      lastScale = 1;
+      lastRotation = 0;
+      root.addEventListener("pointermove", onPointerMove);
+      root.addEventListener("pointerup", onPointerUp);
+      root.addEventListener("pointercancel", onPointerCancel);
+      return;
+    }
+    if (pointerId !== null) return; // a single pointer already owns the pan
     pointerId = event.pointerId;
     startX = lastX = event.clientX;
     startY = lastY = event.clientY;
@@ -92,6 +122,24 @@ export const GestureDetector = (props = {}) => {
   };
 
   const onPointerMove = (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (twoFinger && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const dist = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      const scale = dist / pinchStartDist;
+      const rotation = angle - pinchStartAngle;
+      if (scale !== lastScale) {
+        lastScale = scale;
+        currentOnScale?.({ scale, focalX: (a.x + b.x) / 2, focalY: (a.y + b.y) / 2 });
+      }
+      if (rotation !== lastRotation) {
+        lastRotation = rotation;
+        currentOnRotate?.({ rotation, focalX: (a.x + b.x) / 2, focalY: (a.y + b.y) / 2 });
+      }
+      return;
+    }
     if (event.pointerId !== pointerId) return;
     const dx = event.clientX - startX;
     const dy = event.clientY - startY;
@@ -113,6 +161,14 @@ export const GestureDetector = (props = {}) => {
       velocity: Math.hypot(velocityX, velocityY),
       pointerId,
     });
+  };
+
+  const endTwoFinger = (cancelled) => {
+    twoFinger = false;
+    currentOnScaleEnd?.({ scale: lastScale, cancelled });
+    currentOnRotateEnd?.({ rotation: lastRotation, cancelled });
+    pointerId = null;
+    startX = startY = 0;
   };
 
   const finish = (event, cancelled) => {
@@ -139,8 +195,22 @@ export const GestureDetector = (props = {}) => {
     currentOnPanEnd?.({ dx, dy, distance, cancelled, velocityX, velocityY });
   };
 
-  const onPointerUp = (event) => finish(event, false);
-  const onPointerCancel = (event) => finish(event, true);
+  const onPointerUp = (event) => {
+    pointers.delete(event.pointerId);
+    if (twoFinger) {
+      if (pointers.size < 2) endTwoFinger(false);
+      return;
+    }
+    finish(event, false);
+  };
+  const onPointerCancel = (event) => {
+    pointers.delete(event.pointerId);
+    if (twoFinger) {
+      if (pointers.size < 2) endTwoFinger(true);
+      return;
+    }
+    finish(event, true);
+  };
 
   root.addEventListener("pointerdown", onPointerDown);
   root.onUnmount(() => {
@@ -154,11 +224,15 @@ export const GestureDetector = (props = {}) => {
 
   composeUpdate(
     root,
-    ["onPan", "onSwipe", "onPanEnd", "disabled", "swipeThreshold"],
+    ["onPan", "onSwipe", "onPanEnd", "onScale", "onRotate", "onScaleEnd", "onRotateEnd", "disabled", "swipeThreshold"],
     (next) => {
       if (next.onPan !== undefined) currentOnPan = next.onPan;
       if (next.onSwipe !== undefined) currentOnSwipe = next.onSwipe;
       if (next.onPanEnd !== undefined) currentOnPanEnd = next.onPanEnd;
+      if (next.onScale !== undefined) currentOnScale = next.onScale;
+      if (next.onRotate !== undefined) currentOnRotate = next.onRotate;
+      if (next.onScaleEnd !== undefined) currentOnScaleEnd = next.onScaleEnd;
+      if (next.onRotateEnd !== undefined) currentOnRotateEnd = next.onRotateEnd;
       if (next.disabled !== undefined) currentDisabled = Boolean(next.disabled);
       if (next.swipeThreshold !== undefined) currentThreshold = next.swipeThreshold;
       syncTouch();
