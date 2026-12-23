@@ -45,7 +45,7 @@ export const Carousel = (props = {}) => {
     // Button customization
     buttonBgColor = colors.surface,
     buttonIconColor = colors.secondary,
-    buttonSize = 36,
+    buttonSize = 40,
     buttonIconSize = 24,
     buttonTop = "46%",
 
@@ -393,9 +393,12 @@ export const Carousel = (props = {}) => {
       dotsContainerRef = dotsContainer;
 
       currentItems.forEach((_, index) => {
-        const dot = WidgetFactory({
+        const active = index === currentIndex;
+        // The visible dot stays small; the press target is a 40x40 hit area
+        // so the dots meet the touch-target floor without changing the look.
+        const visual = WidgetFactory({
           width:
-            index === currentIndex
+            active
               ? typeof dotActiveSize === "number"
                 ? toREM(dotActiveSize)
                 : dotActiveSize
@@ -404,14 +407,23 @@ export const Carousel = (props = {}) => {
                 : dotSize,
           height: toREM(dotSize),
           borderRadius: "4px",
-          backgroundColor: index === currentIndex ? dotActiveColor : dotColor,
-          cursor: "pointer",
+          backgroundColor: active ? dotActiveColor : dotColor,
           transition: "all 0.2s",
-          "aria-label": `Ir a la diapositiva ${index + 1}`,
-          ...(index === currentIndex ? { "aria-current": "true" } : null),
-          onPress: () => goTo(index),
         });
-        dotsContainer.appendChild(dot);
+        const hit = WidgetFactory({
+          width: "40px",
+          height: "40px",
+          flex: "0 0 40px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          cursor: "pointer",
+          "aria-label": `Ir a la diapositiva ${index + 1}`,
+          ...(active ? { "aria-current": "true" } : null),
+          onPress: () => goTo(index),
+          child: visual,
+        });
+        dotsContainer.appendChild(hit);
       });
 
       container.appendChild(dotsContainer);

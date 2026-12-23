@@ -15369,6 +15369,30 @@ async function run() {
     h.remove();
   });
 
+  await t("Carousel: dots/arrows are 40px touch targets", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+    host.innerHTML = "";
+    try {
+      const car = mount(W.Carousel({
+        items: [W.Text({ text: "One" }), W.Text({ text: "Two" }), W.Text({ text: "Three" })],
+        height: 200,
+      }));
+      await wait(200);
+      const dots = [...car.querySelectorAll('[aria-label^="Ir a la diapositiva"]')];
+      const arrows = [...car.querySelectorAll('[aria-label="Siguiente diapositiva"], [aria-label="Diapositiva anterior"]')];
+      const controls = [...dots, ...arrows];
+      ok(controls.length >= 5, `expected 2 arrows + 3 dots, found ${controls.length}`);
+      controls.forEach((el) => {
+        const r = el.getBoundingClientRect();
+        ok(r.width >= 40 && r.height >= 40, `control ${Math.round(r.width)}x${Math.round(r.height)} < 40`);
+      });
+      const dot = dots[0];
+      ok(dot, "no dot control");
+      car.remove();
+    } finally { host.style.width = original; }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
