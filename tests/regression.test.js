@@ -15191,6 +15191,29 @@ async function run() {
     });
   });
 
+  await t("Scaffold router: a route without appBar gets the mobile menu", async () => {
+    await withWidth(400, async () => {
+      const original = host.style.width;
+      host.style.width = "400px";
+      host.innerHTML = "";
+      try {
+        initRouter({ "/": () => W.Text({ text: "home" }) }, "/");
+        const sc = mount(Scaffold({
+          leftNavBar: W.Text({ text: "Sidebar" }),
+          routes: { "/": () => W.Text({ text: "home" }) },
+        }));
+        window.dispatchEvent(new Event("resize"));
+        await wait(250);
+        const menu = sc.querySelector('[aria-label="Open menu"]');
+        ok(menu, "router scaffold with a route without appBar has no menu trigger on mobile");
+        menu.click();
+        await wait(100);
+        sc.remove();
+        clearRouter();
+      } finally { host.style.width = original; }
+    });
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

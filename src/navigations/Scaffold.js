@@ -638,7 +638,14 @@ const baseScaffold = (props = {}) => {
       }
       renderedPath = nextPath;
       updateDrawer(drawerCfg);
-      updateAppBar(appBarCfg);
+      // A route without its own AppBar on a leftNavBar-only mobile scaffold
+      // gets the standard menu trigger so the drawer is reachable; the
+      // auto-wire below opens it.
+      const effectiveAppBarCfg = (appBarCfg === true && originalAppBar === undefined
+        && finalLeftNavBar && !originalBottomBar && window.innerWidth < BREAKPOINTS.md)
+        ? Icon({ name: "menu", size: 24, "aria-label": "Open menu" })
+        : appBarCfg;
+      updateAppBar(effectiveAppBarCfg);
       updateBottomBar(bottomBarCfg);
       updateFab(fabCfg);
       updateLeftBar(leftBarCfg);

@@ -3503,6 +3503,12 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 357 - Router appBar fallback for leftNavBar-only
+
+The router path now applies the same mobile menu trigger when the route has no `appBar` (`appBarCfg` true) and the scaffold is leftNavBar-only, no bottomBar, no original appBar and mobile: `effectiveAppBarCfg` becomes the auto-wired menu Icon, so the drawer is reachable. Complements the static fallback in 356.
+
+Guard: a router Scaffold at 400 with `leftNavBar` and a route without `appBar` renders the menu. Red with `Scaffold.js` stashed (the router test fails, the static test still passes, isolating the router path). Evidence: regression 615 OK / 0 fallos; `npm test` exit 0; full browser 1430 OK / 0 fallos; bundle +113 B raw / +14 B gzip.
+
 ## Batch 356 - Scaffold mobile menu trigger for leftNavBar-only
 
 In the static/single-body render, a `Scaffold` with a `leftNavBar`, no `bottomBar` and no `appBar` on a mobile width now gets a standard menu `Icon` (`aria-label="Open menu"`) in the appBar slot; the existing auto-wire opens the drawer. Before, the drawer was unreachable. Guard: at 400px the scaffold renders `[aria-label="Open menu"]`; red with `Scaffold.js` stashed ("menu trigger not rendered"). Limitation: the fallback is in the static render; a router app whose routes omit `appBar` still needs the same fallback in the route appBar config path.
