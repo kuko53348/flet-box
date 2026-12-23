@@ -24,6 +24,9 @@ export const Skeleton = (props = {}) => {
     bgColor = colors.gray200,
     highlightColor = colors.gray100,
     shimmerColor,
+    child,
+    content,
+    direction = "ltr",
 
     // Animation timing
     pulseDuration = "1.5s",
@@ -83,6 +86,14 @@ export const Skeleton = (props = {}) => {
   };
 
   // Animation styles
+  const directionConfig = {
+    ltr: { angle: "90deg", from: "200% 0", to: "-200% 0", size: "200% 100%" },
+    rtl: { angle: "270deg", from: "-200% 0", to: "200% 0", size: "200% 100%" },
+    ttb: { angle: "0deg", from: "0 200%", to: "0 -200%", size: "100% 200%" },
+    btt: { angle: "180deg", from: "0 -200%", to: "0 200%", size: "100% 200%" },
+  };
+  const waveName = (dir) => `skeleton-wave-${dir}`;
+
   const getAnimationStyle = () => {
     if (animation === "pulse") {
       return {
@@ -93,13 +104,19 @@ export const Skeleton = (props = {}) => {
       // `shimmerColor` names the band the wave carries; `highlightColor` is the
       // token it falls back to, so either prop alone paints the shimmer.
       const band = shimmerColor ?? highlightColor;
+      const dir = directionConfig[direction] ?? directionConfig.ltr;
+      const name = waveName(direction);
+      injectKeyframes(
+        name,
+        `0% { background-position: ${dir.from}; } 100% { background-position: ${dir.to}; }`,
+      );
       return {
         // `gradient` and `bgSize` are the registered names for `background` and
-        // `background-size`. A raw CSS name still paints — the factory falls back
-        // to writing it as an inline style — but warns on every placeholder built.
-        gradient: `linear-gradient(90deg, ${bgColor} 25%, ${band} 50%, ${bgColor} 75%)`,
-        bgSize: "200% 100%",
-        animation: `skeleton-wave ${timeOf(waveDuration, "1.5s")} ease-in-out infinite`,
+        // `background-size`. The angle/position follow `direction` so the same
+        // skeleton can sweep horizontally or vertically.
+        gradient: `linear-gradient(${dir.angle}, ${bgColor} 25%, ${band} 50%, ${bgColor} 75%)`,
+        bgSize: dir.size,
+        animation: `${name} ${timeOf(waveDuration, "1.5s")} ease-in-out infinite`,
       };
     }
     return {};
@@ -253,8 +270,25 @@ export const Skeleton = (props = {}) => {
   const rebuild = () => {
     syncDimensions();
     container.replaceChildren();
+    const childNode = child ?? content;
     for (let i = 0; i < count; i++) {
-      const placeholder = buildVariant();
+      let placeholder;
+      if (childNode != null) {
+        // Content mode: the sheen sweeps behind/around the real content inside
+        // a clipped box instead of a bare shape.
+        placeholder = WidgetFactory({
+          tag: "div",
+          overflow: "hidden",
+          borderRadius: toREM(finalBorderRadius),
+          width: toREM(finalWidth),
+          height: toREM(finalHeight),
+          ...getAnimationStyle(),
+        });
+        if (childNode.nodeType === 1) placeholder.appendChild(childNode);
+        else placeholder.appendChild(WidgetFactory({ tag: "span", textContent: String(childNode) }));
+      } else {
+        placeholder = buildVariant();
+      }
       // The shimmer is an endless loop: the marker is what lets the
       // reduced-motion rule switch it off.
       if (placeholder.style && placeholder.style.animation) markMotionLoop(placeholder);
@@ -272,7 +306,7 @@ export const Skeleton = (props = {}) => {
     [
       "variant", "width", "height", "borderRadius", "animation", "count",
       "gap", "bgColor", "highlightColor", "shimmerColor", "pulseDuration",
-      "waveDuration",
+      "waveDuration", "direction",
     ],
     (next) => {
       let changed = false;
@@ -294,6 +328,7 @@ export const Skeleton = (props = {}) => {
       assign("shimmerColor", (v) => { shimmerColor = v; });
       assign("pulseDuration", (v) => { pulseDuration = v; });
       assign("waveDuration", (v) => { waveDuration = v; });
+      assign("direction", (v) => { direction = v; });
       if (changed) rebuild();
     },
   );

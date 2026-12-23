@@ -35,6 +35,9 @@ const line = Skeleton({
 | `shimmerColor` | `Color` | Color used for the shimmer. |
 | `pulseDuration` | `string` | Duration for the pulse, in milliseconds. |
 | `waveDuration` | `string` | Duration for the wave, in milliseconds. |
+| `child` | `unknown` | A single child widget. Alias: `children` for a list. |
+| `content` | `unknown` | Main content of the overlay. |
+| `direction` | `'ltr' \| 'rtl' \| 'ttb' \| 'btt'` | Main-axis direction for layout widgets (`row` or `column`). |
 
 ### Common props
 

@@ -3830,6 +3830,12 @@ declare module 'flet-box' {
     shimmerColor?: Color;
     pulseDuration?: string;
     waveDuration?: string;
+    /** Content rendered inside the sheen box instead of a bare shape. */
+    child?: unknown;
+    /** Alias for `child`. */
+    content?: unknown;
+    /** Sweep direction: 'ltr' | 'rtl' | 'ttb' | 'btt'. */
+    direction?: 'ltr' | 'rtl' | 'ttb' | 'btt';
   }
   export function Skeleton(props: SkeletonProps): FletWidget;
 

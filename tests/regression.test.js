@@ -15353,6 +15353,22 @@ async function run() {
     plain.remove();
   });
 
+  await t("Skeleton: content + direction sweep the sheen", async () => {
+    const sk = mount(W.Skeleton({ child: W.Text({ text: "Loading…" }), direction: "ttb", animation: "wave", width: 200, height: 40, waveDuration: "2s" }));
+    await wait(150);
+    ok(sk.textContent.includes("Loading…"), "child not rendered");
+    const ph = sk.firstElementChild;
+    ok(/skeleton-wave-ttb/.test(ph.style.animation || ""), `wave "${ph.style.animation}" (want ttb)`);
+    ok(/0deg/.test(ph.style.background || ""), `gradient "${ph.style.background}" (want vertical 0deg)`);
+    sk.remove();
+
+    const h = mount(W.Skeleton({ child: W.Text({ text: "Loading…" }), direction: "ltr", animation: "wave", width: 200, height: 40 }));
+    await wait(150);
+    const hp = h.firstElementChild;
+    ok(/skeleton-wave-ltr/.test(hp.style.animation || "") && /90deg/.test(hp.style.background || ""), `ltr wave "${hp.style.animation}" "${hp.style.background}"`);
+    h.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
