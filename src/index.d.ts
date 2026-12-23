@@ -934,10 +934,22 @@ declare module 'flet-box' {
   // =========================================================================
   // Widgets básicos
   // =========================================================================
+  export interface TextSpanProps extends CommonProps {
+    text?: string;
+    bold?: boolean;
+    italic?: boolean;
+    color?: Color;
+    size?: number;
+    weight?: 'normal' | 'bold' | 'bolder' | 'lighter' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900' | number;
+    underline?: boolean;
+    strikethrough?: boolean;
+  }
   export interface TextProps extends CommonProps {
     text?: string;
     value?: string;
     children?: string;
+    /** Rich text: replaces the plain content with these inline spans (each keeps its own styles). */
+    spans?: Array<TextSpanProps>;
     size?: number;
     color?: Color;
     // CSS `font-weight`: the two keywords, the numeric scale as a number or as
@@ -962,6 +974,7 @@ declare module 'flet-box' {
     onPress?: (event?: Event) => void;
   }
   export function Text(props: TextProps): FletWidget;
+  export function TextSpan(props: TextSpanProps): FletWidget;
 
   export interface ButtonProps extends CommonProps {
     // `size` here is the button preset (height + font), not the global CSS

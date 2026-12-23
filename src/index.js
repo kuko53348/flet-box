@@ -284,6 +284,7 @@ export {
   MenuBar,
   AccordionGroup,
   Text,
+  TextSpan,
   Button,
   Icon,
   Image,

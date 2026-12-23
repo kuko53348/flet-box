@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 751668,
-    "gzip": 234741,
-    "brotli": 194528,
+    "raw": 752433,
+    "gzip": 234971,
+    "brotli": 194649,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23401,
@@ -19,7 +19,7 @@
       "src/widgets/CircularChart.js": 9257,
       "src/navigations/Router.js": 9241,
       "src/widgets/Menu.js": 9140,
-      "src/index.js": 9002,
+      "src/index.js": 9018,
       "src/widgets/SettingsScreen.js": 8602,
       "src/widgets/Modal.js": 8197,
       "src/widgets/Accordion.js": 7873,
@@ -63,6 +63,7 @@
       "src/widgets/CommandPalette.js": 3720,
       "src/widgets/Autocomplete.js": 3619,
       "src/widgets/AdMob.js": 3605,
+      "src/widgets/Text.js": 3597,
       "src/widgets/RadarChart.js": 3503,
       "src/widgets/Pagination.js": 3500,
       "src/tools/media.js": 3486,
@@ -73,7 +74,6 @@
       "src/widgets/Radio.js": 3379,
       "src/tools/actions.js": 3352,
       "src/widgets/InteractiveViewer.js": 3311,
-      "src/widgets/Text.js": 3271,
       "src/widgets/ReorderableList.js": 3241,
       "src/widgets/ListTile.js": 3193,
       "src/widgets/Badge.js": 3168,
@@ -221,6 +221,7 @@
       "src/helpers/afterTransition.js": 492,
       "src/tools/delay.js": 491,
       "src/widgets/SafeArea.js": 458,
+      "src/widgets/TextSpan.js": 423,
       "src/tools/grid.js": 417,
       "src/widgets/Card.js": 413,
       "src/helpers/captureScroll.js": 390,
@@ -263,8 +264,8 @@
     }
   },
   "demo": {
-    "raw": 177709,
-    "gzip": 50501,
-    "brotli": 43604
+    "raw": 178469,
+    "gzip": 50743,
+    "brotli": 43913
   }
 }

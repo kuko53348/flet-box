@@ -25,6 +25,7 @@ const title = Text({
 | `text` | `string` | Visible text content. |
 | `value` | `string` | Current value controlled by the widget. |
 | `children` | `string` | An array of child widgets. Alias: `child` for a single child. |
+| `spans` | `Array<TextSpanProps>` | Rich text: replaces the plain content with these inline spans, each keeping its own styles. |
 | `size` | `number` | Overall size preset or pixel value, depending on the widget. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `weight` | `'normal' \| 'bold' \| 'bolder' \| 'lighter' \| '100' \| '200' \| '300' \| '400' \| '500' \| '600' \| '700' \| '800' \| '900' \| number` | Font weight, such as `normal`, `bold`, or a number. |

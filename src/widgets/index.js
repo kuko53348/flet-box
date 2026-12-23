@@ -17,6 +17,7 @@ export { Camera } from "./Camera.js";
 export { MenuBar } from "./MenuBar.js";
 export { AccordionGroup } from "./AccordionGroup.js";
 export { Text } from "./Text.js";
+export { TextSpan } from "./TextSpan.js";
 export { Button } from "./Button.js";
 export { Icon } from "./Icon.js";
 export { Image } from "./Image.js";

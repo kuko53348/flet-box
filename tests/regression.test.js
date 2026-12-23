@@ -15582,6 +15582,25 @@ async function run() {
     ok(presses === 1, "hotkey fired after dispose");
   });
 
+  await t("Text: spans render rich text with per-span styles, and TextSpan is styled", async () => {
+    const { Text } = await import("../src/widgets/Text.js");
+    const { TextSpan } = await import("../src/widgets/TextSpan.js");
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const rich = mount(Text({ text: "Hello ", spans: [{ text: "world", bold: true, color: "red" }] }), host);
+    await wait(100);
+    const span = rich.querySelector("span");
+    ok(span, "no span rendered inside Text");
+    ok(span.textContent === "world", `span text "${span.textContent}"`);
+    ok(span.style.fontWeight === "700", `span not bold (${span.style.fontWeight})`);
+    ok(span.style.color === "red", `span color "${span.style.color}"`);
+    ok(rich.textContent === "world", `spans are not the content: "${rich.textContent}"`);
+    const solo = mount(TextSpan({ text: "s", bold: true, color: "blue" }), host);
+    await wait(50);
+    ok(solo.style.fontWeight === "700" && solo.style.color === "blue", "TextSpan styles not applied");
+    rich.remove(); solo.remove(); host.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
