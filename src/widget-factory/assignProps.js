@@ -78,6 +78,26 @@ const BOOLEAN_ATTRIBUTES = new Set([
 ]);
 
 /**
+ * Boolean attributes accept a boolean or the strings "true"/"false" (state
+ * values, JSON and <input disabled>-style data all produce strings). The old
+ * `Boolean("false")` turned the string into `true`, so `Button({ disabled:
+ * "false" })` was disabled for the whole life of the widget. Presence/omission
+ * for the other values is unchanged.
+ *
+ * @param {*} value
+ * @returns {boolean}
+ */
+const toBooleanAttribute = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true") return true;
+    if (normalized === "false") return false;
+  }
+  return Boolean(value);
+};
+
+/**
  * Applies a single "special" prop directly to the widget. Handles cases that
  * are not pure CSS assignments, such as `value` for form elements and `variant`
  * as a dataset attribute.
@@ -417,10 +437,7 @@ export const assignProps = (widget, props) => {
           if (key === "className" || key === "class") {
             widget.className = finalValue;
           } else if (BOOLEAN_ATTRIBUTES.has(key)) {
-            const next =
-              typeof finalValue === "boolean"
-                ? finalValue
-                : Boolean(finalValue);
+            const next = toBooleanAttribute(finalValue);
             // A click moves `checked` in the DOM (the attribute is only its
             // default), so re-applying the stored value on an unrelated update
             // would silently revert the user's choice. Adopt the DOM change the

@@ -1021,11 +1021,11 @@ export const AnimatedBox = ({
   // for reduced motion.
   const writeEndValues = (node, stepsToWrite) => {
     const transforms = new Map();
-    const seen = new Set();
+    // Last step per effect wins: the reduced-motion path must land on the
+    // state the non-reduced route ends at, and a second opacity 1→0 step must
+    // not leave the content at the first step's `to` (opacity 1).
     stepsToWrite.forEach((anim) => {
       const effect = effectMap[anim.effect] || anim.effect;
-      if (seen.has(effect)) return;
-      seen.add(effect);
       if (transformEffects.has(effect)) {
         transforms.set(effect, anim.to);
         return;

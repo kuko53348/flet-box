@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 754831,
-    "gzip": 235780,
-    "brotli": 195526,
+    "raw": 755113,
+    "gzip": 235846,
+    "brotli": 195518,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23401,
@@ -10,7 +10,7 @@
       "src/widgets/CodeEditor.js": 16233,
       "src/utils/themes.js": 14796,
       "src/widgets/Slider.js": 14773,
-      "src/animations/AnimatedBox.js": 13978,
+      "src/animations/AnimatedBox.js": 13944,
       "src/widgets/Dropdown.js": 13459,
       "src/widgets/Input.js": 13194,
       "src/widgets/Chart.js": 11571,
@@ -27,13 +27,13 @@
       "src/tools/time.js": 7322,
       "src/navigations/BottomBar.js": 6981,
       "src/widgets/DataTable.js": 6896,
-      "src/widgets/Button.js": 6677,
+      "src/widgets/Button.js": 6864,
       "src/widgets/Calendar.js": 6661,
       "src/widgets/Carousel.js": 6597,
+      "src/widget-factory/assignProps.js": 6528,
       "src/widgets/Tooltip.js": 6521,
       "src/widgets/QRCode.js": 6468,
       "src/navigations/Tabs.js": 6467,
-      "src/widget-factory/assignProps.js": 6399,
       "src/widgets/TreeView.js": 6134,
       "src/widgets/FloatingActionButton.js": 5846,
       "src/widgets/Audio.js": 5715,
@@ -264,8 +264,8 @@
     }
   },
   "demo": {
-    "raw": 179043,
-    "gzip": 50946,
-    "brotli": 44021
+    "raw": 179363,
+    "gzip": 51049,
+    "brotli": 44123
   }
 }

@@ -3294,7 +3294,7 @@ async function run() {
       // to be measured with the same window length as the assertion. The slider's
       // own loop shows up as a doubling of that rate.
       host.replaceChildren();
-      const WINDOW = 180;
+      const WINDOW = 400;
       await wait(WINDOW);
       const noise = frames;
 
@@ -11494,7 +11494,12 @@ async function run() {
     el.style.transform = "rotate(45deg)";
     mount(el);
     animate(el, "scale", 1, 2, 0);
-    await wait(50);
+    // The zero-duration loop must be done by the first frame; a fixed wait
+    // makes the guard depend on headless frame timing. Two frames is the
+    // barrier: the loop's final write and one paint after it.
+    await new Promise((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(resolve)),
+    );
     const written = el.style.transform;
     ok(/rotate\(45deg\)/.test(written), `initial transform lost: "${written}"`);
     ok(/scale\(2\)/.test(written), `animated scale missing: "${written}"`);
@@ -15692,6 +15697,48 @@ async function run() {
     } finally {
       if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
       else delete window.innerWidth;
+    }
+  });
+
+  // ------------------------------------------------ batch 379: boolean strings
+  await t("Button: the string \"false\" does not disable it", async() => {
+    // A state/JSON value of "false" is a string; Boolean("false") is true, so
+    // the old attribute path disabled the button for its whole life.
+    const presses = [];
+    const btn = mount(
+      W.Button({ text: "OK", disabled: "false", onPress: () => presses.push(1) }),
+    );
+    await wait(50);
+    ok(btn.disabled === false, `disabled is ${btn.disabled}, expected false`);
+    btn.click();
+    await wait(40);
+    ok(presses.length === 1, `press fired ${presses.length} times`);
+    btn.remove();
+  });
+
+  // ------------------------------------------------ batch 379: reduced last step
+  await t("AnimatedBox: reduced motion lands on the last step of each effect", async() => {
+    // Two opacity steps 0→1→1→0: the reduced path must land on the last `to`
+    // (0), not the first (1). The old writeEndValues kept the first per effect.
+    const { setMotionMode, getMotionMode } = await import("../src/animations/motion.js");
+    const previous = getMotionMode();
+    setMotionMode("reduce");
+    try {
+      const child = W.Container({ width: 20, height: 20 });
+      mount(child);
+      AnimatedBox({
+        animations: [
+          { effect: "opacity", from: 0, to: 1, duration: 100 },
+          { effect: "opacity", from: 1, to: 0, duration: 100 },
+        ],
+        child,
+      });
+      await wait(120);
+      const painted = getComputedStyle(child).opacity;
+      ok(painted === "0", `held at opacity ${painted}: reduced motion must land on the last step`);
+      child.remove();
+    } finally {
+      setMotionMode(previous);
     }
   });
 

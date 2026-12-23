@@ -27,6 +27,19 @@ import { markMotionLoop } from "../animations/motion.js";
  * control that is still a real target. `medium` and `large` land on 40 and 48;
  * `small` is 32 and is a desktop-density escape hatch, not a touch target.
  */
+// Boolean props accept a boolean or the strings "true"/"false" (state/JSON
+// values often do). `Boolean("false")` is true, which disabled every button
+// whose state came back from storage as a string.
+const asBoolean = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true") return true;
+    if (normalized === "false") return false;
+  }
+  return Boolean(value);
+};
+
 const SIZE_PRESETS = {
   small: { padding: [4, 12], fontSize: 12, gap: 4, iconSize: 16, minHeight: 32 },
   medium: { padding: [8, 16], fontSize: 14, gap: 8, iconSize: 20, minHeight: TAP_MINIMUM },
@@ -230,10 +243,10 @@ export const Button = (props = {}) => {
     fontSize,
     borderRadius = 16,
     elevation = null,
-    disabled = false,
+    disabled: disabledProp = false,
     // A press that is in flight: the label stays (it is the accessible name),
     // a ring turns, and the button cannot be pressed again.
-    loading = false,
+    loading: loadingProp = false,
     href,
     target,
     rel,
@@ -242,6 +255,9 @@ export const Button = (props = {}) => {
     color = colors.text,
     ...rest
   } = props;
+
+  let disabled = asBoolean(disabledProp);
+  let loading = asBoolean(loadingProp);
 
   const sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
   const isLink = Boolean(href);
@@ -453,7 +469,7 @@ export const Button = (props = {}) => {
       rebuildButtonContent();
     }
     if (next.loading !== undefined) {
-      loading = Boolean(next.loading);
+      loading = asBoolean(next.loading);
       if (isLink) syncLinkState();
       else button.disabled = Boolean(disabled || loading);
       if (loading) button.setAttribute("aria-busy", "true");
@@ -465,7 +481,7 @@ export const Button = (props = {}) => {
       delete button._originalProps.loading;
     }
     if (next.disabled !== undefined) {
-      disabled = Boolean(next.disabled);
+      disabled = asBoolean(next.disabled);
       if (isLink) syncLinkState();
       else button.disabled = Boolean(disabled || loading);
       button.style.opacity = disabled ? "0.6" : "1";
