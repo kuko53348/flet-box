@@ -505,6 +505,29 @@ export const Modal = (props = {}) => {
 
   overlay.appendChild(modalBody);
   document.body.appendChild(overlay);
+  // A dialog with a fixed 320px minWidth overflows a 200px viewport: the
+  // viewport has to cap both ends, in px, so the same modal works on a phone
+  // and on a desktop without the caller knowing the width.
+  const applyViewportSize = () => {
+    if (!modalBody || typeof window === "undefined") return;
+    const viewport = window.innerWidth || 0;
+    if (!viewport) return;
+    const max = typeof maxWidth === "number"
+      ? maxWidth
+      : String(maxWidth).includes("%")
+        ? (parseFloat(maxWidth) / 100) * viewport
+        : parseFloat(maxWidth) || viewport;
+    const border = borderWidth || 0;
+    const available = Math.max(0, viewport - border * 2);
+    const min = Math.min(minWidth, available);
+    modalBody.style.minWidth = `${min}px`;
+    modalBody.style.maxWidth = `${Math.min(max, available)}px`;
+  };
+  const handleViewportResize = () => applyViewportSize();
+  if (typeof window !== "undefined") {
+    applyViewportSize();
+    window.addEventListener("resize", handleViewportResize);
+  }
   // A body child is outside the tree runApp tears down. Register it so a
   // rebuild disposes of this dialog instead of leaving it open with its
   // listeners and theme subscription alive and no way to close it.
@@ -564,6 +587,7 @@ export const Modal = (props = {}) => {
     if (closeOnEsc) document.removeEventListener("keydown", handleKeyDown);
     releaseFocusScope();
     releaseModalTheme();
+    if (typeof window !== "undefined") window.removeEventListener("resize", handleViewportResize);
   });
 
   // Public API

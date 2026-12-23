@@ -464,6 +464,18 @@ export const runAnimation = (
 
   registerLoop(widget, property, state);
 
+  // Transform component properties (`scale`, `rotate`, ...) must not be
+  // written with the animation's start value: writing `scale(1)` replaces the
+  // whole transform and drops sibling transforms such as a `rotate(45deg)`
+  // that the element already had. The loop reads the current transform and
+  // merges the animated component, so there is nothing to pre-roll here.
+  const transformProperties = new Set([
+    "scale", "scaleX", "scaleY", "translate", "translateX", "translateY",
+    "rotate", "rotateX", "rotateY", "skewX", "skewY", "perspective",
+  ]);
+  const isTransformProperty = transformProperties.has(property);
+  let startWritten = false;
+
   const step = (currentTime) => {
     if (!state.running) return;
     const elapsed = currentTime - startTime;
@@ -472,6 +484,13 @@ export const runAnimation = (
     if (elapsed < safeDelay) {
       state.raf = requestAnimationFrame(step);
       return;
+    }
+    if (!startWritten && !isTransformProperty) {
+      // Non-transform properties can show the start value once their delay has
+      // elapsed; transform components stay untouched until the loop writes the
+      // first merged frame.
+      writeAnimatedValue(widget, property, startValue);
+      startWritten = true;
     }
     // A zero duration is one frame that writes the end value. Dividing by it
     // gave NaN when the first timestamp equalled the start time, and every

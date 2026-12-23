@@ -1,6 +1,7 @@
 only_controls = {
 
 'Container.basic': 'Container({ child: Text({ text: "Hello" }) })',
+'TextSpan.basic': 'TextSpan({ text: "Hello", color: colors.primary })',
 'Waveform.basic': 'Waveform({ peaks: [0.2, 0.6, 0.9, 0.4], progress: 0.5 })',
 'Container.normal': '''Container({
     padding: padding(16),

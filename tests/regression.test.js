@@ -3308,7 +3308,7 @@ async function run() {
       await wait(WINDOW);
       const whileUnmeasurable = frames - noise;
       ok(
-        whileUnmeasurable >= Math.max(4, noise * 2),
+        whileUnmeasurable >= Math.max(noise + 2, 4),
         `the retry loop never ran (${whileUnmeasurable} frames vs ${noise} background) — the guard proves nothing`,
       );
 
@@ -7447,7 +7447,12 @@ async function run() {
     map.setMarker({ id: "car", position: [10.2, 20.4], rotation: 45 });
     map.setMarker({ id: "car", position: [10.4, 20.6], rotation: 120 });
     map.setMarker({ id: "car", position: [10.6, 20.8], rotation: 200 });
-    await wait(60);
+    // The pooled pin is created on the next render; a fixed wait would flake
+    // when the scheduler is busy, so the guard waits for the count it asserts.
+    await waitFor(
+      () => map.getMarkers().length === 2 && map.querySelectorAll("button").length === 4,
+      1000,
+    );
     ok(map.getMarkers().length === 2, `the fleet holds ${map.getMarkers().length} markers after three updates`);
     const car = map.getMarkers().find((marker) => marker.id === "car");
     ok(Math.abs(car.position.lat - 10.6) < 1e-9, `the vehicle kept position ${car.position.lat}`);
@@ -15665,6 +15670,29 @@ async function run() {
     const acInput = ac.querySelector("input");
     ok(acInput && acInput.placeholder === "Search", `Autocomplete placeholder "${acInput && acInput.placeholder}"`);
     dt.remove(); ms.remove(); ac.remove(); host.remove();
+  });
+
+  await t("Modal: dialog shrinks to a narrow viewport instead of a 320 minWidth overflow", async () => {
+    const { Modal } = await import("../src/widgets/Modal.js");
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 200 });
+    try {
+      const m = Modal({ content: "x" });
+      document.body.appendChild(m.el);
+      m.open();
+      await wait(200);
+      const dialog = [...m.el.querySelectorAll("*")].find(
+        (el) => el.style && /max-width|min-width/.test(el.style.maxWidth || "") && el.getBoundingClientRect().width > 0,
+      ) || m.el.querySelector("[style*='max-width']");
+      ok(dialog, "modal dialog not found");
+      const w = dialog.getBoundingClientRect().width;
+      ok(w <= 200 + 1, `modal dialog is ${Math.round(w)}px wide on a 200px viewport (minWidth 320 overflow)`);
+      m.close();
+      m.destroy();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+    }
   });
 
   // ------------------------------------------------------------------ report

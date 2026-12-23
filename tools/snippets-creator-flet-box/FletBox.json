@@ -7285,6 +7285,13 @@
       "Container({ child: Text({ text: \"Hello\" }) })"
     ]
   },
+  "FletBox widgets TextSpan.basic": {
+    "prefix": "TextSpan.basic",
+    "description": "Make a FletBox widgets TextSpan.basic widget",
+    "body": [
+      "TextSpan({ text: \"Hello\", color: colors.primary })"
+    ]
+  },
   "FletBox widgets Waveform.basic": {
     "prefix": "Waveform.basic",
     "description": "Make a FletBox widgets Waveform.basic widget",

@@ -314,8 +314,11 @@ export const CircularChart = (props = {}) => {
       // The disc behind a donut is the hole's filler, not a shape of its own:
       // `gray200` painted a pale plate inside the ring, so the widget read as a
       // pie with a grey centre instead of a ring with nothing in it. The slices'
-      // separators already use `colors.card` for the same reason.
+      // separators already use `colors.card` for the same reason. An empty
+      // chart must stay empty: filling the hole would paint a solid disc over
+      // the very hole it is supposed to leave blank.
       ctx.fillStyle = colors.card;
+      ctx.fillRect(0, 0, currentWidth, currentHeight);
       ctx.fill();
     }
   };

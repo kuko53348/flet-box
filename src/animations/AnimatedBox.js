@@ -1008,6 +1008,45 @@ export const AnimatedBox = ({
   // state — a fade that flashed visible before it faded in.
   const restoreStartValues = writeStartValues(child, steps);
 
+  // Reduced motion is the accessibility recipe, not a switch-off: a near-zero
+  // duration lands the element on its `to` values through `fillMode: forwards`.
+  // A `reverse` step cycles back to `from` by design, which under reduced
+  // motion would leave the content at its starting state (an opacity 0→1
+  // reveal holding at 0). One frame means no cycle: the end value wins.
+  //
+  // Write the end values inline when the reduced-motion path is active. The
+  // one-frame CSS animation below is a belt for browsers/compositor quirks,
+  // but inline end values are the guarantee the contract asks for: a reverse
+  // step must not leave the content at `from` (opacity 0) when the user asked
+  // for reduced motion.
+  const writeEndValues = (node, stepsToWrite) => {
+    const transforms = new Map();
+    const seen = new Set();
+    stepsToWrite.forEach((anim) => {
+      const effect = effectMap[anim.effect] || anim.effect;
+      if (seen.has(effect)) return;
+      seen.add(effect);
+      if (transformEffects.has(effect)) {
+        transforms.set(effect, anim.to);
+        return;
+      }
+      if (effect === "backgroundColor") node.style.backgroundColor = anim.to;
+      else if (effect === "color") node.style.color = anim.to;
+      else if (effect === "borderColor") node.style.borderColor = anim.to;
+      else if (effect === "boxShadow") node.style.boxShadow = anim.to;
+      else if (effect === "background") node.style.background = anim.to;
+      else if (effect === "opacity") node.style.opacity = anim.to;
+      else if (typeof anim.to === "number" && lengthEffects.has(effect)) node.style[effect] = toREM(anim.to);
+      else node.style[effect] = anim.to;
+    });
+    if (transforms.size) {
+      node.style.transform = TRANSFORM_ORDER.filter((name) => transforms.has(name))
+        .map((name) => `${name}(${transformValue(name, transforms.get(name))})`)
+        .join(" ");
+    }
+  };
+  if (reduced) writeEndValues(child, steps);
+
   // A looping step and a one-shot step cannot live in the same rule: repeating
   // the rule would repeat the one-shot too, so an entrance meant to play once
   // would flicker forever. Each timing group generates its own `@keyframes`.

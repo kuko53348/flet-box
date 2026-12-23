@@ -29,6 +29,10 @@ const card = GestureDetector({
 | `onPan` | `(details: PanDetails) => void` | Event handler for the `onPan` event. |
 | `onSwipe` | `(details: SwipeDetails) => void` | Event handler for the `onSwipe` event. |
 | `onPanEnd` | `(details: PanEndDetails) => void` | Event handler for the `onPanEnd` event. |
+| `onScale` | `(details: ScaleDetails) => void` | Event handler for the `onScale` event. |
+| `onRotate` | `(details: RotateDetails) => void` | Event handler for the `onRotate` event. |
+| `onScaleEnd` | `(details: ScaleEndDetails) => void` | Event handler for the `onScaleEnd` event. |
+| `onRotateEnd` | `(details: RotateEndDetails) => void` | Event handler for the `onRotateEnd` event. |
 | `disabled` | `boolean` | Disables interaction and shows the non-interactive state. |
 | `swipeThreshold` | `number` | The `swipeThreshold` value for the widget. |
 

@@ -1254,6 +1254,24 @@ declare module 'flet-box' {
     velocityX: number;
     velocityY: number;
   }
+  export interface ScaleDetails {
+    scale: number;
+    focalX: number;
+    focalY: number;
+  }
+  export interface RotateDetails {
+    rotation: number;
+    focalX: number;
+    focalY: number;
+  }
+  export interface ScaleEndDetails {
+    scale: number;
+    cancelled: boolean;
+  }
+  export interface RotateEndDetails {
+    rotation: number;
+    cancelled: boolean;
+  }
   export interface GestureDetectorProps extends CommonProps {
     /** Content to wrap. */
     child?: Widget;
@@ -1265,6 +1283,14 @@ declare module 'flet-box' {
     onSwipe?: (details: SwipeDetails) => void;
     /** Called on release or cancel with the travel. */
     onPanEnd?: (details: PanEndDetails) => void;
+    /** Called on a two-finger pinch with the scale and focal point. */
+    onScale?: (details: ScaleDetails) => void;
+    /** Called on a two-finger rotate with the angle and focal point. */
+    onRotate?: (details: RotateDetails) => void;
+    /** Called when a pinch ends. */
+    onScaleEnd?: (details: ScaleEndDetails) => void;
+    /** Called when a rotate ends. */
+    onRotateEnd?: (details: RotateEndDetails) => void;
     /** Ignores pointers. */
     disabled?: boolean;
     /** Travel in pixels that commits a swipe. Defaults to 24. */

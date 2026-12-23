@@ -924,6 +924,14 @@ export const ListView = (props = {}, options = {}) => {
       if (disposed) return;
       updateInnerHeight(); // Recalculate total height now that header/footer are in the DOM
       renderVisibleItems(); // Render the initially visible rows
+      // The first frame can run before the scroll container has its final size
+      // (the app may mount the list in the same frame it appends it). The
+      // window then computes 0/0 and the early return hides the initial range;
+      // render once more after layout so the hook sees the real viewport.
+      requestAnimationFrame(() => {
+        if (disposed) return;
+        renderVisibleItems();
+      });
     });
 
     renderEmpty();
