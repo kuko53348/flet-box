@@ -3503,6 +3503,17 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 354 - Adaptive shell fixes: Row grid, Scaffold threshold, IconButton clip, BottomBar labels
+
+Four S-effort fixes from the adaptive audit, each with a regression guard:
+
+- `Row` with `columns` no longer applies a negative gutter margin: the cells are border-box percentages with the gutter as their own padding, so the negative margin only made the row gutter pixels wider than its container. Guard proven red: row width 328 at a 320 host; green: 320, host scrollWidth 320.
+- `Scaffold` now defaults `navBreakpoint` to `md`, the same threshold the left-nav-only flip already used, so a sidebar + bottom bar switches at 768 instead of 1024. Guard proven red: left nav `display: none` at 768 with the old `lg` default; green: `block`.
+- `IconButton` clips to its 40-unit target (`overflow: hidden`, `minWidth: 0`) so a glyph cannot escape the button and widen an AppBar with two actions. Guard: AppBar with two icon actions at a 320 host stays within 320 (regression check; the audit measured the old 6px header overflow in a real 320 viewport).
+- `BottomBar` items get `minWidth: 0`, `maxWidth: 100%`, `overflow: hidden`, and labels get ellipsis/nowrap, so five labelled items at 320 do not push the last tab or its label past the viewport. Guard: five items at a 320 host, last tab right ≤ 320 and host scrollWidth ≤ 320.
+
+Evidence: `npm test` exit 0; regression 612 OK / 0 fallos; full browser suite 1427 OK / 0 fallos; bundle baseline accepted (+175 B raw, +32 B gzip framework).
+
 ## Batch 353 - GestureDetector and the IconButton finish
 
 - `GestureDetector` (new widget): wraps content in pointer gestures — a two-axis pan with velocity, a swipe commit at a pixel threshold, pointer capture, the first pointer wins, `disabled`, live handler updates, and `touch-action: none` only while it can pan or swipe. Surfaces: widget, barrel, package export, `index.d.ts` with named `PanDetails`/`SwipeDetails`/`PanEndDetails` (the inline object was flattened into phantom `dx`/`dy` props and failed the API contract; named types fixed it), docdata, snippet, and a regression guard for pan travel, a short travel that must not swipe, disabled pointers and live updates.

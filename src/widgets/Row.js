@@ -96,7 +96,9 @@ export const Row = (props = {}, childrenArg) => {
     while (row.firstChild) row.removeChild(row.firstChild);
     const spacing = Math.max(0, Number(gutter) || 0);
     row.style.flexWrap = "wrap";
-    row.style.margin = toREM(-spacing / 2) + " " + toREM(-spacing / 2);
+    // No negative margin: the cells are border-box percentages with the
+    // gutter as their own padding, so pulling the row out by gutter/2 only
+    // made it gutter pixels wider than its container.
     items.forEach((item) => {
       if (!item || item.nodeType !== 1) return;
       const col = item._originalProps ? item._originalProps.col : undefined;

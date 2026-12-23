@@ -76,7 +76,7 @@ const baseScaffold = (props = {}) => {
     // bottom bar below it - re-evaluated whenever the viewport crosses a step.
     // An app that wants both at once passes adaptiveNav: false.
     adaptiveNav = true,
-    navBreakpoint = "lg",
+    navBreakpoint = "md",
     ...rest
   } = props;
 

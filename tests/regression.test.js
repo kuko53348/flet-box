@@ -15047,6 +15047,99 @@ async function run() {
     btn.remove();
   });
 
+  await t("Row columns fit the host width (no negative gutter overflow)", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+          host.innerHTML = "";
+          try {
+            const row = mount(W.Row({
+        columns: 12,
+        gap: 8,
+        children: [
+          W.Container({ col: { xs: 12, md: 6 }, child: W.Text({ text: "a" }) }),
+          W.Container({ col: 6, child: W.Text({ text: "b" }) }),
+        ],
+      }));
+      await wait(50);
+      const rect = row.getBoundingClientRect();
+      ok(rect.width <= 320, `row width ${rect.width} > 320`);
+      ok(host.scrollWidth <= 320, `host scrollWidth ${host.scrollWidth} > 320`);
+      row.remove();
+    } finally { host.style.width = original; }
+  });
+
+  await t("AppBar with two icon actions fits a 320px bar", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+          host.innerHTML = "";
+          try {
+            const bar = mount(AppBar({
+        title: W.Text({ text: "Title" }),
+        actions: [
+          W.IconButton({ icon: "search", label: "Search" }),
+          W.IconButton({ icon: "more", label: "More" }),
+        ],
+      }));
+      await wait(50);
+      const header = bar.querySelector("header") || bar;
+      ok(header.scrollWidth <= 320, `header scrollWidth ${header.scrollWidth} > 320`);
+      ok(host.scrollWidth <= 320, `host scrollWidth ${host.scrollWidth} > 320`);
+      bar.remove();
+    } finally { host.style.width = original; }
+  });
+
+  await t("BottomBar with five items fits a 320px bar", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+          host.innerHTML = "";
+          try {
+            const bar = mount(BottomBar({
+        items: [
+          { label: "Home", icon: "home" },
+          { label: "Search", icon: "search" },
+          { label: "Favourites", icon: "favorite" },
+          { label: "Settings", icon: "settings" },
+          { label: "Profile", icon: "person" },
+        ],
+      }));
+      await wait(50);
+      const labels = bar.querySelectorAll(".bottom-nav-label");
+      ok(labels.length === 5, `labels ${labels.length}`);
+      const last = labels[labels.length - 1].parentElement;
+      const rect = last.getBoundingClientRect();
+      ok(rect.right <= 320, `last tab right ${rect.right} > 320`);
+      ok(host.scrollWidth <= 320, `host scrollWidth ${host.scrollWidth} > 320`);
+      bar.remove();
+    } finally { host.style.width = original; }
+  });
+
+  await t("Scaffold sidebar+bottomBar switches at md (768)", async () => {
+    await withWidth(768, async () => {
+      const original = host.style.width;
+      host.style.width = "768px";
+      try {
+        const sc = mount(Scaffold({
+          leftNavBar: W.Text({ text: "Sidebar" }),
+          bottomBar: W.Text({ text: "Bottom" }),
+          body: W.Text({ text: "Body" }),
+        }));
+        window.dispatchEvent(new Event("resize"));
+        await wait(150);
+        const label = [...sc.querySelectorAll("*")].find(
+          (el) => el.textContent === "Sidebar" && el.children.length === 0,
+        );
+        ok(label, "sidebar content not found");
+        let left = label.parentElement;
+        while (left && left !== sc && left.style.display !== "block" && left.style.display !== "none") {
+          left = left.parentElement;
+        }
+        ok(left && left !== sc, "left nav container not found");
+        ok(left.style.display === "block", `left nav display "${left.style.display}" at 768 (expected block)`);
+        sc.remove();
+      } finally { host.style.width = original; }
+    });
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

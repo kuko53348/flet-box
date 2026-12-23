@@ -79,6 +79,8 @@ export const IconButton = (props = {}) => {
     widgetName: "IconButton",
     padding: 0,
     border: "none",
+    overflow: "hidden",
+    minWidth: 0,
     background: "transparent",
     borderRadius: 999,
     display: "inline-flex",

@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 746592,
-    "gzip": 233279,
-    "brotli": 193396,
+    "raw": 746767,
+    "gzip": 233311,
+    "brotli": 193391,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23417,
@@ -25,7 +25,7 @@
       "src/widgets/Accordion.js": 7872,
       "src/tools/device.js": 7643,
       "src/tools/time.js": 7322,
-      "src/navigations/BottomBar.js": 6806,
+      "src/navigations/BottomBar.js": 6987,
       "src/widgets/Button.js": 6679,
       "src/widgets/Calendar.js": 6549,
       "src/widgets/Tooltip.js": 6525,
@@ -135,16 +135,16 @@
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
       "src/widgets/JoinedGroup.js": 1625,
+      "src/widgets/IconButton.js": 1599,
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,
-      "src/widgets/IconButton.js": 1570,
       "src/widgets/Canvas.js": 1564,
       "src/tools/useState.js": 1525,
       "src/widgets/MiniBars.js": 1521,
       "src/widget-factory/tools.js": 1484,
       "src/widget-factory/reactivity.js": 1476,
       "src/widget-factory/deprecations.js": 1474,
-      "src/widgets/Row.js": 1429,
+      "src/widgets/Row.js": 1394,
       "src/tools/web.js": 1374,
       "src/widgets/Alert.js": 1331,
       "src/widgets/CheckboxGroup.js": 1331,
@@ -262,8 +262,8 @@
     }
   },
   "demo": {
-    "raw": 177533,
-    "gzip": 50476,
-    "brotli": 43623
+    "raw": 177498,
+    "gzip": 50459,
+    "brotli": 43698
   }
 }
