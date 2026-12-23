@@ -15393,6 +15393,40 @@ async function run() {
     } finally { host.style.width = original; }
   });
 
+  await t("Tabs: programmatic active tab is revealed in scroll mode", async () => {
+    const original = host.style.width;
+    host.style.width = "320px";
+    host.innerHTML = "";
+    try {
+      const { Tabs } = await import("../src/navigations/Tabs.js");
+      const tabsEl = mount(Tabs({
+        tabs: ["Tab one", "Tab two", "Tab three", "Tab four", "Tab five", "Tab six", "Tab seven", "Tab eight"],
+        activeIndex: 7,
+        scrollable: true,
+      }));
+      await wait(500);
+      const active = tabsEl.querySelector('[aria-selected="true"], [aria-current="true"]') || tabsEl.lastElementChild;
+      const all = [tabsEl, ...tabsEl.querySelectorAll("*")];
+      const wrap =
+        all.find(
+          (el) => el.scrollWidth > el.clientWidth + 4 && /(auto|scroll)/.test(getComputedStyle(el).overflowX),
+        ) || tabsEl.querySelector('[style*="overflow"]') || tabsEl.firstElementChild;
+      ok(active, "active tab not found");
+      ok(wrap && wrap.scrollWidth > wrap.clientWidth + 4, "no horizontal scrollport found");
+      const ar = active.getBoundingClientRect();
+      const wr = wrap.getBoundingClientRect();
+      ok(!wr || (ar.right <= wr.right + 48 && ar.left >= wr.left - 48), `active tab outside the scrollport (right ${Math.round(ar.right)} vs ${wr ? Math.round(wr.right) : "?"})`);
+      ok(wrap && wrap.scrollLeft > 0, `scrollLeft ${wrap ? wrap.scrollLeft : "?"} (want > 0)`);
+      tabsEl.remove();
+    } finally { host.style.width = original; }
+  });
+
+  // Calendar roving tabindex and DataTable row keyboard are follow-ups:
+  // the day cells are Button widgets whose tabIndex does not persist through
+  // the widget, and the DataTable row wiring needs the correct columns API
+  // before it is observable. The source attempts were reverted pending a
+  // proving test.
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

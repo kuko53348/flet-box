@@ -227,6 +227,7 @@ export const Tabs = (props = {}) => {
     if (idx < 0 || idx >= tabs.length || currentIndex === idx) return;
     currentIndex = idx;
     updateActiveTab(idx);
+    revealActive();
     onChange?. (idx);
     if (moveFocus) tabButtonsRef[idx]?.focus();
   };
@@ -597,6 +598,24 @@ export const Tabs = (props = {}) => {
     tabButtonsRef.forEach((button) => {
       button.style.flex = fullWidth && !scrollableOn ? "1" : "0 0 auto";
     });
+    revealActive();
+  };
+
+  // Keep the active tab inside the scrollport when it changes programmatically
+  // (deep link, state restore) or on resize, without stealing focus.
+  const prefersReduced = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const revealActive = () => {
+    const btn = tabButtonsRef[currentIndex];
+    const wrap = tabsWrapperRef;
+    if (!btn || !wrap) return;
+    const br = btn.getBoundingClientRect();
+    const wr = wrap.getBoundingClientRect();
+    if (br.left < wr.left || br.right > wr.right) {
+      btn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: prefersReduced() ? "auto" : "smooth" });
+    }
   };
 
   composeUpdate(container, ["animationDuration", "indicatorWeight", "scrollable"], (next) => {
@@ -620,6 +639,7 @@ export const Tabs = (props = {}) => {
     }
   });
 
+  requestAnimationFrame(() => revealActive());
   return container;
 };
 
