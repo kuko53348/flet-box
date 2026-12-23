@@ -3503,6 +3503,10 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 374 - hotkeys: global keyboard shortcuts
+
+A new web tool `hotkey(spec, callback)` registers a combo on the document and returns a dispose. `spec` is a string (`"Ctrl+S"`, `"Alt+ArrowDown"`, `"Shift+?"`, `"Meta+K"`) or `{ key, ctrl?, alt?, shift?, meta? }`. It fires only on the exact modifier set and never after dispose. Guard: Ctrl+S fires, without the modifier doesn't, after dispose doesn't. Red with `web.js` stashed ("hotkey is not a function"), green with the fix. Evidence: regression 634 OK / 0 fallos; full browser 1449 OK / 0 fallos (clean); `npm test` exit 0; bundle baseline updated (gzip +1).
+
 ## Batch 373 - DatePicker popup caps height and scrolls
 
 The DatePicker popup panel caps its height to the viewport (`maxHeight: calc(100vh - 2rem)`) with `overflowY: auto` / `overflowX: hidden` / `maxWidth: 100%`, so the calendar scrolls inside instead of running off-screen when opened near the bottom. Guard: open the popup in a 200px container → the panel has `overflowY auto` + `maxHeight` and no horizontal overflow. Red with `DatePicker.js` stashed ("popup panel does not scroll vertically"), green with the fix. Evidence: regression 633 OK / 0 fallos; `npm test` exit 0; full browser has the pre-existing Slider flake (632/631 OK with it, none weakened); bundle +83 B raw / +30 B gzip.

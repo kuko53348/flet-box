@@ -112,3 +112,46 @@ export const getLocation = (options = {}) =>
       options,
     );
   });
+
+/**
+ * Register a global keyboard shortcut and return a function that removes it.
+ *
+ * @param {string|Object} spec - "Ctrl+S", "Alt+ArrowDown", "Shift+?", "Meta+K",
+ *   or `{ key, ctrl?, alt?, shift?, meta? }`.
+ * @param {(event: KeyboardEvent) => void} callback - Runs on the exact combo.
+ * @returns {() => void} Dispose the shortcut.
+ */
+export const hotkey = (spec, callback) => {
+  let wanted;
+  if (typeof spec === "string") {
+    const parts = spec.split("+").map((p) => p.trim());
+    const key = parts.pop();
+    const has = (name) => parts.some((p) => p.toLowerCase() === name);
+    wanted = {
+      key: key.toLowerCase(),
+      ctrl: has("ctrl") || has("control"),
+      alt: has("alt"),
+      shift: has("shift"),
+      meta: has("meta"),
+    };
+  } else {
+    wanted = {
+      key: String(spec.key || "").toLowerCase(),
+      ctrl: Boolean(spec.ctrl),
+      alt: Boolean(spec.alt),
+      shift: Boolean(spec.shift),
+      meta: Boolean(spec.meta),
+    };
+  }
+  const onKeyDown = (event) => {
+    if (event.key.toLowerCase() !== wanted.key) return;
+    if (Boolean(event.ctrlKey) !== wanted.ctrl) return;
+    if (Boolean(event.altKey) !== wanted.alt) return;
+    if (Boolean(event.shiftKey) !== wanted.shift) return;
+    if (Boolean(event.metaKey) !== wanted.meta) return;
+    event.preventDefault();
+    if (typeof callback === "function") callback(event);
+  };
+  document.addEventListener("keydown", onKeyDown, true);
+  return () => document.removeEventListener("keydown", onKeyDown, true);
+};

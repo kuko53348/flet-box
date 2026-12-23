@@ -15568,6 +15568,20 @@ async function run() {
     host.remove();
   });
 
+  await t("hotkey: global shortcut fires on its combo and cleans up", async () => {
+    const { hotkey } = await import("../src/tools/web.js");
+    let presses = 0;
+    const dispose = hotkey("Ctrl+S", () => { presses += 1; });
+    ok(typeof dispose === "function", "hotkey did not return a dispose");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true }));
+    ok(presses === 1, `Ctrl+S did not fire (presses ${presses})`);
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", bubbles: true }));
+    ok(presses === 1, "hotkey fired without its modifier");
+    dispose();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "s", ctrlKey: true, bubbles: true }));
+    ok(presses === 1, "hotkey fired after dispose");
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

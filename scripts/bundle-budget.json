@@ -1,8 +1,8 @@
 {
   "framework": {
     "raw": 751668,
-    "gzip": 234740,
-    "brotli": 194837,
+    "gzip": 234741,
+    "brotli": 194528,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23401,
@@ -265,6 +265,6 @@
   "demo": {
     "raw": 177709,
     "gzip": 50501,
-    "brotli": 43648
+    "brotli": 43604
   }
 }
