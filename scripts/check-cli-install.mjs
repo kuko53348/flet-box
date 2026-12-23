@@ -91,6 +91,45 @@ try {
   const wroteHelp = fs.readdirSync(bareCwd);
   if (wroteHelp.length) fail(`flet-box build --help wrote: ${wroteHelp.join(", ")}`);
 
+  // Every template opens on the same three starter routes: `/` is a welcome,
+  // `/home` describes the framework, and `/ajustes` is the configured Settings
+  // screen. Blank keeps the routes with minimal copy and no navigation chrome.
+  const starterProblems = (root, label) => {
+    const problems = [];
+    for (const rel of [
+      "src/screens/RootScreen.js",
+      "src/screens/HomeScreen.js",
+      "src/screens/PreferencesScreen.js",
+    ]) {
+      if (!fs.existsSync(path.join(root, rel))) problems.push(`${label} has no ${rel}`);
+    }
+    const read = (rel) => {
+      const file = path.join(root, rel);
+      return fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+    };
+    const app = read("src/app.js");
+    for (const [route, screen] of [
+      ["/", "RootScreen"],
+      ["/home", "HomeScreen"],
+      ["/ajustes", "PreferencesScreen"],
+    ]) {
+      if (!app.includes(`'${route}': ${screen}`)) {
+        problems.push(`${label} does not route '${route}' to ${screen}`);
+      }
+    }
+    if (!/text: 'Welcome/.test(read("src/screens/RootScreen.js"))) {
+      problems.push(`${label} RootScreen is not a welcome screen`);
+    }
+    const home = read("src/screens/HomeScreen.js");
+    if (!home.includes("FletBox") || !/UI framework/.test(home)) {
+      problems.push(`${label} HomeScreen does not describe the framework`);
+    }
+    if (!read("src/screens/PreferencesScreen.js").includes("SettingsScreen")) {
+      problems.push(`${label} Settings screen is not configured with SettingsScreen`);
+    }
+    return problems;
+  };
+
   // `create .` scaffolds the current folder instead of refusing an existing one.
   const hereCwd = path.join(tmp, "create-here");
   fs.mkdirSync(hereCwd, { recursive: true });
@@ -103,6 +142,12 @@ try {
     fail(`flet-box create . exited ${here.status}: ${((here.stdout || "") + (here.stderr || "")).split("\n").find((l) => l.trim()) || ""}`);
   } else if (!fs.existsSync(path.join(hereCwd, "src", "app.js"))) {
     fail("flet-box create . did not scaffold the current folder");
+  } else {
+    for (const problem of starterProblems(hereCwd, "the --blank project")) fail(problem);
+    const blankHome = fs.readFileSync(path.join(hereCwd, "src", "screens", "HomeScreen.js"), "utf8");
+    if (/FRAMEWORK_FEATURES|SPACING_STEPS|COLOR_ROLES/.test(blankHome)) {
+      fail("the --blank project carries the full framework page instead of minimal copy");
+    }
   }
 
   // The default project is the adaptive shell: one plain create gives a
@@ -128,6 +173,11 @@ try {
       if (!fs.existsSync(path.join(adaptiveRoot, rel))) {
         fail(`the default project is not the adaptive template: missing ${rel}`);
       }
+    }
+    for (const problem of starterProblems(adaptiveRoot, "the default project")) fail(problem);
+    const defaultHome = fs.readFileSync(path.join(adaptiveRoot, "src", "screens", "HomeScreen.js"), "utf8");
+    if (!defaultHome.includes("FRAMEWORK_FEATURES")) {
+      fail("the default HomeScreen does not carry the framework description");
     }
     const adaptiveApp = fs.readFileSync(path.join(adaptiveRoot, "src", "app.js"), "utf8");
     for (const needle of ["leftNavBar", "bottomBar", "onBreakpointChange"]) {
@@ -170,6 +220,24 @@ try {
     );
   } else if (fs.existsSync(path.join(basicCwd, "basic-no-flag", "src/components/layouts/Sidebar.js"))) {
     fail("flet-box create --basic scaffolded the adaptive template instead of the basic one");
+  } else {
+    for (const problem of starterProblems(path.join(basicCwd, "basic-no-flag"), "the --basic project")) fail(problem);
+  }
+
+  // The remaining templates share the same starter routes too.
+  for (const [name, flag] of [["full", "--full"], ["sidebar", "--sidebar"]]) {
+    const cwd = path.join(tmp, `create-${name}`);
+    fs.mkdirSync(cwd, { recursive: true });
+    const scaffold = spawnSync(process.execPath, [cli, "create", `${name}-app`, flag, "--quiet"], {
+      cwd,
+      encoding: "utf8",
+      timeout: 120000,
+    });
+    if (scaffold.status !== 0) {
+      fail(`flet-box create ${flag} exited ${scaffold.status}: ${((scaffold.stdout || "") + (scaffold.stderr || "")).split("\n").find((l) => l.trim()) || ""}`);
+    } else {
+      for (const problem of starterProblems(path.join(cwd, `${name}-app`), `the ${name} project`)) fail(problem);
+    }
   }
 
   // `lint` and `structure` existed as command modules but not in the dispatch.

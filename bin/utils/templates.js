@@ -114,9 +114,10 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
 
 
 export const rootScreenJs = () => `// screens/RootScreen.js
-// This screen is a reference implementation of the app's own design contract:
-// colors only from the tokens, spacing/radius/type only from the scale, one
-// filled action per screen. The gate that enforces it is 'npm run ui'.
+// The welcome screen. It is also a reference implementation of the app's own
+// design contract: colors only from the tokens, spacing/radius/type only from
+// the scale, one filled action per screen. The gate that enforces it is
+// 'npm run ui'.
 import { Container, Column, Text, Button, Icon, colors, goTo } from 'flet-box';
 
 export const RootScreen = () => {
@@ -143,7 +144,7 @@ export const RootScreen = () => {
                     gap: 8,
                     alignItems: 'center',
                     children: [
-                        Text({ text: 'FletBox', size: 40, weight: 'bold', color: colors.text }),
+                        Text({ text: 'Welcome to FletBox', size: 32, weight: 'bold', color: colors.text }),
                         // A lead is a sentence, not a paragraph: at desktop width this
                         // line would sit on 120 characters and no eye can track it.
                         Text({
@@ -162,7 +163,7 @@ export const RootScreen = () => {
                         // A filled Button defaults to colors.surface, not to the brand:
                         // the primary action has to name the fill it wants.
                         Button({
-                            text: 'See the design system',
+                            text: 'Explore the framework',
                             iconRight: 'arrow_forward',
                             bgColor: colors.primary,
                             color: colors.onPrimary,
@@ -171,7 +172,7 @@ export const RootScreen = () => {
                         }),
                         // One accent per screen: everything that is not the ask is quiet.
                         Button({
-                            text: 'Preferences',
+                            text: 'Settings',
                             variant: 'text',
                             color: colors.text,
                             fullWidth: true,
@@ -188,9 +189,10 @@ export default RootScreen;
 `;
 
 export const homeScreenJs = () => `// screens/HomeScreen.js
-// The screen that shows what the app is built on. Every number on this page is a
-// member of the framework's own scale, so the page documents the system it uses:
-// change one to an off-scale value and 'npm run ui' reports it.
+// The screen that describes the framework and the design system it ships with.
+// Every number on this page is a member of the framework's own scale, so the
+// page documents the system it uses: change one to an off-scale value and
+// 'npm run ui' reports it.
 import { Container, Column, Row, Text, Icon, Chip, colors } from 'flet-box';
 
 // A wallpaper behind this page is one layer away: src/components/Backdrop.js
@@ -228,6 +230,14 @@ const COLOR_ROLES = [
     { token: 'dangerStrong', text: 'Danger', note: 'the red that carries words' }
 ];
 
+// The framework in four facts, written the way the engine actually works.
+const FRAMEWORK_FEATURES = [
+    { icon: 'code', text: 'Widgets are calls', note: 'One function call returns a real element — no JSX and no build step.' },
+    { icon: 'tune', text: 'Props are the API', note: 'One flat props object; the engine routes every key it knows.' },
+    { icon: 'devices', text: 'Adaptive by default', note: 'Breakpoints resolve on their own: bottom bar on a phone, sidebar on a desktop.' },
+    { icon: 'bolt', text: 'Zero runtime dependencies', note: 'ESM only and fully offline: state, routing, theming and motion ship together.' }
+];
+
 export const HomeScreen = () => {
     return Container({
         flex: 1,
@@ -244,11 +254,37 @@ export const HomeScreen = () => {
                 Column({
                     gap: 8,
                     children: [
-                        Text({ text: 'The system this app is built on', size: 32, weight: 'bold', color: colors.text }),
+                        Text({ text: 'What is FletBox?', size: 32, weight: 'bold', color: colors.text }),
                         Text({
-                            text: 'Three roles, one rhythm, one type scale. Nothing here is typed by hand.',
+                            text: 'A zero-dependency, vanilla-JS UI framework. Every screen is a function call that returns an element: the engine turns props into styles, events, routing and layout.',
                             size: 16,
                             color: colors.textSecondary
+                        })
+                    ]
+                }),
+                Column({
+                    gap: 12,
+                    children: [
+                        Text({ text: 'Four things the framework does', size: 18, weight: 'bold', color: colors.text }),
+                        Column({
+                            gap: 12,
+                            children: FRAMEWORK_FEATURES.map((feature) =>
+                                Row({
+                                    gap: 12,
+                                    alignItems: 'center',
+                                    children: [
+                                        Icon({ name: feature.icon, size: 24, color: colors.primary }),
+                                        Column({
+                                            gap: 4,
+                                            flex: 1,
+                                            children: [
+                                                Text({ text: feature.text, size: 16, weight: 'bold', color: colors.text }),
+                                                Text({ text: feature.note, size: 14, color: colors.textSecondary })
+                                            ]
+                                        })
+                                    ]
+                                })
+                            )
                         })
                     ]
                 }),
@@ -612,7 +648,7 @@ export const DrawerMenu = () => {
         body: [
             DrawerItem({
                 icon: 'palette',
-                label: 'Design system',
+                label: 'FletBox',
                 route: '/home',
                 onPress: () => closeDrawer()
             }),
@@ -4254,22 +4290,24 @@ package-lock.json
 
 export const readme = (name, template, appId) => {
     const describe = {
-        basic: `FletBox app with 3 screens: Root, Home (the design system) and About
-(preferences), plus Drawer menu. Read \`src/screens/HomeScreen.js\` first: it is
-the contract this app is built on, and \`npm run ui\` enforces it.`,
-        full: `FletBox app with 3 screens: Root, Home (the design system) and About
-(preferences), plus a Drawer menu and a bottom navigation bar. Read
+        basic: `FletBox app with 3 screens: Root (welcome), Home (what FletBox is)
+and About (preferences), plus Drawer menu. Read \`src/screens/HomeScreen.js\`
+first: it is the contract this app is built on, and \`npm run ui\` enforces it.`,
+        full: `FletBox app with 3 screens: Root (welcome), Home (what FletBox is) and
+About (preferences), plus a Drawer menu and a bottom navigation bar. Read
 \`src/screens/HomeScreen.js\` first: it is the contract this app is built on,
 and \`npm run ui\` enforces it.`,
-        sidebar: `FletBox app with 3 screens: Root, Home (the design system) and About
-(preferences), plus a desktop sidebar layout. Read \`src/screens/HomeScreen.js\`
-first: it is the contract this app is built on, and \`npm run ui\` enforces it.`,
-        adaptive: `FletBox app with 4 screens: Root, Home (the design system), About
-(preferences) and Profile, in a responsive shell — drawer and bottom bar on a
-phone, sidebar on a desktop. Read \`src/screens/HomeScreen.js\` first: it is
-the contract this app is built on, and \`npm run ui\` enforces it.`,
-        blank: `A minimal FletBox app: one screen, written inline in \`src/app.js\`.
-Add screens with \`flet-box screen <Name>\` (they land in \`src/screens/\`) and
+        sidebar: `FletBox app with 3 screens: Root (welcome), Home (what FletBox is) and
+About (preferences), plus a desktop sidebar layout. Read
+\`src/screens/HomeScreen.js\` first: it is the contract this app is built on,
+and \`npm run ui\` enforces it.`,
+        adaptive: `FletBox app with 4 screens: Root (welcome), Home (what FletBox is),
+About (preferences) and Profile, in a responsive shell — drawer and bottom bar
+on a phone, sidebar on a desktop. Read \`src/screens/HomeScreen.js\` first: it
+is the contract this app is built on, and \`npm run ui\` enforces it.`,
+        blank: `A blank FletBox app with the same starter routes as every template —
+Root (welcome), Home (what FletBox is) and Settings — and minimal copy. Add
+screens with \`flet-box screen <Name>\` (they land in \`src/screens/\`) and
 components with \`flet-box component <Name>\`.`,
     };
     const layouts = (names) =>
@@ -4293,7 +4331,10 @@ components with \`flet-box component <Name>\`.`,
 │   │   ├── backgrounds.js
 │   │   └── themes.js
 │   └── screens/
-│       └── PreferencesScreen.js
+│       ├── RootScreen.js
+│       ├── HomeScreen.js
+│       ├── PreferencesScreen.js
+│       └── index.js
 ├── index.html
 ├── package.json
 └── run.sh`;
@@ -4710,7 +4751,7 @@ export const ProfileScreen = () => {
                     alignItems: 'stretch',
                     children: [
                         linkRow('tune', 'Preferences', 'name, region, theme and text size', '/ajustes'),
-                        linkRow('palette', 'Design system', 'the spacing, type and color scales', '/home')
+                        linkRow('palette', 'FletBox', 'what the framework is and the system it ships', '/home')
                     ]
                 })
             ]
@@ -4721,16 +4762,18 @@ export const ProfileScreen = () => {
 export default ProfileScreen;
 `;
 
-// Screens index for easier imports. ProfileScreen only exists in the adaptive
-// template, so it is re-exported only when that screen file was actually written.
-export const screensIndexJs = (template) => `// screens/index.js
+// Screens index for easier imports. AboutScreen is skipped by blank (it has no
+// About screen) and ProfileScreen only exists in the adaptive template, so each
+// is re-exported only when that screen file was actually written.
+export const screensIndexJs = (template) => {
+    const about = template === "blank" ? "" : "export { AboutScreen } from './AboutScreen.js';\n";
+    const profile = template === "adaptive" ? "export { ProfileScreen } from './ProfileScreen.js';\n" : "";
+    return `// screens/index.js
 export { RootScreen } from './RootScreen.js';
 export { HomeScreen } from './HomeScreen.js';
-export { AboutScreen } from './AboutScreen.js';
-export { PreferencesScreen } from './PreferencesScreen.js';${
-  template === "adaptive" ? `\nexport { ProfileScreen } from './ProfileScreen.js';` : ""
-}
-`;
+${about}export { PreferencesScreen } from './PreferencesScreen.js';
+${profile}`;
+};
 
 // Layout components
 export const backdropComponentJs = () => `// components/Backdrop.js
@@ -4851,7 +4894,7 @@ import { t } from '../../core/i18n.js';
 export const BottomNav = ({ items = [] } = {}) => {
     const defaultItems = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'System', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const navItems = items.length ? items : defaultItems;
@@ -4885,7 +4928,7 @@ export const sidebarWidth = () => (sidebarPinnedNow() ? SIDEBAR_EXPANDED : SIDEB
 export const Sidebar = ({ items = [] } = {}) => {
     const defaultItems = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'Design system', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
@@ -5002,7 +5045,7 @@ import { t } from '../../core/i18n.js';
 export const DrawerMenu = ({ items = [] } = {}) => {
     const defaultItems = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'Design system', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
@@ -5269,14 +5312,79 @@ export const PreferencesScreen = () => FletBoxSettings({
 });
 `;
 // App templates (blank, basic, full, sidebar, adaptive)
-export const blankAppJs = () => `// app.js - Blank template
-import { runApp, Scaffold, Container, Column, Text, Button, goTo, colors, ensureErrorReporter } from 'flet-box';
+// The blank template keeps the same three starter routes as every other
+// template — a welcome, a Home that describes the framework, and the configured
+// Settings screen — with minimal copy and no navigation chrome.
+export const blankRootScreenJs = () => `// screens/RootScreen.js - blank template
+import { Container, Column, Text, Button, goTo, colors } from 'flet-box';
+
+export const RootScreen = () => Container({
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: colors.background,
+    child: Column({
+        gap: 16,
+        alignItems: 'center',
+        children: [
+            Text({ text: 'Welcome', size: 32, weight: 'bold', color: colors.text }),
+            Button({
+                text: 'Next',
+                bgColor: colors.primary,
+                color: colors.onPrimary,
+                onPress: () => goTo('/home')
+            })
+        ]
+    })
+});
+
+export default RootScreen;
+`;
+
+export const blankHomeScreenJs = () => `// screens/HomeScreen.js - blank template
+import { Container, Column, Text, Button, goTo, colors } from 'flet-box';
+
+export const HomeScreen = () => Container({
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: colors.background,
+    child: Column({
+        gap: 16,
+        alignItems: 'center',
+        maxWidth: 480,
+        children: [
+            Text({ text: 'FletBox', size: 24, weight: 'bold', color: colors.text }),
+            Text({
+                text: 'A zero-dependency, vanilla-JS UI framework.',
+                size: 14,
+                color: colors.textSecondary,
+                align: 'center'
+            }),
+            Button({
+                text: 'Settings',
+                variant: 'outlined',
+                onPress: () => goTo('/ajustes')
+            })
+        ]
+    })
+});
+
+export default HomeScreen;
+`;
+
+export const blankAppJs = () => `// app.js - Blank template (welcome, framework home, Settings)
+import { runApp, Scaffold, colors, ensureErrorReporter } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
 import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
 import { backgroundGradient } from './database/backgrounds.js';
+import { RootScreen } from './screens/RootScreen.js';
+import { HomeScreen } from './screens/HomeScreen.js';
 import { PreferencesScreen } from './screens/PreferencesScreen.js';
 
 // Fill appInfo.js with the repositories this project lives in: the error
@@ -5288,27 +5396,18 @@ ensureErrorReporter({
     appVersion: APP_VERSION
 });
 
-const Home = () => Column({
-    width: '100%',
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 16,
-    backgroundColor: colors.background,
-    children: [
-        Text({ text: 'Hello FletBox!', size: 24, color: colors.primary }),
-        Button({ text: 'Settings', icon: 'settings', variant: 'outlined', onPress: () => goTo('/ajustes') })
-    ]
-});
+const routes = {
+    '/': RootScreen,
+    '/home': HomeScreen,
+    '/ajustes': PreferencesScreen
+};
 
 runApp(
     Scaffold({
         // The background preset the Settings screen writes, bound reactively.
         gradient: backgroundGradient(),
-        routes: {
-            '/': Home,
-            '/ajustes': PreferencesScreen
-        }
+        routes,
+        backgroundColor: colors.background
     }),
     'root'
 );
@@ -5518,7 +5617,7 @@ const MyApp = () => {
     // t() reads are structural: changing the language repaints the shell.
     const menu = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'System', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' },
         { icon: 'person', label: t('profile'), route: '/profile' }
     ];

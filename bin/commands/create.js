@@ -5,7 +5,7 @@
  * Supported templates:
  * - `adaptive` — Responsive layout that adapts between mobile and desktop (default)
  * - `basic`    — AppBar + Drawer
- * - `blank`    — Minimal app with a single screen
+ * - `blank`    — Minimal app: same starter routes, minimal copy, no chrome
  * - `full`     — AppBar + Drawer + BottomBar
  * - `sidebar`  — AppBar + Sidebar (desktop-first)
  */
@@ -259,8 +259,8 @@ export const createProject = async(projectName, rawArgs = []) => {
     ".qoder/skills",
     ".cursor/rules",
   ];
-  const extraDirs =
-    template === "blank" ? [] : ["src/screens", "src/components"];
+  const extraDirs = ["src/screens"];
+  if (template !== "blank") extraDirs.push("src/components");
   if (template === "sidebar" || template === "adaptive") {
     extraDirs.push("src/components/layouts");
   }
@@ -392,10 +392,25 @@ export const createProject = async(projectName, rawArgs = []) => {
   copyFile(sourceLogo, path.join(projectPath, "assets/logo.png"));
 
   // Generate screens and components according to the chosen template.
+  // Every template starts from the same three routes: a welcome Root, a Home
+  // that describes the framework, and the configured Settings screen. Blank
+  // keeps those routes with minimal copies and no navigation chrome.
   if (template === "blank") {
+    createFile(
+      path.join(projectPath, "src/screens/RootScreen.js"),
+      templates.blankRootScreenJs(),
+    );
+    createFile(
+      path.join(projectPath, "src/screens/HomeScreen.js"),
+      templates.blankHomeScreenJs(),
+    );
+    createFile(
+      path.join(projectPath, "src/screens/index.js"),
+      templates.screensIndexJs("blank"),
+    );
     createFile(path.join(projectPath, "src/app.js"), templates.blankAppJs());
   } else {
-    // All non-blank templates share these three starter screens.
+    // All non-blank templates share these starter screens.
     createFile(
       path.join(projectPath, "src/screens/RootScreen.js"),
       templates.rootScreenJs(),

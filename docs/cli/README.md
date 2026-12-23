@@ -118,17 +118,23 @@ because OTA cannot rewrite the loader inside an installed shell.
 
 ## Project templates
 
-FletBox provides five project templates. The default is **Adaptive**.
+FletBox provides five project templates. The default is **Adaptive**. Every
+template ships the same starter routes — a welcome at `/`, a `Home` that
+describes the framework at `/home`, and the configured Settings at `/ajustes` —
+and they differ in the navigation shell around them.
 
 ### Blank project
 
-Use this when you want to start with only the essential app files:
+Use this when you want the same starter routes with minimal copy and no
+navigation chrome:
 
 ```bash
 flet-box create my-app --blank
 ```
 
-This creates a minimal `src/app.js` where you can build the interface from the beginning.
+It creates a welcome `RootScreen`, a `HomeScreen` that describes FletBox, the
+configured Settings screen (`PreferencesScreen`), and a minimal `src/app.js`
+wiring those three routes.
 
 ### Basic project
 
@@ -165,7 +171,7 @@ flet-box create my-app
 flet-box create my-app --adaptive
 ```
 
-It uses a drawer and bottom navigation on small screens and a sidebar on larger screens. Reserve `--basic`, `--full`, `--blank` or `--sidebar` for a single fixed layout.
+It uses a drawer and bottom navigation on small screens and a sidebar on larger screens. Reserve `--basic`, `--full` or `--sidebar` for a single fixed layout, or `--blank` for the same routes with minimal copy and no navigation chrome.
 
 ## Create a screen
 
@@ -786,7 +792,7 @@ project records what it proved, and the next release cannot rewrite its past.
 | --- | --- |
 | `flet-box create <name>` | Creates the default adaptive project (drawer + bottom bar on phone, sidebar on desktop). |
 | `flet-box create <name> --basic` | Creates a fixed AppBar + Drawer project. |
-| `flet-box create <name> --blank` | Creates a minimal project. |
+| `flet-box create <name> --blank` | Creates a minimal project: same routes and minimal copy, no navigation chrome. |
 | `flet-box create <name> --full` | Creates a project with drawer and bottom navigation. |
 | `flet-box create <name> --sidebar` | Creates a desktop sidebar project. |
 | `flet-box create <name> --adaptive` | Same as the default: a mobile and desktop project. |
