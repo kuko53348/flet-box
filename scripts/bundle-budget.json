@@ -1,10 +1,10 @@
 {
   "framework": {
-    "raw": 757443,
-    "gzip": 236672,
-    "brotli": 196116,
+    "raw": 760070,
+    "gzip": 237445,
+    "brotli": 196926,
     "modules": {
-      "src/widget-factory/translateProps.js": 55572,
+      "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23401,
       "src/widgets/Maps.js": 18739,
       "src/widgets/CodeEditor.js": 16233,
@@ -28,9 +28,9 @@
       "src/navigations/BottomBar.js": 6981,
       "src/widgets/DataTable.js": 6896,
       "src/widgets/Button.js": 6864,
+      "src/widget-factory/assignProps.js": 6712,
       "src/widgets/Calendar.js": 6661,
       "src/widgets/Carousel.js": 6597,
-      "src/widget-factory/assignProps.js": 6528,
       "src/widgets/Tooltip.js": 6521,
       "src/widgets/QRCode.js": 6468,
       "src/navigations/Tabs.js": 6467,
@@ -75,6 +75,7 @@
       "src/tools/actions.js": 3352,
       "src/widgets/InteractiveViewer.js": 3311,
       "src/widgets/ReorderableList.js": 3241,
+      "src/animations/implicit.js": 3240,
       "src/widgets/ListTile.js": 3193,
       "src/widgets/Badge.js": 3168,
       "src/widgets/RangeSlider.js": 3107,
@@ -163,7 +164,6 @@
       "src/utils/uiPrefs.js": 1121,
       "src/widgets/Breadcrumb.js": 1077,
       "src/utils/focusRing.js": 1057,
-      "src/animations/implicit.js": 1049,
       "src/widgets/Stack.js": 1031,
       "src/widgets/Icon.js": 1022,
       "src/widgets/AccordionGroup.js": 1020,
@@ -265,8 +265,8 @@
     }
   },
   "demo": {
-    "raw": 181447,
-    "gzip": 51791,
-    "brotli": 44814
+    "raw": 184074,
+    "gzip": 52583,
+    "brotli": 45413
   }
 }

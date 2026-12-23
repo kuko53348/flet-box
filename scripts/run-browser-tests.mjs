@@ -30,6 +30,8 @@
  */
 
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -112,7 +114,11 @@ if (!puppeteerPath || !browserPath) {
   process.exit(0);
 }
 
-const { default: puppeteer } = await import(join(puppeteerPath, "lib", "esm", "puppeteer", "puppeteer.js"));
+// Resolve the package the way Node does instead of hardcoding one internal
+  // file: the ESM layout changes between puppeteer majors.
+const requireFromPuppeteer = createRequire(join(puppeteerPath, "package.json"));
+const puppeteerEntry = requireFromPuppeteer.resolve("puppeteer");
+const { default: puppeteer } = await import(pathToFileURL(puppeteerEntry).href);
 
 const { port, close } = await startStaticServer(root);
 const base = `http://127.0.0.1:${port}`;

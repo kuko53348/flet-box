@@ -15906,6 +15906,39 @@ async function run() {
     el.remove();
   });
 
+  await t("implicit animations: position and size animate on update", async () => {
+    // The host is parked off-screen and a static box ignores left/top, so the
+    // element must be positioned for a position animation to be observable.
+    const el = W.Container({
+      position: "absolute",
+      width: 100,
+      height: 100,
+      left: 0,
+      top: 0,
+      animatePosition: { duration: 260, curve: "easeOut" },
+      animateSize: { duration: 260, curve: "easeOut" },
+    });
+    mount(el);
+    await wait(50);
+    const read = () => {
+      const rect = el.getBoundingClientRect();
+      return { left: rect.left, top: rect.top, width: el.offsetWidth, height: el.offsetHeight };
+    };
+    const start = read();
+    ok(start.width === 100 && start.height === 100, `start size was ${start.width}×${start.height}`);
+    el.update({ left: 24, top: 36, width: 200, height: 120 });
+    await wait(120);
+    const mid = read();
+    ok(mid.left > start.left && mid.left < start.left + 24, `position did not interpolate (left ${mid.left})`);
+    ok(mid.top > start.top && mid.top < start.top + 36, `position did not interpolate (top ${mid.top})`);
+    ok(mid.width > 100 && mid.width < 200, `size did not interpolate (width ${mid.width})`);
+    await wait(500);
+    const end = read();
+    ok(Math.abs(end.left - start.left - 24) < 2 && Math.abs(end.top - start.top - 36) < 2, `position did not land (${JSON.stringify(end)} vs ${JSON.stringify(start)})`);
+    ok(Math.abs(end.width - 200) < 2 && Math.abs(end.height - 120) < 2, `size did not land (${end.width}×${end.height})`);
+    el.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

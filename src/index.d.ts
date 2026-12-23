@@ -458,6 +458,10 @@ declare module 'flet-box' {
     animateRotation?: number | { duration?: number; curve?: string } | null;
     /** Animate changes to `offset` from the current translation (Flet `animate_offset`). */
     animateOffset?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `left`/`top` from the current position (Flet `animate_position`). */
+    animatePosition?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `width`/`height` from the current size (Flet `animate_size`). */
+    animateSize?: number | { duration?: number; curve?: string } | null;
     ref?: (widget: Widget) => void;
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */

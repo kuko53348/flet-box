@@ -9596,6 +9596,13 @@
       "Container({ opacity: 0.2, scale: \"1\", animateOpacity: { duration: 260, curve: \"easeOut\" }, animateScale: { duration: 260, curve: \"easeOut\" }, child: Text({ text: \"Implicit\" }) })"
     ]
   },
+  "FletBox widgets ImplicitAnimation.motion": {
+    "prefix": "ImplicitAnimation.motion",
+    "description": "Make a FletBox widgets ImplicitAnimation.motion widget",
+    "body": [
+      "Container({ rotate: \"0rad\", offset: [0, 0], left: 0, top: 0, width: 100, height: 100, animateRotation: 400, animateOffset: 400, animatePosition: 400, animateSize: 400 })"
+    ]
+  },
   "FletBox widgets JoinedGroup.basic": {
     "prefix": "JoinedGroup.basic",
     "description": "Make a FletBox widgets JoinedGroup.basic widget",

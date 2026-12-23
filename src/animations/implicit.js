@@ -79,6 +79,45 @@ const animateCssRotate = (widget, fromRad, toRad, duration, curve) => {
   requestAnimationFrame(step);
 };
 
+// Length resolution for position/size targets. A computed style is always px;
+// a prop is in framework units (numbers become rem, px is a framework pixel),
+// so both sides meet in px before the shared animation engine interpolates.
+const rootPx = () => {
+  if (typeof document === "undefined" || !document.documentElement) return 16;
+  const size = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  return Number.isFinite(size) && size > 0 ? size : 16;
+};
+
+const lengthToPx = (value, root) => {
+  if (value == null) return null;
+  if (typeof value === "number") return (value / 16) * root;
+  const text = String(value).trim();
+  const num = parseFloat(text);
+  if (!Number.isFinite(num)) return null;
+  if (text.endsWith("rem")) return num * root;
+  if (text.endsWith("px")) return num;
+  if (text.endsWith("%")) return null;
+  if (/^-?\d+(?:\.\d+)?$/.test(text)) return (num / 16) * root;
+  return null;
+};
+
+const computedPx = (widget, property) => {
+  const value = parseFloat(getComputedStyle(widget)[property]);
+  return Number.isFinite(value) ? value : null;
+};
+
+// One property through the shared animation engine: it cancels a loop already
+// driving that property, honours reduced motion and eases with the framework's
+// curves. Returns true when the animation started.
+const animateLength = (widget, property, previousValue, nextValue, duration, curve) => {
+  const root = rootPx();
+  const from = computedPx(widget, property) ?? lengthToPx(previousValue, root);
+  const to = lengthToPx(nextValue, root);
+  if (from == null || to == null || !changed(from, to)) return false;
+  animate(widget, property, `${from}px`, `${to}px`, duration, curve);
+  return true;
+};
+
 const animateCssOffset = (widget, from, to, duration, curve) => {
   const start = performance.now();
   const ease = resolveEasing(curve);
@@ -149,7 +188,9 @@ export const applyImplicitAnimations = (widget, previous, next) => {
   const scaleAnimation = specFor(next, previous, "animateScale");
   const rotateAnimation = specFor(next, previous, "animateRotation");
   const offsetAnimation = specFor(next, previous, "animateOffset");
-  if (!opacityAnimation && !scaleAnimation && !rotateAnimation && !offsetAnimation) return;
+  const positionAnimation = specFor(next, previous, "animatePosition");
+  const sizeAnimation = specFor(next, previous, "animateSize");
+  if (!opacityAnimation && !scaleAnimation && !rotateAnimation && !offsetAnimation && !positionAnimation && !sizeAnimation) return;
 
   const previousOpacity = previous.opacity === undefined ? 1 : Number(previous.opacity);
   const nextOpacity = next.opacity === undefined ? previousOpacity : Number(next.opacity);
@@ -195,5 +236,15 @@ export const applyImplicitAnimations = (widget, previous, next) => {
       motionDuration(offsetAnimation.duration),
       offsetAnimation.curve,
     );
+  }
+
+  if (positionAnimation) {
+    animateLength(widget, "left", previous.left, next.left ?? previous.left, positionAnimation.duration, positionAnimation.curve);
+    animateLength(widget, "top", previous.top, next.top ?? previous.top, positionAnimation.duration, positionAnimation.curve);
+  }
+
+  if (sizeAnimation) {
+    animateLength(widget, "width", previous.width, next.width ?? previous.width, sizeAnimation.duration, sizeAnimation.curve);
+    animateLength(widget, "height", previous.height, next.height ?? previous.height, sizeAnimation.duration, sizeAnimation.curve);
   }
 };
