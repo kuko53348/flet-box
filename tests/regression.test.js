@@ -15499,6 +15499,20 @@ async function run() {
     host.remove();
   });
 
+  await t("Calendar: roving tabindex keeps one day tab stop", async () => {
+    const { Calendar } = await import("../src/widgets/Calendar.js");
+    const cal = mount(Calendar({ value: "2026-12-15" }));
+    await wait(200);
+    const days = [...cal.querySelectorAll("[data-date]")];
+    ok(days.length > 10, `expected many day cells, found ${days.length}`);
+    const tab0 = days.filter((d) => d.tabIndex === 0).length;
+    ok(tab0 === 1, `expected exactly one tabIndex 0 day, found ${tab0}`);
+    ok(days.every((d) => d.tabIndex === 0 || d.tabIndex === -1), "a day has an unexpected tabIndex");
+    const selected = cal.querySelector('[data-date="2026-12-15"]');
+    ok(selected && selected.tabIndex === 0, "the selected day is not the tab stop");
+    cal.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
