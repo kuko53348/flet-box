@@ -7509,18 +7509,26 @@ async function run() {
     const pin = map.querySelector('button[aria-label="Coche · 0°"]');
     ok(pin, "the vehicle pin was not built");
     map.setMarker({ id: "car", position: [10, 20], label: "Coche · 90°", rotation: 90 });
-    await wait(60);
+    // setMarker schedules a render; the fixed 60 ms can land before the pin
+    // repaints under full-suite load, so wait for the observable caption.
+    const restated = await waitFor(() => {
+      const current = Array.from(pin.querySelectorAll("span")).find((s) => s.textContent);
+      return current?.textContent === "Coche · 90°" &&
+        pin.getAttribute("aria-label") === "Coche · 90°" &&
+        pin.title === "Coche · 90°";
+    }, 2000);
+    ok(restated, "setMarker() did not restate the caption/aria/title");
     const caption = Array.from(pin.querySelectorAll("span")).find((s) => s.textContent);
-    ok(caption.textContent === "Coche · 90°", `the drop turned but the caption still reads ${caption.textContent}`);
+    ok(caption?.textContent === "Coche · 90°", `the drop turned but the caption still reads ${caption?.textContent}`);
     ok(pin.getAttribute("aria-label") === "Coche · 90°", `screen readers still hear ${pin.getAttribute("aria-label")}`);
     ok(pin.title === "Coche · 90°", `the tooltip still says ${pin.title}`);
 
     map.setMarker({ id: "car", position: [10, 20] });
-    await wait(60);
-    ok(
-      !Array.from(pin.querySelectorAll("span")).find((s) => s.textContent),
-      "the caption survived a marker that lost its label",
-    );
+    const labelLess = await waitFor(() => {
+      const current = Array.from(pin.querySelectorAll("span")).find((s) => s.textContent);
+      return !current && pin.getAttribute("aria-label") === "Map marker";
+    }, 2000);
+    ok(labelLess, "the caption survived a marker that lost its label");
     ok(pin.getAttribute("aria-label") === "Map marker", `a label-less pin is named ${pin.getAttribute("aria-label")}`);
     ok(map.querySelectorAll("button").length === 3, `${map.querySelectorAll("button").length} buttons: restating a label built a second pin`);
   });
@@ -9659,6 +9667,25 @@ async function run() {
     const unselBg = getComputedStyle(btns[0]).backgroundColor;
     ok(selBg !== "rgba(0, 0, 0, 0)" && selBg !== "transparent", `selected segment is transparent ("${selBg}")`);
     ok(selBg !== unselBg, "selected and unselected segments paint the same plate");
+    group.remove();
+  });
+
+  await t("ButtonGroup: showSelectedIcon swaps in the selected item's icon", () => {
+    const group = mount(W.ButtonGroup({
+      value: "mid",
+      showSelectedIcon: true,
+      items: [
+        { value: "a", label: "A", icon: "edit" },
+        { value: "mid", label: "Mid", icon: "edit", selectedIcon: "check" },
+        { value: "c", label: "C", icon: "star" },
+      ],
+    }));
+    const btns = [...group.querySelectorAll("button")];
+    ok(btns.length === 3, `expected 3 segments, got ${btns.length}`);
+    const iconOf = (btn) => btn.querySelector(".material-icons")?.textContent || "";
+    ok(iconOf(btns[0]) === "edit", `first segment lost its icon ("${iconOf(btns[0])}")`);
+    ok(iconOf(btns[1]) === "check", `selected segment did not use selectedIcon ("${iconOf(btns[1])}")`);
+    ok(iconOf(btns[2]) === "star", `third segment lost its icon ("${iconOf(btns[2])}")`);
     group.remove();
   });
 

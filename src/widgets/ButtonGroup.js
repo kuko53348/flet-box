@@ -61,6 +61,7 @@ export const ButtonGroup = (props = {}) => {
   let btnSize = size;
   let labelSize = textSize;
   let off = disabled;
+  let showSelectedIcon = props.showSelectedIcon === true;
 
   const radiusFor = (index) => {
     if (!isJoined || choices.length === 1) return OUTER_RADIUS;
@@ -89,7 +90,7 @@ export const ButtonGroup = (props = {}) => {
       const selected = item.value === current;
       const button = Button({
         text: item.label || "",
-        icon: item.icon,
+        icon: selected && showSelectedIcon && item.selectedIcon ? item.selectedIcon : item.icon,
         variant: selected ? "filled" : "outlined",
         width: "100%",
         height: btnSize,
@@ -173,8 +174,9 @@ export const ButtonGroup = (props = {}) => {
     rebuild();
   };
 
-  composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label", "onChange"], (next) => {
+  composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label", "onChange", "showSelectedIcon"], (next) => {
     if (next.onChange !== undefined) changeHandler = next.onChange;
+    if (next.showSelectedIcon !== undefined) showSelectedIcon = Boolean(next.showSelectedIcon);
     if (next.label !== undefined) group.setAttribute("aria-label", next.label);
     if (next.value !== undefined) current = next.value;
     if (next.items !== undefined) choices = next.items;
@@ -188,7 +190,8 @@ export const ButtonGroup = (props = {}) => {
       next.joined !== undefined ||
       next.size !== undefined ||
       next.textSize !== undefined ||
-      next.disabled !== undefined
+      next.disabled !== undefined ||
+      next.showSelectedIcon !== undefined
     ) {
       rebuild();
     }

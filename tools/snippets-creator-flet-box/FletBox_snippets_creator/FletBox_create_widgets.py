@@ -1013,6 +1013,7 @@ GridView({
 'BlurContainer.basic': 'BlurContainer({ bgBlur: 8, bgImage: "/hero.jpg", borderRadius: 16, child: Text({ text: "Sharp over a blurred photo" }) })',
 'BlurContainer.frosted': 'BlurContainer({ backdropBlur: 12, borderRadius: 16, child: Text({ text: "Frosted glass, no image needed" }) })',
 'ButtonGroup.basic': 'ButtonGroup({ items: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }], value: "week" })',
+'ButtonGroup.selectedIcon': 'ButtonGroup({ value: "mid", showSelectedIcon: true, items: [{ value: "a", label: "A", icon: "edit" }, { value: "mid", label: "Mid", icon: "edit", selectedIcon: "check" }, { value: "c", label: "C", icon: "star" }] })',
 'JoinedGroup.basic': '''JoinedGroup({
     joined: true,
     grow: false,

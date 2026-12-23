@@ -2303,6 +2303,13 @@
       "ButtonGroup({ items: [{ value: \"day\", label: \"Day\" }, { value: \"week\", label: \"Week\" }], value: \"week\" })"
     ]
   },
+  "FletBox widgets ButtonGroup.selectedIcon": {
+    "prefix": "ButtonGroup.selectedIcon",
+    "description": "Make a FletBox widgets ButtonGroup.selectedIcon widget",
+    "body": [
+      "ButtonGroup({ value: \"mid\", showSelectedIcon: true, items: [{ value: \"a\", label: \"A\", icon: \"edit\" }, { value: \"mid\", label: \"Mid\", icon: \"edit\", selectedIcon: \"check\" }, { value: \"c\", label: \"C\", icon: \"star\" }] })"
+    ]
+  },
   "FletBox widgets JoinedGroup.basic": {
     "prefix": "JoinedGroup.basic",
     "description": "Make a FletBox widgets JoinedGroup.basic widget",

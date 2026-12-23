@@ -3803,6 +3803,7 @@ declare module 'flet-box' {
     value: string;
     label?: string;
     icon?: string;
+    selectedIcon?: string;
     ariaLabel?: string;
     disabled?: boolean;
   }
@@ -3811,6 +3812,7 @@ declare module 'flet-box' {
     value?: string;
     onChange?: (value: string, item: ButtonGroupItem) => void;
     joined?: boolean;
+    showSelectedIcon?: boolean;
     size?: number;
     textSize?: number;
     label?: string;
