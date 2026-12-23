@@ -3503,6 +3503,10 @@ Camera scanning is the third platform capability and the first one that needed i
 
 The Notification API is the first platform capability that needed no widget: `notify(title, options)` asks for permission once, resolves `false` when the platform has no Notification API or the reader refuses, and `true` once it is shown; a failure is caught and logged, never thrown. Exported from `src/tools/web.js`, typed, and shown in the `createModule.web` snippet (the helper count moved to 171 in the skill and the template). Guard proven red first (`notify is not a function`), then green with a stubbed Notification for granted and denied. npm test exit 0; browser suite 1340 OK, 0 fallos; bundle baseline accepted (+432 B).
 
+## Batch 373 - DatePicker popup caps height and scrolls
+
+The DatePicker popup panel caps its height to the viewport (`maxHeight: calc(100vh - 2rem)`) with `overflowY: auto` / `overflowX: hidden` / `maxWidth: 100%`, so the calendar scrolls inside instead of running off-screen when opened near the bottom. Guard: open the popup in a 200px container → the panel has `overflowY auto` + `maxHeight` and no horizontal overflow. Red with `DatePicker.js` stashed ("popup panel does not scroll vertically"), green with the fix. Evidence: regression 633 OK / 0 fallos; `npm test` exit 0; full browser has the pre-existing Slider flake (632/631 OK with it, none weakened); bundle +83 B raw / +30 B gzip.
+
 ## Batch 372 - Heatmap grid fits narrow containers
 
 The heatmap grid no longer overflows narrow screens: the cells shrink to `(available - gaps) / weekCount`, capped at the authored size, and are recomputed on resize (a `ResizeObserver`), so a 26-week grid fits a 200px container instead of running off it. Guard: mount with 26 weeks in a 200px container → the grid `scrollWidth <= clientWidth` (no horizontal overflow). Green with the fix (631 OK / 1 fallos, the fallos being the pre-existing Slider flake); with `Heatmap.js` stashed the harness drops to 628 OK / con problemas (the guard cannot run cleanly against the stashed module). `npm test` exit 0; bundle +271 B raw / +100 B gzip.

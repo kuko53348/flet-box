@@ -112,6 +112,12 @@ export const DatePicker = (props = {}) => {
     zIndex: 20,
     display: "none",
     padding: 8,
+    maxWidth: "100%",
+    // The calendar is tall; cap it to the viewport and scroll inside instead
+    // of running off the screen when opened near the bottom.
+    maxHeight: "calc(100vh - 2rem)",
+    overflowY: "auto",
+    overflowX: "hidden",
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderStyle: "solid",

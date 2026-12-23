@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 751585,
-    "gzip": 234710,
-    "brotli": 194520,
+    "raw": 751668,
+    "gzip": 234740,
+    "brotli": 194837,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23401,
@@ -117,11 +117,11 @@
       "src/widgets/KanbanBoard.js": 2044,
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,
+      "src/widgets/DatePicker.js": 1980,
       "src/widgets/NumberInput.js": 1965,
       "src/services/errorModal.js": 1953,
       "src/widgets/OTP.js": 1948,
       "src/widgets/RadioGroup.js": 1923,
-      "src/widgets/DatePicker.js": 1897,
       "src/widgets/GestureDetector.js": 1885,
       "src/widgets/FunnelChart.js": 1860,
       "src/utils/TextInputValidator.js": 1847,

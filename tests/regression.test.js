@@ -15548,6 +15548,26 @@ async function run() {
     host.remove();
   });
 
+  await t("DatePicker: popup caps height and scrolls instead of overflowing", async () => {
+    const { DatePicker } = await import("../src/widgets/DatePicker.js");
+    const host = document.createElement("div");
+    host.style.width = "200px";
+    host.style.overflow = "hidden";
+    document.body.appendChild(host);
+    const dp = mount(DatePicker({}), host);
+    await wait(150);
+    dp.open();
+    await wait(150);
+    const panel = [...dp.children].find((el) => el.style.display === "block" && el.style.position === "absolute");
+    ok(panel, "popup panel not visible after open");
+    ok(panel.style.overflowY === "auto", "popup panel does not scroll vertically");
+    ok(panel.style.maxHeight, "popup panel has no maxHeight (can run off-screen)");
+    ok(panel.scrollWidth <= panel.clientWidth + 1, `popup overflows horizontally by ${panel.scrollWidth - panel.clientWidth}px`);
+    dp.close();
+    dp.remove();
+    host.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
