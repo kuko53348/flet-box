@@ -15427,6 +15427,36 @@ async function run() {
   // before it is observable. The source attempts were reverted pending a
   // proving test.
 
+  await t("ContextMenu: keyboard trigger and arrow navigation", async () => {
+    const menu = mount(W.ContextMenu({
+      child: W.Text({ text: "Long press or right click" }),
+      items: [
+        { label: "Open", onPress: () => { presses += 1; } },
+        { label: "Rename", onPress: () => { presses += 1; } },
+        { label: "Delete", onPress: () => { presses += 1; } },
+      ],
+    }));
+    await wait(150);
+    let presses = 0;
+    const root = menu;
+    ok(root.tabIndex === 0, "trigger not focusable");
+    root.focus();
+    root.dispatchEvent(new KeyboardEvent("keydown", { key: "F10", shiftKey: true, bubbles: true }));
+    await wait(150);
+    const panel = document.querySelector("[data-fb-context-menu]");
+    ok(panel, "menu did not open on Shift+F10");
+    const buttons = [...panel.querySelectorAll("button")];
+    ok(buttons.length >= 3, `expected 3 items, found ${buttons.length}`);
+    ok(document.activeElement === buttons[0], "first item not focused");
+    buttons[0].dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true }));
+    await wait(50);
+    ok(document.activeElement === buttons[1], "ArrowDown did not move to the next item");
+    panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await wait(100);
+    ok(!document.querySelector("[data-fb-context-menu]"), "Escape did not close the menu");
+    menu.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

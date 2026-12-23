@@ -131,6 +131,20 @@ export const ContextMenu = (props = {}) => {
     // The panel takes the keyboard, so it gives it back: one scope, shared.
     releaseFocus = trapFocus(panel);
     panel.querySelector("button")?.focus();
+    // Arrow/Home/End move inside the open menu; the trap keeps focus inside.
+    panel.addEventListener("keydown", (event) => {
+      const buttons = [...panel.querySelectorAll("button")];
+      if (!buttons.length) return;
+      const current = buttons.indexOf(document.activeElement);
+      let next = current;
+      if (event.key === "ArrowDown") next = (current + 1) % buttons.length;
+      else if (event.key === "ArrowUp") next = (current - 1 + buttons.length) % buttons.length;
+      else if (event.key === "Home") next = 0;
+      else if (event.key === "End") next = buttons.length - 1;
+      else return;
+      event.preventDefault();
+      buttons[next]?.focus();
+    });
   };
 
   const root = WidgetFactory({
@@ -142,6 +156,18 @@ export const ContextMenu = (props = {}) => {
     },
     child,
     ...rest,
+  });
+  // The trigger is focusable and opens the menu with Shift+F10 / the
+  // ContextMenu key, matching the platform's context-key convention.
+  root.tabIndex = 0;
+  root.setAttribute("role", "button");
+  root.setAttribute("aria-haspopup", "menu");
+  root.addEventListener("keydown", (event) => {
+    if ((event.shiftKey && event.key === "F10") || event.key === "ContextMenu") {
+      event.preventDefault();
+      const r = root.getBoundingClientRect();
+      open(r.left + r.width / 2, r.top + r.height / 2);
+    }
   });
 
   root.open = open;

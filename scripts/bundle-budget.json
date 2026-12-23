@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 749668,
-    "gzip": 234209,
-    "brotli": 194236,
+    "raw": 750267,
+    "gzip": 234364,
+    "brotli": 194425,
     "modules": {
       "src/widget-factory/translateProps.js": 55386,
       "src/widgets/Markdown.js": 23403,
@@ -100,6 +100,7 @@
       "src/animations/motion.js": 2458,
       "src/widgets/TransferList.js": 2399,
       "src/widgets/ButtonGroup.js": 2373,
+      "src/widgets/ContextMenu.js": 2362,
       "src/utils/errorBoundary.js": 2358,
       "src/widgets/SignaturePad.js": 2350,
       "src/utils/colors.js": 2324,
@@ -130,7 +131,6 @@
       "src/widget-factory/lifecycle.js": 1798,
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1779,
-      "src/widgets/ContextMenu.js": 1763,
       "src/widgets/Popover.js": 1758,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
