@@ -89,6 +89,7 @@ export const Heatmap = (props = {}) => {
   let label = labelProp;
   let selectHandler = onSelect;
   let fitCells = null;
+  let fitRaf = 0;
 
   let current = {
     values: normalizeData(data),
@@ -127,6 +128,10 @@ export const Heatmap = (props = {}) => {
   };
 
   const paint = () => {
+    if (fitRaf) {
+      cancelAnimationFrame(fitRaf);
+      fitRaf = 0;
+    }
     const values = current.values;
     const max = Math.max(0, ...values.values());
     // Grid ends at `end`, starts on the first weekday `weeks` columns back.
@@ -207,18 +212,25 @@ export const Heatmap = (props = {}) => {
     // screens: the cell shrinks to (available - gaps) / weekCount, capped at
     // the authored size. Recomputed on resize.
     fitCells = () => {
-      // Read the container, never the grid: after shrinking, the grid's own
-      // width is the shrunk size and the grid could never grow back.
-      const avail = root.clientWidth || grid.clientWidth || 0;
-      if (!avail) return;
-      const computed = Math.max(6, Math.min(cell, Math.floor((avail - (weekCount - 1) * gap) / weekCount)));
-      grid.style.gridTemplateRows = `repeat(7, ${toREM(computed)})`;
-      [...grid.children].forEach((c) => {
-        c.style.width = toREM(computed);
-        c.style.height = toREM(computed);
-      });
-      monthLabels.forEach(({ el, week }) => {
-        el.style.left = toREM(week * (computed + gap));
+      if (fitRaf) cancelAnimationFrame(fitRaf);
+      // Apply outside the ResizeObserver callback (next frame): changing the
+      // cells inside the callback made the root's height move in the same
+      // delivery and Chrome reported a ResizeObserver loop error at narrow widths.
+      fitRaf = requestAnimationFrame(() => {
+        fitRaf = 0;
+        // Read the container, never the grid: after shrinking, the grid's own
+        // width is the shrunk size and the grid could never grow back.
+        const avail = root.clientWidth || grid.clientWidth || 0;
+        if (!avail) return;
+        const computed = Math.max(6, Math.min(cell, Math.floor((avail - (weekCount - 1) * gap) / weekCount)));
+        grid.style.gridTemplateRows = `repeat(7, ${toREM(computed)})`;
+        [...grid.children].forEach((c) => {
+          c.style.width = toREM(computed);
+          c.style.height = toREM(computed);
+        });
+        monthLabels.forEach(({ el, week }) => {
+          el.style.left = toREM(week * (computed + gap));
+        });
       });
     };
     fitCells();
@@ -266,7 +278,13 @@ export const Heatmap = (props = {}) => {
   const stopWatchingResize = watchResize(root, () => {
     if (fitCells) fitCells();
   });
-  root.onUnmount(stopWatchingResize);
+  root.onUnmount(() => {
+    stopWatchingResize();
+    if (fitRaf) {
+      cancelAnimationFrame(fitRaf);
+      fitRaf = 0;
+    }
+  });
   paint();
 
   composeUpdate(root, ["data", "color", "cellSize", "weeks", "endDate", "firstDayOfWeek", "locale", "showMonthLabels", "showLegend", "onSelect", "label"], (next) => {

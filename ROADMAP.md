@@ -4307,3 +4307,10 @@ Guards proven red first:
 
 Then green: regression `682 OK · 0 fallos`; `npm test` exit 0; full browser suite `1514 OK · 0 fallos` (smoke 134, runtime contract 238); visual baseline passes. Docs regenerated (119 widget pages, 1534 snippets); bundle baseline accepted (+4,335 B).
 
+
+## Batch 402 - 2026-12-24: Heatmap fits outside the resize callback (no ResizeObserver loop at 180 px)
+
+The chart parity audit at 180 px caught a real browser error from Heatmap: its shared `watchResize` callback resized the cells synchronously, which changed the root height in the same delivery and Chrome reported "ResizeObserver loop completed with undelivered notifications". `Heatmap.fitCells()` now coalesces into one `requestAnimationFrame` (cancelled on repaint and on unmount), so the cell fit lands outside the observer callback. The audit of all 16 chart designs at 180 px and 1280 px now reports `consoleErrors: []`, `sections: 32`, `failures: []`.
+
+Green: regression `682 OK · 0 fallos`; `npm test` exit 0; full browser suite `1514 OK · 0 fallos`; visual baseline passes; bundle baseline accepted (+140 B).
+
