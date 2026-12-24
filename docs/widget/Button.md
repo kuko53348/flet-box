@@ -24,12 +24,12 @@ const save = Button({
 | --- | --- | --- |
 | `text` | `string` | Visible text content. |
 | `onPress` | `() => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
-| `variant` | `'filled' \| 'tonal' \| 'outlined' \| 'text'` | Visual variation or style preset. |
+| `variant` | `Adaptive<'filled' \| 'tonal' \| 'outlined' \| 'text'>` | Visual variation or style preset. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
 | `gradient` | `string` | CSS gradient used as the fill. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `textColor` | `Color` | Color of the button label. |
-| `size` | `'small' \| 'medium' \| 'large'` | Overall size preset or pixel value, depending on the widget. |
+| `size` | `Adaptive<'small' \| 'medium' \| 'large'>` | Overall size preset or pixel value, depending on the widget. |
 | `fullWidth` | `boolean` | Stretches the widget to the full width of its parent. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
 | `elevation` | `number` | Shadow depth, from 0 to 4. |
@@ -461,6 +461,7 @@ const checkout = Button({
 ## Behavior
 
 - Size presets control padding, font size, and icon size (they apply live through update); `fullWidth` stretches the button to 100%.
+- With adaptive on (the default), `size` and `variant` accept breakpoint maps such as `{ xs: "small", md: "large" }` and repaint live when the window crosses a step.
 - `onPress` receives no arguments and is wired to the native click; `elevation` picks a shadow level.
 - The label is one line. A longer `text` is ellipsized instead of wrapped, so a fixed-height pill keeps its shape and the words never run through the rounded ends; the full string stays the accessible name. A block of copy that needs to wrap belongs in a card or a list tile, not in a button.
 

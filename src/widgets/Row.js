@@ -10,14 +10,17 @@ import { BREAKPOINT_NAMES, currentBreakpoint, onBreakpointChange } from "../tool
 
 /**
  * One span or column count: a number, or a map resolved from the current
- * breakpoint down to the nearest smaller one that names it.
+ * breakpoint down to the nearest smaller one that names it. With
+ * `adaptive: false` a map is refused and the fallback is used instead.
  *
  * @param {number|Object} value
  * @param {number} fallback
+ * @param {boolean} [adaptive=true]
  * @returns {number}
  */
-const resolveStep = (value, fallback) => {
+const resolveStep = (value, fallback, adaptive = true) => {
   if (value && typeof value === "object" && !Array.isArray(value)) {
+    if (!adaptive) return fallback;
     const name = currentBreakpoint();
     for (let index = BREAKPOINT_NAMES.indexOf(name); index >= 0; index--) {
       const key = BREAKPOINT_NAMES[index];
@@ -89,10 +92,13 @@ export const Row = (props = {}, childrenArg) => {
   let columnSpec = columns;
   let gutter = gap;
   let items = initialChildren;
+  // Adaptive is on by default: `adaptive: false` keeps plain values and
+  // refuses breakpoint maps, matching the engine's contract.
+  const adaptiveOn = rest.adaptive !== false;
 
   /** Lays each child at its span of the current column count. */
   const layout = () => {
-    const total = Math.max(1, Math.floor(resolveStep(columnSpec, 1)));
+    const total = Math.max(1, Math.floor(resolveStep(columnSpec, 1, adaptiveOn)));
     while (row.firstChild) row.removeChild(row.firstChild);
     const spacing = Math.max(0, Number(gutter) || 0);
     row.style.flexWrap = "wrap";
@@ -102,7 +108,7 @@ export const Row = (props = {}, childrenArg) => {
     items.forEach((item) => {
       if (!item || item.nodeType !== 1) return;
       const col = item._originalProps ? item._originalProps.col : undefined;
-      const span = Math.min(total, Math.max(1, Math.floor(resolveStep(col, 1))));
+      const span = Math.min(total, Math.max(1, Math.floor(resolveStep(col, 1, adaptiveOn))));
       row.appendChild(
         WidgetFactory({
           tag: "div",

@@ -9,7 +9,6 @@ import { Drawer } from "./Drawer.js";
 import { DrawerItem } from "./DrawerItem.js";
 import { BottomBar } from "./BottomBar.js";
 import { Column } from "../widgets/Column.js";
-import { atLeast } from "../tools/breakpoints.js";
 import { getCurrentPath } from "./Router.js";
 import { shellNav } from "./shellNav.js";
 
@@ -18,8 +17,11 @@ import { shellNav } from "./shellNav.js";
  *
  * `nav` is the only navigation model: `shellNav` marks the active entry once
  * and this composes the four bars from it (drawer, sidebar on a wide screen,
- * bottom bar on a narrow one, app bar with the brand or title). Every bar can
- * still be overridden by passing the corresponding Scaffold prop.
+ * bottom bar on a narrow one, app bar with the brand or title). Both the
+ * sidebar and the bottom bar are handed to `Scaffold`, whose `adaptiveNav`
+ * default shows exactly one at a time and switches live when the window
+ * crosses `navBreakpoint` (md by default). Every bar can still be overridden
+ * by passing the corresponding Scaffold prop.
  *
  * @param {Object} [props] - The Scaffold props, plus:
  * @param {Array<{ icon?: string, label?: string, path?: string }>} [props.nav=[]]
@@ -41,8 +43,6 @@ export const AppShell = (props = {}) => {
     ...rest
   } = props;
 
-  // The breakpoint table, not a device guess: md is the line Scaffold uses.
-  const wide = atLeast("md");
   const shell = shellNav(nav, { activePath: getCurrentPath() });
   const validActions = Array.isArray(actions)
     ? actions.filter((action) => action instanceof HTMLElement)
@@ -58,14 +58,15 @@ export const AppShell = (props = {}) => {
       ...(validActions.length ? { actions: validActions } : null),
     }),
     drawer: Drawer({ body: shell.drawerItems.map(itemFor) }),
-    bottomBar: wide ? null : BottomBar({ items: shell.bottomBarItems, useRouter: true }),
-    leftNavBar: wide
-      ? Column({
-          width: "100%",
-          gap: 4,
-          children: shell.sidebarItems.map(itemFor),
-        })
-      : null,
+    // Both are always handed over: Scaffold.adaptiveNav (default true) shows
+    // the sidebar from navBreakpoint up and the bottom bar below it, and
+    // subscribes to breakpoint changes so rotating or resizing switches live.
+    bottomBar: BottomBar({ items: shell.bottomBarItems, useRouter: true }),
+    leftNavBar: Column({
+      width: "100%",
+      gap: 4,
+      children: shell.sidebarItems.map(itemFor),
+    }),
     leftNavBarWidth: navWidth,
     ...rest,
   });

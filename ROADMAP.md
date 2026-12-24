@@ -4155,3 +4155,26 @@ The full per-app table lives in Appendix D under "Re-auditoría · 2026-12-23 (d
 - **5 requieren código/plugin nativo o SDK de plataforma**: `admob-ads` (SDK/ID real), `native-apis` (jnius/pyobjus), `phone-sensors` (enumeración de sensores Android; magnetómetro/barómetro ya tienen API web cuando el navegador las expone), `text-to-speech` (TTS nativo de Android; `speak()` cubre speechSynthesis), `wallpaper-maker` (fijar fondo de pantalla).
 
 `flip-cards-fletbox` is excluded because it is already a FletBox port. This closes every framework-level gap the showcase audit named; what remains is app/model/native code, not a missing FletBox API.
+
+## Batch 396 - 2026-12-23: the framework adapts to every screen by default
+
+The engine already resolved breakpoint maps by default (`adaptive !== false`), but several widget-owned props and the shell still read the window once at construction, so a screen built on one width did not follow a resize or rotation. Fixed:
+
+- **`AppShell` is live-adaptive**: it now always hands both `bottomBar` and `leftNavBar` to `Scaffold`, whose `adaptiveNav` default shows the sidebar from `navBreakpoint` (md = 768 by default) up and the bottom bar below it and subscribes to breakpoint crossings. Before, `AppShell` computed `atLeast("md")` once at construction and stayed in that shape forever. The drawer stays available through the auto-wired AppBar menu icon.
+- **`GridView` and virtual `ListView` follow `columns`/`crossAxisCount` maps on crossings**: the CSS grid re-applies `gridTemplateColumns` on every breakpoint change, and the virtual grid recomputes `cols`, clears its row cache and repaints. `adaptive: false` keeps the fallback column count fixed. Before, `{ xs: 1, md: 3 }` resolved once and stayed at the construction width.
+- **`Row` honours `adaptive: false`**: plain numbers still work, but a breakpoint map on `columns` or a child's `col` is refused and the fallback span is used, matching the engine's documented contract. The default stays adaptive.
+- **`Button` resolves its own `size` and `variant` maps**: `Button({ size: { xs: "small", md: "large" }, variant: { xs: "tonal", md: "filled" } })` paints the right preset at construction and repaints live on a crossing; explicit `update({ size })`/`update({ variant })` still wins and updates the map source. The size preset variable is now refreshed on update too (it used to keep the construction icon size).
+- **Types and docs**: `ButtonProps.size`/`variant`, `ListViewProps.crossAxisCount` and `GridViewProps.columns`/`crossAxisCount` now read `Adaptive<…>`; `docs/widget/COMMON_PROPS.md` lists which widget-owned props follow maps; Button/GridView generated docs updated (115 pages).
+
+**Default app audit (real browser):** the `flet-box create` default adaptive project was served and loaded at 320, 375, 560, 768, 1024, 1280 and 1440 px on all five starter routes (`/`, `/home`, `/ajustes`, `/about`, `/profile`): 35 loads, all with `document.scrollWidth === window.innerWidth` (no horizontal overflow), no page errors, and the expected shell switch (drawer + bottom bar below 1024, sidebar from 1024). The generated project also passes `flet-box verify --no-tests` with 0 errors.
+
+Guards proven red first:
+
+```text
+❌ engine and Row: adaptive maps resolve at all five breakpoints and adaptive:false opts out — md: adaptive:false row gave "50%"
+❌ GridView and virtual ListView follow breakpoint crossings for their columns map — grid at 1200: "repeat(1, minmax(0px, 1fr))"
+❌ AppShell switches sidebar and bottom bar live across the md breakpoint — no bottom bar in the shell
+❌ Button: size and variant breakpoint maps resolve at every step and repaint live — small at 400 gave 0.875rem
+```
+
+Then green: regression `667 OK · 0 fallos`; `npm test` exit 0; full browser suite `1487 OK · 0 fallos`. The helper count is unchanged (181) because no new package exports were added.

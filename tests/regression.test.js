@@ -16598,6 +16598,211 @@ async function run() {
     }
   });
 
+  await t("engine and Row: adaptive maps resolve at all five breakpoints and adaptive:false opts out", () => {
+    const cases = [
+      [0, "xs", 4, 1, 1],
+      [560, "sm", 8, 2, 1],
+      [768, "md", 12, 3, 2],
+      [1024, "lg", 16, 4, 2],
+      [1280, "xl", 24, 5, 3],
+    ];
+    for (const [px, name, expected, columns, span] of cases) {
+      withWidth(px, () => {
+        const el = W.Container({ padding: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } });
+        ok(
+          el.style.paddingTop === `${expected / 16}rem`,
+          `${name}: engine map gave "${el.style.paddingTop}"`,
+        );
+        el.remove();
+        const row = W.Row({
+          columns: { xs: 1, sm: 2, md: 3, lg: 4, xl: 5 },
+          children: [
+            W.Container({
+              col: { xs: 1, sm: 1, md: 2, lg: 2, xl: 3 },
+              child: W.Text({ text: "cell" }),
+            }),
+          ],
+        });
+        const cell = row.children[0];
+        const expectedWidth = (span / columns) * 100;
+        ok(
+          Math.abs(parseFloat(cell.style.width) - expectedWidth) < 0.01,
+          `${name}: Row map gave "${cell.style.width}", expected ${expectedWidth}%`,
+        );
+        row.remove();
+        const fixed = W.Row({
+          columns: { xs: 1, md: 4 },
+          adaptive: false,
+          children: [
+            W.Container({
+              col: { xs: 1, md: 2 },
+              child: W.Text({ text: "fixed" }),
+            }),
+          ],
+        });
+        ok(fixed.children.length === 1, "adaptive:false row did not lay out");
+        ok(
+          fixed.children[0].style.width === "100%",
+          `${name}: adaptive:false row gave "${fixed.children[0].style.width}"`,
+        );
+        fixed.remove();
+      });
+    }
+  });
+
+  await t("GridView and virtual ListView follow breakpoint crossings for their columns map", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) =>
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+    try {
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(120);
+      const grid = mount(W.GridView({
+        columns: { xs: 1, md: 3 },
+        data: [1, 2, 3, 4],
+        itemHeight: 50,
+        renderItem: (item) => W.Text({ text: String(item) }),
+      }));
+      await wait(60);
+      ok(/repeat\(1,/.test(grid.style.gridTemplateColumns), `grid at 400: "${grid.style.gridTemplateColumns}"`);
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(220);
+      ok(/repeat\(3,/.test(grid.style.gridTemplateColumns), `grid at 1200: "${grid.style.gridTemplateColumns}"`);
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(220);
+      ok(/repeat\(1,/.test(grid.style.gridTemplateColumns), `grid back at 400: "${grid.style.gridTemplateColumns}"`);
+      grid.remove();
+
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(120);
+      const list = mount(W.ListView({
+        virtual: true,
+        wrapItems: true,
+        crossAxisCount: { xs: 1, md: 3 },
+        itemSize: 50,
+        height: 200,
+        data: [1, 2, 3, 4, 5, 6],
+        renderItem: (item) => W.Text({ text: String(item) }),
+      }));
+      await wait(120);
+      const wrappers = () => [...list.querySelectorAll("div")].filter((el) => el.style.position === "absolute");
+      ok(
+        wrappers().length > 0 && wrappers()[0].style.width === "100%",
+        `virtual list at 400: "${wrappers()[0] && wrappers()[0].style.width}"`,
+      );
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(220);
+      ok(
+        wrappers().length > 0 && /^33\.33/.test(wrappers()[0].style.width),
+        `virtual list at 1200: "${wrappers()[0] && wrappers()[0].style.width}"`,
+      );
+      list.remove();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
+  await t("AppShell switches sidebar and bottom bar live across the md breakpoint", async () => {
+    const { AppShell } = await import("../src/navigations/AppShell.js");
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) =>
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+    try {
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(120);
+      const routes = { "/": () => W.Text({ text: "appshell-screen" }) };
+      initRouter(routes, "/");
+      const shell = mount(AppShell({
+        routes,
+        nav: [
+          { icon: "home", label: "Inicio", path: "/" },
+          { icon: "person", label: "Cuenta", path: "/users" },
+        ],
+        title: "Mi App",
+      }));
+      await wait(80);
+      const bottomBar = () => shell.querySelector('nav[aria-label="Main navigation"]');
+      const sidebarEntry = () =>
+        [...shell.querySelectorAll("*")].find(
+          (el) =>
+            el.children.length === 0 &&
+            el.textContent.trim() === "Inicio" &&
+            !el.closest('[role="dialog"]') &&
+            !el.closest('nav[aria-label="Main navigation"]'),
+        );
+      ok(bottomBar() !== null, "no bottom bar in the shell");
+      ok(bottomBar().getClientRects().length === 0, "bottom bar is visible on desktop");
+      ok(sidebarEntry() && sidebarEntry().offsetParent !== null, "sidebar is not visible on desktop");
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(220);
+      ok(bottomBar().getClientRects().length > 0, "bottom bar is not visible on a phone width");
+      ok(!sidebarEntry() || sidebarEntry().offsetParent === null, "sidebar is still visible on a phone width");
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(220);
+      ok(bottomBar().getClientRects().length === 0, "bottom bar stayed visible after returning to desktop");
+      ok(sidebarEntry() && sidebarEntry().offsetParent !== null, "sidebar did not return on desktop");
+      shell.remove();
+      clearRouter();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
+  await t("Button: size and variant breakpoint maps resolve at every step and repaint live", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) =>
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+    try {
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(120);
+      const btn = mount(W.Button({
+        text: "Adaptive",
+        size: { xs: "small", md: "large" },
+        variant: { xs: "tonal", md: "filled" },
+      }));
+      const label = () => btn.querySelector("span:not(.material-icons)");
+      ok(label().style.fontSize === "0.75rem", `small at 400 gave ${label().style.fontSize}`);
+      ok(
+        getComputedStyle(btn).backgroundColor === rgbOf(colors.primaryBg),
+        `tonal at 400 gave ${getComputedStyle(btn).backgroundColor}`,
+      );
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(320);
+      ok(label().style.fontSize === "1rem", `large at 1200 gave ${label().style.fontSize}`);
+      ok(
+        getComputedStyle(btn).backgroundColor === rgbOf(colors.surface),
+        `filled at 1200 gave ${getComputedStyle(btn).backgroundColor}`,
+      );
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(320);
+      ok(label().style.fontSize === "0.75rem", `back to small gave ${label().style.fontSize}`);
+      ok(
+        getComputedStyle(btn).backgroundColor === rgbOf(colors.primaryBg),
+        `back to tonal gave ${getComputedStyle(btn).backgroundColor}`,
+      );
+      btn.remove();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

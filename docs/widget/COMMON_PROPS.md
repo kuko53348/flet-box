@@ -50,10 +50,13 @@ own meaning.
 
 Adaptivity is on by default. Pass `adaptive: false` (or
 `update({ adaptive: false })`) to keep a widget's values fixed: a map on such a
-widget is refused with a warning instead of being applied. `Row` uses the same
-maps for its grid (`columns` and each child's `col`). The helpers are
-`atLeast`, `pick`, `currentBreakpoint`, `onBreakpointChange`, `useBreakpoint`
-and `useAtLeast` (see [device](../tools/device.md)).
+widget is refused with a warning instead of being applied. The widget-owned
+layout props that resolve maps themselves follow the same rule: `Row`'s
+`columns` and each child's `col`, `GridView`/`ListView`'s `columns`/
+`crossAxisCount` (live on crossings, including the virtual grid), and
+`Button`'s `size` and `variant`. The helpers are `atLeast`, `pick`,
+`currentBreakpoint`, `onBreakpointChange`, `useBreakpoint` and `useAtLeast`
+(see [device](../tools/device.md)).
 
 ## Aliases (multi-dialect props)
 

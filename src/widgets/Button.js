@@ -9,6 +9,7 @@ import { readableInk } from "../utils/readableInk.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { isBreakpointValue, pick, onBreakpointChange } from "../tools/breakpoints.js";
 import { applyEffects } from "../widget-factory/effects.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
 import { markMotionLoop } from "../animations/motion.js";
@@ -263,7 +264,17 @@ export const Button = (props = {}) => {
   let disabled = asBoolean(disabledProp);
   let loading = asBoolean(loadingProp);
 
-  const sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
+  // size and variant are widget-owned props, so a breakpoint map has to be
+  // resolved here (the factory never sees them). adaptive defaults to true;
+  // with adaptive: false a map is refused and the fallback is used.
+  const adaptiveOn = props.adaptive !== false;
+  const resolveOwned = (raw, fallback) =>
+    isBreakpointValue(raw) ? (adaptiveOn ? pick(raw, fallback) : fallback) : raw;
+  let rawSize = size;
+  let rawVariant = variant;
+  size = resolveOwned(rawSize, "medium");
+  variant = resolveOwned(rawVariant, "filled");
+  let sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
   const isLink = Boolean(href);
   // Depth follows the variant: a text or outlined button is not a surface lifted
   // off the page, and a shadow drawn around a transparent box paints a grey blob
@@ -384,6 +395,26 @@ export const Button = (props = {}) => {
   }
   if (loading) button.setAttribute("aria-busy", "true");
 
+  // A breakpoint map on size or variant repaints the live button when the
+  // window crosses a step. Only widgets that asked for a map subscribe.
+  if (adaptiveOn && (isBreakpointValue(rawSize) || isBreakpointValue(rawVariant))) {
+    const stopOwnedBreakpoints = onBreakpointChange(() => {
+      const nextSize = resolveOwned(rawSize, "medium");
+      const nextVariant = resolveOwned(rawVariant, "filled");
+      let repaint = false;
+      if (nextSize !== size) {
+        applySizePreset(nextSize);
+        repaint = true;
+      }
+      if (nextVariant !== variant) {
+        variant = nextVariant;
+        repaint = true;
+      }
+      if (repaint) rebuildButtonContent();
+    });
+    button.onUnmount(stopOwnedBreakpoints);
+  }
+
   // `text`/`disabled`/`onPress` are owned here: letting them reach the factory
   // root turned update({text}) into a textContent wipe of the whole pill.
   let labelEl = button.querySelector("span:not(.material-icons)");
@@ -402,6 +433,21 @@ export const Button = (props = {}) => {
     (button.querySelector("div") || button).appendChild(span);
     labelEl = span;
     return span;
+  };
+  /** Applies a resolved size preset to the live button (construction + update + breakpoint). */
+  const applySizePreset = (nextSize) => {
+    size = nextSize;
+    sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
+    button.style.minHeight = toREM(sizePreset.minHeight);
+    button.style.gap = toREM(sizePreset.gap);
+    button.style.paddingTop = toREM(sizePreset.padding[0]);
+    button.style.paddingBottom = toREM(sizePreset.padding[0]);
+    button.style.paddingLeft = toREM(sizePreset.padding[1]);
+    button.style.paddingRight = toREM(sizePreset.padding[1]);
+    if (labelEl) labelEl.update({ size: fontSize ?? sizePreset.fontSize });
+    button.querySelectorAll(".material-icons").forEach((glyph) => {
+      glyph.style.fontSize = toREM(sizePreset.iconSize);
+    });
   };
   // variant/icon* are owned too: they used to land as junk attributes while
   // the pill kept its construction plate and glyphs. Rebuilding reuses the
@@ -463,7 +509,10 @@ export const Button = (props = {}) => {
       next.iconBottom !== undefined ||
       next.iconPosition !== undefined
     ) {
-      if (next.variant !== undefined) variant = next.variant;
+      if (next.variant !== undefined) {
+        rawVariant = next.variant;
+        variant = resolveOwned(rawVariant, "filled");
+      }
       if (next.icon !== undefined) icon = next.icon;
       if (next.iconLeft !== undefined) iconLeft = next.iconLeft;
       if (next.iconRight !== undefined) iconRight = next.iconRight;
@@ -498,18 +547,8 @@ export const Button = (props = {}) => {
       delete button._originalProps.disabled;
     }
     if (next.size !== undefined) {
-      size = next.size;
-      const preset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
-      button.style.minHeight = toREM(preset.minHeight);
-      button.style.gap = toREM(preset.gap);
-      button.style.paddingTop = toREM(preset.padding[0]);
-      button.style.paddingBottom = toREM(preset.padding[0]);
-      button.style.paddingLeft = toREM(preset.padding[1]);
-      button.style.paddingRight = toREM(preset.padding[1]);
-      if (labelEl) labelEl.update({ size: fontSize ?? preset.fontSize });
-      button.querySelectorAll(".material-icons").forEach((glyph) => {
-        glyph.style.fontSize = toREM(preset.iconSize);
-      });
+      rawSize = next.size;
+      applySizePreset(resolveOwned(rawSize, "medium"));
       delete button._originalProps.size;
     }
     if (next.gradient !== undefined) {

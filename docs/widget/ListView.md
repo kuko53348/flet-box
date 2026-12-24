@@ -32,7 +32,7 @@ const list = ListView({
 | `itemSize` | `number` | Height of each list item. |
 | `gap` | `number` | Space between children along the layout axis. |
 | `wrapItems` | `boolean` | Enables grid wrapping of list items. |
-| `crossAxisCount` | `number` | Number of items per row when wrapping. |
+| `crossAxisCount` | `Adaptive<number>` | Number of items per row when wrapping. |
 | `virtual` | `boolean` | In grid mode, renders only the visible rows inside a scroll viewport (virtualized) instead of every cell. |
 | `onEndReached` | `() => void` | Fired when the list scrolls near its end, for infinite loading. |
 | `onEndReachedThreshold` | `number` | How close to the end (in items or px) triggers `onEndReached`. |

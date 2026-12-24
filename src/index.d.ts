@@ -862,7 +862,8 @@ declare module 'flet-box' {
     itemSize?: number;
     gap?: number;
     wrapItems?: boolean;
-    crossAxisCount?: number;
+    /** Columns per row in grid mode (virtual or CSS grid); a breakpoint map follows the window. */
+    crossAxisCount?: Adaptive<number>;
     /**
      * Grid mode only: virtualize the rows inside the scroll viewport, keeping
      * only the visible rows (plus `bufferSize`) in the DOM. Needs a fixed
@@ -896,11 +897,12 @@ declare module 'flet-box' {
   export interface GridViewProps extends CommonProps {
     /**
      * Number of columns, or a full `grid-template-columns` value such as
-     * `repeat(auto-fill, minmax(160px, 1fr))`. Defaults to 2.
+     * `repeat(auto-fill, minmax(160px, 1fr))`. Defaults to 2; a breakpoint
+     * map (`{ xs: 1, md: 3 }`) follows the window.
      */
-    columns?: number | string;
+    columns?: Adaptive<number | string>;
     /** @deprecated Alias of `columns` kept from the ListView-backed implementation. */
-    crossAxisCount?: number;
+    crossAxisCount?: Adaptive<number>;
     /** Gutter between cells, in framework units. `gap` (from CommonProps) wins when both are given. Defaults to 8. */
     spacing?: number;
     /**
@@ -996,12 +998,12 @@ declare module 'flet-box' {
     // owns `rows`. `fontSize` is still the raw style when one is needed.
     text?: string;
     onPress?: () => void;
-    variant?: 'filled' | 'tonal' | 'outlined' | 'text';
+    variant?: Adaptive<'filled' | 'tonal' | 'outlined' | 'text'>;
     bgColor?: Color;
     gradient?: string;
     color?: Color;
     textColor?: Color;
-    size?: 'small' | 'medium' | 'large';
+    size?: Adaptive<'small' | 'medium' | 'large'>;
     fullWidth?: boolean;
     borderRadius?: number | string;
     elevation?: number;

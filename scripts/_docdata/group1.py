@@ -368,7 +368,7 @@ WIDGET_DOCS = {
             "GridView is ListView in grid mode (`wrapItems: true`): one shared engine, a plain CSS grid where every cell stays in the DOM, in flow, so the page (or whatever scrolls it) owns the scrolling.",
             "Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.",
             "A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.",
-            "A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.",
+            "A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a breakpoint map such as `{ xs: 1, md: 3 }` to follow the window (live on crossings), or a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a fluid track list.",
             "`update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The plain CSS grid does not virtualize, so ListView's list-mode props (`bufferSize`, `onEndReached`, pull-to-refresh…) only apply with `virtual: true`.",
         ],
         "basic": '''const grid = GridView({
@@ -450,6 +450,7 @@ WIDGET_DOCS = {
         ],
         "behavior": [
             "Size presets control padding, font size, and icon size (they apply live through update); `fullWidth` stretches the button to 100%.",
+            "With adaptive on (the default), `size` and `variant` accept breakpoint maps such as `{ xs: \"small\", md: \"large\" }` and repaint live when the window crosses a step.",
             "`onPress` receives no arguments and is wired to the native click; `elevation` picks a shadow level.",
             "The label is one line. A longer `text` is ellipsized instead of wrapped, so a fixed-height pill keeps its shape and the words never run through the rounded ends; the full string stays the accessible name. A block of copy that needs to wrap belongs in a card or a list tile, not in a button.",
         ],
