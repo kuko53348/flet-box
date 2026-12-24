@@ -1,4 +1,6 @@
-import { recordError } from "../services/errorJournal.js";
+import { reportFailure, getLastFailure } from "../services/errorJournal.js";
+
+export { reportFailure, getLastFailure };
 
 /**
  * @file errorBoundary.js
@@ -46,14 +48,6 @@ import { toREM } from "./units.js";
 export const FAILURE_ATTR = "data-fb-error";
 
 /**
- * The last failure the boundary saw. A harness reads it to assert *what* was
- * reported, not only that something was painted.
- *
- * @type {{error: Error, message: string, widgetName: string|null, phase: string, event: string|null, source: string|null, when: string}|null}
- */
-let lastFailure = null;
-
-/**
  * The placeholder's own styles. Every length is a framework unit through
  * `toREM`, so the note grows with the reader's font like the rest of the page,
  * and every color is a theme token, so it follows the theme it is painted in.
@@ -75,60 +69,6 @@ const PLACEHOLDER_CSS = `
   line-height: 1.4;
   overflow-wrap: anywhere;
 `;
-
-/**
- * Reports a failure with the context that makes it actionable.
- *
- * The console line names the widget, the phase and the message; the original
- * error is passed along so the stack stays clickable. The failure is also
- * remembered, because a screen that shows a placeholder must be able to say
- * *why* without the developer hunting through the console.
- *
- * @param {Error|unknown} error - What was thrown.
- * @param {Object} [context={}] - Where it happened.
- * @param {string} [context.widgetName] - The widget that owns the failure.
- * @param {string} [context.phase] - `render`, `update`, `handler`, `app`…
- * @param {string} [context.event] - The event name, when a handler threw.
- * @param {string} [context.source] - `file:line`, when the browser reported it.
- * @returns {Object} The recorded failure.
- */
-export function reportFailure(error, context = {}) {
-  const message =
-    error && typeof error.message === "string" && error.message
-      ? error.message
-      : String(error);
-
-  lastFailure = {
-    error,
-    message,
-    widgetName: context.widgetName || null,
-    phase: context.phase || "unknown",
-    event: context.event || null,
-    source: context.source || null,
-    when: new Date().toISOString(),
-  };
-
-  // The journal is what a UI can read: the console message scrolls away, and
-  // an error report needs the context this funnel already has.
-  recordError(error, context);
-
-  const whose = lastFailure.widgetName ? lastFailure.widgetName : "the app";
-  const where = lastFailure.event
-    ? `${whose} failed in its ${lastFailure.event} handler`
-    : `${whose} failed during ${lastFailure.phase}`;
-
-  console.error(`[FletBox] ${where}: ${message}`, error);
-  return lastFailure;
-}
-
-/**
- * The last failure the boundary saw, or `null`.
- *
- * @returns {Object|null} The recorded failure.
- */
-export function getLastFailure() {
-  return lastFailure;
-}
 
 /**
  * Paints the placeholder that stands in for a widget that could not be built.
@@ -217,15 +157,27 @@ export function clearFailure(host) {
  */
 export function guardHandler(handler, context = {}) {
   if (typeof handler !== "function") return handler;
+  const report = (error, event) =>
+    reportFailure(error, {
+      ...context,
+      phase: "handler",
+      event: (event && event.type) || context.event || null,
+    });
   return (event) => {
     try {
-      return handler(event);
+      const result = handler(event);
+      // A handler written as `async` never throws synchronously: its failure
+      // is a rejected promise. Catching it here keeps the widget and event in
+      // the report instead of leaving it to the anonymous global rejection.
+      if (result && typeof result.then === "function" && typeof result.catch === "function") {
+        return result.catch((error) => {
+          report(error, event);
+          return undefined;
+        });
+      }
+      return result;
     } catch (error) {
-      reportFailure(error, {
-        ...context,
-        phase: "handler",
-        event: (event && event.type) || context.event || null,
-      });
+      report(error, event);
       return undefined;
     }
   };

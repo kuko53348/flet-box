@@ -1,15 +1,15 @@
 {
   "framework": {
-    "raw": 805182,
-    "gzip": 252631,
-    "brotli": 208822,
+    "raw": 805364,
+    "gzip": 252696,
+    "brotli": 208839,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23404,
       "src/widgets/Maps.js": 18722,
       "src/widgets/CodeEditor.js": 16286,
       "src/widgets/Chart.js": 15196,
-      "src/utils/themes.js": 15051,
+      "src/utils/themes.js": 15064,
       "src/widgets/Slider.js": 14700,
       "src/widgets/Input.js": 14178,
       "src/animations/AnimatedBox.js": 13944,
@@ -86,6 +86,7 @@
       "src/widgets/RangeSlider.js": 3107,
       "src/widgets/GestureDetector.js": 3088,
       "src/widgets/DroppBox.js": 3039,
+      "src/services/errorJournal.js": 3029,
       "src/tools/file.js": 2981,
       "src/widgets/SignaturePad.js": 2955,
       "src/widgets/WheelPicker.js": 2938,
@@ -102,14 +103,12 @@
       "src/widget-factory/processProps.js": 2769,
       "src/tools/random.js": 2716,
       "src/widgets/SwipeToDismiss.js": 2668,
-      "src/services/errorJournal.js": 2593,
       "src/utils/navigation.js": 2529,
       "src/widget-factory/effects.js": 2483,
       "src/tools/keyboard.js": 2469,
       "src/animations/motion.js": 2458,
       "src/widgets/TransferList.js": 2399,
       "src/widgets/ContextMenu.js": 2362,
-      "src/utils/errorBoundary.js": 2358,
       "src/utils/colors.js": 2324,
       "src/widgets/Splitter.js": 2276,
       "src/tools/jsFormat.js": 2248,
@@ -122,6 +121,7 @@
       "src/utils/visualEffects.js": 2088,
       "src/widgets/Camera.js": 2087,
       "src/widgets/KanbanBoard.js": 2044,
+      "src/utils/errorBoundary.js": 2042,
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,
       "src/widgets/Spinner.js": 1980,
@@ -131,11 +131,11 @@
       "src/widgets/OTP.js": 1948,
       "src/widgets/RadioGroup.js": 1923,
       "src/widgets/FunnelChart.js": 1860,
+      "src/widget-factory/lifecycle.js": 1847,
       "src/utils/TextInputValidator.js": 1847,
       "src/widgets/Lottie.js": 1845,
       "src/animations/transitions.js": 1809,
       "src/tools/gesture.js": 1804,
-      "src/widget-factory/lifecycle.js": 1798,
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1779,
       "src/widgets/Popover.js": 1758,
@@ -274,8 +274,8 @@
     }
   },
   "demo": {
-    "raw": 187337,
-    "gzip": 53723,
-    "brotli": 46387
+    "raw": 187519,
+    "gzip": 53798,
+    "brotli": 46389
   }
 }

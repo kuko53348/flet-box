@@ -2,6 +2,7 @@
 import { readableInk } from "./readableInk.js";
 import { color } from "../tools/color.js";
 import { ACCENT_PRESETS, accentSurfaces, accentTokens, accentStop } from "./colors.js";
+import { reportFailure } from "../services/errorJournal.js";
 
 // ========== DEFAULT COLORS (static, safe) ==========
 const DEFAULT_COLORS = {
@@ -295,8 +296,8 @@ const notifyThemeChange = () => {
   [...themeSubscribers].forEach((cb) => {
     try {
       cb(colors);
-    } catch (e) {
-      console.warn("Theme subscriber error:", e);
+    } catch (error) {
+      reportFailure(error, { phase: "theme", widgetName: "Theme", event: "theme" });
     }
   });
 };

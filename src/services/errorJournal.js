@@ -9,6 +9,7 @@
 const MAX_ENTRIES = 50;
 const entries = [];
 const listeners = new Set();
+let lastFailure = null;
 
 /**
  * Keeps one failure. Called by the error boundary, so every path that already
@@ -49,6 +50,60 @@ export const recordError = (error, context = {}) => {
   });
   return entry;
 };
+
+/**
+ * Reports a failure with the context that makes it actionable.
+ *
+ * The console line names the widget, the phase and the message; the original
+ * error is passed along so the stack stays clickable. The failure is also
+ * remembered, because a screen that shows a placeholder must be able to say
+ * *why* without the developer hunting through the console.
+ *
+ * @param {Error|unknown} error - What was thrown.
+ * @param {Object} [context={}] - Where it happened.
+ * @param {string} [context.widgetName] - The widget that owns the failure.
+ * @param {string} [context.phase] - `render`, `update`, `handler`, `app`…
+ * @param {string} [context.event] - The event name, when a handler threw.
+ * @param {string} [context.source] - `file:line`, when the browser reported it.
+ * @returns {Object} The recorded failure.
+ */
+export function reportFailure(error, context = {}) {
+  const message =
+    error && typeof error.message === "string" && error.message
+      ? error.message
+      : String(error);
+
+  lastFailure = {
+    error,
+    message,
+    widgetName: context.widgetName || null,
+    phase: context.phase || "unknown",
+    event: context.event || null,
+    source: context.source || null,
+    when: new Date().toISOString(),
+  };
+
+  // The journal is what a UI can read: the console message scrolls away, and
+  // an error report needs the context this funnel already has.
+  recordError(error, context);
+
+  const whose = lastFailure.widgetName ? lastFailure.widgetName : "the app";
+  const where = lastFailure.event
+    ? `${whose} failed in its ${lastFailure.event} handler`
+    : `${whose} failed during ${lastFailure.phase}`;
+
+  console.error(`[FletBox] ${where}: ${message}`, error);
+  return lastFailure;
+}
+
+/**
+ * The last failure the boundary saw, or `null`.
+ *
+ * @returns {Object|null} The recorded failure.
+ */
+export function getLastFailure() {
+  return lastFailure;
+}
 
 /**
  * A copy of the journal, oldest first. Copying means a caller cannot mutate the

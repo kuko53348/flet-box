@@ -15,6 +15,29 @@
  */
 
 import { leave } from "../animations/transitions.js";
+import { reportFailure } from "../utils/errorBoundary.js";
+
+/**
+ * Runs one mount/unmount callback with the same isolation the lifecycle
+ * sweep always had, and sends a throw (or an async rejection) to the error
+ * boundary/journal instead of silently dropping it.
+ */
+const runLifecycle = (fn, widget, phase) => {
+  const report = (error) =>
+    reportFailure(error, {
+      widgetName: widget._widgetName || widget.tagName || null,
+      phase,
+      event: phase,
+    });
+  try {
+    const result = fn(widget);
+    if (result && typeof result.then === "function" && typeof result.catch === "function") {
+      result.catch(report);
+    }
+  } catch (error) {
+    report(error);
+  }
+};
 
 const registeredWidgets = new Set();
 let globalObserver = null;
@@ -67,24 +90,14 @@ const checkWidget = (widget) => {
       widget._orphanScheduled = false;
       // One throwing mount callback must not abort the others (the unmount
       // path already isolates them): a broken observer is not a broken widget.
-      widget._mountFns.forEach((fn) => {
-        try {
-          fn(widget);
-        } catch (error) {
-          console.error("⚠️ [onMount] callback threw:", error);
-        }
-      });
+      widget._mountFns.forEach((fn) => runLifecycle(fn, widget, "mount"));
     } else if (!isConnected && widget._mounted) {
       widget._mounted = false;
       // Fired but NOT drained: a quick reparent (drag & drop) re-attaches the
       // widget before the prune timeout, and the disposers must still be there
       // for the next disconnect. Because `_cleanup` drains the same array, a
       // disposer can run from both paths — they must be idempotent.
-      widget._unmountFns.forEach((fn) => {
-        try {
-          fn(widget);
-        } catch (_) {}
-      });
+      widget._unmountFns.forEach((fn) => runLifecycle(fn, widget, "unmount"));
 
       // Prune: if the widget is still disconnected after this tick, its lifecycle
       // is complete. Remove it from the registry to avoid or(n) sweeps and leaks.
@@ -112,11 +125,7 @@ const checkWidget = (widget) => {
           // drained, exactly like the disconnect path above: a late
           // appendChild → reregister still mounts it, and every disposer is
           // idempotent by contract.
-          widget._unmountFns.forEach((fn) => {
-            try {
-              fn(widget);
-            } catch (_) {}
-          });
+          widget._unmountFns.forEach((fn) => runLifecycle(fn, widget, "unmount"));
           stopObserverIfIdle();
         }
       }, 0);
@@ -243,15 +252,9 @@ export const addLifecycle = (widget) => {
   widget.triggerMount = () => {
     if (!widget._mounted && widget.isConnected) {
       widget._mounted = true;
-      widget._mountFns.forEach((fn) => {
-        // One throwing mount callback must not abort the rest of the sweep:
-        // the observer callback is shared by every widget in the document.
-        try {
-          fn(widget);
-        } catch (error) {
-          console.error("⚠️ [lifecycle] onMount callback threw:", error);
-        }
-      });
+      // One throwing mount callback must not abort the rest of the sweep:
+      // the observer callback is shared by every widget in the document.
+      widget._mountFns.forEach((fn) => runLifecycle(fn, widget, "mount"));
     }
     return widget;
   };
@@ -281,11 +284,7 @@ export const addLifecycle = (widget) => {
     registeredWidgets.delete (widget);
     stopObserverIfIdle();
     widget._mountFns = [];
-    unmountFns.forEach((fn) => {
-      try {
-        fn(widget);
-      } catch (_) {}
-    });
+    unmountFns.forEach((fn) => runLifecycle(fn, widget, "unmount"));
   };
 
   return widget;

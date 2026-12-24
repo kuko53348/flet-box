@@ -4359,3 +4359,14 @@ after:  inputBorder rgb(228, 228, 231), inputColor rgb(9, 9, 11), themePrimary #
 
 Final checks: regression `689 OK · 0 fallos`; `npm test` exit 0; full browser suite `1521 OK · 0 fallos`; visual baseline passes; bundle baseline accepted (+1,304 B).
 
+
+## Batch 405 - 2026-12-24: error-detection gaps closed (async handlers, lifecycle, theme subscribers)
+
+The error boundary already covers render/update/app/global failures, but three escapes reached only the console or a rejection nobody attributed. All three now funnel through `reportFailure` and the journal/modal:
+
+- **Async handlers.** `guardHandler` used a synchronous `try/catch`; an `onPress: async () => { throw … }` only surfaced as an anonymous `unhandledrejection`. It now catches a returned promise and reports it with the owning widget and event. Guard red first: `the async handler report names the widget and handler — rejection · null · null`.
+- **Lifecycle callbacks.** `onMount`/`onUnmount` callbacks that threw were only logged or swallowed in `lifecycle.js`. A shared `runLifecycle` helper now isolates each callback as before and reports throws (or async rejections) with `phase: "mount"` / `"unmount"` and the widget name. Guard red first: `an onMount callback that throws is recorded — missing from the journal` and `an onUnmount callback that throws is recorded`.
+- **Theme subscribers.** `subscribeTheme` callbacks that threw only produced a `console.warn`. `notifyThemeChange` now reports them with `phase: "theme"`. To keep the module graph acyclic, `reportFailure`/`getLastFailure` moved into `services/errorJournal.js` and `errorBoundary.js` re-exports them (themes imports the journal, journal imports nothing). Guard red first: `a theme subscriber that throws is recorded — missing from the journal`.
+
+Final checks: error boundary harness `29 OK · 0 fallos` (was 24); regression `689 OK · 0 fallos`; `npm test` exit 0; full browser suite `1526 OK · 0 fallos`; bundle baseline accepted (+182 B).
+

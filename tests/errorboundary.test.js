@@ -10,8 +10,9 @@
 import { Button, Container, Text } from "../src/widgets/index.js";
 import { runApp } from "../src/core/index.js";
 import { WidgetFactory } from "../src/widget-factory/index.js";
-import { colors } from "../src/utils/themes.js";
+import { colors, getTheme, setTheme, subscribeTheme } from "../src/utils/themes.js";
 import { FAILURE_ATTR, getLastFailure } from "../src/utils/errorBoundary.js";
+import { getErrors } from "../src/services/errorJournal.js";
 
 const results = [];
 const record = (name, ok, detail) => results.push({ name, ok, detail });
@@ -254,6 +255,81 @@ const run = async() => {
     "the factory does not rethrow what it caught",
     escaped === false,
     "the error escaped the factory",
+  );
+
+  // ============================================================
+  // 9. AN ASYNC HANDLER THAT REJECTS IS CAUGHT WITH ITS WIDGET
+  // ============================================================
+  const asyncButton = Button({
+    text: "async boom",
+    onPress: async () => {
+      throw new Error("the async handler exploded");
+    },
+  });
+  document.body.appendChild(asyncButton);
+  asyncButton.click();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const asyncFailure = getLastFailure();
+  record(
+    "an async handler rejection is caught",
+    asyncFailure?.message === "the async handler exploded",
+    asyncFailure?.message || "nothing was reported",
+  );
+  record(
+    "the async handler report names the widget and handler",
+    asyncFailure?.widgetName === "Button" &&
+      asyncFailure?.phase === "handler" &&
+      asyncFailure?.event === "click",
+    `${asyncFailure?.phase} · ${asyncFailure?.widgetName} · ${asyncFailure?.event}`,
+  );
+
+  // ============================================================
+  // 10. LIFECYCLE CALLBACKS THAT THROW REACH THE JOURNAL
+  // ============================================================
+  const badMount = Container({ child: Text({ text: "mounts" }) });
+  badMount.onMount(() => {
+    throw new Error("mount callback exploded");
+  });
+  document.body.appendChild(badMount);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const mountEntry = getErrors().find((entry) => entry.message === "mount callback exploded");
+  record(
+    "an onMount callback that throws is recorded",
+    Boolean(mountEntry) && mountEntry.phase === "mount" && mountEntry.widgetName === "Container",
+    mountEntry ? `${mountEntry.phase} · ${mountEntry.widgetName}` : "missing from the journal",
+  );
+
+  const badUnmount = Container({ child: Text({ text: "unmounts" }) });
+  badUnmount.onUnmount(() => {
+    throw new Error("unmount callback exploded");
+  });
+  document.body.appendChild(badUnmount);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  badUnmount.remove();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const unmountEntry = getErrors().find((entry) => entry.message === "unmount callback exploded");
+  record(
+    "an onUnmount callback that throws is recorded",
+    Boolean(unmountEntry) && unmountEntry.phase === "unmount" && unmountEntry.widgetName === "Container",
+    unmountEntry ? `${unmountEntry.phase} · ${unmountEntry.widgetName}` : "missing from the journal",
+  );
+
+  // ============================================================
+  // 11. A THEME SUBSCRIBER THAT THROWS IS RECORDED
+  // ============================================================
+  const previousTheme = getTheme();
+  const offBrokenTheme = subscribeTheme(() => {
+    throw new Error("theme subscriber exploded");
+  });
+  setTheme(previousTheme === "dark" ? "light" : "dark");
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  offBrokenTheme();
+  setTheme(previousTheme);
+  const themeEntry = getErrors().find((entry) => entry.message === "theme subscriber exploded");
+  record(
+    "a theme subscriber that throws is recorded",
+    Boolean(themeEntry) && themeEntry.phase === "theme",
+    themeEntry ? `${themeEntry.phase} · ${themeEntry.message}` : "missing from the journal",
   );
 
   window.__ERRORBOUNDARY = {
