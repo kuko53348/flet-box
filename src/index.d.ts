@@ -4073,8 +4073,44 @@ declare module 'flet-box' {
     getTransform(): { scale: number; x: number; y: number };
   };
 
+  /** One code found in a still image by scanImage() or BarcodeScanner.scanImage(). */
+  export interface BarcodeCode {
+    /** The decoded value. */
+    value: string;
+    /** Platform format name (`qr_code`, `ean_13`…). */
+    format: string;
+    /** Where it sits in the image, when the platform detector reports it. */
+    boundingBox: { x: number; y: number; width: number; height: number } | null;
+    /** The four corner points, when the platform detector reports them. */
+    cornerPoints: Array<{ x: number; y: number }> | null;
+  }
+  /** What scanImage() reads from a still image. */
+  export interface ScanImageOptions {
+    /** Platform format names, e.g. ["qr_code", "ean_13"]. */
+    formats?: string[];
+    /** Called once per code found, with the same code object as result.codes[i]. */
+    onScan?: (value: string, format: string, code: BarcodeCode) => void;
+    /** An explicit detector ({ detect }), instead of building one from window.BarcodeDetector. */
+    detector?: { detect(source: any): Promise<any> };
+  }
+  /** The result of scanning a still image. */
+  export interface ScanImageResult {
+    /** True when at least one code was found. */
+    ok: boolean;
+    /** `detector` (platform BarcodeDetector), `qr` (built-in QR fallback) or `none`. */
+    method: 'detector' | 'qr' | 'none';
+    /** Every code found, in the order the platform or decoder reported them. */
+    codes: BarcodeCode[];
+    /** The first code's value, or null. */
+    value: string | null;
+    /** The first code's format, or null. */
+    format: string | null;
+  }
+  /** Scans barcodes/QR codes out of a still image (File/Blob, URL, Image, canvas, ImageBitmap, ImageData). */
+  export function scanImage(source: File | Blob | string | HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData, options?: ScanImageOptions): Promise<ScanImageResult>;
+
   export interface BarcodeScannerProps extends CommonProps {
-    /** Called with (value, format) for each code the camera reads. */
+    /** Called with (value, format) for each code the camera reads, or the photo scanned with scanImage(). */
     onScan?: (value: string, format: string) => void;
     /** Barcode formats to detect, as the platform names them. */
     formats?: string[];
@@ -4092,6 +4128,8 @@ declare module 'flet-box' {
     start(): Promise<boolean>;
     stop(): void;
     isScanning(): boolean;
+    /** Scans a still image with the scanner's formats and reports through its onScan too. */
+    scanImage(source: File | Blob | string | HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData, options?: ScanImageOptions): Promise<ScanImageResult>;
   };
 
   export interface CameraProps extends CommonProps {

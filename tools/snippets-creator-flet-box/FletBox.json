@@ -48,6 +48,14 @@
       "scanMedia({ type: 'audio', sort: 'title' }),"
     ]
   },
+  "FletBox widgets scanImage": {
+    "prefix": "scanImage",
+    "description": "Make a FletBox widgets scanImage widget",
+    "body": [
+      "const result = await scanImage(file, { formats: ['qr_code'], onScan: (value, format) => console.log(format, value) });",
+      "console.log(result.ok, result.value);"
+    ]
+  },
   "FletBox widgets filterMedia": {
     "prefix": "filterMedia",
     "description": "Make a FletBox widgets filterMedia widget",
@@ -10115,6 +10123,15 @@
     "description": "Make a FletBox widgets BarcodeScanner.basic widget",
     "body": [
       "BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })"
+    ]
+  },
+  "FletBox widgets BarcodeScanner.scanImage": {
+    "prefix": "BarcodeScanner.scanImage",
+    "description": "Make a FletBox widgets BarcodeScanner.scanImage widget",
+    "body": [
+      "const scanner = BarcodeScanner({ onScan: (value, format) => console.log(value, format) });",
+      "const result = await scanner.scanImage(file);",
+      "console.log(result.value);"
     ]
   },
   "FletBox widgets Camera.basic": {

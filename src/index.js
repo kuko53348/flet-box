@@ -74,6 +74,7 @@ export {
   onKeyboard,
   useKeys,
   vision,
+  scanImage,
   createList,
   debounce,
   throttle,

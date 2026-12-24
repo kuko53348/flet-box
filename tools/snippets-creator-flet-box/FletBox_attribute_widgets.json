@@ -48,6 +48,14 @@
       "scanMedia({ type: 'audio', sort: 'title' }),"
     ]
   },
+  "FletBox widgets scanImage": {
+    "prefix": "scanImage",
+    "description": "Make a FletBox widgets scanImage widget",
+    "body": [
+      "const result = await scanImage(file, { formats: ['qr_code'], onScan: (value, format) => console.log(format, value) });",
+      "console.log(result.ok, result.value);"
+    ]
+  },
   "FletBox widgets filterMedia": {
     "prefix": "filterMedia",
     "description": "Make a FletBox widgets filterMedia widget",

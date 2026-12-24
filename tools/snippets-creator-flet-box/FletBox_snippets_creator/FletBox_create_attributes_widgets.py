@@ -14,6 +14,7 @@ attrs_all_placeholders_complete = {
     'chunk': 'chunk([1, 2, 3, 4, 5], 2),',
     # ---------- MEDIA ----------
     'scanMedia': "scanMedia({ type: 'audio', sort: 'title' }),",
+    'scanImage': "const result = await scanImage(file, { formats: ['qr_code'], onScan: (value, format) => console.log(format, value) });\nconsole.log(result.ok, result.value);",
     'filterMedia': "filterMedia(tracks, { query: 'queen', minDuration: 30 }),",
 
     # ---------- BORDER ----------

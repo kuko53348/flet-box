@@ -1,10 +1,10 @@
 # BarcodeScanner
 
-Camera barcode scanning through the platform's BarcodeDetector, with a placeholder when the platform cannot scan.
+Camera and still-image barcode scanning through the platform's BarcodeDetector, with a built-in QR fallback and a placeholder when the platform cannot scan.
 
 ## When to use it
 
-Use it for QR codes on tickets, product barcodes, or any code the camera can read.
+Use it for QR codes on tickets, product barcodes, or any code the camera can read, or call scanner.scanImage(source) for a photo the reader picked.
 
 ## Quick start
 
@@ -406,7 +406,7 @@ const scanner = BarcodeScanner({
 ### Full
 
 ```javascript
-import { BarcodeScanner } from "flet-box";
+import { BarcodeScanner, scanImage } from "flet-box";
 
 const scanner = BarcodeScanner({
   width: "100%",
@@ -420,6 +420,10 @@ const scanner = BarcodeScanner({
 });
 
 scanner.start();
+
+// A still image the reader picked:
+const result = await scanner.scanImage(file);
+if (result.ok) console.log(result.value, result.format);
 ```
 
 ## Tips
@@ -427,6 +431,7 @@ scanner.start();
 - Call start() from a press: opening the camera asks for permission, so it should not happen on render.
 - stop() releases the camera and stops its tracks; onUnmount does it too.
 - formats are the platform's own names (qr_code, ean_13, code_128...); omit them for the platform default.
+- scanner.scanImage(source) reads a File/Blob, image URL, Image, canvas or ImageData with the same formats and reports through onScan too; the scanImage() helper returns { ok, method, codes, value, format } and calls its own onScan(value, format).
 
 ## Accessibility
 
@@ -437,6 +442,7 @@ scanner.start();
 
 - Without BarcodeDetector or getUserMedia, start() resolves false and the placeholder explains why.
 - A code is reported once until it changes; a frame with no code is not an error.
+- scanImage() uses BarcodeDetector when the platform has one (multiple codes plus boundingBox/cornerPoints) and falls back to a built-in QR decoder for clean images; it never touches the camera stream.
 
 ## Related widgets
 

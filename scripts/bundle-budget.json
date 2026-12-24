@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 768114,
-    "gzip": 240234,
-    "brotli": 199051,
+    "raw": 775892,
+    "gzip": 243535,
+    "brotli": 201428,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23401,
@@ -18,12 +18,13 @@
       "src/navigations/Scaffold.js": 9955,
       "src/widgets/CircularChart.js": 9277,
       "src/navigations/Router.js": 9241,
-      "src/index.js": 9148,
+      "src/index.js": 9165,
       "src/widgets/Menu.js": 9140,
       "src/widgets/Modal.js": 8621,
       "src/widgets/SettingsScreen.js": 8602,
       "src/widgets/Accordion.js": 7873,
       "src/tools/device.js": 7643,
+      "src/tools/barcode.js": 7620,
       "src/tools/time.js": 7322,
       "src/navigations/BottomBar.js": 6981,
       "src/widgets/DataTable.js": 6896,
@@ -73,7 +74,7 @@
       "src/widgets/Checkbox.js": 3382,
       "src/widgets/Radio.js": 3379,
       "src/tools/actions.js": 3352,
-      "src/widgets/InteractiveViewer.js": 3307,
+      "src/widgets/InteractiveViewer.js": 3311,
       "src/widgets/ReorderableList.js": 3241,
       "src/animations/implicit.js": 3240,
       "src/widgets/ListTile.js": 3193,
@@ -112,12 +113,12 @@
       "src/tools/jsFormat.js": 2248,
       "src/widgets/Image.js": 2233,
       "src/widgets/PullToRefresh.js": 2230,
+      "src/widgets/BarcodeScanner.js": 2202,
       "src/widgets/TextArea.js": 2191,
       "src/widgets/Avatar.js": 2187,
       "src/widgets/ThemePicker.js": 2103,
       "src/utils/visualEffects.js": 2088,
       "src/widgets/Camera.js": 2087,
-      "src/widgets/BarcodeScanner.js": 2065,
       "src/widgets/KanbanBoard.js": 2044,
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,
@@ -267,8 +268,8 @@
     }
   },
   "demo": {
-    "raw": 184877,
-    "gzip": 52834,
-    "brotli": 45697
+    "raw": 185045,
+    "gzip": 52935,
+    "brotli": 45676
   }
 }

@@ -6,6 +6,7 @@ export { clipboard } from "./clipboard.js";
 export { share, speak, stopSpeaking, getLocation, notify, hotkey } from "./web.js";
 export { onKeyboard, useKeys } from "./keyboard.js";
 export { vision } from "./vision.js";
+export { scanImage } from "./barcode.js";
 export { color } from "./color.js";
 export { parseCSV, toCSV } from "./csv.js";
 export { createI18n } from "./i18n.js";

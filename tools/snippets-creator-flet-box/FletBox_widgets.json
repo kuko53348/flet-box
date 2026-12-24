@@ -2787,6 +2787,15 @@
       "BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })"
     ]
   },
+  "FletBox widgets BarcodeScanner.scanImage": {
+    "prefix": "BarcodeScanner.scanImage",
+    "description": "Make a FletBox widgets BarcodeScanner.scanImage widget",
+    "body": [
+      "const scanner = BarcodeScanner({ onScan: (value, format) => console.log(value, format) });",
+      "const result = await scanner.scanImage(file);",
+      "console.log(result.value);"
+    ]
+  },
   "FletBox widgets Camera.basic": {
     "prefix": "Camera.basic",
     "description": "Make a FletBox widgets Camera.basic widget",

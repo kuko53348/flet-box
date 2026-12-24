@@ -16200,6 +16200,92 @@ async function run() {
     }
   });
 
+  await t("scanImage: decodes a generated QR PNG with the JS fallback and uses BarcodeDetector when present", async () => {
+    const { scanImage, QRCode } = await import("../src/index.js");
+    ok(typeof scanImage === "function", "scanImage is not exported from the package");
+    ok(typeof QRCode === "function", "QRCode widget missing");
+    const qr = mount(QRCode({ value: "https://fletbox.dev/scan?n=42", size: 260, margin: 4 }));
+    const canvas = qr.querySelector("canvas");
+    ok(canvas && canvas.width > 0, "QRCode did not paint a canvas");
+    // QRCode paints on the next tick, so the PNG has real pixels.
+    await wait(40);
+    const originalDetector = Object.getOwnPropertyDescriptor(window, "BarcodeDetector");
+    Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: undefined });
+    try {
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      ok(blob && blob.type === "image/png", "could not build the QR PNG");
+      const seen = [];
+      const result = await scanImage(blob, { onScan: (value, format) => seen.push(`${format}:${value}`) });
+      ok(result.ok === true, `fallback did not decode the QR (${JSON.stringify(result)})`);
+      ok(result.method === "qr", `expected the JS QR fallback, got ${result.method}`);
+      ok(result.value === "https://fletbox.dev/scan?n=42", `decoded wrong value: ${result.value}`);
+      ok(result.format === "qr_code", `decoded wrong format: ${result.format}`);
+      ok(result.codes.length === 1 && result.codes[0].value === result.value, `codes: ${JSON.stringify(result.codes)}`);
+      ok(seen.length === 1 && seen[0] === "qr_code:https://fletbox.dev/scan?n=42", `onScan: ${seen.join(",")}`);
+
+      let seenFormats = null;
+      let seenSource = null;
+      class FakeBarcodeDetector {
+        constructor(options) { seenFormats = options && options.formats; }
+        async detect(source) {
+          seenSource = source;
+          return [
+            { rawValue: "1234567890128", format: "ean_13", boundingBox: { x: 1, y: 2, width: 3, height: 4 } },
+            { rawValue: "hello", format: "qr_code" },
+          ];
+        }
+      }
+      Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: FakeBarcodeDetector });
+      const detectorSeen = [];
+      const detected = await scanImage(canvas, {
+        formats: ["ean_13", "qr_code"],
+        onScan: (value, format) => detectorSeen.push(`${format}:${value}`),
+      });
+      ok(detected.ok === true && detected.method === "detector", `detector path: ${JSON.stringify(detected)}`);
+      ok(seenFormats && seenFormats.join(",") === "ean_13,qr_code", `formats were not passed to BarcodeDetector: ${JSON.stringify(seenFormats)}`);
+      ok(seenSource === canvas, "detect() did not receive the image source");
+      ok(detected.codes.length === 2, `expected 2 codes, got ${detected.codes.length}`);
+      ok(detected.value === "1234567890128" && detected.format === "ean_13", `first code: ${detected.value} ${detected.format}`);
+      ok(detected.codes[0].boundingBox && detected.codes[0].boundingBox.width === 3, "boundingBox was dropped");
+      ok(detectorSeen.join(",") === "ean_13:1234567890128,qr_code:hello", `detector onScan: ${detectorSeen.join(",")}`);
+    } finally {
+      if (originalDetector) Object.defineProperty(window, "BarcodeDetector", originalDetector);
+      else delete window.BarcodeDetector;
+      qr.remove();
+    }
+  });
+
+  await t("BarcodeScanner.scanImage: uses the widget's formats and forwards to its onScan", async () => {
+    const { BarcodeScanner } = await import("../src/index.js");
+    ok(typeof BarcodeScanner === "function", "BarcodeScanner missing");
+    const originalDetector = Object.getOwnPropertyDescriptor(window, "BarcodeDetector");
+    let formatsSeen = null;
+    class FakeBarcodeDetector {
+      constructor(options) { formatsSeen = options && options.formats; }
+      async detect() { return [{ rawValue: "ticket-7", format: "qr_code" }]; }
+    }
+    Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: FakeBarcodeDetector });
+    try {
+      const scanned = [];
+      const scanner = mount(BarcodeScanner({
+        formats: ["qr_code"],
+        onScan: (value, format) => scanned.push(`${format}:${value}`),
+      }));
+      ok(typeof scanner.scanImage === "function", "BarcodeScanner.scanImage missing");
+      const still = document.createElement("canvas");
+      still.width = 40;
+      still.height = 40;
+      const result = await scanner.scanImage(still);
+      ok(result.ok && result.value === "ticket-7", `widget scan result: ${JSON.stringify(result)}`);
+      ok(formatsSeen && formatsSeen.join(",") === "qr_code", `widget formats not used: ${JSON.stringify(formatsSeen)}`);
+      ok(scanned.join(",") === "qr_code:ticket-7", `widget onScan not called: ${scanned.join(",")}`);
+      scanner.remove();
+    } finally {
+      if (originalDetector) Object.defineProperty(window, "BarcodeDetector", originalDetector);
+      else delete window.BarcodeDetector;
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
