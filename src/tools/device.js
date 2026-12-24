@@ -1,5 +1,76 @@
 // tools/device.js
 
+/** The Generic Sensor API constructors progressive browsers may expose. */
+const GENERIC_SENSORS = [
+  "Magnetometer",
+  "Barometer",
+  "AmbientLightSensor",
+  "GravitySensor",
+  "LinearAccelerationSensor",
+  "AbsoluteOrientationSensor",
+  "RelativeOrientationSensor",
+];
+
+const hasSensorConstructor = (name) =>
+  typeof globalThis !== "undefined" && typeof globalThis[name] === "function";
+
+/** The readable values of one Generic Sensor reading. */
+const readGenericSensor = (sensor) => {
+  const reading = {};
+  if (sensor.x !== undefined) reading.x = sensor.x;
+  if (sensor.y !== undefined) reading.y = sensor.y;
+  if (sensor.z !== undefined) reading.z = sensor.z;
+  if (sensor.pressure !== undefined) reading.pressure = sensor.pressure;
+  if (sensor.illuminance !== undefined) reading.illuminance = sensor.illuminance;
+  if (sensor.quaternion !== undefined) reading.quaternion = sensor.quaternion;
+  return reading;
+};
+
+/**
+ * Subscribes to a Generic Sensor constructor when the platform exposes it.
+ * Returns an inert unsubscribe otherwise, and always cleans up the reading
+ * listener and calls sensor.stop() on unsubscribe.
+ */
+const subscribeGenericSensor = (constructorName, callback) => {
+  if (typeof callback !== "function" || !hasSensorConstructor(constructorName)) {
+    return () => {};
+  }
+  const Sensor = globalThis[constructorName];
+  let sensor;
+  try {
+    sensor = new Sensor({ frequency: 10 });
+  } catch (error) {
+    try {
+      sensor = new Sensor();
+    } catch (fallbackError) {
+      return () => {};
+    }
+  }
+  let stopped = false;
+  const onReading = () => {
+    if (!stopped) callback(readGenericSensor(sensor));
+  };
+  try {
+    sensor.addEventListener("reading", onReading);
+    sensor.start();
+  } catch (error) {
+    try {
+      sensor.removeEventListener("reading", onReading);
+    } catch (ignored) {}
+    return () => {};
+  }
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    try {
+      sensor.removeEventListener("reading", onReading);
+      sensor.stop();
+    } catch (error) {
+      // A sensor that is already gone needs no stop.
+    }
+  };
+};
+
 /**
  * Device detection and responsive utilities.
  *
@@ -256,6 +327,45 @@ export const device = {
       return false;
     }
   },
+
+  /**
+   * Which sensor APIs this platform exposes (availability of the API, not
+   * whether the device has the hardware).
+   *
+   * @returns {{accelerometer: boolean, gyroscope: boolean, magnetometer: boolean, barometer: boolean, ambientLight: boolean, gravity: boolean, linearAcceleration: boolean, absoluteOrientation: boolean, relativeOrientation: boolean, battery: boolean}}
+   */
+  sensors: () => {
+    const motion =
+      typeof window !== "undefined" && typeof window.DeviceMotionEvent !== "undefined";
+    const out = { accelerometer: motion, gyroscope: motion };
+    for (const name of GENERIC_SENSORS) {
+      const key = name.charAt(0).toLowerCase() + name.slice(1).replace(/Sensor$/, "");
+      out[key] = hasSensorConstructor(name);
+    }
+    out.battery =
+      typeof navigator !== "undefined" && typeof navigator.getBattery === "function";
+    return out;
+  },
+
+  /**
+   * Subscribes to the platform magnetometer through the Generic Sensor API
+   * when the browser exposes it. Nothing is emitted and the unsubscribe is
+   * inert on a platform without `Magnetometer`.
+   *
+   * @param {(reading: {x: number, y: number, z: number}) => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onMagnetometerChange: (callback) => subscribeGenericSensor("Magnetometer", callback),
+
+  /**
+   * Subscribes to the platform barometer through the Generic Sensor API when
+   * the browser exposes it. Nothing is emitted and the unsubscribe is inert
+   * on a platform without `Barometer`.
+   *
+   * @param {(reading: {pressure: number}) => void} callback
+   * @returns {() => void} The unsubscribe.
+   */
+  onBarometerChange: (callback) => subscribeGenericSensor("Barometer", callback),
 
   /**
    * Reads the battery state where the platform exposes it.

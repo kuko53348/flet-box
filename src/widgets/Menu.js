@@ -27,6 +27,7 @@ const MENU_PROP_KEYS = [
   "align",
   "icon",
   "triggerText",
+  "trigger",
   "openSubmenusOnHover",
   "submenuMode",
   "portal",
@@ -54,6 +55,8 @@ export const Menu = (inputProps = {}) => {
     icon = "more_vert",
     // Words instead of the icon: what a menubar trigger needs.
     triggerText,
+    // A widget (or factory) to use as the trigger instead of the kebab button.
+    trigger: customTrigger = null,
     // A group opens on hover for a mouse; a touch surface should say no.
     openSubmenusOnHover = true,
     // inline (the panel grows) or floating (a panel beside the row).
@@ -85,24 +88,29 @@ export const Menu = (inputProps = {}) => {
   const panelId = `${baseId}-panel`;
 
   const hasTriggerText = triggerText !== undefined && triggerText !== null && triggerText !== "";
-  const trigger = Button({
-    ...(hasTriggerText
-      ? { text: String(triggerText), width: "auto", paddingHorizontal: 12, role: "menuitem" }
-      : { icon, width: size }),
-    variant: "text",
-    height: size,
-    padding: 8,
-    borderRadius,
-    color: colors.textSecondary,
-    bgColor: "transparent",
-    "aria-label": currentLabel,
-    "aria-haspopup": "menu",
-    "aria-expanded": "false",
-    onPress: () => {
-      if (isOpen) closeMenu(true);
-      else openMenu();
-    },
-  });
+  const makeDefaultTrigger = () =>
+    Button({
+      ...(hasTriggerText
+        ? { text: String(triggerText), width: "auto", paddingHorizontal: 12, role: "menuitem" }
+        : { icon, width: size }),
+      variant: "text",
+      height: size,
+      padding: 8,
+      borderRadius,
+      color: colors.textSecondary,
+      bgColor: "transparent",
+      "aria-label": currentLabel,
+      "aria-haspopup": "menu",
+      "aria-expanded": "false",
+      onPress: () => {
+        if (isOpen) closeMenu(true);
+        else openMenu();
+      },
+    });
+  const resolveTrigger = (value) => (typeof value === "function" ? value() : value);
+  const initialTrigger = resolveTrigger(customTrigger);
+  let isCustomTrigger = Boolean(initialTrigger && initialTrigger.nodeType);
+  let trigger = isCustomTrigger ? initialTrigger : makeDefaultTrigger();
 
   const root = Container({
     widgetName: "Menu",
@@ -558,8 +566,22 @@ export const Menu = (inputProps = {}) => {
 
   // ArrowDown/ArrowUp open the menu from the trigger, the way a native menu
   // button does. Enter and Space are the engine's own press path.
+  const onTriggerClick = () => {
+    if (isOpen) closeMenu(true);
+    else openMenu();
+  };
   const onTriggerKeyDown = (event) => {
-    if (event.target !== trigger || currentDisabled || isOpen) return;
+    if (event.target !== trigger || currentDisabled) return;
+    if (
+      isCustomTrigger &&
+      (event.key === "Enter" || event.key === " " || event.key === "Spacebar")
+    ) {
+      event.preventDefault();
+      if (isOpen) closeMenu(true);
+      else openMenu();
+      return;
+    }
+    if (isOpen) return;
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       openMenu();
@@ -567,7 +589,22 @@ export const Menu = (inputProps = {}) => {
       focusNode(event.key === "ArrowDown" ? nodes[0] : nodes[nodes.length - 1]);
     }
   };
-  trigger.addEventListener("keydown", onTriggerKeyDown);
+  const bindTrigger = (node, custom) => {
+    if (custom) {
+      node.addEventListener("click", onTriggerClick);
+      if (!node.hasAttribute("role")) node.setAttribute("role", "button");
+      if (node.tabIndex < 0) node.tabIndex = 0;
+    }
+    node.addEventListener("keydown", onTriggerKeyDown);
+    if (!node.hasAttribute("aria-haspopup")) node.setAttribute("aria-haspopup", "menu");
+    if (!node.hasAttribute("aria-expanded")) node.setAttribute("aria-expanded", "false");
+    if (!node.hasAttribute("aria-label")) node.setAttribute("aria-label", currentLabel);
+  };
+  const unbindTrigger = (node, custom) => {
+    if (custom) node.removeEventListener("click", onTriggerClick);
+    node.removeEventListener("keydown", onTriggerKeyDown);
+  };
+  bindTrigger(trigger, isCustomTrigger);
 
   const update = (newProps) => {
     if (newProps.items !== undefined) {
@@ -583,8 +620,26 @@ export const Menu = (inputProps = {}) => {
     }
     if (newProps.disabled !== undefined) {
       currentDisabled = Boolean(newProps.disabled);
-      trigger.update({ disabled: currentDisabled });
+      if (typeof trigger.update === "function") trigger.update({ disabled: currentDisabled });
+      else trigger.setAttribute("aria-disabled", String(currentDisabled));
       if (currentDisabled) closeMenu(false);
+    }
+    if (newProps.trigger !== undefined) {
+      const resolved = resolveTrigger(newProps.trigger);
+      const nextIsCustom = Boolean(resolved && resolved.nodeType);
+      const next = nextIsCustom ? resolved : makeDefaultTrigger();
+      if (next !== trigger) {
+        unbindTrigger(trigger, isCustomTrigger);
+        if (isOpen) closeMenu(false);
+        trigger.replaceWith(next);
+        trigger = next;
+        isCustomTrigger = nextIsCustom;
+        bindTrigger(trigger, isCustomTrigger);
+        if (currentDisabled) {
+          if (typeof trigger.update === "function") trigger.update({ disabled: true });
+          else trigger.setAttribute("aria-disabled", "true");
+        }
+      }
     }
     // Visual keys repaint the live panel/trigger instead of landing as
     // junk styles on the wrapper root.
@@ -621,20 +676,26 @@ export const Menu = (inputProps = {}) => {
     }
     if (newProps.triggerText !== undefined) {
       triggerText = newProps.triggerText;
-      const hasText = triggerText !== undefined && triggerText !== null && triggerText !== "";
-      trigger.update({ text: hasText ? String(triggerText) : "", icon: hasText ? null : icon });
+      if (!isCustomTrigger) {
+        const hasText = triggerText !== undefined && triggerText !== null && triggerText !== "";
+        trigger.update({ text: hasText ? String(triggerText) : "", icon: hasText ? null : icon });
+      }
     }
     if (newProps.icon !== undefined) {
       icon = newProps.icon;
-      const glyph = trigger.querySelector(".material-icons");
-      if (glyph) glyph.textContent = String(icon);
+      if (!isCustomTrigger) {
+        const glyph = trigger.querySelector(".material-icons");
+        if (glyph) glyph.textContent = String(icon);
+      }
     }
     if (newProps.size !== undefined) {
       size = newProps.size;
-      trigger.update({ width: size, height: size });
-      // The glyph follows the trigger, as construction promised.
-      const glyph = trigger.querySelector(".material-icons");
-      if (glyph) glyph.style.fontSize = toREM(Math.round(size / 2));
+      if (!isCustomTrigger) {
+        trigger.update({ width: size, height: size });
+        // The glyph follows the trigger, as construction promised.
+        const glyph = trigger.querySelector(".material-icons");
+        if (glyph) glyph.style.fontSize = toREM(Math.round(size / 2));
+      }
     }
     if (newProps.portal !== undefined) {
       portal = Boolean(newProps.portal);
@@ -653,7 +714,7 @@ export const Menu = (inputProps = {}) => {
 
   root.onUnmount(() => {
     closeMenu(false);
-    trigger.removeEventListener("keydown", onTriggerKeyDown);
+    unbindTrigger(trigger, isCustomTrigger);
   });
 
   return root;

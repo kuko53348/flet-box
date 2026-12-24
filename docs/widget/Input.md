@@ -36,6 +36,7 @@ const name = Input({
 | `fullWidth` | `boolean` | Stretches the widget to the full width of its parent. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
 | `validation` | `'none' \| 'letters' \| 'numbers' \| 'email' \| 'alphanumeric' \| 'safe' \| 'custom'` | Built-in validation rule, such as `email` or `numbers`. |
+| `inputFilter` | `string \| RegExp \| ((value: string) => string \| boolean \| null \| undefined)` | Live filter on every keystroke: a regex the whole value must match, or a function returning the filtered string, true to accept or false/null to reject. |
 | `maxLength` | `number` | Maximum number of characters accepted. |
 | `autocomplete` | `string` | The `autocomplete` value for the widget. |
 | `autocorrect` | `boolean` | Native autocorrect hint; maps to the `autocorrect` attribute. |
@@ -470,6 +471,7 @@ const password = Input({
 - Match type to the data (email, password, search) so mobile keyboards adapt.
 - A search field is this widget, not another one: iconLeft: "search", clearable: true and onEnter give the icon, the clear button and the submit.
 - Set validation and showValidationMessage to get inline feedback without extra code.
+- inputFilter runs on every keystroke: a regex string like "^-?\\d{0,9}([.,]\\d{0,6})?$" rejects edits that do not match, and a function can return the filtered value or false to reject.
 - The trailing controls are Icon glyphs from the Material face the app links in its own index.html, drawn in the theme's secondary ink. An emoji in that slot ignores the colour, the font and the size the field sets.
 
 ## Accessibility
@@ -480,6 +482,7 @@ const password = Input({
 ## Behavior
 
 - onChange fires on every keystroke; onEnter fires when the user presses Enter.
+- inputFilter is applied before validation and maxLength; a rejected edit restores the previous value and does not fire onInput/onChange.
 - clearable and passwordToggle add trailing controls that manage the value for you.
 - passwordToggle swaps visibility for visibility_off and moves the button's accessible name with the state.
 

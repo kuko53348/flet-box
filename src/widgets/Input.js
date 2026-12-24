@@ -37,6 +37,7 @@ import { injectStyle } from "../utils/styleInjector.js";
  * @property {number} [maxLength] - Maximum number of characters allowed.
  * @property {boolean} [required=false] - Marks the field as required; validation fails on empty values.
  * @property {string} [customPattern] - RegExp string used when validation is "custom".
+ * @property {string|RegExp|Function} [inputFilter] - Live filter on every keystroke: a regex the whole value must match, or a function returning the filtered string, true to accept or false/null to reject.
  * @property {Function} [onValidated] - Called with (isValid, message) after every validation run.
  * @property {boolean} [showValidationMessage=true] - Whether to display the inline validation message below the input.
  * @property {boolean} [showValidationIcon=true] - Whether to show the ✓/✗ icon inside the input.
@@ -114,6 +115,7 @@ export const Input = (props = {}) => {
     passwordToggle = false,
 
     validation = "none",
+    inputFilter,
     maxLength,
     required = false,
     customPattern,
@@ -278,6 +280,34 @@ export const Input = (props = {}) => {
       }
     }
     return { valid, message };
+  };
+
+  /**
+   * Applies the caller's live inputFilter: a regex the whole candidate value
+   * must match (rejecting the edit otherwise), or a function that returns the
+   * filtered string, true/undefined to accept, or false/null to reject.
+   *
+   * @param {string} candidate
+   * @returns {string|null} the accepted value, or null when the edit is rejected.
+   */
+  const applyInputFilter = (candidate) => {
+    if (inputFilter === undefined || inputFilter === null || inputFilter === "") return candidate;
+    try {
+      if (typeof inputFilter === "function") {
+        const result = inputFilter(candidate);
+        if (result === false || result === null) return null;
+        if (typeof result === "string") return result;
+        return candidate;
+      }
+      const source = inputFilter instanceof RegExp ? inputFilter.source : String(inputFilter);
+      const flags =
+        inputFilter instanceof RegExp ? inputFilter.flags.replace(/[gy]/g, "") : "";
+      const pattern = new RegExp(`^(?:${source})$`, flags);
+      return pattern.test(candidate) ? candidate : null;
+    } catch (error) {
+      // A broken pattern never blocks typing.
+      return candidate;
+    }
   };
 
   /**
@@ -458,6 +488,13 @@ export const Input = (props = {}) => {
 
   const handleInput = (val, event) => {
     let filtered = filterValue(val);
+    const accepted = applyInputFilter(filtered);
+    if (accepted === null) {
+      // The edit is rejected: put the field back to its previous value.
+      setNativeValue(currentValue);
+      return;
+    }
+    filtered = accepted;
     if (maxLength) filtered = filtered.slice(0, maxLength);
 
     currentValue = filtered;
@@ -525,7 +562,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable", "align"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "inputFilter", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable", "align"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -588,6 +625,10 @@ export const Input = (props = {}) => {
         maxLength = props.maxLength;
         updateValidationUI(isValid);
         delete container._originalProps.maxLength;
+      }
+      if (props.inputFilter !== undefined) {
+        inputFilter = props.inputFilter;
+        delete container._originalProps.inputFilter;
       }
       if (props.prefix !== undefined) {
         prefix = props.prefix;

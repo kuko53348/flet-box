@@ -267,6 +267,7 @@ Column({
     id: "download-btn"
 })''',
 'Button.link': 'Button({ text: "Read the docs", variant: "text", iconRight: "open_in_new", href: "https://example.com/docs", target: "_blank" })',
+'Button.tonal': 'Button({ text: "Tonal", variant: "tonal", icon: "tune", onPress: () => console.log("tonal") })',
 
 'Icon.basic': 'Icon({ name: "star" })',
 'Icon.normal': 'Icon({ name: "favorite", size: 32, color: colors.danger })',
@@ -694,6 +695,14 @@ Column({
     disabled: false
 })''',
 
+'Menu.customTrigger': '''Menu({
+    label: "Row actions",
+    trigger: Button({ text: "Actions", variant: "tonal", icon: "tune" }),
+    items: [
+        { text: "Rename", icon: "edit", onPress: () => console.log("rename") },
+        { text: "Delete", icon: "delete", danger: true, onPress: () => console.log("delete") }
+    ]
+})''',
 'Menu.basic': '''Menu({
     items: [
         { text: "Rename", icon: "edit", onPress: () => console.log("rename") },

@@ -57,22 +57,26 @@ function normalizeSpacing(value, defaultPair) {
   return value;
 }
 
-function computeBackground(variant, disabled, bgColor, gradient) {
+function computeBackground(variant, disabled, bgColor, gradient, namesItsOwnFill) {
   if (disabled) return colors.gray100;
   if (variant === "filled") return gradient || bgColor || colors.primary;
+  // Tonal is the brand wash: primaryBg unless the caller named a fill.
+  if (variant === "tonal") return gradient || (namesItsOwnFill ? bgColor : colors.primaryBg);
   return "transparent";
 }
 
 function computeTextColor(variant, disabled, color, background, inkFromFill) {
   if (disabled) return colors.textDisabled;
-  if (variant === "filled") {
+  if (variant === "filled" || variant === "tonal") {
     // The default `color` is the theme's ink, which is the right answer for a
     // filled button sitting on the default surface. Once the caller names the
     // fill, that ink can be the fill itself (dark on the light theme's primary,
     // near-white on the dark theme's), so the label has to follow the plate.
     if (!inkFromFill) return color;
-    if (background === colors.primary) return colors.onPrimary;
-    if (background === colors.secondary) return colors.onSecondary;
+    if (variant === "filled") {
+      if (background === colors.primary) return colors.onPrimary;
+      if (background === colors.secondary) return colors.onSecondary;
+    }
     return readableInk(background, colors.text);
   }
   return color || background || colors.primary;
@@ -84,7 +88,7 @@ function computeBorder(variant, disabled, color, bgColor, borderColor, namesItsO
     const tint = color || bgColor || colors.primary;
     return `2px solid ${tint}`;
   }
-  if (variant === "text") return "none";
+  if (variant === "text" || variant === "tonal") return "none";
   // A filled button whose caller named the fill is a colour decision; a neutral
   // grey ring around it is an edge that belongs to no token and reads as a
   // rendering bug on the deep variants. A button that names no fill lands on
@@ -267,13 +271,13 @@ export const Button = (props = {}) => {
   const lifted = elevation === null ? (variant === "filled" ? 2 : 0) : elevation;
   const shadow = SHADOW_LEVELS[lifted] || SHADOW_LEVELS[0];
 
-  const background = computeBackground(variant, disabled, bgColor, gradient);
-  // `bgColor` above always has a value (the default is the surface), so whether
-  // the caller chose the fill has to be read off the props, not the local.
+  // `bgColor` always has a value (the default is the surface), so whether the
+  // caller chose the fill has to be read off the props, not the local.
   const namesItsOwnFill =
     props.bgColor !== undefined ||
     props.backgroundColor !== undefined ||
     !!gradient;
+  const background = computeBackground(variant, disabled, bgColor, gradient, namesItsOwnFill);
   const textColor = computeTextColor(
     variant,
     disabled,
@@ -404,7 +408,7 @@ export const Button = (props = {}) => {
   // same derivation the construction path used, so a live switch paints
   // exactly what building with the new props would have painted.
   const rebuildButtonContent = () => {
-    const background = computeBackground(variant, disabled, bgColor, gradient);
+    const background = computeBackground(variant, disabled, bgColor, gradient, namesItsOwnFill);
     const nextTextColor = computeTextColor(
       variant,
       disabled,

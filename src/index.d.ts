@@ -996,7 +996,7 @@ declare module 'flet-box' {
     // owns `rows`. `fontSize` is still the raw style when one is needed.
     text?: string;
     onPress?: () => void;
-    variant?: 'filled' | 'outlined' | 'text';
+    variant?: 'filled' | 'tonal' | 'outlined' | 'text';
     bgColor?: Color;
     gradient?: string;
     color?: Color;
@@ -1919,6 +1919,13 @@ declare module 'flet-box' {
     fullWidth?: boolean;
     borderRadius?: number;
     validation?: 'none' | 'letters' | 'numbers' | 'email' | 'alphanumeric' | 'safe' | 'custom';
+    /**
+     * Live filter on every keystroke. A string/RegExp requires the whole
+     * candidate value to match (the edit is rejected otherwise); a function
+     * returns the filtered string, true/undefined to accept, or false/null to
+     * reject.
+     */
+    inputFilter?: string | RegExp | ((value: string) => string | boolean | null | undefined);
     maxLength?: number;
     /** Native `autocomplete` attribute (`"off"` by default; pass `"on"`, `"email"`, … for autofill). */
     autocomplete?: string;
@@ -3615,6 +3622,8 @@ declare module 'flet-box' {
 
   export interface MenuProps extends CommonProps {
     items: MenuItem[];
+    /** A widget (or factory) to use as the trigger instead of the kebab button; it is given the menu ARIA and keyboard handling. */
+    trigger?: Widget | (() => Widget);
     /** Words shown on the trigger instead of the icon. */
     triggerText?: string;
     /** Open a nested group when the pointer enters it. Default `true`; set `false` on touch. */
@@ -5230,6 +5239,23 @@ declare module 'flet-box' {
     }) => void): () => void;
     /** Asks for the motion permission a gesture-gated platform needs. */
     requestMotionPermission(): Promise<boolean>;
+    /** Which sensor APIs this platform exposes (API availability, not hardware presence). */
+    sensors(): {
+      accelerometer: boolean;
+      gyroscope: boolean;
+      magnetometer: boolean;
+      barometer: boolean;
+      ambientLight: boolean;
+      gravity: boolean;
+      linearAcceleration: boolean;
+      absoluteOrientation: boolean;
+      relativeOrientation: boolean;
+      battery: boolean;
+    };
+    /** Subscribes to the platform magnetometer (Generic Sensor API) when exposed; returns the unsubscribe. */
+    onMagnetometerChange(callback: (reading: { x: number; y: number; z: number }) => void): () => void;
+    /** Subscribes to the platform barometer (Generic Sensor API) when exposed; returns the unsubscribe. */
+    onBarometerChange(callback: (reading: { pressure: number }) => void): () => void;
     /** Reads the battery state; resolves null when the platform has no Battery Status API. */
     battery(): Promise<{ level: number; charging: boolean; chargingTime: number; dischargingTime: number } | null>;
     /** The reader's language, direction and time zone. */

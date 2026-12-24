@@ -16414,6 +16414,190 @@ async function run() {
     }
   });
 
+  await t("Button: the tonal variant uses the brand tint and readable ink", () => {
+    withBothThemes((theme) => {
+      const btn = mount(W.Button({ text: "Tonal", variant: "tonal" }));
+      const s = getComputedStyle(btn);
+      ok(
+        s.backgroundColor === rgbOf(colors.primaryBg),
+        `${theme}: tonal bg ${s.backgroundColor}, expected ${rgbOf(colors.primaryBg)}`,
+      );
+      const ratio = color(s.color).contrastRatio(s.backgroundColor);
+      ok(ratio >= 4.5, `${theme}: tonal ink contrast ${ratio.toFixed(2)}`);
+      ok(
+        s.borderTopStyle === "none" || s.borderTopWidth === "0px",
+        `${theme}: tonal border ${s.borderTopWidth} ${s.borderTopStyle}`,
+      );
+      // The button transitions its colors, so live changes are read from the inline style.
+      btn.update({ variant: "outlined" });
+      ok(
+        btn.style.backgroundColor === "transparent",
+        `${theme}: outlined after tonal kept ${btn.style.backgroundColor}`,
+      );
+      btn.update({ variant: "tonal" });
+      ok(
+        getComputedStyle(btn).backgroundColor === rgbOf(colors.primaryBg),
+        `${theme}: back to tonal gave ${getComputedStyle(btn).backgroundColor}`,
+      );
+      btn.remove();
+    });
+  });
+
+  await t("Input: inputFilter accepts regex strings and live filter functions", () => {
+    const seen = [];
+    const field = mount(
+      W.Input({
+        value: "",
+        inputFilter: "^-?\\d{0,9}([.,]\\d{0,6})?$",
+        onInput: (value) => seen.push(value),
+      }),
+    );
+    const input = field._input;
+    const type = (value) => {
+      input.value = value;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    type("12");
+    ok(field.getValue() === "12", `regex accepted a valid prefix: "${field.getValue()}"`);
+    type("12a");
+    ok(field.getValue() === "12", `regex did not reject "12a": "${field.getValue()}"`);
+    ok(input.value === "12", `native field kept the rejected char: "${input.value}"`);
+    ok(seen.join(",") === "12", `onInput should not fire for a rejected edit: ${seen.join(",")}`);
+    type("-3.14");
+    ok(field.getValue() === "-3.14", `decimal failed: "${field.getValue()}"`);
+
+    field.update({ inputFilter: (value) => value.replace(/[^0-9]/g, "") });
+    type("12a34");
+    ok(field.getValue() === "1234", `function filter did not strip: "${field.getValue()}"`);
+    field.update({ inputFilter: (value) => (value.length <= 3 ? true : false) });
+    type("12345");
+    ok(field.getValue() === "1234", `function false did not reject: "${field.getValue()}"`);
+    field.update({ inputFilter: null });
+    type("12abc");
+    ok(field.getValue() === "12abc", `null filter still filtered: "${field.getValue()}"`);
+    field.remove();
+  });
+
+  await t("Menu: a custom trigger opens and closes the menu by click and keyboard", async () => {
+    let clicked = 0;
+    const custom = W.Button({ text: "Actions", icon: "tune", onPress: () => { clicked += 1; } });
+    const menu = mount(
+      W.Menu({
+        label: "Custom actions",
+        trigger: custom,
+        items: [{ text: "Open", onPress: () => {} }],
+      }),
+    );
+    ok(menu.contains(custom), "the custom trigger is not inside the menu root");
+    ok(custom.getAttribute("aria-haspopup") === "menu", `aria-haspopup=${custom.getAttribute("aria-haspopup")}`);
+    ok(custom.getAttribute("aria-expanded") === "false", `starts expanded=${custom.getAttribute("aria-expanded")}`);
+    custom.click();
+    await wait(40);
+    ok(clicked === 1, `custom trigger onPress did not run (${clicked})`);
+    ok(custom.getAttribute("aria-expanded") === "true", "clicking the custom trigger did not open the menu");
+    const panel = document.querySelector('[role="menu"]');
+    ok(panel !== null, "no menu panel after clicking the custom trigger");
+    panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    await wait(20);
+    ok(custom.getAttribute("aria-expanded") === "false", "Escape did not close the menu opened by the custom trigger");
+    custom.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown", bubbles: true, cancelable: true }));
+    await wait(40);
+    ok(custom.getAttribute("aria-expanded") === "true", "ArrowDown did not open the menu from the custom trigger");
+    menu.close();
+    await wait(20);
+
+    const next = W.Button({ text: "Other" });
+    menu.update({ trigger: next });
+    ok(menu.contains(next) && !menu.contains(custom), "update({ trigger }) did not swap the trigger");
+    next.click();
+    await wait(40);
+    ok(next.getAttribute("aria-expanded") === "true", "the swapped trigger does not open the menu");
+    menu.close();
+    await wait(20);
+    menu.remove();
+  });
+
+  await t("device.sensors and magnetometer/barometer subscriptions follow the platform APIs", async () => {
+    const { device } = await import("../src/tools/index.js");
+    const names = ["Magnetometer", "Barometer"];
+    const saved = names.map((name) => Object.getOwnPropertyDescriptor(window, name));
+    const setGlobal = (name, value) =>
+      Object.defineProperty(window, name, { configurable: true, writable: true, value });
+    const made = [];
+    class FakeMagnetometer extends EventTarget {
+      constructor(options) {
+        super();
+        this.options = options;
+        this.x = 1;
+        this.y = 2;
+        this.z = 3;
+        this.started = false;
+        made.push(this);
+      }
+      start() { this.started = true; }
+      stop() { this.started = false; }
+    }
+    class FakeBarometer extends EventTarget {
+      constructor(options) {
+        super();
+        this.options = options;
+        this.pressure = 1013.25;
+        this.started = false;
+        made.push(this);
+      }
+      start() { this.started = true; }
+      stop() { this.started = false; }
+    }
+    try {
+      setGlobal("Magnetometer", undefined);
+      setGlobal("Barometer", undefined);
+      const none = device.sensors();
+      ok(typeof none === "object" && "magnetometer" in none && "barometer" in none, `sensors() shape: ${JSON.stringify(none)}`);
+      ok(none.magnetometer === false && none.barometer === false, `missing sensors reported available: ${JSON.stringify(none)}`);
+      const inert = device.onMagnetometerChange(() => {});
+      ok(typeof inert === "function", "onMagnetometerChange without the API did not return a disposer");
+      inert();
+      const inertBar = device.onBarometerChange(() => {});
+      ok(typeof inertBar === "function", "onBarometerChange without the API did not return a disposer");
+      inertBar();
+
+      setGlobal("Magnetometer", FakeMagnetometer);
+      setGlobal("Barometer", FakeBarometer);
+      const available = device.sensors();
+      ok(available.magnetometer === true && available.barometer === true, `sensors(): ${JSON.stringify(available)}`);
+
+      const magReadings = [];
+      const stopMag = device.onMagnetometerChange((reading) => magReadings.push(reading));
+      const magnetometer = made.find((sensor) => sensor instanceof FakeMagnetometer);
+      ok(magnetometer && magnetometer.started === true, "the magnetometer was not started");
+      magnetometer.dispatchEvent(new Event("reading"));
+      ok(
+        magReadings.length === 1 && magReadings[0].x === 1 && magReadings[0].y === 2 && magReadings[0].z === 3,
+        `magnetometer reading: ${JSON.stringify(magReadings)}`,
+      );
+      stopMag();
+      magnetometer.dispatchEvent(new Event("reading"));
+      ok(magReadings.length === 1, "magnetometer kept reporting after unsubscribe");
+      ok(magnetometer.started === false, "the magnetometer was not stopped");
+
+      const barReadings = [];
+      const stopBar = device.onBarometerChange((reading) => barReadings.push(reading));
+      const barometer = made.find((sensor) => sensor instanceof FakeBarometer);
+      barometer.dispatchEvent(new Event("reading"));
+      ok(
+        barReadings.length === 1 && barReadings[0].pressure === 1013.25,
+        `barometer reading: ${JSON.stringify(barReadings)}`,
+      );
+      stopBar();
+      ok(barometer.started === false, "the barometer was not stopped");
+    } finally {
+      names.forEach((name, i) => {
+        if (saved[i]) Object.defineProperty(window, name, saved[i]);
+        else delete window[name];
+      });
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

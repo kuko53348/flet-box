@@ -2793,6 +2793,103 @@ Verdict: every UI-only app is reproducible today; the rest need a JS ML
 equivalent or a platform bridge, not a new FletBox widget. FletBox also offers a
 shell, routing, theming and data widgets the showcase does not use.
 
+### Re-auditoría · 2026-12-23 (después de batches 390–395)
+
+Se releyeron las 78 apps Flet de `~/Desktop/designe/flet-showcase` (se excluye
+`flip-cards-fletbox`, que ya es FletBox) buscando por app: `SystemOverlayStyle`,
+`save_file`, `KeyboardListener`/`on_keyboard_event`, `BarcodeScanner`/
+`pyzbar`, `flet_notifications`, `FilledTonalButton`, `InputFilter`, `Menu`,
+sensores y librerías externas de Python/JS (`cv2`, `onnxruntime`, `sklearn`,
+`llama_cpp`, `numpy`, `PIL`, `flet_audio`, `flet_map`, `flet_charts`,
+`flet_lottie`, `flet_video`, `jnius`, …).
+
+**Resultado: 66 apps sin hueco de framework, 7 requieren runtime de ML/visión/LLM
+en la app y 5 requieren código/plugin nativo o SDK.** Los 10 huecos principales y
+los cuatro menores del "below the top 10" (tonal, inputFilter, Menu custom trigger,
+magnetómetro/barómetro/enumeración) ya tienen API en FletBox; los puentes de
+FletBox usados por cada app van en la columna derecha.
+
+| App | Estado | Qué aporta FletBox / qué queda en la app |
+|---|---|---|
+| `admob-ads` | Requiere código/plugin nativo o SDK | flet_ads: anuncios reales necesitan SDK/ID de app (hay AdMob/AdSense) |
+| `animated-line-chart` | Sin hueco de framework | flet_charts → Chart |
+| `animated-switcher` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `app-version` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `autocomplete` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `bar-and-pie-charts` | Sin hueco de framework | flet_charts → Chart/CircularChart; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `barcode-scanner` | Sin hueco de framework | PIL lee la foto → scanImage/BarcodeDetector; FletBox: scanImage/BarcodeScanner.scanImage |
+| `boids-flock` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+| `calculator` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `canvas-3d` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `csv-to-chart` | Sin hueco de framework | pandas/flet_charts → parseCSV + Chart |
+| `cut-out-background` | Requiere código de app: ML/visión/LLM | modelo ONNX + cv2 para segmentar el fondo; FletBox: saveFile |
+| `desktop-menus` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `digit-recognizer` | Requiere código de app: ML/visión/LLM | modelo sklearn + numpy para reconocer el dígito; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `document-scanner` | Sin hueco de framework | cv2 + numpy: bordes y perspectiva de la foto; FletBox: saveFile |
+| `dodge-game` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `double-pendulum` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+| `drawing-canvas` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `drum-pad` | Sin hueco de framework | flet_audio → Audio; FletBox: statusBar, KeyboardListener/onKeyboard/useKeys |
+| `earthquakes-today` | Sin hueco de framework | flet_map → Maps |
+| `face-detection` | Requiere código de app: ML/visión/LLM | modelo + cv2/numpy para detectar caras |
+| `falling-sand` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+| `flip-cards` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `fractal-tree` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+| `game-of-life` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+| `hacker-news` | Sin hueco de framework | HTTP + lista virtual; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `harmonograph` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `hero-animation` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `implicit-animations` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `iss-tracker` | Sin hueco de framework | flet_map → Maps |
+| `lottie-onboarding` | Sin hueco de framework | flet_lottie → Lottie (la app carga lottie-web); FletBox: KeyboardListener/onKeyboard/useKeys |
+| `mandelbrot-dive` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+| `map-tour` | Sin hueco de framework | flet_map → Maps; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `matplotlib-charts` | Sin hueco de framework | numpy + matplotlib: figura científica + zoom/selección |
+| `maze-solver` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `meme-maker` | Sin hueco de framework | PIL: componer la imagen; FletBox: statusBar, saveFile |
+| `metronome` | Sin hueco de framework | flet_audio → Audio; FletBox: statusBar, KeyboardListener/onKeyboard/useKeys |
+| `morse-code` | Sin hueco de framework | flet_audio → Audio; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `native-apis` | Requiere código/plugin nativo o SDK | jnius/pyobjus: APIs nativas de Android/iOS sin equivalente web general |
+| `new-year-countdown` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: statusBar |
+| `notification-actions` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: notify acciones/onNotificationAction |
+| `offline-chat` | Requiere código de app: ML/visión/LLM | llama.cpp + GGUF local (runtime de LLM) |
+| `open-links` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+| `password-generator` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: statusBar |
+| `phone-sensors` | Requiere código/plugin nativo o SDK | jnius enumera sensores de Android; magnetómetro/barómetro vía Generic Sensor API si el navegador los expone; FletBox: statusBar, device.sensors/onMagnetometerChange/onBarometerChange |
+| `photo-filters` | Sin hueco de framework | cv2 + numpy: filtros de píxel; FletBox: statusBar, saveFile, KeyboardListener/onKeyboard/useKeys |
+| `photo-labels` | Requiere código de app: ML/visión/LLM | modelo ONNX + cv2/numpy para etiquetar |
+| `photo-palette` | Sin hueco de framework | numpy + PIL: paleta extraída de la imagen; FletBox: Button.variant tonal |
+| `planes-overhead` | Sin hueco de framework | flet_map/flet_geolocator → Maps + getLocation; FletBox: statusBar |
+| `pose-estimation` | Requiere código de app: ML/visión/LLM | modelo ONNX + cv2/numpy para la pose |
+| `pull-to-refresh` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `qr-code-maker` | Sin hueco de framework | save_file → saveFile + QRCode; FletBox: saveFile |
+| `read-text-from-photo` | Requiere código de app: ML/visión/LLM | modelo ONNX + cv2/numpy para OCR |
+| `right-to-left` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `save-and-open-files` | Sin hueco de framework | save_file → saveFile + FilePicker; FletBox: saveFile |
+| `search-bar` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `share-sheet` | Sin hueco de framework | save_file → saveFile + share; FletBox: saveFile |
+| `shimmer-loading` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `signature-pad` | Sin hueco de framework | PIL: exportar la firma a PNG; FletBox: saveFile, KeyboardListener/onKeyboard/useKeys |
+| `sliding-puzzle` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `solar-system` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: statusBar |
+| `speed-dial` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `spin-the-wheel` | Sin hueco de framework | flet_audio → Audio |
+| `spirograph` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `sql-on-your-phone` | Sin hueco de framework | polars: motor SQL (SQL.js / DuckDB-wasm en la app) |
+| `sticker-gestures` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `stopwatch` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `swipe-to-dismiss` | Sin hueco de framework | widgets FletBox; lógica y datos en la app |
+| `text-to-speech` | Requiere código/plugin nativo o SDK | jnius usa el TTS nativo de Android; speak() cubre speechSynthesis del WebView cuando existe |
+| `tilt-game` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys, device.sensors/onMagnetometerChange/onBarometerChange |
+| `tonights-sky` | Sin hueco de framework | flet_map/flet_geolocator → Maps + getLocation; FletBox: statusBar |
+| `typo-proof-search` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `unit-converter` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Input.inputFilter |
+| `video-playlist` | Sin hueco de framework | flet_video → Video |
+| `wallet-cards` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: KeyboardListener/onKeyboard/useKeys |
+| `wallpaper-maker` | Requiere código/plugin nativo o SDK | PIL compone la imagen y jnius fija el fondo de pantalla |
+| `wheel-time-picker` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: statusBar |
+| `world-clocks` | Sin hueco de framework | widgets FletBox; lógica y datos en la app; FletBox: Button.variant tonal |
+
 ## Appendix E · Adaptive by default (vision)
 
 Every widget should answer the screen without the app repeating the same
@@ -3918,7 +4015,7 @@ Top gaps, in blast-radius order. Nothing here is implemented yet; each needs a g
 
 **✅ Already works (do not duplicate):** Camera preview/capture/mirror; live camera BarcodeScanner; `share({files})`, clipboard, URL open; TTS; Storage/RamStore/Session/usePersistedState; RTL; `useBreakpoint`/`useAtLeast`/breakpoint maps/`adaptive`; DataTable/Tabs/BottomBar/AppBar/IconButton narrow fixes; Maps markers/polylines/clustering; Chart/CircularChart/Sparkline/RadarChart/Gauge; Lottie/QRCode/SignaturePad/Video/Audio/AdMob/Calendar/DatePicker/TimePicker/ColorPicker/Popover/Tooltip/Menu/ContextMenu/submenus/PullToRefresh/SwipeToDismiss/WheelPicker/Autocomplete/Avatar/Chip selected/GestureDetector pan+pinch+rotate; FilePicker pick/drop/directory; Input validation/custom pattern; AnimatedSwitcher basic crossfade.
 
-**Below the top 10:** native sensor/device-info bridge; matplotlib figure/zoom; SafeArea per-edge minimum padding/zero; `FilledTonalButton`; live `InputFilter` regex; Menu custom trigger.
+**Below the top 10:** `FilledTonalButton` → ✅ `Button({ variant: "tonal" })` (Batch 395); live `InputFilter` regex → ✅ `Input({ inputFilter: regex|function })` (Batch 395); Menu custom trigger → ✅ `Menu({ trigger })` (Batch 395); sensor bridge → ✅ `device.sensors()`/`onMagnetometerChange`/`onBarometerChange` where the browser exposes them, Android sensor enumeration still native (Batch 395); SafeArea per-edge + minimum already exists (`edges` list + `minimum`); matplotlib figure/zoom remains app-side on Chart/Canvas (re-audit below).
 
 ## Batch 380 - 2026-12-23: crypto ids
 
@@ -4028,3 +4125,33 @@ Types (`NotificationAction`, `NotificationActionEvent`, `NotifyOptions`) were ad
 Guards proven red first (`onNotificationAction is not exported from the package` / `is not a function`), then green: a fake `LocalNotifications` records `createChannel`, `registerActionTypes` and `schedule` — asserting the channel id/name, both actions on the registered type, the scheduled id/title/extra.payload/channelId/actionTypeId — then emits `localNotificationActionPerformed` with action `"done"` and payload `"task:42"` and asserts the normalized event reached both the per-notification handler and the global subscriber; the second guard exercises the web in-app banner, clicks "Mark done", and asserts the event (`actionId: "done"`, payload, id, source) and that the banner left the DOM. `npm test` exit 0; full browser 1479 OK · 0 fallos.
 
 With this the showcase audit's top 10 gaps are all closed (#1–#10).
+
+## Batch 395 - 2026-12-23: tonal buttons, live input filters, custom menu triggers and sensor enumeration (below the top 10)
+
+The four remaining "below the top 10" framework gaps from the showcase audit, each with its guard written first and proven red before the implementation:
+
+- **`Button({ variant: "tonal" })`** (the Flet `FilledTonalButton` equivalent): the plate is `colors.primaryBg` unless the caller names a fill; the label uses the theme ink (or `readableInk` for a custom fill), there is no border and no elevation, and a live `variant` change rebuilds the plate, ink, icons and shadow. `ButtonProps.variant` now includes `'tonal'`; docs updated and `Button.tonal` snippet added.
+- **`Input({ inputFilter })`**: runs on every keystroke before validation and `maxLength`. A regex string (or RegExp) must match the whole candidate value; an edit that does not match is rejected, the field is restored to its previous value, and `onInput`/`onChange` do not fire. A function receives the candidate and can return the filtered string, `true`/`undefined` to accept, or `false`/`null` to reject. `inputFilter` is owned by the widget so `update({ inputFilter })` swaps it live; a broken pattern never blocks typing. Type and Input docs updated.
+- **`Menu({ trigger })`**: replaces the default kebab/word Button with any widget (or a factory returning one). The custom trigger gets `aria-haspopup="menu"`, `aria-expanded`, an `aria-label` fallback, a button role/tab stop when it has none, and toggles the menu on click, Enter/Space, ArrowDown (first item) and ArrowUp (last item); its own `onPress` still runs. `update({ trigger })` swaps the trigger live and unbinds the old one. `MenuProps.trigger` typed, docs updated and `Menu.customTrigger` snippet added.
+- **`device.sensors()` / `device.onMagnetometerChange()` / `device.onBarometerChange()`**: `sensors()` reports which sensor APIs the platform exposes (accelerometer and gyroscope through `DeviceMotionEvent`; magnetometer, barometer, ambient light, gravity, linear acceleration and orientation through the Generic Sensor API constructors when defined; battery through `navigator.getBattery`). The two subscriptions construct the matching Generic Sensor at 10 Hz, emit `{ x, y, z }` / `{ pressure }` on each `reading` event, and remove the listener plus call `stop()` on unsubscribe. Without the constructor they return an inert unsubscribe and never throw; the types declare both methods beside `onMotionChange`/`requestMotionPermission`.
+
+Guards proven red first:
+
+```text
+❌ Button: the tonal variant uses the brand tint and readable ink — light: tonal bg rgba(0, 0, 0, 0), expected rgb(244, 244, 245)
+❌ Input: inputFilter accepts regex strings and live filter functions — regex did not reject "12a": "12a"
+❌ Menu: a custom trigger opens and closes the menu by click and keyboard — the custom trigger is not inside the menu root
+❌ device.sensors and magnetometer/barometer subscriptions follow the platform APIs — device.sensors is not a function
+```
+
+Then green: regression `663 OK · 0 fallos`; `npm test` exit 0; full browser suite `1483 OK · 0 fallos`. Docs regenerated (115 widget pages, 1514 snippets); no new package export, so the helper count stays 181.
+
+### Re-auditoría de las 78 demos de flet-showcase
+
+The full per-app table lives in Appendix D under "Re-auditoría · 2026-12-23 (después de batches 390–395)". Summary of the 78 Flet apps:
+
+- **66 sin hueco de framework**: the UI, charts, audio, video, maps, Lottie, QR, signature, file save/open, keyboard, status bar, notifications, barcode-from-image and tonal/filter bits all have a FletBox widget or API; what remains is the app's own JS math/data (including the CV/Canvas/data apps such as `document-scanner`, `photo-filters`, `photo-palette`, `matplotlib-charts`, `sql-on-your-phone`).
+- **7 requieren runtime/modelo en la app (ML/visión/LLM)**: `cut-out-background`, `digit-recognizer`, `face-detection`, `offline-chat`, `photo-labels`, `pose-estimation`, `read-text-from-photo`. FletBox gives the camera, image scanning and `vision.watch` seam; the app must load its model/runtime (MediaPipe, TF.js, Transformers.js, onnxruntime-web, llama.cpp).
+- **5 requieren código/plugin nativo o SDK de plataforma**: `admob-ads` (SDK/ID real), `native-apis` (jnius/pyobjus), `phone-sensors` (enumeración de sensores Android; magnetómetro/barómetro ya tienen API web cuando el navegador las expone), `text-to-speech` (TTS nativo de Android; `speak()` cubre speechSynthesis), `wallpaper-maker` (fijar fondo de pantalla).
+
+`flip-cards-fletbox` is excluded because it is already a FletBox port. This closes every framework-level gap the showcase audit named; what remains is app/model/native code, not a missing FletBox API.

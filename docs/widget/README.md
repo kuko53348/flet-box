@@ -33,7 +33,7 @@ _layout and the core mental model_
 
 _the widgets users click and type into_
 
-8. [Button](Button.md) — Interactive button with filled, outlined, and text variants, size presets, optional icons, and press feedback.
+8. [Button](Button.md) — Interactive button with filled, tonal, outlined, and text variants, size presets, optional icons, and press feedback.
 9. [Input](Input.md) — A text field that handles labels, placeholder text, input types, icons, validation, and change events in one widget.
 10. [KeyboardListener](KeyboardListener.md) — A focusable wrapper that reports key down, repeat and key up events as normalized keyboard events.
 11. [TextArea](TextArea.md) — A multiline text field: the Input that wraps, with a label and an optional counter.

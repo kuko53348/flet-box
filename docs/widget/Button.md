@@ -1,6 +1,6 @@
 # Button
 
-Interactive button with filled, outlined, and text variants, size presets, optional icons, and press feedback.
+Interactive button with filled, tonal, outlined, and text variants, size presets, optional icons, and press feedback.
 
 ## When to use it
 
@@ -24,7 +24,7 @@ const save = Button({
 | --- | --- | --- |
 | `text` | `string` | Visible text content. |
 | `onPress` | `() => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
-| `variant` | `'filled' \| 'outlined' \| 'text'` | Visual variation or style preset. |
+| `variant` | `'filled' \| 'tonal' \| 'outlined' \| 'text'` | Visual variation or style preset. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
 | `gradient` | `string` | CSS gradient used as the fill. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
@@ -449,7 +449,7 @@ const checkout = Button({
 
 ## Tips
 
-- `variant` defaults to `"filled"`; switch to `"outlined"` or `"text"` for secondary actions.
+- `variant` defaults to `"filled"`; use `"tonal"` for the brand tint (Flet's FilledTonalButton), or `"outlined"` / `"text"` for quieter actions.
 - Place icons with `icon` and `iconPosition`, or use the explicit `iconLeft`, `iconRight`, `iconTop`, `iconBottom` props.
 - Setting `disabled` also drops the click handler, not just the styling.
 - With `href` the button is a real link: the browser owns Enter, middle click and "open in a new tab". A disabled or loading link loses its `href`.

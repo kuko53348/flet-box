@@ -436,11 +436,11 @@ WIDGET_DOCS = {
 });''',
     },
     "Button": {
-        "summary": "Interactive button with filled, outlined, and text variants, size presets, optional icons, and press feedback.",
+        "summary": "Interactive button with filled, tonal, outlined, and text variants, size presets, optional icons, and press feedback.",
         "when": "Use Button for actions such as submit, save, confirm, or any primary and secondary command.",
         "related": ["Icon", "Row", "Column", "FloatingActionButton"],
         "tips": [
-            "`variant` defaults to `\"filled\"`; switch to `\"outlined\"` or `\"text\"` for secondary actions.",
+            "`variant` defaults to `\"filled\"`; use `\"tonal\"` for the brand tint (Flet's FilledTonalButton), or `\"outlined\"` / `\"text\"` for quieter actions.",
             "Place icons with `icon` and `iconPosition`, or use the explicit `iconLeft`, `iconRight`, `iconTop`, `iconBottom` props.",
             "Setting `disabled` also drops the click handler, not just the styling.",
             "With `href` the button is a real link: the browser owns Enter, middle click and \"open in a new tab\". A disabled or loading link loses its `href`.",

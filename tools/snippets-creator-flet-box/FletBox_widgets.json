@@ -410,6 +410,13 @@
       "Button({ text: \"Read the docs\", variant: \"text\", iconRight: \"open_in_new\", href: \"https://example.com/docs\", target: \"_blank\" })"
     ]
   },
+  "FletBox widgets Button.tonal": {
+    "prefix": "Button.tonal",
+    "description": "Make a FletBox widgets Button.tonal widget",
+    "body": [
+      "Button({ text: \"Tonal\", variant: \"tonal\", icon: \"tune\", onPress: () => console.log(\"tonal\") })"
+    ]
+  },
   "FletBox widgets Icon.basic": {
     "prefix": "Icon.basic",
     "description": "Make a FletBox widgets Icon.basic widget",
@@ -1595,6 +1602,20 @@
       "    arrowSize: 6,",
       "    shadow: \"0 2px 8px rgba(0,0,0,0.2)\",",
       "    disabled: false",
+      "})"
+    ]
+  },
+  "FletBox widgets Menu.customTrigger": {
+    "prefix": "Menu.customTrigger",
+    "description": "Make a FletBox widgets Menu.customTrigger widget",
+    "body": [
+      "Menu({",
+      "    label: \"Row actions\",",
+      "    trigger: Button({ text: \"Actions\", variant: \"tonal\", icon: \"tune\" }),",
+      "    items: [",
+      "        { text: \"Rename\", icon: \"edit\", onPress: () => console.log(\"rename\") },",
+      "        { text: \"Delete\", icon: \"delete\", danger: true, onPress: () => console.log(\"delete\") }",
+      "    ]",
       "})"
     ]
   },

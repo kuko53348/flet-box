@@ -171,6 +171,7 @@ row.open(120, 80);''',
             "Keep the items to the actions of the row it belongs to. A menu that copies the whole app navigation is a drawer with extra steps.",
             "Mark a destructive item with danger: true; the ink becomes colors.dangerStrong, the token that is readable as words.",
             "The trigger is an icon-only control, so label is not optional in practice: it is the name a screen reader reads before opening the menu.",
+            "Pass trigger to replace the kebab button with your own widget (a FilledTonal Button, an icon, a chip): it gets aria-haspopup/aria-expanded, the ArrowDown/ArrowUp handling and the click/keyboard toggle.",
         ],
         "accessibility": [
             "The trigger keeps the Tab stop and reports aria-haspopup and aria-expanded; ArrowDown and ArrowUp open the panel on the first and last action.",
