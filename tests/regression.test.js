@@ -16328,6 +16328,92 @@ async function run() {
     rendered.remove();
   });
 
+  await t("notify: native LocalNotifications carries actions/payload/channel and normalizes the action event", async () => {
+    const { notify, onNotificationAction } = await import("../src/index.js");
+    ok(typeof notify === "function", "notify is not exported from the package");
+    ok(typeof onNotificationAction === "function", "onNotificationAction is not exported from the package");
+    const originalCapacitor = globalThis.Capacitor;
+    let nativeListener = null;
+    const calls = { channels: [], actionTypes: [], scheduled: [], permissions: 0 };
+    globalThis.Capacitor = {
+      Plugins: {
+        LocalNotifications: {
+          checkPermissions: async () => ({ display: "granted" }),
+          requestPermissions: async () => { calls.permissions += 1; return { display: "granted" }; },
+          createChannel: async (channel) => { calls.channels.push(channel); },
+          registerActionTypes: async (config) => { calls.actionTypes.push(config); },
+          schedule: async (config) => { calls.scheduled.push(config); },
+          addListener: (name, handler) => {
+            if (name === "localNotificationActionPerformed") nativeListener = handler;
+            return Promise.resolve({ remove: () => {} });
+          },
+        },
+      },
+    };
+    const globalEvents = [];
+    const stopGlobal = onNotificationAction((event) => globalEvents.push(event));
+    const localEvents = [];
+    try {
+      const shown = await notify("Review pull request #42", {
+        id: 2,
+        body: "Due today. Mark it done from here.",
+        payload: "task:42",
+        actions: [
+          { id: "snooze", title: "Snooze" },
+          { id: "done", title: "Mark done" },
+        ],
+        channel: { id: "tasks", name: "Tasks", importance: 4 },
+        onAction: (event) => localEvents.push(event),
+      });
+      ok(shown === true, `native notify did not report success: ${shown}`);
+      ok(calls.channels.length === 1 && calls.channels[0].id === "tasks" && calls.channels[0].name === "Tasks", `channel: ${JSON.stringify(calls.channels)}`);
+      ok(calls.actionTypes.length === 1 && calls.actionTypes[0].types.length === 1, `actionTypes: ${JSON.stringify(calls.actionTypes)}`);
+      const type = calls.actionTypes[0] && calls.actionTypes[0].types[0];
+      ok(type && type.actions.length === 2 && type.actions[1].id === "done" && type.actions[1].title === "Mark done", `actions: ${JSON.stringify(type && type.actions)}`);
+      const scheduled = calls.scheduled[0] && calls.scheduled[0].notifications[0];
+      ok(scheduled && scheduled.id === 2 && scheduled.title === "Review pull request #42", `scheduled: ${JSON.stringify(scheduled)}`);
+      ok(scheduled.extra && scheduled.extra.payload === "task:42", `payload: ${JSON.stringify(scheduled && scheduled.extra)}`);
+      ok(scheduled.channelId === "tasks" && scheduled.actionTypeId === type.id, `channelId/actionTypeId: ${scheduled.channelId} ${scheduled.actionTypeId}`);
+      ok(typeof nativeListener === "function", "the native action listener was not attached");
+      nativeListener({
+        actionId: "done",
+        notification: { id: 2, title: "Review pull request #42", body: "Due today. Mark it done from here.", extra: { payload: "task:42" } },
+      });
+      const event = localEvents[0];
+      ok(event && event.actionId === "done" && event.id === 2 && event.payload === "task:42" && event.source === "native", `normalized native event: ${JSON.stringify(event && { actionId: event.actionId, id: event.id, payload: event.payload, source: event.source })}`);
+      ok(globalEvents.length === 1 && globalEvents[0] === event, `global listener got ${globalEvents.length} events`);
+    } finally {
+      stopGlobal();
+      globalThis.Capacitor = originalCapacitor;
+    }
+  });
+
+  await t("notify: web fallback shows actions in-app, returns true and delivers the chosen action", async () => {
+    const { notify, onNotificationAction } = await import("../src/index.js");
+    const originalCapacitor = globalThis.Capacitor;
+    globalThis.Capacitor = undefined;
+    const events = [];
+    const stop = onNotificationAction((event) => events.push(event));
+    try {
+      const shown = await notify("Review pull request #42", {
+        id: 7,
+        body: "Due today. Mark it done from here.",
+        payload: "task:42",
+        actions: [{ id: "snooze", title: "Snooze" }, { id: "done", title: "Mark done" }],
+      });
+      ok(shown === true, "the web in-app fallback did not report success");
+      const buttons = [...document.querySelectorAll("button")].filter((button) => button.textContent === "Mark done");
+      ok(buttons.length >= 1, "the in-app fallback action button was not rendered");
+      buttons[buttons.length - 1].click();
+      const event = events[0];
+      ok(event && event.actionId === "done" && event.payload === "task:42" && event.id === 7 && event.source === "web-fallback", `web fallback event: ${JSON.stringify(event)}`);
+      ok(document.querySelectorAll("[role=alertdialog]").length === 0, "the in-app banner stayed after the action");
+    } finally {
+      stop();
+      globalThis.Capacitor = originalCapacitor;
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

@@ -517,7 +517,7 @@ const stop = vision.watch(camera.getVideo(), {
 
 // Later:
 stop();''',
-    'createModule.web': '''import { share, speak, stopSpeaking, getLocation, notify } from 'flet-box';
+    'createModule.web': '''import { share, speak, stopSpeaking, getLocation, notify, onNotificationAction } from 'flet-box';
 
 export const sendInvite = () => share({
     title: 'FletBox',
@@ -528,6 +528,21 @@ export const sendInvite = () => share({
 export const announce = (message, lang = 'en-US') => speak(message, { rate: 1, lang });
 export const hush = () => stopSpeaking();
 export const ping = (message) => notify('FletBox', { body: message });
+
+// Actions and payload: native LocalNotifications on Capacitor, an in-app action
+// banner on the web, because the browser Notification API has no action buttons.
+const stopActions = onNotificationAction((event) => console.log(event.actionId, event.payload));
+export const remindTask = () => notify('Review pull request #42', {
+    id: 2,
+    body: 'Due today. Mark it done from here.',
+    payload: 'task:42',
+    actions: [
+        { id: 'snooze', title: 'Snooze' },
+        { id: 'done', title: 'Mark done' }
+    ],
+    channel: { id: 'tasks', name: 'Tasks', importance: 4 },
+    onAction: (event) => console.log('action', event.actionId, event.payload)
+});
 
 export const whereAmI = async () => {
     const position = await getLocation({ enableHighAccuracy: true, timeout: 8000 });

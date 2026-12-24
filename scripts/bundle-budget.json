@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 777098,
-    "gzip": 243944,
-    "brotli": 201571,
+    "raw": 782534,
+    "gzip": 245837,
+    "brotli": 203022,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23401,
@@ -18,7 +18,7 @@
       "src/navigations/Scaffold.js": 9955,
       "src/widgets/CircularChart.js": 9277,
       "src/navigations/Router.js": 9241,
-      "src/index.js": 9182,
+      "src/index.js": 9210,
       "src/widgets/Menu.js": 9140,
       "src/widgets/Modal.js": 8621,
       "src/widgets/SettingsScreen.js": 8602,
@@ -37,6 +37,7 @@
       "src/navigations/Tabs.js": 6467,
       "src/widgets/TreeView.js": 6134,
       "src/widgets/FloatingActionButton.js": 5846,
+      "src/tools/notifications.js": 5826,
       "src/widgets/Audio.js": 5715,
       "src/widgets/DraggBox.js": 5660,
       "src/widgets/CircularBar.js": 5594,
@@ -123,7 +124,6 @@
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,
       "src/widgets/DatePicker.js": 1980,
-      "src/tools/web.js": 1970,
       "src/widgets/NumberInput.js": 1965,
       "src/services/errorModal.js": 1953,
       "src/widgets/OTP.js": 1948,
@@ -144,6 +144,7 @@
       "src/widgets/IconButton.js": 1599,
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,
+      "src/tools/web.js": 1552,
       "src/tools/useState.js": 1525,
       "src/widgets/MiniBars.js": 1521,
       "src/widget-factory/tools.js": 1484,
@@ -270,7 +271,7 @@
   },
   "demo": {
     "raw": 185045,
-    "gzip": 52941,
-    "brotli": 45691
+    "gzip": 52939,
+    "brotli": 45733
   }
 }

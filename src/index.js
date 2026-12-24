@@ -70,6 +70,7 @@ export {
   stopSpeaking,
   getLocation,
   notify,
+  onNotificationAction,
   hotkey,
   onKeyboard,
   useKeys,

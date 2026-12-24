@@ -4926,11 +4926,55 @@ declare module 'flet-box' {
     ): () => void;
     stop(video: HTMLVideoElement): void;
   };
-  /** Shows a platform notification; resolves `false` when unsupported or refused. */
-  export function notify(
-    title: string,
-    options?: { body?: string; icon?: string; tag?: string; silent?: boolean },
-  ): Promise<boolean>;
+  /** One action button of a notification. */
+  export interface NotificationAction {
+    id: string;
+    title: string;
+    destructive?: boolean;
+  }
+  /** The event delivered when a notification action is pressed or the notification is tapped. */
+  export interface NotificationActionEvent {
+    /** The action id pressed, `"tap"` when the notification itself was tapped, `"dismiss"` if dismissed. */
+    actionId: string;
+    /** The notification id (numeric, hashed from a non-numeric id or tag). */
+    id: number;
+    title: string | null;
+    body: string | null;
+    /** The payload passed to notify(), echoed back. */
+    payload: any;
+    /** `native` (Capacitor LocalNotifications), `web` (browser Notification tap) or `web-fallback` (in-app banner). */
+    source: 'native' | 'web' | 'web-fallback';
+    /** The raw platform event, when there is one. */
+    raw: any;
+  }
+  /** Options for notify(). */
+  export interface NotifyOptions {
+    /** Notification id (numeric; a non-numeric string or tag is hashed). Defaults to the next auto id. */
+    id?: number | string;
+    body?: string;
+    icon?: string;
+    tag?: string;
+    silent?: boolean;
+    requireInteraction?: boolean;
+    /** Echoed back in the action event (Flet's payload). */
+    payload?: any;
+    /** Extra data passed to the browser Notification (also used as payload when payload is absent). */
+    data?: any;
+    /** Buttons shown on the notification (native) or in the in-app fallback (web). */
+    actions?: Array<NotificationAction | string>;
+    /** Android channel id, or its description to create it ({ id, name, importance, ... }). */
+    channel?: string | { id: string; name?: string; description?: string; importance?: number; visibility?: number; sound?: string; vibration?: boolean };
+    /** Called for this notification's actions and taps. */
+    onAction?: (event: NotificationActionEvent) => void;
+  }
+  /**
+   * Shows a notification with optional actions/payload; resolves `false` when unsupported or refused.
+   * Uses Capacitor LocalNotifications when present, the browser Notification for title+body,
+   * and an in-app action banner when actions are requested on the web.
+   */
+  export function notify(title: string, options?: NotifyOptions): Promise<boolean>;
+  /** Subscribes to every notification action/tap; returns the unsubscribe function. */
+  export function onNotificationAction(callback: (event: NotificationActionEvent) => void): () => void;
   /** Options for `onKeyboard`. */
   export interface OnKeyboardOptions {
     /** Which events to deliver: both (default), only `down` or only `up`. */
