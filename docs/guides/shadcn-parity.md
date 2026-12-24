@@ -36,6 +36,10 @@ the current mapping.
    `GridView`/`ListView` `columns`/`crossAxisCount` (live on crossings, including
    the virtual grid), `Button` `size`/`variant`, and `ButtonGroup` `multiple`.
    `adaptive: false` opts a widget out. The default app template is adaptive.
+   `Scaffold` turns a `leftNavBar` (including a `CollapsibleSideBar`) into the drawer
+   below `navBreakpoint` (default `"md"`): with a `bottomBar` the app bar gets the
+   hamburger menu, and without one a hamburger FAB opens the drawer. Crossing the
+   breakpoint in either direction repaints only the shell chrome.
 6. **Keep the visual system.** Colors come from `colors.*` tokens in both
    palettes (no hex literals in app code), spacing/radius/type from
    `SPACING_SCALE` / `RADIUS_SCALE` / `TYPE_SCALE`, and lengths from framework

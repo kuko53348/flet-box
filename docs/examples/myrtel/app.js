@@ -31,6 +31,7 @@ import {
   Input,
   Modal,
   NavigationRail,
+  Scaffold,
   useState,
   getTheme,
   ThemeToggle,
@@ -391,12 +392,12 @@ const NavItem = (t, item, active, onPress) =>
       gap: 10,
       alignItems: "center",
       children: [
-        Icon({ name: item.icon, size: 18, color: active ? "var(--accent)" : t.muted }),
+        Icon({ name: item.icon, size: 18, color: active ? t.accent : t.muted }),
         Text({
           text: item.label,
           size: 13.5,
           weight: active ? 700 : 500,
-          color: active ? "var(--accent)" : t.muted,
+          color: active ? t.accent : t.muted,
         }),
       ],
     }),
@@ -408,7 +409,7 @@ const Sidebar = (t, screen, go) =>
     selectedIndex: Math.max(0, NAV.findIndex((item) => item.id === screen)),
     onSelect: (index) => go(NAV[index].id),
     label: "Pages",
-    width: { xs: "100%", md: 232 },
+    width: "100%",
     backgroundColor: t.card,
     borderRight: `1px solid ${t.line}`,
     activeColor: t.accent,
@@ -457,7 +458,7 @@ const Topbar = (t, title, subtitle) =>
   Row({
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "16px 24px",
+    padding: { xs: "12px 12px", md: "16px 24px" },
     gap: 16,
     flexWrap: "wrap",
     borderBottom: `1px solid ${t.line}`,
@@ -474,7 +475,7 @@ const Topbar = (t, title, subtitle) =>
         gap: 10,
         alignItems: "center",
         children: [
-          Input({ placeholder: "Search homes, tenants…", size: "small", width: 220 }),
+          Input({ placeholder: "Search homes, tenants…", size: "small", width: { xs: 140, sm: 220 } }),
           ThemeToggle({ size: 36 }),
           Avatar({ name: "M J", size: 34, bgColor: t.accent, textColor: t.accentInk }),
         ],
@@ -858,34 +859,21 @@ const App = () => {
     }
   })();
 
-  return Container({
-    display: "flex",
-    // Two columns on desktop; stacked on a phone so the rail is a top nav
-    // instead of squeezing the dashboard into ~88px.
-    flexDirection: { xs: "column", md: "row" },
-    width: "100%",
-    minHeight: "100vh",
-    bgColor: t.bg,
+  // Scaffold is adaptive: on a desktop the sidebar is the pinned dashboard rail;
+  // below md it becomes a drawer and, since there is no bottom bar in this
+  // example, a hamburger FAB opens it. Passing a bottomBar would switch that
+  // opener to an AppBar hamburger instead.
+  return Scaffold({
+    leftNavBar: () => Sidebar(t, screen, go),
+    appBar: Topbar(t, ...titles[screen]),
+    body: Column({
+      padding: { xs: 12, md: 24 },
+      gap: 16,
+      children: Array.isArray(content) ? content : [content],
+    }),
+    leftNavBarWidth: 232,
+    backgroundColor: t.bg,
     color: t.ink,
-    // The new design-token support: the accent is declared once on the root
-    // and children read it with var(--accent).
-    "--accent": t.accent,
-    child: [
-      Sidebar(t, screen, go),
-      Column({
-        flex: 1,
-        minWidth: 0,
-        children: [
-          Topbar(t, ...titles[screen]),
-          Column({
-            padding: { xs: 12, md: 24 },
-            gap: 16,
-            flex: 1,
-            children: Array.isArray(content) ? content : [content],
-          }),
-        ],
-      }),
-    ],
   });
 };
 

@@ -4314,3 +4314,29 @@ The chart parity audit at 180 px caught a real browser error from Heatmap: its s
 
 Green: regression `682 OK · 0 fallos`; `npm test` exit 0; full browser suite `1514 OK · 0 fallos`; visual baseline passes; bundle baseline accepted (+140 B).
 
+
+## Batch 403 - 2026-12-24: adaptive left navigation by default (sidebar → drawer, hamburger vs FAB)
+
+**Viability: yes.** `Scaffold` already had the two halves (`adaptiveNav` for `leftNavBar` + `bottomBar`, and a `drawerFromLeftNav` conversion for narrow screens), but the left navigation only became a drawer when there was no bottom bar and only if the shell booted in mobile mode. A dashboard built on desktop and resized to a phone hid its sidebar with no way back; a shell with a bottom bar lost the sidebar on mobile instead of turning it into a drawer; and the app bar auto-wiring looked for `.material-icons` inside `Icon()` even though `Icon()` returns the `.material-icons` span itself, so an injected menu icon was never wired.
+
+**Strategy implemented (no new required props, default behavior):**
+
+1. Any `leftNavBar` (including `CollapsibleSideBar`) is the drawer source below `navBreakpoint` (default `"md"`), with or without a `bottomBar`. An explicit `drawer` wins when the app passes one.
+2. With a `bottomBar`: on narrow screens the bottom bar is shown and the app bar gets the hamburger menu (auto-injected into an empty leading slot, or prepended when the app bar cannot host it, and auto-bound to `drawer.open()`/`toggle()`; the injected icon carries `data-fb-auto-menu` so it is removed again on wide screens).
+3. Without a `bottomBar`: on narrow screens a hamburger `FloatingActionButton` (`icon: "menu"`, `aria-label: "Open menu"`) opens the drawer. If the app passed its own `fab`, it stays above the menu FAB (the slot becomes a right-aligned column).
+4. Crossing `navBreakpoint` in either direction repaints only the shell chrome through `Scaffold._fbRefreshShell()`: drawer source, app bar menu, bottom bar, FAB and side slots; the body and its state stay mounted. The mobile drawer is built lazily and rebuilt if it was destroyed; the desktop slot is rebuilt after entering mobile.
+5. `updateLeftBar` now sets `leftBarWanted = Boolean(widget)`, so a left nav that resolves to `false` in drawer mode no longer leaves an empty 232 px column narrowing the body.
+
+**Example dashboard updated:** `docs/examples/myrtel` now uses `Scaffold({ leftNavBar, appBar, body, leftNavBarWidth: 232 })`, so on desktop the sidebar is the pinned dashboard rail and on a phone it becomes a drawer opened by the hamburger FAB (no bottom bar in that example). Its Topbar search width and padding are also responsive. Verified in Chrome at 320 px and 1280 px: no horizontal overflow, no console errors, and the 320 px screenshot shows full-width cards plus the hamburger FAB.
+
+**Docs/types**: `docs/widget/Scaffold.md` gained an "Adaptive navigation" section and corrected `navBreakpoint` default (`md`, not `lg`); `ScaffoldProps` comments in `src/index.d.ts` describe the drawer/hamburger/FAB rules; `docs/guides/shadcn-parity.md` records the adaptive shell behavior.
+
+**Guards proven red first** (run against the previous `Scaffold.js`):
+
+```text
+❌ Scaffold: a CollapsibleSideBar with bottomBar becomes a drawer + app bar hamburger on mobile and returns to a sidebar on desktop — no hamburger menu in the AppBar on mobile with bottomBar
+❌ Scaffold: a CollapsibleSideBar without bottomBar gets a hamburger FAB on mobile, and crosses both ways — no hamburger FAB on mobile without bottomBar
+❌ Scaffold router: leftNavBar + bottomBar becomes a drawer with an AppBar hamburger on mobile — router scaffold with bottomBar has no AppBar hamburger on mobile
+```
+
+**Then green**: regression `685 OK · 0 fallos`; `npm test` exit 0; full browser suite `1517 OK · 0 fallos` (smoke 134, runtime contract 238); visual baseline passes; bundle baseline accepted (+658 B). Two pre-existing async tests were tightened to keep `window.innerWidth` fixed during their async assertions (they had been restoring it before the resize wait).

@@ -2644,10 +2644,16 @@ declare module 'flet-box' {
      * One navigation at a time when the app passes BOTH `leftNavBar` and
      * `bottomBar`: the sidebar from `navBreakpoint` up, the bottom bar below
      * it, re-evaluated whenever the viewport crosses a step. `false` keeps both.
+     * On narrow screens a `leftNavBar` (including a `CollapsibleSideBar`) is also
+     * the drawer source: with a `bottomBar` the app bar gets a hamburger menu;
+     * without one a hamburger FAB opens the drawer.
      * @default true
      */
     adaptiveNav?: boolean;
-    /** Breakpoint where the sidebar replaces the bottom bar. @default "lg" */
+    /**
+     * Breakpoint where the sidebar replaces the bottom bar and the left
+     * navigation becomes a drawer below it. @default "md"
+     */
     navBreakpoint?: "xs" | "sm" | "md" | "lg" | "xl";
     /** Lock the mobile layout (drawer, no right nav) while testing. */
     forceMobile?: boolean;

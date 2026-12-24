@@ -15237,47 +15237,53 @@ async function run() {
   });
 
   await t("Scaffold leftNavBar-only without AppBar gets a menu trigger on mobile", async () => {
-    await withWidth(400, async () => {
-      const original = host.style.width;
-      host.style.width = "400px";
-      host.innerHTML = "";
-      try {
-        const sc = mount(Scaffold({
-          leftNavBar: W.Text({ text: "Sidebar" }),
-          body: W.Text({ text: "Body" }),
-        }));
-        window.dispatchEvent(new Event("resize"));
-        await wait(200);
-        const menu = sc.querySelector('[aria-label="Open menu"]');
-        ok(menu, "menu trigger not rendered for a leftNavBar-only scaffold on mobile");
-        menu.click();
-        await wait(100);
-        sc.remove();
-      } finally { host.style.width = original; }
-    });
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const original = host.style.width;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
+    host.style.width = "400px";
+    host.innerHTML = "";
+    try {
+      const sc = mount(Scaffold({
+        leftNavBar: W.Text({ text: "Sidebar" }),
+        body: W.Text({ text: "Body" }),
+      }));
+      await wait(200);
+      const menu = sc.querySelector('[aria-label="Open menu"]');
+      ok(menu, "menu trigger not rendered for a leftNavBar-only scaffold on mobile");
+      menu.click();
+      await wait(100);
+      sc.remove();
+    } finally {
+      host.style.width = original;
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+    }
   });
 
   await t("Scaffold router: a route without appBar gets the mobile menu", async () => {
-    await withWidth(400, async () => {
-      const original = host.style.width;
-      host.style.width = "400px";
-      host.innerHTML = "";
-      try {
-        initRouter({ "/": () => W.Text({ text: "home" }) }, "/");
-        const sc = mount(Scaffold({
-          leftNavBar: W.Text({ text: "Sidebar" }),
-          routes: { "/": () => W.Text({ text: "home" }) },
-        }));
-        window.dispatchEvent(new Event("resize"));
-        await wait(250);
-        const menu = sc.querySelector('[aria-label="Open menu"]');
-        ok(menu, "router scaffold with a route without appBar has no menu trigger on mobile");
-        menu.click();
-        await wait(100);
-        sc.remove();
-        clearRouter();
-      } finally { host.style.width = original; }
-    });
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const original = host.style.width;
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
+    host.style.width = "400px";
+    host.innerHTML = "";
+    try {
+      initRouter({ "/": () => W.Text({ text: "home" }) }, "/");
+      const sc = mount(Scaffold({
+        leftNavBar: W.Text({ text: "Sidebar" }),
+        routes: { "/": () => W.Text({ text: "home" }) },
+      }));
+      await wait(250);
+      const menu = sc.querySelector('[aria-label="Open menu"]');
+      ok(menu, "router scaffold with a route without appBar has no menu trigger on mobile");
+      menu.click();
+      await wait(100);
+      sc.remove();
+      clearRouter();
+    } finally {
+      host.style.width = original;
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+    }
   });
 
   await t("DataTable: a narrow viewport scrolls the table instead of crushing columns", async () => {
@@ -17300,6 +17306,141 @@ async function run() {
     group.update({ multiple: false, value: "a" });
     ok(group.getAttribute("role") === "radiogroup" && buttons()[0].getAttribute("aria-checked") === "true", "switching back to single failed");
     group.remove();
+  });
+
+  await t("Scaffold: a CollapsibleSideBar with bottomBar becomes a drawer + app bar hamburger on mobile and returns to a sidebar on desktop", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) => Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+    setWidth(400);
+    window.dispatchEvent(new Event("resize"));
+    await wait(100);
+    const sc = mount(Scaffold({
+      leftNavBar: () => CollapsibleSideBar({ id: "scaffold-adaptive-with-bar", children: [W.Text({ text: "Dashboard nav" })] }),
+      bottomBar: () => BottomBar({ items: [{ icon: "home", label: "Home" }, { icon: "person", label: "Profile" }], useRouter: false }),
+      appBar: AppBar({ title: "Dashboard" }),
+      body: W.Text({ text: "Dashboard body" }),
+    }));
+    await wait(80);
+    try {
+      const bottomNav = () => sc.querySelector('nav[aria-label="Main navigation"]');
+      const sidebarLabel = () => [...sc.querySelectorAll("*")].find((el) =>
+        el.children.length === 0 && el.textContent.trim() === "Dashboard nav" && !el.closest('[role="dialog"]'),
+      );
+      const drawerWithNav = () => [...document.querySelectorAll('[role="dialog"]')].find((d) => d.textContent.includes("Dashboard nav"));
+      ok(bottomNav() && bottomNav().getClientRects().length > 0, "bottomBar is not visible on mobile");
+      ok(!sidebarLabel() || sidebarLabel().offsetParent === null, "the sidebar is painted in the shell on mobile instead of the drawer");
+      const menu = sc.querySelector('[aria-label="Open menu"]');
+      ok(menu, "no hamburger menu in the AppBar on mobile with bottomBar");
+      menu.click();
+      await wait(80);
+      ok(drawerWithNav(), "the hamburger did not open a drawer with the sidebar content");
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(260);
+      ok(bottomNav() && bottomNav().getClientRects().length === 0, "bottomBar stayed visible on desktop");
+      ok(sidebarLabel() && sidebarLabel().offsetParent !== null, "the sidebar did not come back on desktop");
+      ok(sc.querySelector('[aria-label="Open menu"]') === null, "the hamburger stayed on desktop");
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(260);
+      ok(bottomNav() && bottomNav().getClientRects().length > 0, "bottomBar did not return on mobile");
+      ok(sc.querySelector('[aria-label="Open menu"]') !== null, "the hamburger did not return on mobile");
+      ok(!sidebarLabel() || sidebarLabel().offsetParent === null, "the sidebar stayed visible on mobile");
+    } finally {
+      sc.remove();
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+      await wait(100);
+    }
+  });
+
+  await t("Scaffold: a CollapsibleSideBar without bottomBar gets a hamburger FAB on mobile, and crosses both ways", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) => Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+    setWidth(1200);
+    window.dispatchEvent(new Event("resize"));
+    await wait(100);
+    const sc = mount(Scaffold({
+      leftNavBar: () => CollapsibleSideBar({ id: "scaffold-adaptive-no-bar", children: [W.Text({ text: "No-bar nav" })] }),
+      appBar: AppBar({ title: "Dashboard" }),
+      body: W.Text({ text: "Dashboard body" }),
+    }));
+    await wait(80);
+    try {
+      const sidebarLabel = () => [...sc.querySelectorAll("*")].find((el) =>
+        el.children.length === 0 && el.textContent.trim() === "No-bar nav" && !el.closest('[role="dialog"]'),
+      );
+      ok(sidebarLabel() && sidebarLabel().offsetParent !== null, "the sidebar is not visible on desktop");
+      ok(sc.querySelector('[aria-label="Open menu"]') === null, "a hamburger FAB appeared on desktop");
+      setWidth(400);
+      window.dispatchEvent(new Event("resize"));
+      await wait(260);
+      ok(!sidebarLabel() || sidebarLabel().offsetParent === null, "the sidebar stayed visible on mobile");
+      const main = sc.querySelector('[data-scaffold-body]');
+      ok(
+        main && main.getBoundingClientRect().width >= sc.clientWidth - 1,
+        `mobile body was narrowed to ${main && main.getBoundingClientRect().width} of ${sc.clientWidth}`,
+      );
+      const fab = sc.querySelector('[aria-label="Open menu"]');
+      ok(fab && fab.textContent.includes("menu"), "no hamburger FAB on mobile without bottomBar");
+      fab.click();
+      await wait(80);
+      const drawer = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.textContent.includes("No-bar nav"));
+      ok(drawer, "the FAB did not open the drawer with the sidebar content");
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(260);
+      ok(sidebarLabel() && sidebarLabel().offsetParent !== null, "the sidebar did not return after crossing back to desktop");
+      ok(sc.querySelector('[aria-label="Open menu"]') === null, "the hamburger FAB stayed on desktop");
+      ok(sc.textContent.includes("Dashboard body"), "the body disappeared across the crossing");
+    } finally {
+      sc.remove();
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+      await wait(100);
+    }
+  });
+
+  await t("Scaffold router: leftNavBar + bottomBar becomes a drawer with an AppBar hamburger on mobile", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
+    const setWidth = (px) => Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
+    setWidth(400);
+    window.dispatchEvent(new Event("resize"));
+    await wait(100);
+    try {
+      initRouter({ "/": () => W.Text({ text: "router-home" }) }, "/");
+      const sc = mount(Scaffold({
+        leftNavBar: () => CollapsibleSideBar({ id: "scaffold-adaptive-router", children: [W.Text({ text: "Router nav" })] }),
+        bottomBar: () => BottomBar({ items: [{ icon: "home", label: "Home" }], useRouter: false }),
+        appBar: AppBar({ title: "Dashboard" }),
+        routes: { "/": () => W.Text({ text: "router-home" }) },
+      }));
+      await wait(120);
+      ok(sc.textContent.includes("router-home"), "the routed body did not render");
+      ok(sc.querySelector('nav[aria-label="Main navigation"]')?.getClientRects().length > 0, "router bottomBar is not visible on mobile");
+      const menu = sc.querySelector('[aria-label="Open menu"]');
+      ok(menu, "router scaffold with bottomBar has no AppBar hamburger on mobile");
+      menu.click();
+      await wait(80);
+      const drawer = [...document.querySelectorAll('[role="dialog"]')].find((d) => d.textContent.includes("Router nav"));
+      ok(drawer, "the router hamburger did not open a drawer with the left nav");
+      setWidth(1200);
+      window.dispatchEvent(new Event("resize"));
+      await wait(260);
+      const sidebarLabel = [...sc.querySelectorAll("*")].find((el) =>
+        el.children.length === 0 && el.textContent.trim() === "Router nav" && !el.closest('[role="dialog"]'),
+      );
+      ok(sidebarLabel && sidebarLabel.offsetParent !== null, "router sidebar did not return on desktop");
+      sc.remove();
+      clearRouter();
+    } finally {
+      if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
+      else delete window.innerWidth;
+      window.dispatchEvent(new Event("resize"));
+      await wait(100);
+    }
   });
 
   // ------------------------------------------------------------------ report

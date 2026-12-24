@@ -34,13 +34,13 @@ const app = Scaffold({
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `appBar` | Widget or boolean | — | Top bar. Pass `AppBar(...)`. `false` hides the top slot and any per-route top bar. |
-| `adaptiveNav` | boolean | `true` | With both `leftNavBar` and `bottomBar`, show one at a time: the sidebar from `navBreakpoint` up, the bottom bar below it, re-evaluated on every viewport crossing. `false` keeps both. |
-| `navBreakpoint` | `'xs'`/`'sm'`/`'md'`/`'lg'`/`'xl'` | `'lg'` | Breakpoint where the sidebar replaces the bottom bar. |
+| `adaptiveNav` | boolean | `true` | With both `leftNavBar` and `bottomBar`, show one at a time: the sidebar from `navBreakpoint` up, the bottom bar below it, re-evaluated on every viewport crossing. `false` keeps both. On narrow screens any `leftNavBar` (including a `CollapsibleSideBar`) is also the drawer source: with a `bottomBar` the app bar gets a hamburger menu; without one a hamburger FAB opens the drawer. |
+| `navBreakpoint` | `'xs'`/`'sm'`/`'md'`/`'lg'`/`'xl'` | `'md'` | Breakpoint where the sidebar replaces the bottom bar and the left navigation switches between pinned sidebar and drawer. |
 | `body` | Widget or route map | — | The main content. Pass a widget, **or** a `{ path: route }` map to enable router mode. |
 | `bottomBar` | Widget or boolean | — | Bottom bar (e.g. `BottomBar`). `false` hides it. |
-| `fab` | Widget or boolean | — | Floating action button slot, positioned `16px` from the bottom-right. |
-| `drawer` | Widget | — | A `Drawer` instance to embed; also auto-wired to a `menu` icon in the app bar. |
-| `leftNavBar` | Widget | — | Fixed left side column; the main area is narrowed by `leftNavBarWidth`. |
+| `fab` | Widget or boolean | — | Floating action button slot, positioned `16px` from the bottom-right. On a narrow screen with a `leftNavBar` and no `bottomBar`, a hamburger FAB is added below the caller's FAB. |
+| `drawer` | Widget | — | A `Drawer` instance to embed; also auto-wired to a `menu` icon in the app bar. On narrow screens a `leftNavBar` is used as the drawer when no explicit drawer was passed. |
+| `leftNavBar` | Widget | — | Fixed left side column from `navBreakpoint` up; below it becomes the off-canvas drawer. The main area is narrowed by `leftNavBarWidth` only while pinned. |
 | `leftNavBarWidth` | number | `260` | Width in pixels of the left column. |
 | `leftNavBarHeader` | Widget | — | Brand shown in the sidebar's top row, next to the collapse toggle (in the drawer on a phone). |
 | `leftNavBarHeaderCollapsed` | Widget | — | Compact header for the collapsed rail (usually only the icon). |
@@ -58,6 +58,23 @@ const app = Scaffold({
 | `forceDesktop` | boolean | `false` | Lock the wide layout (pinned side bars) whatever the viewport is. |
 
 These are the props specific to `Scaffold`. It also accepts every [common prop](COMMON_PROPS.md); extra props are applied to the root container.
+
+## Adaptive navigation
+
+```javascript
+Scaffold({
+  appBar: AppBar({ title: "Dashboard" }),
+  leftNavBar: () => CollapsibleSideBar({ id: "dashboard", children: menu }),
+  // Optional: with a bottom bar the narrow app bar gets the hamburger menu;
+  // without one a hamburger FAB opens the drawer.
+  bottomBar: () => BottomBar({ items: tabs, useRouter: true }),
+  body: Dashboard(),
+});
+```
+
+- From `navBreakpoint` (default `"md"`) up: the left navigation is the pinned dashboard sidebar and the bottom bar hides (`adaptiveNav: true`).
+- Below it: the left navigation becomes a Drawer; the bottom bar shows if there is one. With a `bottomBar`, the app bar gets a hamburger menu; without one, a hamburger FAB opens the drawer.
+- Crossing the breakpoint in either direction repaints only the shell chrome (sidebar, drawer, app bar menu, bottom bar and FAB); the body and its state stay mounted.
 
 ## Router mode
 
