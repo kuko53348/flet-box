@@ -28,6 +28,7 @@ const usage = Gauge({ value: 62 });
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `trackColor` | `Color` | Color of the slider track. |
 | `showValue` | `boolean` | Shows the numeric value next to the indicator. |
+| `showMinMax` | `boolean` | Prints the scale ends at the open ends of the arc. |
 | `suffix` | `string` | Widget rendered inside the field, after the native input. |
 | `label` | `string \| null` | Label or caption shown near the control. |
 
@@ -428,6 +429,7 @@ const storage = Gauge({
 
 - value is clamped to min..max, so an out-of-range number never draws past the arc.
 - suffix appends to the printed value: use "%" for a percentage and "" for a raw count.
+- showMinMax prints the scale ends at the open ends of the arc, useful when min/max are not 0..100.
 - The arc animates through a CSS transition, so update({ value }) moves it smoothly.
 
 ## Accessibility

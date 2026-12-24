@@ -2466,6 +2466,37 @@
       "Chart({ type: \"line\", data: [10, 20, 30] })"
     ]
   },
+  "FletBox widgets Chart.scatter": {
+    "prefix": "Chart.scatter",
+    "description": "Make a FletBox widgets Chart.scatter widget",
+    "body": [
+      "Chart({ type: \"scatter\", data: [4, 9, 6, 12, 8], labels: [\"Ene\", \"Feb\", \"Mar\", \"Abr\", \"May\"], onPointClick: (point) => console.log(point.label, point.value) })"
+    ]
+  },
+  "FletBox widgets Chart.step": {
+    "prefix": "Chart.step",
+    "description": "Make a FletBox widgets Chart.step widget",
+    "body": [
+      "Chart({ type: \"step\", data: [4, 9, 6, 12, 8], labels: [\"Ene\", \"Feb\", \"Mar\", \"Abr\", \"May\"], smooth: false })"
+    ]
+  },
+  "FletBox widgets Chart.series": {
+    "prefix": "Chart.series",
+    "description": "Make a FletBox widgets Chart.series widget",
+    "body": [
+      "const series = Chart({",
+      "    type: \"line\",",
+      "    labels: [\"Mon\", \"Tue\", \"Wed\"],",
+      "    series: [",
+      "        { data: [10, 20, 30], label: \"Placed\" },",
+      "        { data: [5, 8, 12], type: \"bar\", label: \"Delivered\" }",
+      "    ],",
+      "    showLegend: true,",
+      "    onPointHover: (point) => console.log(point?.seriesLabel, point?.value),",
+      "    emptyText: \"No data yet\"",
+      "});"
+    ]
+  },
   "FletBox widgets Chart.normal": {
     "prefix": "Chart.normal",
     "description": "Make a FletBox widgets Chart.normal widget",
@@ -4096,6 +4127,13 @@
       "CircularChart({ data: [{ value: 60 }, { value: 40 }] })"
     ]
   },
+  "FletBox widgets CircularChart.legend": {
+    "prefix": "CircularChart.legend",
+    "description": "Make a FletBox widgets CircularChart.legend widget",
+    "body": [
+      "CircularChart({ data: [{ label: \"Direct\", value: 60 }, { label: \"Search\", value: 40 }], showLegend: true, maxSize: 320 })"
+    ]
+  },
   "FletBox widgets CircularChart.normal": {
     "prefix": "CircularChart.normal",
     "description": "Make a FletBox widgets CircularChart.normal widget",
@@ -4179,6 +4217,13 @@
       "Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] })"
     ]
   },
+  "FletBox widgets Sparkline.showLast": {
+    "prefix": "Sparkline.showLast",
+    "description": "Make a FletBox widgets Sparkline.showLast widget",
+    "body": [
+      "Sparkline({ data: [4, 7, 5, 9, 6, 11, 8], width: \"100%\", height: 40, showLast: true, smooth: true })"
+    ]
+  },
   "FletBox widgets Sparkline.normal": {
     "prefix": "Sparkline.normal",
     "description": "Make a FletBox widgets Sparkline.normal widget",
@@ -4240,6 +4285,13 @@
     "description": "Make a FletBox widgets Gauge.basic widget",
     "body": [
       "Gauge({ value: 62 })"
+    ]
+  },
+  "FletBox widgets Gauge.minMax": {
+    "prefix": "Gauge.minMax",
+    "description": "Make a FletBox widgets Gauge.minMax widget",
+    "body": [
+      "Gauge({ value: 72, min: 0, max: 100, showMinMax: true, suffix: \"%\", label: \"Load\" })"
     ]
   },
   "FletBox widgets Gauge.normal": {
@@ -4304,6 +4356,13 @@
     "description": "Make a FletBox widgets RadarChart.basic widget",
     "body": [
       "RadarChart({ data: [{ label: \"Dise\u00f1o\", value: 82 }, { label: \"C\u00f3digo\", value: 64 }, { label: \"Datos\", value: 71 }] })"
+    ]
+  },
+  "FletBox widgets RadarChart.style": {
+    "prefix": "RadarChart.style",
+    "description": "Make a FletBox widgets RadarChart.style widget",
+    "body": [
+      "RadarChart({ data: [{ label: \"Dise\u00f1o\", value: 82 }, { label: \"C\u00f3digo\", value: 64 }, { label: \"Datos\", value: 71 }], fillColor: colors.primaryBg, fillOpacity: 0.5, strokeWidth: 3, showPoints: true })"
     ]
   },
   "FletBox widgets RadarChart.normal": {
@@ -4371,6 +4430,13 @@
     "description": "Make a FletBox widgets Heatmap.basic widget",
     "body": [
       "Heatmap({ data: { \"2026-06-15\": 4, \"2026-06-16\": 1 } })"
+    ]
+  },
+  "FletBox widgets Heatmap.select": {
+    "prefix": "Heatmap.select",
+    "description": "Make a FletBox widgets Heatmap.select widget",
+    "body": [
+      "Heatmap({ data: { \"2026-06-15\": 4, \"2026-06-16\": 1 }, onSelect: (day) => console.log(day.date, day.value) })"
     ]
   },
   "FletBox widgets Heatmap.normal": {

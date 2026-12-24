@@ -4206,3 +4206,30 @@ Guard proven red first:
 ```
 
 The guard imports every internal barrel (tools, widgets, navigations, services, utils, animations, core and widget-factory) and requires every export to exist on `src/index.js`, then checks the scale values (`SPACING_SCALE.has(16)`, `RADIUS_SCALE.has(PILL)`, `TYPE_SCALE.has(LABEL_TEXT)`, `TAP_MINIMUM === 40`, `SHADOW_LEVELS[2]`) and constructs a `Dict`. Then green: regression `669 OK · 0 fallos`; `npm test` exit 0; full browser suite `1489 OK · 0 fallos`. Bundle baseline accepted (+276 B).
+
+## Batch 399 - 2026-12-24: the chart family gets more designs, interactivity and adaptive sizing
+
+A full pass over every chart widget (Chart, CircularChart, RadarChart, Gauge, Sparkline, Rings, FunnelChart, Heatmap, MiniBars, Waveform, CircularBar, ProgressBar) for the shadcn/ui-style polish the product asked for:
+
+- **Theme chart tokens**: `colors.chart1`…`colors.chart5` are now defined in `DEFAULT_COLORS` and both shipped palettes (light/dark), so charts move with the theme. `Chart`, `CircularChart` and `Rings` cycle through them by default.
+- **`Chart`**: new `type: "scatter"` and `type: "step"` (also per series), `showLegend` (default true), `emptyText` (default "No data"), `showPoints` (default true), `barRadius` (default 4, rounded bars), `defaultColors`, `label` (accessible name), `onPointClick(point)` and `onPointHover(point|null)` with a typed `ChartPoint` (`index, value, label, seriesIndex, seriesLabel, x, y, text`). Uncolored multi-series charts now get distinct palette colors, tooltips prefix the series name, and series use the resolved color in the legend. Soft round joins/caps on line strokes.
+- **`CircularChart`**: fluid charts (no `size`) are capped by `maxSize` (default 320) and centered — before, the default fluid pie grew to the full 1256 px column on a 1280 px screen and 744 px on a tablet. New `showLegend` renders the slice list (dot + `label · percent%`) under the chart, updating with `data`/`updateData`/`defaultColors`.
+- **`RadarChart`**: `fillColor`, `fillOpacity` (default 0.18), `strokeWidth` (default 2), `showPoints` (default true); the offscreen label-measure canvas is created once instead of per paint, and the root caps at `maxWidth: 100%` with a square aspect ratio so it shrinks in narrow cards.
+- **`Gauge`**: `showMinMax` prints the scale ends at the open ends of the arc; the root caps at `maxWidth: 100%` with a square aspect ratio.
+- **`Sparkline`**: `showLast` draws a dot on the latest point; `width`/`height` accept CSS lengths (`"100%"`); the root carries the size now, so `width: "100%"` really fills its parent (before the root `inline-flex` shrink-wrapped the 120 px SVG). Type updated to `number | string`.
+- **`Rings`**: square aspect ratio + `maxWidth: 100%`; default colors use the chart palette.
+- **`Heatmap`**: fixed a real leak — every paint created a new `ResizeObserver` and never disconnected it; it now uses the shared `watchResize` (one observer for the app) and releases it on unmount, with `_debugResizeWatcherCount()` for the guard. `fitCells()` reads the root's width instead of `grid.clientWidth`, so cells can shrink on a narrow host and grow back when it widens; month captions follow the computed cell width; the legend sits under the grid (`alignSelf: flex-start`, `data-fb-legend`) instead of being pushed to the far-right corner of a 100%-wide root; new `onSelect({ date, value })` fires when a day cell is clicked.
+- **Docs/snippets/types**: new props declared in `src/index.d.ts` (`ChartPoint`, `barRadius`, `showLegend`, `showPoints`, `emptyText`, `onPointClick`, `onPointHover`, `defaultColors`, `label`, `maxSize`, `showLegend`, `fillColor`, `fillOpacity`, `strokeWidth`, `showPoints`, `showMinMax`, `showLast`, `onSelect`); 115 widget pages regenerated; manual `RadarChart.md`/`Heatmap.md` prop tables updated; 8 new chart snippets (1523 total); `DESC`/`WIDGET_DESC` descriptions added where the name is shared (`emptyText`, `fillOpacity`, `maxSize`, `onSelect`).
+
+Guards proven red first:
+
+```text
+❌ Chart: scatter/step types, empty text, legend toggle and point callbacks — chart a11y: null null
+❌ CircularChart: fluid size caps at maxSize and showLegend lists slices live — fluid CircularChart was 800px wide on a 600px host (default maxSize 320)
+❌ RadarChart, Gauge and Sparkline: new design props repaint and narrow hosts fit — radar fillColor: #18181b
+❌ Heatmap: a day click reports its date/value and the resize watcher is released — _debugResizeWatcherCount is not a function
+❌ Heatmap: cells shrink and grow back with the host, and the legend follows the grid — the heatmap legend has no data-fb-legend marker
+❌ RadarChart, Gauge and Sparkline: new design props repaint and narrow hosts fit — Sparkline width "100%" did not fill the host: 120
+```
+
+Then green: regression `674 OK · 0 fallos`; `npm test` exit 0; full browser suite `1494 OK · 0 fallos`; visual baseline passes; the temporary chart gallery rendered every chart at 320/375/768/1280 px with no horizontal overflow (`document.scrollWidth === window.innerWidth` at each width) and `CircularChart` capped at 320 px. Bundle baseline accepted (+384 B after the final pass).

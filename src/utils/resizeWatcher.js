@@ -26,6 +26,9 @@ const ensureObserver = () => {
  * @param {(entry: ResizeObserverEntry) => void} callback
  * @returns {() => void}
  */
+/** Internal diagnostic for the guards: how many elements are observed right now. */
+export const _debugResizeWatcherCount = () => callbacks.size;
+
 export const watchResize = (element, callback) => {
   if (!element || typeof callback !== "function") return () => {};
   if (typeof ResizeObserver === "undefined") return () => {};

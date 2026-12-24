@@ -3243,11 +3243,25 @@ declare module 'flet-box' {
     setLoading(loading: boolean): void;
   };
 
+  /** One hovered or clicked point of a Chart. */
+  export interface ChartPoint {
+    /** Index of the point in its series (or in data). */
+    index: number;
+    value: number;
+    label: string | null;
+    /** Index of the series, or -1 for the single-series shorthand. */
+    seriesIndex: number;
+    seriesLabel: string | null;
+    x: number;
+    y: number;
+    /** The text the tooltip shows. */
+    text: string;
+  }
   export interface ChartSeries {
     data: number[];
     color?: Color;
     /** Overrides the chart's own type for this series. */
-    type?: 'bar' | 'line' | 'area';
+    type?: 'bar' | 'line' | 'area' | 'scatter' | 'step';
     /** Legend label; the legend is drawn only for named series. */
     label?: string;
     smooth?: boolean;
@@ -3256,7 +3270,8 @@ declare module 'flet-box' {
     areaGradientColors?: [string, string] | null;
   }
   export interface ChartProps extends Omit<CommonProps, 'padding'> {
-    type?: 'bar' | 'line' | 'area' | 'candle';
+    /** bar/line/area/candle/scatter/step; inferred from the data shape when omitted. */
+    type?: 'bar' | 'line' | 'area' | 'candle' | 'scatter' | 'step';
     data: number[] | Array<{ open: number; high: number; low: number; close: number }>;
     /**
      * Several series drawn on one shared scale, each with its own color, type
@@ -3271,6 +3286,8 @@ declare module 'flet-box' {
     candleWidth?: number;
     candleSpacing?: number;
     barColor?: Color;
+    /** Top corner radius of each bar (0 for square bars). Defaults to 4. */
+    barRadius?: number;
     lineColor?: Color;
     areaColor?: Color;
     smooth?: boolean;
@@ -3289,6 +3306,20 @@ declare module 'flet-box' {
     /** Draw-in animation on mount and data changes (off with reduced motion). */
     animated?: boolean;
     borderRadius?: number;
+    /** Draw the legend of named series. Defaults to true. */
+    showLegend?: boolean;
+    /** Message painted when there is no data; null paints nothing. Defaults to "No data". */
+    emptyText?: string | null;
+    /** Draw the dots on line/area/step series (scatter always draws them). Defaults to true. */
+    showPoints?: boolean;
+    /** Accessible name; without one the chart is decorative (`aria-hidden`). */
+    label?: string | null;
+    /** Called when a point/bar is clicked. */
+    onPointClick?: (point: ChartPoint) => void;
+    /** Called when the hovered point changes; null when the pointer leaves. */
+    onPointHover?: (point: ChartPoint | null) => void;
+    /** Palette for unnamed/uncolored series (the default is the theme's chart palette). */
+    defaultColors?: Color[];
   }
   export function Chart(props: ChartProps): FletWidget & {
     updateData(newData: any[], newLabels?: string[]): void;
@@ -4236,6 +4267,10 @@ declare module 'flet-box' {
   export interface CircularChartProps extends Omit<CommonProps, 'onClick' | 'ref'> {
     data?: CircularChartSlice[];
     size?: number;
+    /** Fluid mode only: maximum diameter in framework units (default 320) and centered. */
+    maxSize?: number;
+    /** Slice list (dot + label · share) under the chart. Defaults to false. */
+    showLegend?: boolean;
     strokeWidth?: number;
     innerRadius?: number;
     rounded?: boolean;
@@ -4273,8 +4308,8 @@ declare module 'flet-box' {
   export interface SparklineProps extends CommonProps {
     /** The series, oldest first. Non-finite entries are dropped. */
     data?: number[];
-    width?: number;
-    height?: number;
+    width?: number | string;
+    height?: number | string;
     color?: Color;
     /** Paints the area under the line. */
     fillColor?: Color | null;
@@ -4285,6 +4320,8 @@ declare module 'flet-box' {
     min?: number;
     /** Scale ceiling; defaults to the series maximum. */
     max?: number;
+    /** Draws a dot on the latest point. */
+    showLast?: boolean;
     /** Accessible name. Without one the chart is decorative (`aria-hidden`). */
     label?: string | null;
   }
@@ -4364,6 +4401,8 @@ declare module 'flet-box' {
     color?: Color;
     trackColor?: Color;
     showValue?: boolean;
+    /** Prints the scale ends at the open ends of the arc. */
+    showMinMax?: boolean;
     /** Appended to the printed value, for example `"%"`. */
     suffix?: string;
     /** Small caption under the value. */
@@ -4433,6 +4472,14 @@ declare module 'flet-box' {
     color?: Color;
     /** Grid and axis ink. */
     trackColor?: Color;
+    /** Polygon fill; defaults to `color`. */
+    fillColor?: Color | null;
+    /** Polygon fill alpha, 0..1. Defaults to 0.18. */
+    fillOpacity?: number;
+    /** Polygon stroke width in framework units. Defaults to 2. */
+    strokeWidth?: number;
+    /** Draw the vertex dots. Defaults to true. */
+    showPoints?: boolean;
     /** Axis labels around the chart. */
     showLabels?: boolean;
     /** Axis label size in framework units. */
@@ -4484,6 +4531,8 @@ declare module 'flet-box' {
     showMonthLabels?: boolean;
     /** "Menos … Más" scale under the grid. */
     showLegend?: boolean;
+    /** Called with `{ date, value }` when a day cell is clicked. */
+    onSelect?: (day: { date: string; value: number }) => void;
     /** Accessible name. Without one the chart is decorative. */
     label?: string | null;
   }

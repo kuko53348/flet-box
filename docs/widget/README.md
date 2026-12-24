@@ -126,7 +126,7 @@ _multi-step flows, trees and rotating content_
 _tables, charts, rich text, ads and motion_
 
 80. [DataTable](DataTable.md) — Renders tabular rows using a columns definition, with optional striping, hover and borders
-81. [Chart](Chart.md) — Draws bar, line, area or candlestick data onto a canvas, with optional labels, grid and value annotations
+81. [Chart](Chart.md) — Draws bar, line, area, step, scatter or candlestick data onto a canvas, with optional labels, grid, legend, value annotations and point callbacks
 82. [CircularChart](CircularChart.md) — A pie or donut chart drawn on canvas with per-slice value, label, and color
 83. [Rings](Rings.md) — Concentric progress rings, the activity-rings pattern: one arc per value, each on its own radius, sharing one maximum.
 84. [Sparkline](Sparkline.md) — A tiny inline trend line drawn as SVG: data in, one path out

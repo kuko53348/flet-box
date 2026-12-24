@@ -1082,6 +1082,19 @@ DataTable({
 })''',
 
 'Chart.basic': 'Chart({ type: "line", data: [10, 20, 30] })',
+'Chart.scatter': 'Chart({ type: "scatter", data: [4, 9, 6, 12, 8], labels: ["Ene", "Feb", "Mar", "Abr", "May"], onPointClick: (point) => console.log(point.label, point.value) })',
+'Chart.step': 'Chart({ type: "step", data: [4, 9, 6, 12, 8], labels: ["Ene", "Feb", "Mar", "Abr", "May"], smooth: false })',
+'Chart.series': '''const series = Chart({
+    type: "line",
+    labels: ["Mon", "Tue", "Wed"],
+    series: [
+        { data: [10, 20, 30], label: "Placed" },
+        { data: [5, 8, 12], type: "bar", label: "Delivered" }
+    ],
+    showLegend: true,
+    onPointHover: (point) => console.log(point?.seriesLabel, point?.value),
+    emptyText: "No data yet"
+});''',
 'Chart.normal': 'Chart({ type: "bar", data: sales, labels: ["Jan", "Feb", "Mar"], barColor: colors.primary })',
 'Chart.full': '''Chart({
     type: "area",
@@ -1833,6 +1846,7 @@ console.log("code block");
 })''',
 
 'CircularChart.basic': 'CircularChart({ data: [{ value: 60 }, { value: 40 }] })',
+'CircularChart.legend': 'CircularChart({ data: [{ label: "Direct", value: 60 }, { label: "Search", value: 40 }], showLegend: true, maxSize: 320 })',
 'CircularChart.normal': 'CircularChart({ data: [{ value: 50, label: "Used" }, { value: 50, label: "Free" }], size: 200, strokeWidth: 24, showLabels: true, animate: true })',
 'CircularChart.full': '''CircularChart({
     data: [
@@ -1882,6 +1896,7 @@ console.log("code block");
 })''',
 
 'Sparkline.basic': 'Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] })',
+'Sparkline.showLast': 'Sparkline({ data: [4, 7, 5, 9, 6, 11, 8], width: "100%", height: 40, showLast: true, smooth: true })',
 'Sparkline.normal': 'Sparkline({ data: [12, 18, 15, 22, 19, 27], width: 160, height: 40, color: colors.primary, fillColor: colors.primaryBg, smooth: true })',
 'Sparkline.full': '''Sparkline({
     data: [120, 132, 128, 150, 143, 171, 165, 180],
@@ -1911,6 +1926,7 @@ console.log("code block");
 })''',
 
 'Gauge.basic': 'Gauge({ value: 62 })',
+'Gauge.minMax': 'Gauge({ value: 72, min: 0, max: 100, showMinMax: true, suffix: "%", label: "Load" })',
 'Gauge.normal': 'Gauge({ value: 78, size: 140, thickness: 12, color: colors.primary, suffix: "%", label: "Health" })',
 'Gauge.full': '''Gauge({
     value: 46,
@@ -1941,6 +1957,7 @@ console.log("code block");
 })''',
 
 'RadarChart.basic': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }] })',
+'RadarChart.style': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }], fillColor: colors.primaryBg, fillOpacity: 0.5, strokeWidth: 3, showPoints: true })',
 'RadarChart.normal': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }, { label: "Texto", value: 90 }], max: 100, size: 240 })',
 'RadarChart.full': '''RadarChart({
     data: [
@@ -1974,6 +1991,7 @@ console.log("code block");
 })''',
 
 'Heatmap.basic': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-16": 1 } })',
+'Heatmap.select': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-16": 1 }, onSelect: (day) => console.log(day.date, day.value) })',
 'Heatmap.normal': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-17": 7 }, color: colors.successStrong, weeks: 12 })',
 'Heatmap.full': '''Heatmap({
     data: { "2026-06-15": 4, "2026-06-17": 7, "2026-06-20": 2 },

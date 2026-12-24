@@ -180,6 +180,12 @@ DESC = {
     "checkColor": "Explicit ink for the tick.",
     "avatar": "Widget painted before the chip's icon and label.",
     "fillColor": "Explicit fill ink for the widget's drawn shape: the box's plate or the radio's dot.",
+    "showPoints": "Draws the dots on line/scatter/radar points.",
+    "showMinMax": "Prints the scale ends at the open ends of the arc.",
+    "showLast": "Draws a dot on the latest point.",
+    "barRadius": "Corner radius of each bar (0 for square bars).",
+    "onPointClick": "Called with the clicked point ({ index, value, label, seriesIndex, seriesLabel, x, y, text }).",
+    "onPointHover": "Called with the hovered point when it changes; null when the pointer leaves.",
     "trailingIndent": "Inset from the end edge of the line.",
     "labelPosition": "Where the label sits relative to the control's track.",
     "toggleable": "Pressing an already selected radio (or switch) clears it.",
@@ -343,6 +349,7 @@ DESC = {
     "showValidationMessage": "Shows the validation message under the field.",
     "showValidationIcon": "Shows a valid/invalid icon inside the field.",
     "customPattern": "Regular expression used by `validation: \"custom\"`.",
+    "inputFilter": "Live filter on every keystroke: a regex the whole value must match, or a function returning the filtered string, true to accept or false/null to reject.",
     "onValidated": "Fired with `(isValid, message)` after validation.",
     "onChange": "Fired when the value changes.",
     "onInput": "Fired on every keystroke while typing.",
@@ -574,6 +581,21 @@ WIDGET_DESC = {
     },
     "Modal": {
         "ariaLabel": "Accessible name announced by screen readers. Takes precedence over title and does not render visible text.",
+    },
+    "Chart": {
+        "emptyText": "Message painted when the chart has no data; null paints nothing.",
+    },
+    "CircularChart": {
+        "maxSize": "Fluid mode only: maximum diameter in framework units (default 320), centered in its column.",
+        "showLegend": "Renders the slice list (dot + label · share) under the chart. Defaults to false.",
+    },
+    "RadarChart": {
+        "fillColor": "Polygon fill; defaults to `color`.",
+        "fillOpacity": "Polygon fill alpha, 0..1. Defaults to 0.18.",
+        "strokeWidth": "Polygon stroke width in framework units. Defaults to 2.",
+    },
+    "Heatmap": {
+        "onSelect": "Called with `{ date, value }` when a day cell is clicked.",
     },
     "CodeViewer": {
         "showCopyButton": "Shows the built-in Copy button. Defaults to true.",

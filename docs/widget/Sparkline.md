@@ -21,14 +21,15 @@ const trend = Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] });
 | Prop | Type | Description |
 | --- | --- | --- |
 | `data` | `number[]` | Array of values or `{ label, value }` slices. |
-| `width` | `number` | Width of the widget. A number is pixels; a string uses any CSS unit. |
-| `height` | `number` | Height of the widget. A number is pixels; a string uses any CSS unit. |
+| `width` | `number \| string` | Width of the widget. A number is pixels; a string uses any CSS unit. |
+| `height` | `number \| string` | Height of the widget. A number is pixels; a string uses any CSS unit. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `fillColor` | `Color \| null` | Explicit fill ink for the widget's drawn shape: the box's plate or the radio's dot. |
 | `lineWidth` | `number` | Width of the line. |
 | `smooth` | `boolean` | Draws a smoothed line instead of straight segments. |
 | `min` | `number` | Minimum allowed value. |
 | `max` | `number` | Maximum value used to compute the ratio. |
+| `showLast` | `boolean` | Draws a dot on the latest point. |
 | `label` | `string \| null` | Label or caption shown near the control. |
 
 ### Common props
@@ -429,6 +430,7 @@ const visits = Sparkline({
 - Pin min and max when several sparklines sit side by side: an auto scale makes each one look equally dramatic.
 - fillColor turns the line into an area chart; it takes any theme color.
 - smooth joins the points with a curve that never overshoots the data.
+- showLast draws a dot on the latest point; width and height accept CSS lengths such as "100%" as well as framework numbers.
 
 ## Accessibility
 

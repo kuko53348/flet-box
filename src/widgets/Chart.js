@@ -23,6 +23,15 @@ import { composeUpdate } from "../utils/composeUpdate.js";
  * @param {number} rough - The step the desired number of lines implies.
  * @returns {number} The nearest round step at or above it.
  */
+/** Tooltip text for a point: series (when named), category and value. */
+const pointText = (seriesLabel, label, value) => {
+  const parts = [];
+  if (seriesLabel) parts.push(String(seriesLabel));
+  if (label) parts.push(String(label));
+  parts.push(String(value));
+  return parts.join(" · ");
+};
+
 const niceStep = (rough) => {
   if (!(rough > 0)) return 1;
   const exponent = Math.pow(10, Math.floor(Math.log10(rough)));
@@ -45,11 +54,11 @@ const stepDecimals = (step) =>
  * Creates a Chart widget rendered on an HTML5 `<canvas>` element.
  *
  * @param {Object} props - Configuration for the chart.
- * @param {'candle'|'bar'|'line'|'area'} [props.type='candle'] - Chart type to render.
+ * @param {'candle'|'bar'|'line'|'area'|'scatter'|'step'} [props.type] - Chart type to render (inferred from the data shape when omitted).
  * @param {Array} [props.data=[]] - Dataset.
- *   - For 'bar', 'line', 'area': an array of numbers.
+ *   - For 'bar', 'line', 'area', 'scatter', 'step': an array of numbers.
  *   - For 'candle': an array of `{open, high, low, close}` objects, or 4-element arrays `[open, high, low, close]`.
- * @param {Array<{data: number[], color?: string, type?: 'bar'|'line'|'area', label?: string, smooth?: boolean}>} [props.series=[]]
+ * @param {Array<{data: number[], color?: string, type?: 'bar'|'line'|'area'|'scatter'|'step', label?: string, smooth?: boolean}>} [props.series=[]]
  *   Several series drawn on one shared scale; each one has its own color,
  *   type and legend label. When set, it takes over from `data`/`type`.
  * @param {string[]} [props.labels=[]] - X-axis labels, one per data point.
@@ -60,6 +69,7 @@ const stepDecimals = (step) =>
  * @param {number} [props.candleWidth=8] - Width of each candlestick body in pixels.
  * @param {number} [props.candleSpacing=2] - Gap between consecutive candlesticks in pixels.
  * @param {string} [props.barColor=colors.primary] - Fill color for bar chart bars.
+ * @param {number} [props.barRadius=4] - Top corner radius of each bar (0 for square bars).
  * @param {string} [props.lineColor=colors.primary] - Stroke color for line/area charts.
  * @param {string} [props.areaColor] - Fill color for the area under line charts (default: primary at 25% opacity).
  * @param {boolean} [props.smooth=false] - When true, line/area charts use quadratic Bézier curves instead of straight segments.
@@ -74,6 +84,13 @@ const stepDecimals = (step) =>
  * @param {boolean} [props.showLabels=true] - Whether to render X-axis labels below each data point.
  * @param {boolean} [props.showValues=false] - Whether to render the raw value above each data point.
  * @param {number} [props.borderRadius=8] - Corner radius of the chart container in pixels.
+ * @param {boolean} [props.showLegend=true] - Draw the legend of named series.
+ * @param {string|null} [props.emptyText="No data"] - Message painted when there is no data; null paints nothing.
+ * @param {boolean} [props.showPoints=true] - Draw the dots on line/area/step series (scatter always draws them).
+ * @param {string|null} [props.label=null] - Accessible name; without one the chart is decorative.
+ * @param {(point: {index: number, value: number, label: string|null, seriesIndex: number, seriesLabel: string|null, x: number, y: number, text: string}) => void} [props.onPointClick] - Called when a point/bar is clicked.
+ * @param {(point: Object|null) => void} [props.onPointHover] - Called when the hovered point changes (null when the pointer leaves).
+ * @param {string[]} [props.defaultColors] - Palette for unnamed/uncolored series (shadcn-style chart-1..n).
  * @returns {HTMLElement} The chart container element, augmented with `updateData` and `redraw` methods.
  */
 import { toREM } from "../utils/units.js";
@@ -92,6 +109,7 @@ export const Chart = (props = {}) => {
     candleWidth = 8,
     candleSpacing = 2,
     barColor = colors.primary,
+    barRadius = 4,
     lineColor = colors.primary,
     areaColor = `${colors.primary}40`,
     // Smooth curves and gradient fill options
@@ -109,6 +127,13 @@ export const Chart = (props = {}) => {
     showTooltip = true,
     animated = true,
     borderRadius = 8,
+    showLegend = true,
+    emptyText = "No data",
+    showPoints = true,
+    label = null,
+    onPointClick = null,
+    onPointHover = null,
+    defaultColors,
     ...rest
   } = props;
 
@@ -143,6 +168,20 @@ export const Chart = (props = {}) => {
   let dynamicCandleWidth = candleWidth;
   let dynamicCandleSpacing = candleSpacing;
   let useFixedWidth = true;
+  let currentShowLegend = Boolean(showLegend);
+  let currentEmptyText = emptyText;
+  let currentShowPoints = Boolean(showPoints);
+  let currentLabel = label;
+  let currentOnPointClick = onPointClick;
+  let currentOnPointHover = onPointHover;
+  let lastHoverPoint = null;
+  // shadcn-style chart-1..n palette: multi-series charts stay distinguishable
+  // when the caller did not name a color for each one.
+  const fallbackPalette = () => [
+    colors.chart1, colors.chart2, colors.chart3, colors.chart4, colors.chart5,
+  ];
+  let defaultPalette =
+    Array.isArray(defaultColors) && defaultColors.length ? [...defaultColors] : fallbackPalette();
 
   /**
    * Normalises the `padding` prop into a consistent `{top, right, bottom, left}` object.
@@ -283,7 +322,7 @@ export const Chart = (props = {}) => {
     ctx.fillText(String(text), lx, chartHeight - pad.bottom + 18);
   };
 
-  const drawBar = (ctx, canvasWidth, chartHeight, maxValue, minValue, values = data, color = barColor) => {
+  const drawBar = (ctx, canvasWidth, chartHeight, maxValue, minValue, values = data, color = barColor, drawSpec = {}) => {
     const availableWidth = canvasWidth - pad.left - pad.right;
     const labelStride = Math.max(1, Math.ceil(values.length / Math.max(2, Math.floor(availableWidth / 56))));
     const bandWidth = availableWidth / values.length;
@@ -301,11 +340,31 @@ export const Chart = (props = {}) => {
         x: x + barWidth / 2,
         y: getYPosition(value, minValue, maxValue, chartHeight),
         halfBand: bandWidth / 2,
-        text: labels[index] ? `${labels[index]} · ${value}` : String(value),
+        text: pointText(drawSpec.seriesLabel, labels[index], value),
+        index,
+        value,
+        label: labels[index] ?? null,
+        seriesIndex: drawSpec.seriesIndex ?? -1,
+        seriesLabel: drawSpec.seriesLabel ?? null,
       });
 
       ctx.fillStyle = color;
-      ctx.fillRect(x, Math.min(y, baselineY), barWidth, barHeight);
+      {
+        const radius = Math.min(Math.max(0, Number(barRadius) || 0), barWidth / 2, barHeight / 2);
+        if (radius > 0 && typeof ctx.roundRect === "function") {
+          ctx.beginPath();
+          ctx.roundRect(
+            x,
+            Math.min(y, baselineY),
+            barWidth,
+            barHeight,
+            value >= 0 ? [radius, radius, 0, 0] : [0, 0, radius, radius],
+          );
+          ctx.fill();
+        } else {
+          ctx.fillRect(x, Math.min(y, baselineY), barWidth, barHeight);
+        }
+      }
 
       // FIX [CHART-2]: `showValues` was gated on `labels[index]` — so values
       // were never drawn when no labels array was provided. Show values
@@ -345,15 +404,16 @@ export const Chart = (props = {}) => {
     minValue,
     isArea = false,
     values = data,
-    options = {},
+    drawSpec = {},
   ) => {
-    // Read as properties, not destructured: these are options of the drawing
-    // call, not props, and a destructuring pattern reads as a widget prop.
-    const color = options.color ?? lineColor;
-    const curve = options.smooth ?? smooth;
-    const areaFill = options.areaColor ?? areaColor;
-    const gradient = options.gradient ?? areaGradient;
-    const gradientColors = options.areaGradientColors ?? areaGradientColors;
+    // Read as properties, not destructured: these are drawing options, not
+    // props, and a destructuring pattern reads as a widget prop to the audit.
+    const color = drawSpec.color ?? lineColor;
+    const curve = drawSpec.smooth ?? smooth;
+    const isStep = Boolean(drawSpec.step);
+    const areaFill = drawSpec.areaColor ?? areaColor;
+    const gradient = drawSpec.gradient ?? areaGradient;
+    const gradientColors = drawSpec.areaGradientColors ?? areaGradientColors;
     const availableWidth = canvasWidth - pad.left - pad.right;
     // One point divides by (length - 1) = 0, putting x at NaN and losing the
     // point entirely; a lone point sits at the left edge instead.
@@ -373,7 +433,12 @@ export const Chart = (props = {}) => {
         x,
         y: getYPosition(value, minValue, maxValue, chartHeight),
         halfBand: Math.max(8, step / 2),
-        text: labels[index] ? `${labels[index]} · ${value}` : String(value),
+        text: pointText(drawSpec.seriesLabel, labels[index], value),
+        index,
+        value,
+        label: labels[index] ?? null,
+        seriesIndex: drawSpec.seriesIndex ?? -1,
+        seriesLabel: drawSpec.seriesLabel ?? null,
       });
     });
 
@@ -427,7 +492,7 @@ export const Chart = (props = {}) => {
         fillStyle = grad;
       }
       ctx.beginPath();
-      if (curve) {
+      if (curve && !isStep) {
         // Smooth area: trace through midpoints, then close back to the baseline
         ctx.moveTo(points[0].x, points[0].y);
         for (let i = 0; i < points.length - 1; i++) {
@@ -446,9 +511,10 @@ export const Chart = (props = {}) => {
         ctx.fillStyle = fillStyle;
         ctx.fill();
       } else {
-        // Straight-line area
+        // Straight or step area
         ctx.moveTo(points[0].x, points[0].y);
         for (let i = 1; i < points.length; i++) {
+          if (isStep) ctx.lineTo(points[i].x, points[i - 1].y);
           ctx.lineTo(points[i].x, points[i].y);
         }
         ctx.lineTo(points[points.length - 1].x, chartHeight - pad.bottom);
@@ -461,7 +527,7 @@ export const Chart = (props = {}) => {
     // Draw the line stroke on top of (or without) the fill
     ctx.beginPath();
     ctx.moveTo(points[0].x, points[0].y);
-    if (curve) {
+    if (curve && !isStep) {
       for (let i = 0; i < points.length - 1; i++) {
         const xc = (points[i].x + points[i + 1].x) / 2;
         const yc = (points[i].y + points[i + 1].y) / 2;
@@ -475,20 +541,25 @@ export const Chart = (props = {}) => {
       );
     } else {
       for (let i = 1; i < points.length; i++) {
+        if (isStep) ctx.lineTo(points[i].x, points[i - 1].y);
         ctx.lineTo(points[i].x, points[i].y);
       }
     }
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
+    ctx.lineJoin = "round";
+    ctx.lineCap = "round";
     ctx.stroke();
 
     // Draw small circles at each data point and optional labels
     const labelStride = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((canvasWidth - pad.left - pad.right) / 56))));
     points.forEach((point, index) => {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.arc(point.x, point.y, 2, 0, 2 * Math.PI);
-      ctx.fill();
+      if (currentShowPoints) {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, 2, 0, 2 * Math.PI);
+        ctx.fill();
+      }
 
       if (showValues) {
         ctx.fillStyle = textColor;
@@ -497,6 +568,51 @@ export const Chart = (props = {}) => {
       }
       if (showLabels && point.label && index % labelStride === 0) {
         drawXLabel(ctx, point.label, point.x, canvasWidth, chartHeight);
+      }
+    });
+  };
+
+  /**
+   * Draws a scatter chart: one dot per finite value on the same axes as the
+   * line chart, with the same hover targets.
+   */
+  const drawScatter = (ctx, canvasWidth, chartHeight, maxValue, minValue, values = data, drawSpec = {}) => {
+    const ink = drawSpec.color ?? lineColor;
+    const availableWidth = canvasWidth - pad.left - pad.right;
+    const step = values.length > 1 ? availableWidth / (values.length - 1) : 0;
+    const labelStride = Math.max(1, Math.ceil(values.length / Math.max(2, Math.floor(availableWidth / 56))));
+    const baselineY = chartHeight - pad.bottom;
+    values.forEach((value, index) => {
+      const numeric = Number(value);
+      if (!Number.isFinite(numeric)) return;
+      const x = pad.left + index * step;
+      const settledY = getYPosition(numeric, minValue, maxValue, chartHeight);
+      const y = baselineY + (settledY - baselineY) * animScale;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.5, 0, 2 * Math.PI);
+      ctx.fillStyle = ink;
+      ctx.fill();
+      ctx.strokeStyle = bgColor;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      hoverPoints.push({
+        x,
+        y: settledY,
+        halfBand: Math.max(8, step / 2),
+        text: pointText(drawSpec.seriesLabel, labels[index], numeric),
+        index,
+        value: numeric,
+        label: labels[index] ?? null,
+        seriesIndex: drawSpec.seriesIndex ?? -1,
+        seriesLabel: drawSpec.seriesLabel ?? null,
+      });
+      if (showValues) {
+        ctx.fillStyle = textColor;
+        ctx.font = "11px sans-serif";
+        ctx.fillText(numeric, x - 5, y - 8);
+      }
+      if (showLabels && labels[index] && index % labelStride === 0) {
+        drawXLabel(ctx, labels[index], x, canvasWidth, chartHeight);
       }
     });
   };
@@ -551,6 +667,11 @@ export const Chart = (props = {}) => {
         y: bodyTop,
         halfBand: Math.max(8, step / 2),
         text: `${labels[index] ? `${labels[index]} · ` : ""}O ${item.open} · H ${item.high} · L ${item.low} · C ${item.close}`,
+        index,
+        value: item.close,
+        label: labels[index] ?? null,
+        seriesIndex: -1,
+        seriesLabel: null,
       });
 
       if (showLabels && labels[index] && index % labelStride === 0) {
@@ -668,25 +789,57 @@ export const Chart = (props = {}) => {
 
     context.clearRect(0, 0, canvasRef.width, chartHeight);
 
-    const { maxValue, minValue } = getMinMaxValues();
     const canvasWidth = canvasRef.width;
+    const hasSeriesData = currentSeries.some(
+      (entry) => Array.isArray(entry.data) && entry.data.length > 0,
+    );
+    const hasFlatData = isCandle ? normalizeCandleData().length > 0 : data.length > 0;
+    if (!hasSeriesData && !hasFlatData && currentEmptyText) {
+      context.fillStyle = textColor;
+      context.font = "13px sans-serif";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(String(currentEmptyText), canvasWidth / 2, chartHeight / 2);
+      if (tooltipEl) tooltipEl.style.display = "none";
+      return;
+    }
+
+    const { maxValue, minValue } = getMinMaxValues();
 
     drawGrid(context, canvasWidth, chartHeight, maxValue, minValue);
     drawAxis(context, canvasWidth, chartHeight);
 
+    const kindOf = (entry) => entry.type || (type === "candle" ? "line" : type);
+    const inkOf = (entry, kind, index) =>
+      entry.color ||
+      (currentSeries.length > 1
+        ? defaultPalette[index % defaultPalette.length]
+        : kind === "bar"
+          ? barColor
+          : lineColor);
+
     if (currentSeries.length) {
-      // Areas first, then bars, then lines: the thin strokes stay on top.
-      const rank = (entry) => {
-        const kind = entry.type || (type === "candle" ? "line" : type);
-        return kind === "area" ? 0 : kind === "bar" ? 1 : 2;
-      };
-      [...currentSeries]
-        .sort((a, b) => rank(a) - rank(b))
-        .forEach((entry) => {
-          const kind = entry.type || (type === "candle" ? "line" : type);
-          const ink = entry.color || (kind === "bar" ? barColor : lineColor);
+      // Areas first, then bars, then lines/dots: the thin strokes stay on top.
+      const rank = (kind) => (kind === "area" ? 0 : kind === "bar" ? 1 : 2);
+      currentSeries
+        .map((entry, index) => {
+          const kind = kindOf(entry);
+          return { entry, index, kind, ink: inkOf(entry, kind, index), rank: rank(kind) };
+        })
+        .sort((a, b) => a.rank - b.rank)
+        .forEach(({ entry, index, kind, ink }) => {
+          const seriesLabel = entry.label ?? null;
           if (kind === "bar") {
-            drawBar(context, canvasWidth, chartHeight, maxValue, minValue, entry.data, ink);
+            drawBar(context, canvasWidth, chartHeight, maxValue, minValue, entry.data, ink, {
+              seriesIndex: index,
+              seriesLabel,
+            });
+          } else if (kind === "scatter") {
+            drawScatter(context, canvasWidth, chartHeight, maxValue, minValue, entry.data, {
+              color: ink,
+              seriesIndex: index,
+              seriesLabel,
+            });
           } else {
             drawLine(context, canvasWidth, chartHeight, maxValue, minValue, kind === "area", entry.data, {
               color: ink,
@@ -694,6 +847,9 @@ export const Chart = (props = {}) => {
               areaColor: entry.areaColor || `${ink}40`,
               gradient: entry.areaGradient ?? areaGradient,
               areaGradientColors: entry.areaGradientColors ?? areaGradientColors,
+              step: kind === "step",
+              seriesIndex: index,
+              seriesLabel,
             });
           }
         });
@@ -703,6 +859,10 @@ export const Chart = (props = {}) => {
       drawLine(context, canvasWidth, chartHeight, maxValue, minValue, false);
     } else if (type === "area") {
       drawLine(context, canvasWidth, chartHeight, maxValue, minValue, true);
+    } else if (type === "step") {
+      drawLine(context, canvasWidth, chartHeight, maxValue, minValue, false, data, { step: true });
+    } else if (type === "scatter") {
+      drawScatter(context, canvasWidth, chartHeight, maxValue, minValue);
     } else if (type === "candle") {
       drawCandle(
         context,
@@ -771,15 +931,24 @@ export const Chart = (props = {}) => {
   const hideTooltip = () => {
     if (tooltipEl) tooltipEl.style.display = "none";
   };
-  canvas.addEventListener("mousemove", (e) => {
-    if (!showTooltip || animScale < 1) { hideTooltip(); return; }
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
+  const nearestHoverPoint = (mx) => {
     let hit = null;
     for (const p of hoverPoints) {
       if (Math.abs(p.x - mx) <= p.halfBand && (!hit || Math.abs(p.x - mx) < Math.abs(hit.x - mx))) hit = p;
     }
-    if (!hit) { hideTooltip(); return; }
+    return hit;
+  };
+  const setHoverPoint = (hit) => {
+    if (hit === lastHoverPoint) return;
+    lastHoverPoint = hit;
+    if (typeof currentOnPointHover === "function") currentOnPointHover(hit);
+  };
+  canvas.addEventListener("mousemove", (e) => {
+    if (animScale < 1) { setHoverPoint(null); hideTooltip(); return; }
+    const rect = canvas.getBoundingClientRect();
+    const hit = nearestHoverPoint(e.clientX - rect.left);
+    setHoverPoint(hit);
+    if (!showTooltip || !hit) { hideTooltip(); return; }
     tooltipEl.textContent = hit.text;
     tooltipEl.style.display = "block";
     const tw = tooltipEl.offsetWidth;
@@ -791,7 +960,29 @@ export const Chart = (props = {}) => {
     const ch = canvasRef?.height || rect.height;
     tooltipEl.style.top = `${Math.min(Math.max(4, hit.y - th - 10), Math.max(4, ch - th - 4))}px`;
   });
-  canvas.addEventListener("mouseleave", hideTooltip);
+  canvas.addEventListener("mouseleave", () => {
+    setHoverPoint(null);
+    hideTooltip();
+  });
+  canvas.addEventListener("click", (e) => {
+    if (typeof currentOnPointClick !== "function") return;
+    const rect = canvas.getBoundingClientRect();
+    const hit = nearestHoverPoint(e.clientX - rect.left);
+    if (hit) currentOnPointClick(hit);
+  });
+
+  const applyChartLabel = () => {
+    if (currentLabel) {
+      container.setAttribute("role", "img");
+      container.setAttribute("aria-label", String(currentLabel));
+      container.removeAttribute("aria-hidden");
+    } else {
+      container.removeAttribute("role");
+      container.removeAttribute("aria-label");
+      container.setAttribute("aria-hidden", "true");
+    }
+  };
+  applyChartLabel();
 
   // A named series without a legend is a color the reader has to guess.
   // Rebuilt on series/type/color changes: a stale construction legend used
@@ -802,6 +993,7 @@ export const Chart = (props = {}) => {
       legendEl.remove();
       legendEl = null;
     }
+    if (!currentShowLegend) return;
     const named = currentSeries.filter((entry) => entry && entry.label);
     if (!named.length) return;
     const legend = WidgetFactory({
@@ -811,30 +1003,40 @@ export const Chart = (props = {}) => {
       flexWrap: "wrap",
       padding: `${toREM(8)} ${toREM(8)} 0`,
     });
+    legend.setAttribute("data-fb-legend", "");
     named.forEach((entry) => {
-      legend.appendChild(
-        WidgetFactory({
-          tag: "div",
-          display: "flex",
-          alignItems: "center",
-          gap: toREM(6),
-          children: [
-            WidgetFactory({
-              tag: "span",
-              width: toREM(8),
-              height: toREM(8),
-              borderRadius: toREM(4),
-              backgroundColor: entry.color || lineColor,
-            }),
-            WidgetFactory({
-              tag: "span",
-              text: String(entry.label),
-              fontSize: toREM(11),
-              color: textColor,
-            }),
-          ],
-        }),
-      );
+      const index = currentSeries.indexOf(entry);
+      const kind = entry.type || (type === "candle" ? "line" : type);
+      const ink =
+        entry.color ||
+        (currentSeries.length > 1
+          ? defaultPalette[index % defaultPalette.length]
+          : kind === "bar"
+            ? barColor
+            : lineColor);
+      const item = WidgetFactory({
+        tag: "div",
+        display: "flex",
+        alignItems: "center",
+        gap: toREM(6),
+        children: [
+          WidgetFactory({
+            tag: "span",
+            width: toREM(8),
+            height: toREM(8),
+            borderRadius: toREM(4),
+            backgroundColor: ink,
+          }),
+          WidgetFactory({
+            tag: "span",
+            text: String(entry.label),
+            fontSize: toREM(11),
+            color: textColor,
+          }),
+        ],
+      });
+      item.setAttribute("data-fb-legend-item", "");
+      legend.appendChild(item);
     });
     legendEl = legend;
     container.insertBefore(legend, scrollContainer);
@@ -949,16 +1151,19 @@ export const Chart = (props = {}) => {
   // land as a junk attribute while the canvas kept the construction data.
   // Routing them here makes update() and updateData() the same operation.
   const CHART_VISUAL_KEYS = [
-    "barColor", "lineColor", "areaColor", "candleWidth", "candleSpacing",
+    "barColor", "barRadius", "lineColor", "areaColor", "candleWidth", "candleSpacing",
     "candleUpColor", "candleDownColor", "axisColor", "textColor", "yAxisColor",
     "showGrid", "showLabels", "showValues", "smooth", "areaGradient",
     "areaGradientColors", "padding", "showTooltip", "animated",
+    "showLegend", "emptyText", "showPoints", "label", "onPointClick",
+    "onPointHover", "defaultColors",
   ];
   composeUpdate(container, ["data", "labels", "series", "type", ...CHART_VISUAL_KEYS], (next) => {
     let changed = false;
     let legendDirty = false;
     const visualSetters = {
       barColor: (v) => { barColor = v; },
+      barRadius: (v) => { barRadius = v; },
       lineColor: (v) => { lineColor = v; },
       areaColor: (v) => { areaColor = v; },
       candleWidth: (v) => { candleWidth = v; },
@@ -985,6 +1190,16 @@ export const Chart = (props = {}) => {
       smooth: (v) => { smooth = v; },
       areaGradient: (v) => { areaGradient = v; },
       areaGradientColors: (v) => { areaGradientColors = v; },
+      showLegend: (v) => { currentShowLegend = Boolean(v); legendDirty = true; },
+      emptyText: (v) => { currentEmptyText = v; },
+      showPoints: (v) => { currentShowPoints = Boolean(v); },
+      label: (v) => { currentLabel = v; applyChartLabel(); },
+      onPointClick: (v) => { currentOnPointClick = v; },
+      onPointHover: (v) => { currentOnPointHover = v; },
+      defaultColors: (v) => {
+        defaultPalette = Array.isArray(v) && v.length ? [...v] : fallbackPalette();
+        legendDirty = true;
+      },
     };
     for (const key of CHART_VISUAL_KEYS) {
       if (next[key] === undefined) continue;
@@ -994,6 +1209,7 @@ export const Chart = (props = {}) => {
         pad = normalizePadding();
       } else {
         if (key === "barColor" || key === "lineColor" || key === "textColor") legendDirty = true;
+        if (key === "showLegend" || key === "defaultColors") legendDirty = true;
         visualSetters[key](next[key]);
       }
     }

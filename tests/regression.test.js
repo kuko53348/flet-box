@@ -16853,6 +16853,240 @@ async function run() {
     ok(dictionary.get("a") === 1 && dictionary.get("missing", 7) === 7, "Dict is not usable from the package");
   });
 
+  await t("Chart: scatter/step types, empty text, legend toggle and point callbacks", async () => {
+    const clicks = [];
+    const hovers = [];
+    const chart = mount(W.Chart({
+      type: "scatter",
+      data: [4, 9, 6, 12, 8],
+      labels: ["Ene", "Feb", "Mar", "Abr", "May"],
+      width: 320,
+      height: 200,
+      label: "Ventas",
+      onPointClick: (point) => clicks.push(point),
+      onPointHover: (point) => hovers.push(point),
+    }));
+    await wait(700);
+    ok(chart.getAttribute("role") === "img" && chart.getAttribute("aria-label") === "Ventas", `chart a11y: ${chart.getAttribute("role")} ${chart.getAttribute("aria-label")}`);
+    const canvas = chart.querySelector("canvas");
+    const rect = canvas.getBoundingClientRect();
+    const atMarch = { clientX: rect.left + 160, clientY: rect.top + 100, bubbles: true };
+    canvas.dispatchEvent(new MouseEvent("mousemove", atMarch));
+    await wait(20);
+    const lastHover = hovers[hovers.length - 1];
+    ok(lastHover && lastHover.label === "Mar" && lastHover.value === 6 && lastHover.index === 2, `scatter hover: ${JSON.stringify(lastHover)}`);
+    const tip = [...chart.querySelectorAll("div")].find((d) => d.style.position === "absolute" && d.style.display === "block");
+    ok(tip && tip.textContent.includes("Mar") && tip.textContent.includes("6"), `scatter tooltip: ${tip && tip.textContent}`);
+    canvas.dispatchEvent(new MouseEvent("click", atMarch));
+    ok(clicks.length === 1 && clicks[0].label === "Mar" && clicks[0].value === 6, `onPointClick: ${JSON.stringify(clicks)}`);
+    canvas.dispatchEvent(new MouseEvent("mouseleave", { bubbles: true }));
+    ok(hovers[hovers.length - 1] === null, "onPointHover was not told the pointer left");
+    chart.remove();
+
+    const step = mount(W.Chart({
+      type: "step",
+      data: [4, 9, 6, 12, 8],
+      labels: ["Ene", "Feb", "Mar", "Abr", "May"],
+      width: 320,
+      height: 200,
+    }));
+    await wait(700);
+    const stepCanvas = step.querySelector("canvas");
+    const stepRect = stepCanvas.getBoundingClientRect();
+    stepCanvas.dispatchEvent(new MouseEvent("mousemove", { clientX: stepRect.left + 160, clientY: stepRect.top + 100, bubbles: true }));
+    await wait(20);
+    const stepTip = [...step.querySelectorAll("div")].find((d) => d.style.position === "absolute" && d.style.display === "block");
+    ok(stepTip && stepTip.textContent.includes("Mar") && stepTip.textContent.includes("6"), `step tooltip: ${stepTip && stepTip.textContent}`);
+    step.remove();
+
+    const series = mount(W.Chart({
+      type: "line",
+      labels: ["a", "b", "c"],
+      height: 200,
+      showLegend: false,
+      series: [
+        { data: [1, 2, 3], label: "Placed" },
+        { data: [2, 1, 2], type: "bar", label: "Delivered" },
+      ],
+    }));
+    await wait(600);
+    ok(!series.textContent.includes("Placed"), `legend showed with showLegend false: ${series.textContent}`);
+    series.update({ showLegend: true });
+    await wait(30);
+    ok(series.textContent.includes("Placed") && series.textContent.includes("Delivered"), "showLegend true did not rebuild the legend");
+    series.remove();
+
+    const painted = [];
+    const originalFillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+      painted.push(String(text));
+      return originalFillText.call(this, text, ...args);
+    };
+    try {
+      const empty = mount(W.Chart({ data: [], height: 180, width: 320, animated: false, emptyText: "Sin datos" }));
+      await wait(160);
+      ok(painted.includes("Sin datos"), `empty text not painted: ${painted.slice(-5).join("|")}`);
+      empty.remove();
+    } finally {
+      CanvasRenderingContext2D.prototype.fillText = originalFillText;
+    }
+  });
+
+  await t("CircularChart: fluid size caps at maxSize and showLegend lists slices live", async () => {
+    const cc = mount(W.CircularChart({
+      data: [{ label: "A", value: 40 }, { label: "B", value: 60 }],
+      showLegend: true,
+      animate: false,
+    }));
+    await wait(40);
+    const widthNow = () => Math.round(cc.getBoundingClientRect().width);
+    ok(widthNow() <= 321, `fluid CircularChart was ${widthNow()}px wide on a 600px host (default maxSize 320)`);
+    ok(cc.style.maxWidth === "20rem", `expected maxWidth 20rem, got "${cc.style.maxWidth}"`);
+    const legendItems = () => [...cc.querySelectorAll("[data-fb-legend-item]")];
+    ok(legendItems().length === 2, `legend items: ${legendItems().length}`);
+    ok(cc.textContent.includes("A") && cc.textContent.includes("40%") && cc.textContent.includes("B") && cc.textContent.includes("60%"), `legend text: ${cc.textContent}`);
+    cc.update({ maxSize: 240 });
+    ok(widthNow() <= 241, `maxSize 240 update left width ${widthNow()}`);
+    cc.update({ data: [{ label: "C", value: 10 }] });
+    ok(legendItems().length === 1 && cc.textContent.includes("C") && cc.textContent.includes("100%"), `legend after data update: ${cc.textContent}`);
+    cc.update({ showLegend: false });
+    ok(legendItems().length === 0, "showLegend false did not remove the legend");
+    cc.remove();
+
+    const fixed = mount(W.CircularChart({ data: [{ label: "A", value: 1 }], size: 180, maxSize: 100, animate: false }));
+    await wait(40);
+    ok(Math.round(fixed.getBoundingClientRect().width) === 180, `fixed size was resized by maxSize: ${fixed.getBoundingClientRect().width}`);
+    fixed.remove();
+  });
+
+  await t("RadarChart, Gauge and Sparkline: new design props repaint and narrow hosts fit", async () => {
+    const radar = mount(W.RadarChart({
+      data: [{ label: "A", value: 5 }, { label: "B", value: 8 }, { label: "C", value: 3 }],
+      max: 10,
+      fillColor: "#123456",
+      fillOpacity: 0.4,
+      strokeWidth: 3,
+    }));
+    await wait(20);
+    const valuePolygon = () => [...radar.querySelectorAll("polygon")].pop();
+    ok(valuePolygon().getAttribute("fill") === "#123456", `radar fillColor: ${valuePolygon().getAttribute("fill")}`);
+    ok(valuePolygon().getAttribute("fill-opacity") === "0.4", `radar fillOpacity: ${valuePolygon().getAttribute("fill-opacity")}`);
+    ok(valuePolygon().getAttribute("stroke-width") === "3", `radar strokeWidth: ${valuePolygon().getAttribute("stroke-width")}`);
+    ok(radar.querySelectorAll("circle").length === 3, "radar vertices missing");
+    radar.update({ showPoints: false, fillOpacity: 0.2, fillColor: "#654321" });
+    ok(radar.querySelectorAll("circle").length === 0, "radar showPoints false kept the circles");
+    ok(valuePolygon().getAttribute("fill") === "#654321" && valuePolygon().getAttribute("fill-opacity") === "0.2", "radar update did not repaint the style");
+    radar.remove();
+
+    const gauge = mount(W.Gauge({ value: 25, min: 0, max: 100, showMinMax: true }));
+    await wait(10);
+    const texts = () => [...gauge.querySelectorAll("text")].map((node) => node.textContent);
+    ok(texts().includes("0") && texts().includes("100"), `gauge min/max labels: ${texts().join(",")}`);
+    gauge.update({ min: 10, max: 90, value: 50 });
+    ok(texts().includes("10") && texts().includes("90"), `gauge min/max after update: ${texts().join(",")}`);
+    gauge.update({ showMinMax: false });
+    ok(texts().length === 0, `showMinMax false kept: ${texts().join(",")}`);
+    gauge.remove();
+
+    const spark = mount(W.Sparkline({ data: [1, 4, 2, 5], width: "100%", height: 40, showLast: true }));
+    ok(
+      Math.round(spark.getBoundingClientRect().width) === Math.round(host.getBoundingClientRect().width),
+      `Sparkline width "100%" did not fill the host: ${Math.round(spark.getBoundingClientRect().width)} of ${Math.round(host.getBoundingClientRect().width)}`,
+    );
+    ok(spark.querySelectorAll("circle").length === 1, "sparkline showLast did not draw the last dot");
+    spark.update({ showLast: false });
+    ok(spark.querySelectorAll("circle").length === 0, "sparkline showLast false kept the dot");
+    spark.remove();
+
+    const narrow = WidgetFactory({ tag: "div", width: 180 });
+    host.appendChild(narrow);
+    try {
+      const chartWidgets = [
+        W.Chart({ data: [1, 2, 3], labels: ["a", "b", "c"], height: 180, animated: false }),
+        W.CircularChart({ data: [{ label: "A", value: 1 }], animate: false }),
+        W.Sparkline({ data: [1, 2, 3], width: "100%" }),
+        W.MiniBars({ data: [1, 2, 3], width: "100%" }),
+        W.RadarChart({ data: [{ label: "A", value: 1 }, { label: "B", value: 2 }] }),
+        W.Gauge({ value: 50 }),
+        W.FunnelChart({ data: [{ label: "A", value: 10 }, { label: "B", value: 4 }] }),
+        W.Heatmap({ data: { "2026-06-15": 1 }, weeks: 8, endDate: "2026-06-21" }),
+        W.Rings({ data: [{ value: 50 }, { value: 30 }] }),
+        W.Waveform({ peaks: [0.2, 0.8, 0.4], progress: 0.5, onSeek: () => {} }),
+        W.CircularBar({ value: 50 }),
+      ];
+      for (const widget of chartWidgets) narrow.appendChild(widget);
+      await wait(220);
+      ok(narrow.scrollWidth <= 181, `charts overflow a 180px host: scrollWidth=${narrow.scrollWidth}`);
+      for (const widget of chartWidgets) {
+        const w = widget.getBoundingClientRect().width;
+        ok(w <= 181, `${widget.tagName} is ${Math.round(w)}px wide inside 180px`);
+      }
+      [...narrow.children].forEach((child) => child.remove());
+    } finally {
+      narrow.remove();
+    }
+  });
+
+  await t("Heatmap: a day click reports its date/value and the resize watcher is released", async () => {
+    const { _debugResizeWatcherCount } = await import("../src/utils/resizeWatcher.js");
+    const before = _debugResizeWatcherCount();
+    const picked = [];
+    const heat = mount(W.Heatmap({
+      data: { "2026-06-15": 4, "2026-06-16": 1 },
+      weeks: 4,
+      endDate: "2026-06-21",
+      onSelect: (day) => picked.push(day),
+    }));
+    await wait(50);
+    ok(_debugResizeWatcherCount() === before + 1, `expected one resize watcher, got ${_debugResizeWatcherCount() - before}`);
+    const hot = [...heat.querySelectorAll("[data-date]")].find((cell) => cell.getAttribute("data-date") === "2026-06-15");
+    ok(hot && hot.style.cursor === "pointer", `selectable day cursor: ${hot && hot.style.cursor}`);
+    hot.click();
+    ok(picked.length === 1 && picked[0].date === "2026-06-15" && picked[0].value === 4, `onSelect: ${JSON.stringify(picked)}`);
+    heat.update({ data: { "2026-06-15": 9 } });
+    await wait(20);
+    ok(_debugResizeWatcherCount() === before + 1, `repaint leaked a resize watcher: ${_debugResizeWatcherCount() - before}`);
+    heat.remove();
+    await wait(60);
+    ok(_debugResizeWatcherCount() === before, `unmount kept the resize watcher: ${_debugResizeWatcherCount() - before}`);
+  });
+
+  await t("Heatmap: cells shrink and grow back with the host, and the legend follows the grid", async () => {
+    const holder = WidgetFactory({ tag: "div", width: 600 });
+    host.appendChild(holder);
+    try {
+      const heat = W.Heatmap({
+        data: { "2026-06-15": 4 },
+        weeks: 26,
+        endDate: "2026-06-21",
+        cellSize: 13,
+      });
+      holder.appendChild(heat);
+      await wait(60);
+      const firstCell = heat.querySelector("[data-date]");
+      const legend = heat.querySelector("[data-fb-legend]");
+      const cellWidth = () => Math.round(firstCell.getBoundingClientRect().width);
+      ok(cellWidth() === 13, `at 600px expected 13px cells, got ${cellWidth()}`);
+      ok(legend !== null, "the heatmap legend has no data-fb-legend marker");
+      holder.style.width = "260px";
+      await wait(100);
+      const narrow = cellWidth();
+      ok(narrow >= 6 && narrow < 13, `narrow cells: ${narrow}`);
+      ok(heat.scrollWidth <= 261, `heatmap overflows 260px: scrollWidth=${heat.scrollWidth}`);
+      holder.style.width = "600px";
+      await wait(100);
+      ok(cellWidth() === 13, `cells did not grow back with the host: ${cellWidth()}`);
+      const gridRect = firstCell.parentElement.getBoundingClientRect();
+      const legendRect = legend.getBoundingClientRect();
+      ok(
+        legendRect.left <= gridRect.left + 2,
+        `legend is pushed to the corner: legend left ${Math.round(legendRect.left)}, grid left ${Math.round(gridRect.left)}`,
+      );
+    } finally {
+      holder.remove();
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

@@ -27,6 +27,7 @@ const ARC = 0.75;
  * @param {import('../index.d.ts').Color} [props.color] - Arc color.
  * @param {import('../index.d.ts').Color} [props.trackColor] - The unfilled arc.
  * @param {boolean} [props.showValue=true] - Prints the value in the middle.
+ * @param {boolean} [props.showMinMax=false] - Prints the scale ends at the open ends of the arc.
  * @param {string} [props.suffix=""] - Appended to the printed value (`"%"`).
  * @param {string|null} [props.label=null] - Small caption under the value.
  * @returns {HTMLElement}
@@ -41,6 +42,7 @@ export const Gauge = (props = {}) => {
     color = colors.primary,
     trackColor = colors.border,
     showValue = true,
+    showMinMax = false,
     suffix = "",
     label = null,
     ...rest
@@ -57,6 +59,7 @@ export const Gauge = (props = {}) => {
   let currentThickness = Number(thickness) > 0 ? Number(thickness) : 10;
   let currentLabel = label;
   let showValueState = Boolean(showValue);
+  let showMinMaxState = Boolean(showMinMax);
   const clampValue = (next) => clamp(Number(next) || 0, currentMin, currentMax);
   let currentValue = clampValue(value);
 
@@ -65,7 +68,9 @@ export const Gauge = (props = {}) => {
     widgetName: "Gauge",
     position: "relative",
     width: toREM(size),
-    height: toREM(size),
+    height: "auto",
+    aspectRatio: "1 / 1",
+    maxWidth: "100%",
     flexShrink: 0,
     ...rest,
   });
@@ -98,6 +103,19 @@ export const Gauge = (props = {}) => {
   const progress = arc(currentColor);
   progress.style.transition = "stroke-dasharray 400ms ease, stroke 200ms ease";
   svg.append(track, progress);
+
+  // The scale ends, when asked for, are SVG text so they shrink with the arc.
+  const edgeLabel = (anchor) => {
+    const text = document.createElementNS(SVG_NS, "text");
+    text.setAttribute("font-family", "sans-serif");
+    text.setAttribute("text-anchor", anchor);
+    text.setAttribute("dominant-baseline", "hanging");
+    text.setAttribute("fill", colors.textSecondary);
+    text.setAttribute("font-size", toREM(Math.max(9, Math.round(size * 0.08))));
+    return text;
+  };
+  const minText = edgeLabel("end");
+  const maxText = edgeLabel("start");
   root.appendChild(svg);
 
   const readout = WidgetFactory({
@@ -148,6 +166,20 @@ export const Gauge = (props = {}) => {
     );
     progress.setAttribute("stroke", currentColor);
     track.setAttribute("stroke", currentTrackColor);
+    if (showMinMaxState) {
+      const edge = liveRadius * Math.SQRT1_2;
+      minText.setAttribute("x", (center - edge - 2).toFixed(1));
+      minText.setAttribute("y", (center + edge - 2).toFixed(1));
+      minText.textContent = String(currentMin);
+      maxText.setAttribute("x", (center + edge + 2).toFixed(1));
+      maxText.setAttribute("y", (center + edge - 2).toFixed(1));
+      maxText.textContent = String(currentMax);
+      if (minText.parentNode !== svg) svg.appendChild(minText);
+      if (maxText.parentNode !== svg) svg.appendChild(maxText);
+    } else {
+      minText.remove();
+      maxText.remove();
+    }
     readoutValue.textContent = `${Math.round(currentValue)}${currentSuffix}`;
     // showValue false hides the number even when a caption keeps the readout
     // visible (paint used to print it anyway, above the caption).
@@ -168,7 +200,7 @@ export const Gauge = (props = {}) => {
   };
   paint();
 
-  composeUpdate(root, ["value", "min", "max", "color", "trackColor", "suffix", "label", "showValue", "thickness"], (next) => {
+  composeUpdate(root, ["value", "min", "max", "color", "trackColor", "suffix", "label", "showValue", "showMinMax", "thickness"], (next) => {
     if (next.min !== undefined) currentMin = Number(next.min) || 0;
     if (next.max !== undefined) currentMax = Number(next.max) || 0;
     if (currentMax < currentMin) currentMax = currentMin;
@@ -177,6 +209,7 @@ export const Gauge = (props = {}) => {
     if (next.thickness !== undefined) currentThickness = Number(next.thickness) > 0 ? Number(next.thickness) : 10;
     if (next.suffix !== undefined) currentSuffix = next.suffix;
     if (next.showValue !== undefined) showValueState = Boolean(next.showValue);
+    if (next.showMinMax !== undefined) showMinMaxState = Boolean(next.showMinMax);
     if (next.value !== undefined) currentValue = clampValue(next.value);
     else currentValue = clampValue(currentValue);
     if (next.label !== undefined) currentLabel = next.label;
