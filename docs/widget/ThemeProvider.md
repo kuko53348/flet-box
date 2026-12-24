@@ -82,4 +82,4 @@ const page = ThemeProvider({
 - **Next:** [Card](Card.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (35 of 35).
+You are reading **Chapter 2 · Interaction basics** (36 of 36).

@@ -248,6 +248,10 @@ Column({
 
 'HoverCard.basic': 'HoverCard({ child: Button({ text: "Details" }), content: Text({ text: "Rich preview" }) })',
 'HoverCard.delayed': 'HoverCard({ child: Icon({ name: "info", size: 18 }), content: Text({ text: "Opens on hover or focus" }), openDelay: 250, closeDelay: 150 })',
+'Spinner.basic': 'Spinner({ label: "Loading" })',
+'Spinner.small': 'Spinner({ size: 20, thickness: 2.5, speed: 700, label: "Saving" })',
+'Toggle.basic': 'Toggle({ text: "Bold", iconLeft: "format_bold" })',
+'Toggle.outline': 'Toggle({ text: "Italic", iconLeft: "format_italic", variant: "outline", onChange: (pressed) => console.log("italic", pressed) })',
 'Kbd.basic': 'Kbd({ text: "Ctrl + K" })',
 'Kbd.combo': 'Kbd({ keys: ["Ctrl", "Shift", "P"] })',
 'Button.basic': 'Button({ text: "Click" })',
@@ -1028,6 +1032,7 @@ GridView({
 'BlurContainer.basic': 'BlurContainer({ bgBlur: 8, bgImage: "/hero.jpg", borderRadius: 16, child: Text({ text: "Sharp over a blurred photo" }) })',
 'BlurContainer.frosted': 'BlurContainer({ backdropBlur: 12, borderRadius: 16, child: Text({ text: "Frosted glass, no image needed" }) })',
 'ButtonGroup.basic': 'ButtonGroup({ items: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }], value: "week" })',
+'ButtonGroup.multiple': 'ButtonGroup({ multiple: true, value: ["bold"], items: [{ value: "bold", label: "Bold" }, { value: "italic", label: "Italic" }], onChange: (values) => console.log(values) })',
 'ButtonGroup.selectedIcon': 'ButtonGroup({ value: "mid", showSelectedIcon: true, items: [{ value: "a", label: "A", icon: "edit" }, { value: "mid", label: "Mid", icon: "edit", selectedIcon: "check" }, { value: "c", label: "C", icon: "star" }] })',
 'ImplicitAnimation.opacityScale': 'Container({ opacity: 0.2, scale: "1", animateOpacity: { duration: 260, curve: "easeOut" }, animateScale: { duration: 260, curve: "easeOut" }, child: Text({ text: "Implicit" }) })',
 'ImplicitAnimation.motion': 'Container({ rotate: "0rad", offset: [0, 0], left: 0, top: 0, width: 100, height: 100, animateRotation: 400, animateOffset: 400, animatePosition: 400, animateSize: 400 })',

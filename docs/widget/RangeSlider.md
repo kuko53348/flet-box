@@ -453,4 +453,4 @@ const range = RangeSlider({
 - **Next:** [Dropdown](Dropdown.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (14 of 35).
+You are reading **Chapter 2 · Interaction basics** (15 of 36).

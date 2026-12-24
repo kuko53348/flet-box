@@ -462,4 +462,4 @@ const rating = Rating({
 - **Next:** [ThemePicker](ThemePicker.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (27 of 35).
+You are reading **Chapter 2 · Interaction basics** (28 of 36).

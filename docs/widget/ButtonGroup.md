@@ -26,8 +26,9 @@ const tools = ButtonGroup({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `items` | `ButtonGroupItem[]` | Array of items rendered in a rotating or grouped widget. |
-| `value` | `string` | Current value controlled by the widget. |
-| `onChange` | `(value: string, item: ButtonGroupItem) => void` | Fired when the value changes. |
+| `value` | `string \| string[]` | Current value controlled by the widget. |
+| `multiple` | `boolean` | The `multiple` value for the widget. |
+| `onChange` | `(value: string \| string[], item: ButtonGroupItem) => void` | Fired when the value changes. |
 | `joined` | `boolean` | The `joined` value for the widget. |
 | `showSelectedIcon` | `boolean` | Controls whether the selected icon is shown. |
 | `size` | `number` | Overall size preset or pixel value, depending on the widget. |
@@ -436,15 +437,17 @@ const preferences = BottomSheet({
 - `joined: true` computes every radius from position — first `32px 16px 16px 32px`, middles `16px`, last mirrored — and neighbours sit flush with no gap, so the shared border reads as a single hairline.
 - `joined: false` renders standalone pills of radius 32 with a gap, for groups that should not touch.
 - Selection is controlled: pass `value`, hear the change in `onChange`, and the group repaints itself when `update({ value })` lands.
+- Pass `multiple: true` for a shadcn ToggleGroup type="multiple": `value` is an array, each press toggles membership and `onChange(values, item)` receives the new array.
 
 ## Accessibility
 
-- The group is a `radiogroup` named by `label`; every item is a native button with `role=radio`, its own name and `aria-checked`, so the selected state is announced, never carried by color alone.
+- In single mode the group is a `radiogroup` named by `label`; every item is a native button with `role=radio`, its own name and `aria-checked`, so the selected state is announced, never carried by color alone. In multiple mode it is a `group` and each button carries `aria-pressed`.
 
 ## Behavior
 
-- `onChange(value, item)` fires after the selection changes; re-tapping the current item fires nothing.
-- `update({ items, value, joined, size, disabled, label })` rebuilds the row.
+- `onChange(value, item)` fires after the selection changes; re-tapping the current item fires nothing in single mode.
+- `update({ items, value, multiple, joined, size, disabled, label })` rebuilds the row.
+- In multiple mode the arrow keys move focus between items without changing the selection; Enter/Space toggles the focused item.
 
 ## Related widgets
 
@@ -460,4 +463,4 @@ const preferences = BottomSheet({
 - **Next:** [JoinedGroup](JoinedGroup.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (32 of 35).
+You are reading **Chapter 2 · Interaction basics** (33 of 36).

@@ -379,6 +379,34 @@
       "HoverCard({ child: Icon({ name: \"info\", size: 18 }), content: Text({ text: \"Opens on hover or focus\" }), openDelay: 250, closeDelay: 150 })"
     ]
   },
+  "FletBox widgets Spinner.basic": {
+    "prefix": "Spinner.basic",
+    "description": "Make a FletBox widgets Spinner.basic widget",
+    "body": [
+      "Spinner({ label: \"Loading\" })"
+    ]
+  },
+  "FletBox widgets Spinner.small": {
+    "prefix": "Spinner.small",
+    "description": "Make a FletBox widgets Spinner.small widget",
+    "body": [
+      "Spinner({ size: 20, thickness: 2.5, speed: 700, label: \"Saving\" })"
+    ]
+  },
+  "FletBox widgets Toggle.basic": {
+    "prefix": "Toggle.basic",
+    "description": "Make a FletBox widgets Toggle.basic widget",
+    "body": [
+      "Toggle({ text: \"Bold\", iconLeft: \"format_bold\" })"
+    ]
+  },
+  "FletBox widgets Toggle.outline": {
+    "prefix": "Toggle.outline",
+    "description": "Make a FletBox widgets Toggle.outline widget",
+    "body": [
+      "Toggle({ text: \"Italic\", iconLeft: \"format_italic\", variant: \"outline\", onChange: (pressed) => console.log(\"italic\", pressed) })"
+    ]
+  },
   "FletBox widgets Kbd.basic": {
     "prefix": "Kbd.basic",
     "description": "Make a FletBox widgets Kbd.basic widget",
@@ -2364,6 +2392,13 @@
     "description": "Make a FletBox widgets ButtonGroup.basic widget",
     "body": [
       "ButtonGroup({ items: [{ value: \"day\", label: \"Day\" }, { value: \"week\", label: \"Week\" }], value: \"week\" })"
+    ]
+  },
+  "FletBox widgets ButtonGroup.multiple": {
+    "prefix": "ButtonGroup.multiple",
+    "description": "Make a FletBox widgets ButtonGroup.multiple widget",
+    "body": [
+      "ButtonGroup({ multiple: true, value: [\"bold\"], items: [{ value: \"bold\", label: \"Bold\" }, { value: \"italic\", label: \"Italic\" }], onChange: (values) => console.log(values) })"
     ]
   },
   "FletBox widgets ButtonGroup.selectedIcon": {

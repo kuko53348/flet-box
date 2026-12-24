@@ -445,4 +445,4 @@ const chat = PullToRefresh({
 - **Next:** [SignaturePad](SignaturePad.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (20 of 35).
+You are reading **Chapter 2 · Interaction basics** (21 of 36).

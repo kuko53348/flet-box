@@ -327,6 +327,8 @@ export {
   ContextMenu,
   Popover,
   HoverCard,
+  Spinner,
+  Toggle,
   Page,
   ScrollRow,
   OTP,

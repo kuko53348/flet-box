@@ -450,4 +450,4 @@ const shipping = RadioGroup({
 - **Next:** [CheckboxGroup](CheckboxGroup.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (10 of 35).
+You are reading **Chapter 2 · Interaction basics** (11 of 36).

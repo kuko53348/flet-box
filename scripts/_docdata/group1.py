@@ -460,6 +460,33 @@ WIDGET_DOCS = {
   ],
 });''',
     },
+    "Toggle": {
+        "summary": "A two-state button (shadcn Toggle): pressed or unpressed, with flat props and a pressable surface.",
+        "when": "Use it for formatting controls (Bold, Italic), view toggles or any single on/off action that is not a form field; for mutually exclusive options use ButtonGroup and for multi-select toggles ButtonGroup({ multiple: true }).",
+        "related": ["Button", "ButtonGroup", "Switch", "Checkbox"],
+        "tips": [
+            "Props are flat: text, icon/iconLeft, iconRight, pressed, onChange, variant (\"default\" | \"outline\"), size and disabled.",
+            "The pressed state uses the tonal plate; variant: \"outline\" gives the unpressed state a border.",
+            "Use ButtonGroup for mutually exclusive options and ButtonGroup({ multiple: true }) for a multi-select toggle group.",
+        ],
+        "accessibility": [
+            "The inner button reports aria-pressed true/false, so the state is announced without relying on color.",
+            "Pass label when the toggle is icon-only, or the button has no accessible name.",
+        ],
+        "behavior": [
+            "A press flips pressed and calls onChange(next) (and onPress if given); update({ pressed }) changes it silently, without calling onChange.",
+            "isPressed() and setPressed(next) are attached for programmatic control; setPressed notifies onChange like a press.",
+        ],
+        "basic": '''const bold = Toggle({ text: "Bold", iconLeft: "format_bold" });''',
+        "normal": '''const italic = Toggle({
+  text: "Italic",
+  iconLeft: "format_italic",
+  variant: "outline",
+  onChange: (pressed) => console.log("italic", pressed),
+});''',
+        "full": '''const grid = Toggle({ text: "Grid", iconLeft: "grid_view", pressed: true, size: "small" });
+const compact = Toggle({ icon: "density_small", label: "Compact density", variant: "outline" });''',
+    },
     "Button": {
         "summary": "Interactive button with filled, tonal, outlined, and text variants, size presets, optional icons, and press feedback.",
         "when": "Use Button for actions such as submit, save, confirm, or any primary and secondary command.",

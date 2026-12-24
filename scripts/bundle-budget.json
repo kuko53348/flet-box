@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 798745,
-    "gzip": 250714,
-    "brotli": 207417,
+    "raw": 803080,
+    "gzip": 252011,
+    "brotli": 208448,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23407,
@@ -18,7 +18,7 @@
       "src/widgets/CircularChart.js": 10599,
       "src/widgets/Menu.js": 10234,
       "src/navigations/Scaffold.js": 9958,
-      "src/index.js": 9379,
+      "src/index.js": 9408,
       "src/navigations/Router.js": 9241,
       "src/tools/device.js": 8836,
       "src/widgets/Modal.js": 8615,
@@ -78,6 +78,7 @@
       "src/widgets/Radio.js": 3379,
       "src/tools/actions.js": 3352,
       "src/widgets/InteractiveViewer.js": 3311,
+      "src/widgets/ButtonGroup.js": 3252,
       "src/widgets/ReorderableList.js": 3241,
       "src/animations/implicit.js": 3240,
       "src/widgets/ListTile.js": 3193,
@@ -102,7 +103,6 @@
       "src/tools/random.js": 2716,
       "src/widgets/SwipeToDismiss.js": 2668,
       "src/services/errorJournal.js": 2593,
-      "src/widgets/ButtonGroup.js": 2537,
       "src/utils/navigation.js": 2529,
       "src/widget-factory/effects.js": 2483,
       "src/tools/keyboard.js": 2469,
@@ -124,6 +124,7 @@
       "src/widgets/KanbanBoard.js": 2044,
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,
+      "src/widgets/Spinner.js": 1980,
       "src/widgets/DatePicker.js": 1980,
       "src/widgets/NumberInput.js": 1965,
       "src/services/errorModal.js": 1953,
@@ -143,6 +144,7 @@
       "src/core/hmr-client.js": 1675,
       "src/widgets/Canvas.js": 1660,
       "src/widgets/JoinedGroup.js": 1625,
+      "src/widgets/Toggle.js": 1611,
       "src/widgets/IconButton.js": 1599,
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,
@@ -272,8 +274,8 @@
     }
   },
   "demo": {
-    "raw": 186861,
-    "gzip": 53562,
-    "brotli": 46148
+    "raw": 186887,
+    "gzip": 53579,
+    "brotli": 46160
   }
 }

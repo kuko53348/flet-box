@@ -1013,6 +1013,32 @@ viewer.reset();''',
   label: "Storage used",
 });''',
     },
+    "Spinner": {
+        "summary": "A compact indeterminate loading ring (the shadcn Spinner) built as inline SVG.",
+        "when": "Use it for a loading row, button or section that is still fetching data or running a task. For a determinate value use ProgressBar or CircularBar.",
+        "related": ["ProgressBar", "CircularBar", "Skeleton"],
+        "tips": [
+            "size is in framework units (16 by default); thickness is the SVG stroke width (0-10) and speed is milliseconds per turn (800 by default).",
+            "Give it a label to announce it as role=status; without a label it is decorative (aria-hidden).",
+        ],
+        "accessibility": [
+            "With label, the root is a role=status live region with that accessible name; without one it is hidden from assistive technology, so do not rely on it as the only loading signal.",
+        ],
+        "behavior": [
+            "The spin uses the shared fletbox-spinner keyframes and the engine's reduced-motion hook, so a reader asking for less motion sees a still ring.",
+            "update({ size, color, thickness, speed, label }) repaints live; the SVG stays square.",
+        ],
+        "basic": '''const loading = Spinner({ label: "Loading" });''',
+        "normal": '''const saving = Spinner({ size: 20, color: colors.primary, thickness: 2.5, speed: 700, label: "Saving" });''',
+        "full": '''const inline = Row({
+  gap: 8,
+  alignItems: "center",
+  children: [
+    Spinner({ size: 16, label: "Loading results" }),
+    Text({ text: "Loading results…", size: 14, color: colors.textSecondary }),
+  ],
+});''',
+    },
     "Rings": {
         "summary": "Concentric progress rings, the activity-rings pattern: one arc per "
                    "value, each on its own radius, sharing one maximum.",

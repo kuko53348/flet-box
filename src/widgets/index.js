@@ -42,6 +42,8 @@ export { Marquee } from "./Marquee.js";
 export { SwipeToDismiss } from "./SwipeToDismiss.js";
 export { ContextMenu } from "./ContextMenu.js";
 export { Popover } from "./Popover.js";
+export { Spinner } from "./Spinner.js";
+export { Toggle } from "./Toggle.js";
 export { HoverCard } from "./HoverCard.js";
 export { Page } from "./Page.js";
 export { ScrollRow } from "./ScrollRow.js";

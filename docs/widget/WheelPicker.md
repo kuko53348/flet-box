@@ -446,4 +446,4 @@ const hour = WheelPicker({
 - **Next:** [Rating](Rating.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (26 of 35).
+You are reading **Chapter 2 · Interaction basics** (27 of 36).

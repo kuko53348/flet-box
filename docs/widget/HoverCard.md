@@ -462,4 +462,4 @@ const help = HoverCard({
 - **Next:** [ProgressBar](ProgressBar.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (10 of 16).
+You are reading **Chapter 4 · Feedback and overlays** (10 of 17).

@@ -4287,3 +4287,23 @@ Guards proven red first:
 Also observed before the DataTable fix (myrtel at 320 px): `[FletBox] the app failed during global: ResizeObserver loop completed with undelivered notifications.`; after the fix the example loads with no console errors.
 
 Then green: regression `679 OK · 0 fallos`; `npm test` exit 0; full browser suite `1505 OK · 0 fallos`; visual baseline passes; all six design examples render at 320 and 1280 px with no horizontal overflow and no console errors. Bundle baseline accepted.
+
+## Batch 401 - 2026-12-24: complete shadcn/ui primitive parity and the reproduction strategy
+
+Following the shadcn/ui component inventory, the last reproducible core primitives without a dedicated FletBox widget were added, all with flat props (no style object, no foreign renderer):
+
+- **Spinner**: inline-SVG indeterminate loading ring with flat `size`, `color`, `thickness`, `speed` and `label` props; shared `fletbox-spinner` keyframes and the engine's reduced-motion hook; `label` makes it `role=status` with an accessible name, no label is `aria-hidden`. Live update repaints the ring, speed and label.
+- **Toggle**: two-state button (shadcn Toggle) with flat `text`, `icon`/`iconLeft`, `iconRight`, `pressed`, `onChange`/`onPressedChange`, `variant: "default" | "outline"`, `size`, `disabled`, `label`, `onPress`/`onTap`; keeps `aria-pressed` in step, exposes `isPressed()` and `setPressed(next)`, and paints through `Button` so its ink, radius, loading and size presets stay shared.
+- **ButtonGroup multiple mode** (shadcn ToggleGroup `type="multiple"`): `multiple: true` takes an array `value`, renders `role="group"` with `aria-pressed` per item, toggles membership on press, reports `onChange(values, item)`, keeps arrow keys moving focus only, and switches back to the single-select `radiogroup` contract with `update({ multiple: false })`. Single-select behavior is unchanged.
+- **Strategy guide**: `docs/guides/shadcn-parity.md` documents the flat-prop translation table, the adaptive-by-default rules, the widget-shape checklist, the complete shadcn component mapping (direct / prop / composition), and why the AI Elements stay compositions.
+
+Guards proven red first:
+
+```text
+❌ Spinner renders an animated ring with flat props and updates live — Spinner is not exported from the widgets barrel
+❌ Toggle is a pressable two-state button with flat props and live updates — Toggle is not exported from the widgets barrel
+❌ ButtonGroup multiple mode toggles several values and keeps single mode intact — multiple group role: radiogroup
+```
+
+Then green: regression `682 OK · 0 fallos`; `npm test` exit 0; full browser suite `1514 OK · 0 fallos` (smoke 134, runtime contract 238); visual baseline passes. Docs regenerated (119 widget pages, 1534 snippets); bundle baseline accepted (+4,335 B).
+

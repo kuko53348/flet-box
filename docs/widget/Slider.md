@@ -487,4 +487,4 @@ const price = Slider({
 - **Next:** [RangeSlider](RangeSlider.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (13 of 35).
+You are reading **Chapter 2 · Interaction basics** (14 of 36).

@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "KeyboardListener", "TextArea", "TagInput", "OTP", "FilePicker", "Checkbox", "Radio", "RadioGroup", "CheckboxGroup", "Switch", "Slider", "RangeSlider", "Dropdown", "MultiSelect", "TransferList", "Splitter", "CommandPalette", "PullToRefresh", "SignaturePad", "Hero", "Autocomplete", "DatePicker", "TimePicker", "WheelPicker", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ColorPicker", "ButtonGroup", "JoinedGroup", "NumberInput", "ThemeProvider"],
+        ["Button", "Toggle", "Input", "KeyboardListener", "TextArea", "TagInput", "OTP", "FilePicker", "Checkbox", "Radio", "RadioGroup", "CheckboxGroup", "Switch", "Slider", "RangeSlider", "Dropdown", "MultiSelect", "TransferList", "Splitter", "CommandPalette", "PullToRefresh", "SignaturePad", "Hero", "Autocomplete", "DatePicker", "TimePicker", "WheelPicker", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ColorPicker", "ButtonGroup", "JoinedGroup", "NumberInput", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",
@@ -33,7 +33,7 @@ BOOK = [
         "Chapter 4 · Feedback and overlays",
         [
             "AlertDialog", "Alert", "Modal", "BottomSheet", "SnackBar", "Tooltip", "Menu", "ContextMenu", "Popover", "HoverCard",
-            "ProgressBar", "CircularBar", "Skeleton", "FloatingActionButton", "Pagination",
+            "ProgressBar", "CircularBar", "Spinner", "Skeleton", "FloatingActionButton", "Pagination",
             "EmptyState",
         ],
     ),

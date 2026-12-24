@@ -319,16 +319,18 @@ WIDGET_DOCS = {
             "should not touch.",
             "Selection is controlled: pass `value`, hear the change in `onChange`, and the "
             "group repaints itself when `update({ value })` lands.",
+            "Pass `multiple: true` for a shadcn ToggleGroup type=\"multiple\": `value` is an array, each press toggles membership and `onChange(values, item)` receives the new array.",
         ],
         "accessibility": [
-            "The group is a `radiogroup` named by `label`; every item is a native button with "
+            "In single mode the group is a `radiogroup` named by `label`; every item is a native button with "
             "`role=radio`, its own name and `aria-checked`, so the selected state is announced, "
-            "never carried by color alone.",
+            "never carried by color alone. In multiple mode it is a `group` and each button carries `aria-pressed`.",
         ],
         "behavior": [
             "`onChange(value, item)` fires after the selection changes; re-tapping the current "
-            "item fires nothing.",
-            "`update({ items, value, joined, size, disabled, label })` rebuilds the row.",
+            "item fires nothing in single mode.",
+            "`update({ items, value, multiple, joined, size, disabled, label })` rebuilds the row.",
+            "In multiple mode the arrow keys move focus between items without changing the selection; Enter/Space toggles the focused item.",
         ],
         "basic": '''const tools = ButtonGroup({
   items: [

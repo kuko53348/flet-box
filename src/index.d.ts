@@ -1044,6 +1044,50 @@ declare module 'flet-box' {
   }
   export function IconButton(props: IconButtonProps): FletWidget;
 
+  export interface SpinnerProps extends CommonProps {
+    /** Diameter in framework units. Defaults to 16. */
+    size?: number;
+    color?: Color;
+    /** Stroke width in SVG units (0-10). Defaults to 2. */
+    thickness?: number;
+    /** Milliseconds per full turn. Defaults to 800. */
+    speed?: number;
+    /** Accessible name; without one the spinner is aria-hidden. */
+    label?: string | null;
+  }
+  /** A compact indeterminate loading ring. */
+  export function Spinner(props?: SpinnerProps): FletWidget;
+
+  export interface ToggleProps extends Omit<CommonProps, 'onPress'> {
+    /** Visible label. */
+    text?: string;
+    /** Material icon name (alias of iconLeft). */
+    icon?: string;
+    iconLeft?: string;
+    iconRight?: string;
+    /** Current pressed state. */
+    pressed?: boolean;
+    /** Called after a press flips the state. */
+    onChange?: (pressed: boolean) => void;
+    /** Alias of onChange (shadcn name). */
+    onPressedChange?: (pressed: boolean) => void;
+    /** Unpressed look: quiet text or outlined. */
+    variant?: 'default' | 'outline';
+    size?: 'small' | 'medium' | 'large';
+    disabled?: boolean;
+    /** Accessible name when there is no visible text. */
+    label?: string;
+    /** Extra callback for every successful press. */
+    onPress?: () => void;
+    /** Alias of onPress. */
+    onTap?: () => void;
+  }
+  /** A two-state button (shadcn Toggle). */
+  export function Toggle(props?: ToggleProps): FletWidget & {
+    isPressed(): boolean;
+    setPressed(pressed: boolean): void;
+  };
+
   export interface KbdProps extends CommonProps {
     /** Label of one keycap, e.g. "Ctrl + K" or "⌘K". */
     text?: string;
@@ -3943,8 +3987,15 @@ declare module 'flet-box' {
   }
   export interface ButtonGroupProps extends CommonProps {
     items?: ButtonGroupItem[];
-    value?: string;
-    onChange?: (value: string, item: ButtonGroupItem) => void;
+    /**
+     * Selected value. In single mode a string; with `multiple: true` a string
+     * or array of strings (the shadcn ToggleGroup type="multiple").
+     */
+    value?: string | string[];
+    /** Multiple mode: each press toggles membership and onChange receives the array. */
+    multiple?: boolean;
+    /** Called after a press: (value, item) in single mode, (values[], item) in multiple mode. */
+    onChange?: (value: string | string[], item: ButtonGroupItem) => void;
     joined?: boolean;
     showSelectedIcon?: boolean;
     size?: number;

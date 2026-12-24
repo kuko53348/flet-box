@@ -17235,6 +17235,73 @@ async function run() {
     );
   });
 
+  await t("Spinner renders an animated ring with flat props and updates live", () => {
+    ok(typeof W.Spinner === "function", "Spinner is not exported from the widgets barrel");
+    const spinner = mount(W.Spinner({ size: 24, color: "#123456", thickness: 3, speed: 600, label: "Loading" }));
+    const svg = spinner.querySelector("svg");
+    ok(svg !== null, "Spinner painted no svg");
+    ok(spinner.style.width === "1.5rem" && spinner.style.height === "1.5rem", `Spinner size: ${spinner.style.width} x ${spinner.style.height}`);
+    ok(spinner.getAttribute("role") === "status" && spinner.getAttribute("aria-label") === "Loading", `Spinner a11y: ${spinner.getAttribute("role")} ${spinner.getAttribute("aria-label")}`);
+    ok(svg.hasAttribute("data-fb-anim"), "Spinner animation loop is not marked for reduced motion");
+    ok(svg.style.animation.includes("fletbox-spinner") && svg.style.animation.includes("600ms"), `Spinner animation: ${svg.style.animation}`);
+    const arcs = [...svg.querySelectorAll("circle")];
+    ok(arcs.length === 2 && arcs[1].getAttribute("stroke") === "#123456" && arcs[1].getAttribute("stroke-width") === "3", "Spinner stroke props missing");
+    spinner.update({ size: 32, color: "#654321", thickness: 4, speed: 900, label: "Saving" });
+    ok(spinner.style.width === "2rem", `Spinner live size: ${spinner.style.width}`);
+    ok(arcs[1].getAttribute("stroke") === "#654321" && arcs[1].getAttribute("stroke-width") === "4", "Spinner live stroke did not update");
+    ok(svg.style.animation.includes("900ms") && spinner.getAttribute("aria-label") === "Saving", "Spinner live speed/label did not update");
+    spinner.update({ label: null });
+    ok(spinner.getAttribute("aria-hidden") === "true" && !spinner.hasAttribute("aria-label"), "Spinner without a label should be aria-hidden");
+    spinner.remove();
+  });
+
+  await t("Toggle is a pressable two-state button with flat props and live updates", () => {
+    ok(typeof W.Toggle === "function", "Toggle is not exported from the widgets barrel");
+    const changes = [];
+    const presses = [];
+    const toggle = mount(W.Toggle({ text: "Bold", iconLeft: "format_bold", onChange: (v) => changes.push(v), onPress: () => presses.push("p") }));
+    const button = toggle.querySelector("button");
+    ok(button, "Toggle painted no button");
+    ok(button.getAttribute("aria-pressed") === "false", `initial aria-pressed: ${button.getAttribute("aria-pressed")}`);
+    button.click();
+    ok(toggle.isPressed() === true && button.getAttribute("aria-pressed") === "true", "click did not press the toggle");
+    ok(changes.join() === "true" && presses.length === 1, `handlers: ${changes.join()} ${presses.join()}`);
+    ok(button.style.backgroundColor === rgbOf(colors.primaryBg), `pressed background: ${button.style.backgroundColor}`);
+    toggle.update({ pressed: false, disabled: true });
+    ok(toggle.isPressed() === false && button.disabled === true && button.getAttribute("aria-pressed") === "false", "update pressed/disabled failed");
+    button.click();
+    ok(toggle.isPressed() === false && changes.length === 1, "disabled toggle still toggled");
+    toggle.update({ pressed: true });
+    ok(button.getAttribute("aria-pressed") === "true", "update({pressed:true}) did not apply");
+    toggle.remove();
+  });
+
+  await t("ButtonGroup multiple mode toggles several values and keeps single mode intact", () => {
+    const changes = [];
+    const group = mount(W.ButtonGroup({
+      multiple: true,
+      value: ["a"],
+      items: [{ value: "a", label: "A" }, { value: "b", label: "B" }, { value: "c", label: "C" }],
+      onChange: (value) => changes.push(value),
+    }));
+    const buttons = () => [...group.querySelectorAll("button")];
+    ok(group.getAttribute("role") === "group", `multiple group role: ${group.getAttribute("role")}`);
+    ok(buttons().length === 3, `buttons: ${buttons().length}`);
+    ok(buttons()[0].getAttribute("aria-pressed") === "true" && buttons()[1].getAttribute("aria-pressed") === "false", "initial aria-pressed wrong");
+    buttons()[1].click();
+    ok(Array.isArray(changes[0]) && changes[0].join(",") === "a,b", `onChange first: ${JSON.stringify(changes[0])}`);
+    ok(buttons()[0].getAttribute("aria-pressed") === "true" && buttons()[1].getAttribute("aria-pressed") === "true", "second item did not turn on");
+    buttons()[0].click();
+    ok(changes[1].join(",") === "b", `onChange second: ${JSON.stringify(changes[1])}`);
+    ok(buttons()[0].getAttribute("aria-pressed") === "false" && buttons()[1].getAttribute("aria-pressed") === "true", "first item did not turn off");
+    group.update({ value: ["c"] });
+    ok(buttons()[2].getAttribute("aria-pressed") === "true" && buttons()[1].getAttribute("aria-pressed") === "false", "update({value:[c]}) failed");
+    ok(Array.isArray(group.getValue()) && group.getValue().join(",") === "c", `getValue multiple: ${JSON.stringify(group.getValue())}`);
+    group.update({ multiple: false, value: "a" });
+    ok(group.getAttribute("role") === "radiogroup" && buttons()[0].getAttribute("aria-checked") === "true", "switching back to single failed");
+    group.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

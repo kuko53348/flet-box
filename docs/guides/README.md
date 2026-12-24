@@ -33,6 +33,7 @@ This directory is the **conceptual index** of FletBox: how to build apps, set up
   the command (`flet-box tools`), the per-file diagnosis (`flet-box report`), and
   the same tools over MCP stdio (`flet-box mcp`).
 - **[On-device vision](vision.md)** — the `vision` seam: the app brings MediaPipe (or any `detectForVideo` runtime), FletBox runs the loop over a `Camera`.
+- **[Reproducing shadcn/ui in FletBox](shadcn-parity.md)** — the flat-prop strategy, the complete shadcn component mapping and what is a direct widget, a prop or a composition.
 - **[Widget structure](widget-structure.md)** — the canonical, modular shape every widget follows (and how new ones are added).
 
 ## Appendices (Advanced — for shipping)

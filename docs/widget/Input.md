@@ -496,8 +496,8 @@ const password = Input({
 
 ## Continue reading
 
-- **Previous:** [Button](Button.md)
+- **Previous:** [Toggle](Toggle.md)
 - **Next:** [KeyboardListener](KeyboardListener.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (2 of 35).
+You are reading **Chapter 2 · Interaction basics** (3 of 36).

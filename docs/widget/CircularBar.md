@@ -489,7 +489,7 @@ const progress = CircularBar({
 ## Continue reading
 
 - **Previous:** [ProgressBar](ProgressBar.md)
-- **Next:** [Skeleton](Skeleton.md)
+- **Next:** [Spinner](Spinner.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (12 of 16).
+You are reading **Chapter 4 · Feedback and overlays** (12 of 17).
