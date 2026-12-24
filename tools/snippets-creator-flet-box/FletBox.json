@@ -7711,6 +7711,34 @@
       "})"
     ]
   },
+  "FletBox widgets HoverCard.basic": {
+    "prefix": "HoverCard.basic",
+    "description": "Make a FletBox widgets HoverCard.basic widget",
+    "body": [
+      "HoverCard({ child: Button({ text: \"Details\" }), content: Text({ text: \"Rich preview\" }) })"
+    ]
+  },
+  "FletBox widgets HoverCard.delayed": {
+    "prefix": "HoverCard.delayed",
+    "description": "Make a FletBox widgets HoverCard.delayed widget",
+    "body": [
+      "HoverCard({ child: Icon({ name: \"info\", size: 18 }), content: Text({ text: \"Opens on hover or focus\" }), openDelay: 250, closeDelay: 150 })"
+    ]
+  },
+  "FletBox widgets Kbd.basic": {
+    "prefix": "Kbd.basic",
+    "description": "Make a FletBox widgets Kbd.basic widget",
+    "body": [
+      "Kbd({ text: \"Ctrl + K\" })"
+    ]
+  },
+  "FletBox widgets Kbd.combo": {
+    "prefix": "Kbd.combo",
+    "description": "Make a FletBox widgets Kbd.combo widget",
+    "body": [
+      "Kbd({ keys: [\"Ctrl\", \"Shift\", \"P\"] })"
+    ]
+  },
   "FletBox widgets Button.basic": {
     "prefix": "Button.basic",
     "description": "Make a FletBox widgets Button.basic widget",
@@ -7761,6 +7789,20 @@
     "description": "Make a FletBox widgets Button.tonal widget",
     "body": [
       "Button({ text: \"Tonal\", variant: \"tonal\", icon: \"tune\", onPress: () => console.log(\"tonal\") })"
+    ]
+  },
+  "FletBox widgets Button.destructive": {
+    "prefix": "Button.destructive",
+    "description": "Make a FletBox widgets Button.destructive widget",
+    "body": [
+      "Button({ text: \"Delete\", variant: \"destructive\", iconLeft: \"delete\", onPress: () => console.log(\"delete\") })"
+    ]
+  },
+  "FletBox widgets Button.ghost": {
+    "prefix": "Button.ghost",
+    "description": "Make a FletBox widgets Button.ghost widget",
+    "body": [
+      "Button({ text: \"Ghost\", variant: \"ghost\", iconLeft: \"visibility\", onPress: () => console.log(\"ghost\") })"
     ]
   },
   "FletBox widgets Icon.basic": {

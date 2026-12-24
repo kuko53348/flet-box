@@ -458,7 +458,7 @@ const teamPhoto = Image({
 ## Continue reading
 
 - **Previous:** [Icon](Icon.md)
-- **Next:** [Button](Button.md)
+- **Next:** [Kbd](Kbd.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 1 · First steps: the core mental model** (7 of 7).
+You are reading **Chapter 1 · First steps: the core mental model** (7 of 8).

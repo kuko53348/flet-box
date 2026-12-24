@@ -11,6 +11,7 @@ import { trapFocus } from "../utils/focusScope.js";
 import { Input } from "./Input.js";
 import { Icon } from "./Icon.js";
 import { Text } from "./Text.js";
+import { Kbd } from "./Kbd.js";
 
 /** One command as `{ label, onPress, ... }`: a bare string runs nothing. */
 const normalize = (command) => {
@@ -185,7 +186,7 @@ export const CommandPalette = (props = {}) => {
       label.style.flex = "1";
       row.appendChild(label);
       if (command.shortcut) {
-        const key = Text({ text: command.shortcut, size: 12, color: colors.textSecondary });
+        const key = Kbd({ text: String(command.shortcut) });
         key.setAttribute("data-ink", "muted");
         row.appendChild(key);
       }

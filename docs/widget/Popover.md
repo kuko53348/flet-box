@@ -449,7 +449,7 @@ const pop = Popover({
 ## Continue reading
 
 - **Previous:** [ContextMenu](ContextMenu.md)
-- **Next:** [ProgressBar](ProgressBar.md)
+- **Next:** [HoverCard](HoverCard.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (9 of 15).
+You are reading **Chapter 4 · Feedback and overlays** (9 of 16).

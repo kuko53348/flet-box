@@ -463,4 +463,4 @@ const row = Row({
 - **Next:** [Column](Column.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 1 · First steps: the core mental model** (3 of 7).
+You are reading **Chapter 1 · First steps: the core mental model** (3 of 8).

@@ -24,7 +24,7 @@ const save = Button({
 | --- | --- | --- |
 | `text` | `string` | Visible text content. |
 | `onPress` | `() => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
-| `variant` | `Adaptive<'filled' \| 'tonal' \| 'outlined' \| 'text'>` | Visual variation or style preset. |
+| `variant` | `Adaptive<'filled' \| 'tonal' \| 'outlined' \| 'text' \| 'ghost' \| 'destructive'>` | Visual variation or style preset. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
 | `gradient` | `string` | CSS gradient used as the fill. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
@@ -449,7 +449,7 @@ const checkout = Button({
 
 ## Tips
 
-- `variant` defaults to `"filled"`; use `"tonal"` for the brand tint (Flet's FilledTonalButton), or `"outlined"` / `"text"` for quieter actions.
+- `variant` defaults to `"filled"`; use `"tonal"` for the brand tint (Flet's FilledTonalButton), `"outlined"` / `"text"` / `"ghost"` for quieter actions, and `"destructive"` for a dangerous one.
 - Place icons with `icon` and `iconPosition`, or use the explicit `iconLeft`, `iconRight`, `iconTop`, `iconBottom` props.
 - Setting `disabled` also drops the click handler, not just the styling.
 - With `href` the button is a real link: the browser owns Enter, middle click and "open in a new tab". A disabled or loading link loses its `href`.
@@ -476,7 +476,7 @@ const checkout = Button({
 
 ## Continue reading
 
-- **Previous:** [Image](Image.md)
+- **Previous:** [Kbd](Kbd.md)
 - **Next:** [Input](Input.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 

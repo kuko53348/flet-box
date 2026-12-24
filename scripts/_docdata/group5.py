@@ -123,6 +123,54 @@ row.open(120, 80);''',
   }),
 });''',
     },
+    "HoverCard": {
+        "summary": "A rich preview that opens while the pointer or focus rests on its trigger and closes when both leave.",
+        "when": "Use it for user cards, term glossaries, link previews or any extra detail that should not cost a click; for click-opened UI use Popover and for plain text use Tooltip.",
+        "related": ["Popover", "Tooltip", "Avatar", "Text"],
+        "tips": [
+            "Give the trigger something focusable (a Button or a link): focusin/focusout open and close the card for keyboard readers too.",
+            "openDelay and closeDelay let the pointer travel from the trigger to the panel without the card flickering.",
+            "The panel is a portal on document.body and clamps itself inside the viewport; Escape closes it and returns focus to the trigger.",
+        ],
+        "accessibility": [
+            "The trigger carries aria-haspopup and aria-expanded, and the panel is a role=tooltip that stays open while the pointer is over it.",
+            "Do not put the only copy of essential information in a hover card; keep it available without hovering too.",
+        ],
+        "behavior": [
+            "update({ content }) repaints an open card in place; update({ placement, width, openDelay, closeDelay, onOpenChange }) retunes the live card.",
+            "open(), close() and isOpen() are attached to the root for programmatic control, and the panel is registered with the app portals.",
+        ],
+        "basic": '''const card = HoverCard({
+  child: Button({ text: "Details" }),
+  content: Text({ text: "Rich preview" }),
+});''',
+        "normal": '''const profileCard = HoverCard({
+  child: Avatar({ name: "Ana Torres" }),
+  placement: "right",
+  content: Column({
+    gap: 4,
+    children: [
+      Text({ text: "Ana Torres", weight: 700 }),
+      Text({ text: "Tenant since 2024", size: 12, color: colors.textSecondary }),
+    ],
+  }),
+});''',
+        "full": '''const help = HoverCard({
+  child: Icon({ name: "info", size: 18 }),
+  width: 260,
+  openDelay: 250,
+  closeDelay: 150,
+  onOpenChange: (open) => console.log("hover card", open),
+  content: Column({
+    gap: 8,
+    children: [
+      Text({ text: "What is this?", weight: 700 }),
+      Text({ text: "A hover card stays open while you read it.", size: 13, color: colors.textSecondary }),
+      Button({ text: "Got it", onPress: () => help.close() }),
+    ],
+  }),
+});''',
+    },
     "MenuBar": {
         "summary": "A horizontal bar of menus: one text trigger per menu, each opening its own panel.",
         "when": "Use it for a desktop-style top bar (File, Edit, View) or any row of menu buttons that need words instead of a kebab.",

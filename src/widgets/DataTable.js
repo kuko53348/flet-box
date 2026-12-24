@@ -9,6 +9,7 @@ import { Checkbox } from "./Checkbox.js";
 import { Text } from "./Text.js";
 
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 
 export const DataTable = (props = {}) => {
   let {
@@ -470,15 +471,29 @@ export const DataTable = (props = {}) => {
   // Below a phone width the table must scroll instead of crushing every
   // column into a sliver: give it a min-width and let the container's
   // overflowX auto engage. Desktop keeps the full-width fixed layout.
+  // Applied outside the ResizeObserver callback (next frame) and only when the
+  // mobile/desktop state changes: writing minWidth inside the callback moved
+  // the table height inside the same delivery and Chrome reported a
+  // "ResizeObserver loop completed with undelivered notifications" error.
+  let mobileRaf = 0;
+  let lastMobile = null;
   const applyMobileTable = () => {
-    const mobile = container.clientWidth > 0 && container.clientWidth < 600;
-    table.style.minWidth = mobile ? toREM(600) : "";
+    if (mobileRaf) cancelAnimationFrame(mobileRaf);
+    mobileRaf = requestAnimationFrame(() => {
+      mobileRaf = 0;
+      const mobile = container.clientWidth > 0 && container.clientWidth < 600;
+      if (mobile === lastMobile) return;
+      lastMobile = mobile;
+      table.style.minWidth = mobile ? toREM(600) : "";
+    });
   };
   applyMobileTable();
-  if (typeof ResizeObserver !== "undefined") {
-    const ro = new ResizeObserver(applyMobileTable);
-    ro.observe(container);
-    if (typeof container.onUnmount === "function") container.onUnmount(() => ro.disconnect());
+  const stopWatchingResize = watchResize(container, applyMobileTable);
+  if (typeof container.onUnmount === "function") {
+    container.onUnmount(() => {
+      if (mobileRaf) cancelAnimationFrame(mobileRaf);
+      stopWatchingResize();
+    });
   }
 
   return container;

@@ -473,4 +473,4 @@ const tip = Tooltip({
 - **Next:** [Menu](Menu.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (6 of 15).
+You are reading **Chapter 4 · Feedback and overlays** (6 of 16).

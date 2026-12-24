@@ -457,4 +457,4 @@ const stack = Stack({
 - **Next:** [Icon](Icon.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 1 · First steps: the core mental model** (5 of 7).
+You are reading **Chapter 1 · First steps: the core mental model** (5 of 8).

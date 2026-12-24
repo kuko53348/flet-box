@@ -998,7 +998,7 @@ declare module 'flet-box' {
     // owns `rows`. `fontSize` is still the raw style when one is needed.
     text?: string;
     onPress?: () => void;
-    variant?: Adaptive<'filled' | 'tonal' | 'outlined' | 'text'>;
+    variant?: Adaptive<'filled' | 'tonal' | 'outlined' | 'text' | 'ghost' | 'destructive'>;
     bgColor?: Color;
     gradient?: string;
     color?: Color;
@@ -1043,6 +1043,15 @@ declare module 'flet-box' {
     onPress?: (event?: Event) => void;
   }
   export function IconButton(props: IconButtonProps): FletWidget;
+
+  export interface KbdProps extends CommonProps {
+    /** Label of one keycap, e.g. "Ctrl + K" or "⌘K". */
+    text?: string;
+    /** Keys of a combination, rendered as separate keycaps joined by "+". */
+    keys?: string[];
+  }
+  /** A keyboard keycap (semantic <kbd>) for shortcut hints. */
+  export function Kbd(props?: KbdProps): FletWidget;
 
   export interface IconProps extends CommonProps {
     // `icon` is the runtime alias the widget reads first (`icon || name`), so
@@ -1367,6 +1376,28 @@ declare module 'flet-box' {
   export function ContextMenu(props?: ContextMenuProps): FletWidget & {
     open(x: number, y: number): void;
     close(): void;
+  };
+
+  export interface HoverCardProps extends CommonProps {
+    /** The trigger element. */
+    child?: Widget;
+    /** What the panel shows (a widget or a string). */
+    content?: Widget | string | null;
+    placement?: 'top' | 'bottom' | 'left' | 'right';
+    width?: number | string;
+    /** Milliseconds of hover/focus before opening. Defaults to 180. */
+    openDelay?: number;
+    /** Milliseconds after leaving before closing. Defaults to 120. */
+    closeDelay?: number;
+    /** Start open. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+  }
+  /** A rich preview that opens on hover/focus and closes on leave/Escape. */
+  export function HoverCard(props?: HoverCardProps): FletWidget & {
+    open(): void;
+    close(): void;
+    isOpen(): boolean;
   };
 
   export interface PopoverProps extends CommonProps {
@@ -3265,6 +3296,10 @@ declare module 'flet-box' {
     /** Legend label; the legend is drawn only for named series. */
     label?: string;
     smooth?: boolean;
+    /** Stroke width in framework units. Defaults to 2. */
+    lineWidth?: number;
+    /** Dashed stroke segments, e.g. [6, 4]; null/omitted is a solid stroke. */
+    lineDash?: number[] | null;
     areaColor?: Color;
     areaGradient?: boolean;
     areaGradientColors?: [string, string] | null;

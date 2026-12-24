@@ -246,6 +246,10 @@ Column({
     className: "headline"
 })''',
 
+'HoverCard.basic': 'HoverCard({ child: Button({ text: "Details" }), content: Text({ text: "Rich preview" }) })',
+'HoverCard.delayed': 'HoverCard({ child: Icon({ name: "info", size: 18 }), content: Text({ text: "Opens on hover or focus" }), openDelay: 250, closeDelay: 150 })',
+'Kbd.basic': 'Kbd({ text: "Ctrl + K" })',
+'Kbd.combo': 'Kbd({ keys: ["Ctrl", "Shift", "P"] })',
 'Button.basic': 'Button({ text: "Click" })',
 'Button.normal': 'Button({ text: "Submit", variant: "filled", onPress: () => console.log("submit"), onTap: () => console.log("tap"), onLongPress: () => console.log("hold"), longPressDelay: 500 })',
 'Button.full': '''Button({
@@ -268,6 +272,8 @@ Column({
 })''',
 'Button.link': 'Button({ text: "Read the docs", variant: "text", iconRight: "open_in_new", href: "https://example.com/docs", target: "_blank" })',
 'Button.tonal': 'Button({ text: "Tonal", variant: "tonal", icon: "tune", onPress: () => console.log("tonal") })',
+'Button.destructive': 'Button({ text: "Delete", variant: "destructive", iconLeft: "delete", onPress: () => console.log("delete") })',
+'Button.ghost': 'Button({ text: "Ghost", variant: "ghost", iconLeft: "visibility", onPress: () => console.log("ghost") })',
 
 'Icon.basic': 'Icon({ name: "star" })',
 'Icon.normal': 'Icon({ name: "favorite", size: 32, color: colors.danger })',

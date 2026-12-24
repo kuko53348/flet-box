@@ -19,7 +19,7 @@ WIDGET_DOCS = {**_g1, **_g2, **_g3, **_g4, **_g5}
 BOOK = [
     (
         "Chapter 1 · First steps: the core mental model",
-        ["Text", "Container", "Row", "Column", "Stack", "Icon", "Image"],
+        ["Text", "Container", "Row", "Column", "Stack", "Icon", "Image", "Kbd"],
     ),
     (
         "Chapter 2 · Interaction basics",
@@ -32,7 +32,7 @@ BOOK = [
     (
         "Chapter 4 · Feedback and overlays",
         [
-            "AlertDialog", "Alert", "Modal", "BottomSheet", "SnackBar", "Tooltip", "Menu", "ContextMenu", "Popover",
+            "AlertDialog", "Alert", "Modal", "BottomSheet", "SnackBar", "Tooltip", "Menu", "ContextMenu", "Popover", "HoverCard",
             "ProgressBar", "CircularBar", "Skeleton", "FloatingActionButton", "Pagination",
             "EmptyState",
         ],

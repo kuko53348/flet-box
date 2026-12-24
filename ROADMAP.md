@@ -4233,3 +4233,57 @@ Guards proven red first:
 ```
 
 Then green: regression `674 OK · 0 fallos`; `npm test` exit 0; full browser suite `1494 OK · 0 fallos`; visual baseline passes; the temporary chart gallery rendered every chart at 320/375/768/1280 px with no horizontal overflow (`document.scrollWidth === window.innerWidth` at each width) and `CircularChart` capped at 320 px. Bundle baseline accepted (+384 B after the final pass).
+
+## Batch 400 - 2026-12-24: shadcn/ui parity audit and polish (Kbd, HoverCard, Button variants, chart series style, examples)
+
+Deep audit of https://ui.shadcn.com/ component list against the FletBox surface. The framework already covers almost every core shadcn primitive; the missing pieces were two small widgets, two Button variants, per-series stroke styling and three example/layout defects:
+
+- **Kbd (new widget)**: the semantic `<kbd>` keycap, with `text` for one keycap ("Ctrl + K") or `keys` for a combination rendered as separate keycaps joined by "+". Theme tokens, live `update({ text | keys })`. `CommandPalette` now renders every `shortcut` as a `Kbd` instead of plain text. Types (`KbdProps`), generated doc page, snippets and the full-props fixture are wired.
+- **HoverCard (new widget)**: rich hover/focus preview (the shadcn HoverCard pattern). Opens after `openDelay` on mouseenter/focusin, stays open while the pointer is over the panel, closes after `closeDelay` on leave/focusout, closes on Escape and returns focus; the panel is a portal on `document.body`, viewport-clamped, with `open()`, `close()`, `isOpen()`, `open`/`onOpenChange` and live `content`/`placement`/`width` updates. Types (`HoverCardProps`), generated doc page, snippets and the full-props fixture are wired.
+- **Button variants**: `ghost` (transparent, no border) and `destructive` (dangerPlate plate with WCAG-readable ink). Both take breakpoint maps like `filled`/`tonal` and switch live; `Button.destructive` and `Button.ghost` snippets added.
+- **Chart series styling**: `ChartSeries` gained `lineWidth` (default 2) and `lineDash` (e.g. `[6, 4]`) for dashed series, and multi-series tooltips prefix the series name.
+- **composeUpdate**: skips the widget callback when none of its owned keys are present, and tracks whether factory props exist without re-scanning the object. This also prevents an unconditional widget repaint from recursing.
+- **DataTable ResizeObserver fix**: the private observer changed `table.style.minWidth` inside its own callback, producing Chrome's "ResizeObserver loop completed with undelivered notifications" error (seen at 320 px in `docs/examples/myrtel`). It now uses the shared `watchResize`, schedules the adjustment in a frame, and writes only when mobile/desktop changes; a guard asserts the shared watcher count goes up and returns to zero on unmount.
+- **Examples polished**:
+  - `docs/examples/myrtel`: root was a column (missing `flexDirection: "row"`), so the sidebar sat above the dashboard and the top half of the screen was blank; now two columns from md up and stacked on a phone, sidebar width `{ xs: "100%", md: 232 }`, panels shrink below 280 px, and the ResizeObserver console error is gone.
+  - `docs/examples/ordino`: replaced the hand-drawn SVG `DualLine` and its stale "Chart paints a single series" comment with FletBox `Chart` in multi-series mode (`Placed` smooth area, `Delivered` dashed via `lineDash`, shared tooltip).
+  - `docs/examples/charts-demo`: rewritten as a responsive shadcn-style gallery that mounts every chart design (Chart line/bar/scatter/step + legend, CircularChart + legend, Sparkline, MiniBars, Gauge with min/max, RadarChart, FunnelChart, Heatmap, Rings, Waveform, CircularBar, ProgressBar) in wrapping 100%-width cards.
+
+Parity summary of the shadcn/ui list (67 listed names including meta entries):
+
+| shadcn/ui | FletBox | Status |
+|---|---|---|
+| Accordion / Collapsible | `Accordion`, `AccordionGroup` | covered |
+| Alert / Alert Dialog | `Alert`, `AlertDialog` | covered |
+| Aspect Ratio | `aspectRatio` on every widget | covered |
+| Avatar / Badge / Breadcrumb | `Avatar`, `AvatarGroup`, `Badge` (overlay) / `Chip` (pill), `Breadcrumb` | covered |
+| Button / Button Group | `Button` (filled·tonal·outlined·text·ghost·destructive), `ButtonGroup`, `JoinedGroup` | covered (ghost/destructive new) |
+| Calendar / Date Picker | `Calendar`, `DatePicker`, `TimePicker` | covered |
+| Card / Separator / Label / Typography | `Card`, `Divider`, `Text` | covered |
+| Carousel / Resizable / Scroll Area | `Carousel`, `Splitter`, `ScrollRow` + overflow | covered |
+| Chart | `Chart`, `CircularChart`, `Sparkline`, `MiniBars`, `RadarChart`, `Gauge`, `FunnelChart`, `Heatmap`, `Rings`, `Waveform`, `CircularBar`, `ProgressBar` | covered (Batch 399 + 400) |
+| Checkbox / Radio Group / Switch / Slider / Input / Textarea / Input OTP / Input Group / Field / Select / Native Select / Combobox | `Checkbox`, `CheckboxGroup`, `Radio`, `RadioGroup`, `Switch`, `Slider`, `RangeSlider`, `Input` (label/helper/error/prefix/suffix/icons/inputFilter), `TextArea`, `OTP`, `Dropdown`, `MultiSelect`, `Autocomplete` | covered |
+| Command / Context Menu / Dropdown Menu / Menubar / Navigation Menu | `CommandPalette`, `ContextMenu`, `Dropdown`, `Menu`, `MenuBar`, `Tabs`, `AppShell` | covered |
+| Command shortcut hint (Kbd) | `Kbd` | **new** (also used by `CommandPalette`) |
+| Data Table / Pagination | `DataTable`, `Pagination` | covered |
+| Dialog / Drawer / Sheet | `Modal`, `Drawer`, `BottomSheet` | covered |
+| Empty / Skeleton / Progress / Spinner | `EmptyState`, `Skeleton`, `ProgressBar`, `CircularBar` (indeterminate) + Button loading | covered (no separate Spinner widget on purpose: no duplicate) |
+| Hover Card | `HoverCard` | **new** |
+| Popover / Tooltip | `Popover`, `Tooltip` | covered |
+| Sidebar | `AppShell`, `CollapsibleSideBar`, `NavigationRail` | covered |
+| Tabs / Toggle / Toggle Group | `Tabs`, `ButtonGroup` (single), `Checkbox`/`Chip selected` (multi) | covered (no standalone Toggle) |
+| Sonner / Toast | `SnackBar`, `toast()` / `clearToasts()` | covered |
+| AI Elements (Attachment, Bubble, Code Block, Marker, Message, Message Scroller, Questionnaire, Trace) | composable from `FilePicker`, `Container`, `CodeViewer`, `ListView`, `Input`, `Text`; not core UI primitives | compose in app |
+
+Guards proven red first:
+
+```text
+❌ Chart series: lineDash and lineWidth reach the stroke — no dashed stroke painted (dashes: |||||||||||||||)
+❌ Button: ghost and destructive variants paint the shadcn-style skins — ghost border 1px solid
+❌ Kbd renders keycaps for text and key combinations, and CommandPalette uses it — Kbd is not exported from the widgets barrel
+❌ HoverCard opens on hover/focus with delays, stays while hovered, and closes on leave/Escape — HoverCard is not exported from the widgets barrel
+```
+
+Also observed before the DataTable fix (myrtel at 320 px): `[FletBox] the app failed during global: ResizeObserver loop completed with undelivered notifications.`; after the fix the example loads with no console errors.
+
+Then green: regression `679 OK · 0 fallos`; `npm test` exit 0; full browser suite `1505 OK · 0 fallos`; visual baseline passes; all six design examples render at 320 and 1280 px with no horizontal overflow and no console errors. Bundle baseline accepted.

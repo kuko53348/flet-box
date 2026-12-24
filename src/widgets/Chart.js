@@ -411,6 +411,11 @@ export const Chart = (props = {}) => {
     const color = drawSpec.color ?? lineColor;
     const curve = drawSpec.smooth ?? smooth;
     const isStep = Boolean(drawSpec.step);
+    const lineWidth =
+      Number.isFinite(Number(drawSpec.lineWidth)) && Number(drawSpec.lineWidth) > 0
+        ? Number(drawSpec.lineWidth)
+        : 2;
+    const lineDash = Array.isArray(drawSpec.lineDash) ? drawSpec.lineDash : null;
     const areaFill = drawSpec.areaColor ?? areaColor;
     const gradient = drawSpec.gradient ?? areaGradient;
     const gradientColors = drawSpec.areaGradientColors ?? areaGradientColors;
@@ -546,10 +551,12 @@ export const Chart = (props = {}) => {
       }
     }
     ctx.strokeStyle = color;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = lineWidth;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
+    if (lineDash && lineDash.length) ctx.setLineDash(lineDash);
     ctx.stroke();
+    if (lineDash && lineDash.length) ctx.setLineDash([]);
 
     // Draw small circles at each data point and optional labels
     const labelStride = Math.max(1, Math.ceil(points.length / Math.max(2, Math.floor((canvasWidth - pad.left - pad.right) / 56))));
@@ -848,6 +855,8 @@ export const Chart = (props = {}) => {
               gradient: entry.areaGradient ?? areaGradient,
               areaGradientColors: entry.areaGradientColors ?? areaGradientColors,
               step: kind === "step",
+              lineWidth: entry.lineWidth,
+              lineDash: entry.lineDash,
               seriesIndex: index,
               seriesLabel,
             });

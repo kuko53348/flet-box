@@ -79,6 +79,17 @@ const widgetConfigs = {
     bufferSize: 4,
   }),
   GridView: () => ({ children: list(4), crossAxisCount: 2, gap: 6, virtual: false }),
+  HoverCard: () => ({
+    child: W.Button({ text: "Details" }),
+    content: W.Text({ text: "Rich preview" }),
+    placement: "bottom",
+    width: 260,
+    openDelay: 0,
+    closeDelay: 0,
+    open: false,
+    onOpenChange: () => {},
+  }),
+  Kbd: () => ({ text: "Ctrl + K", keys: ["Ctrl", "K"] }),
   Text: () => ({
     text: "text",
     size: 14,

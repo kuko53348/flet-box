@@ -63,11 +63,19 @@ function computeBackground(variant, disabled, bgColor, gradient, namesItsOwnFill
   if (variant === "filled") return gradient || bgColor || colors.primary;
   // Tonal is the brand wash: primaryBg unless the caller named a fill.
   if (variant === "tonal") return gradient || (namesItsOwnFill ? bgColor : colors.primaryBg);
+  // Destructive is the danger plate; its ink is chosen against it below.
+  if (variant === "destructive") {
+    return gradient || (namesItsOwnFill ? bgColor : colors.dangerPlate);
+  }
   return "transparent";
 }
 
-function computeTextColor(variant, disabled, color, background, inkFromFill) {
+function computeTextColor(variant, disabled, color, background, inkFromFill, explicitColor = false) {
   if (disabled) return colors.textDisabled;
+  if (variant === "destructive") {
+    if (explicitColor) return color;
+    return readableInk(background, "#ffffff");
+  }
   if (variant === "filled" || variant === "tonal") {
     // The default `color` is the theme's ink, which is the right answer for a
     // filled button sitting on the default surface. Once the caller names the
@@ -89,7 +97,9 @@ function computeBorder(variant, disabled, color, bgColor, borderColor, namesItsO
     const tint = color || bgColor || colors.primary;
     return `2px solid ${tint}`;
   }
-  if (variant === "text" || variant === "tonal") return "none";
+  if (variant === "text" || variant === "tonal" || variant === "ghost" || variant === "destructive") {
+    return "none";
+  }
   // A filled button whose caller named the fill is a colour decision; a neutral
   // grey ring around it is an edge that belongs to no token and reads as a
   // rendering bug on the deep variants. A button that names no fill lands on
@@ -279,7 +289,8 @@ export const Button = (props = {}) => {
   // Depth follows the variant: a text or outlined button is not a surface lifted
   // off the page, and a shadow drawn around a transparent box paints a grey blob
   // where the label should sit alone. An explicit `elevation` still wins.
-  const lifted = elevation === null ? (variant === "filled" ? 2 : 0) : elevation;
+  const lifted =
+    elevation === null ? (variant === "filled" || variant === "destructive" ? 2 : 0) : elevation;
   const shadow = SHADOW_LEVELS[lifted] || SHADOW_LEVELS[0];
 
   // `bgColor` always has a value (the default is the surface), so whether the
@@ -295,6 +306,7 @@ export const Button = (props = {}) => {
     color,
     background,
     props.color === undefined && namesItsOwnFill,
+    props.color !== undefined,
   );
   const border = computeBorder(
     variant,
@@ -461,6 +473,7 @@ export const Button = (props = {}) => {
       color,
       background,
       props.color === undefined && namesItsOwnFill,
+      props.color !== undefined,
     );
     const iconElements = buildIconElements(
       resolveIconNames({ icon, iconPosition, iconTop, iconLeft, iconRight, iconBottom }),
@@ -487,7 +500,8 @@ export const Button = (props = {}) => {
     }
     button.style.color = nextTextColor;
     button.style.border = computeBorder(variant, disabled, color, bgColor, rest.borderColor, namesItsOwnFill);
-    const liftedNow = elevation === null ? (variant === "filled" ? 2 : 0) : elevation;
+    const liftedNow =
+      elevation === null ? (variant === "filled" || variant === "destructive" ? 2 : 0) : elevation;
     button.style.boxShadow = SHADOW_LEVELS[liftedNow] || SHADOW_LEVELS[0];
   };
   const BUTTON_OWNED_KEYS = [

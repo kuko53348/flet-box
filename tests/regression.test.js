@@ -17087,6 +17087,154 @@ async function run() {
     }
   });
 
+  await t("Chart series: lineDash and lineWidth reach the stroke", async () => {
+    const strokes = [];
+    const originalStroke = CanvasRenderingContext2D.prototype.stroke;
+    CanvasRenderingContext2D.prototype.stroke = function (...args) {
+      strokes.push({ width: this.lineWidth, dash: this.getLineDash() });
+      return originalStroke.apply(this, args);
+    };
+    try {
+      const chart = mount(W.Chart({
+        type: "line",
+        labels: ["a", "b", "c"],
+        width: 320,
+        height: 200,
+        animated: false,
+        series: [
+          { data: [1, 2, 3], label: "Placed", color: "#3366ff", lineWidth: 4 },
+          { data: [2, 1, 2], label: "Delivered", color: "#ff6b6b", lineDash: [6, 4] },
+        ],
+      }));
+      await wait(180);
+      const dashed = strokes.find((s) => s.dash.length === 2 && s.dash[0] === 6 && s.dash[1] === 4);
+      ok(dashed, `no dashed stroke painted (dashes: ${strokes.map((s) => s.dash.join(",")).join("|")})`);
+      ok(strokes.some((s) => s.width === 4), `lineWidth 4 did not reach the stroke (${strokes.map((s) => s.width).join(",")})`);
+      chart.remove();
+    } finally {
+      CanvasRenderingContext2D.prototype.stroke = originalStroke;
+    }
+  });
+
+  await t("Button: ghost and destructive variants paint the shadcn-style skins", () => {
+    const ghost = mount(W.Button({ text: "Ghost", variant: "ghost" }));
+    const ghostStyle = getComputedStyle(ghost);
+    ok(ghostStyle.backgroundColor === "rgba(0, 0, 0, 0)", `ghost bg ${ghostStyle.backgroundColor}`);
+    ok(
+      ghostStyle.borderTopStyle === "none" || ghostStyle.borderTopWidth === "0px",
+      `ghost border ${ghostStyle.borderTopWidth} ${ghostStyle.borderTopStyle}`,
+    );
+    ghost.remove();
+    withBothThemes((theme) => {
+      const destructive = mount(W.Button({ text: "Delete", variant: "destructive" }));
+      const style = getComputedStyle(destructive);
+      ok(
+        style.backgroundColor === rgbOf(colors.dangerPlate),
+        `${theme}: destructive bg ${style.backgroundColor}, expected ${rgbOf(colors.dangerPlate)}`,
+      );
+      const ratio = color(style.color).contrastRatio(style.backgroundColor);
+      ok(ratio >= 4.5, `${theme}: destructive ink contrast ${ratio.toFixed(2)}`);
+      destructive.update({ variant: "ghost" });
+      ok(
+        destructive.style.backgroundColor === "transparent",
+        `${theme}: ghost after destructive ${destructive.style.backgroundColor}`,
+      );
+      destructive.update({ variant: "destructive" });
+      ok(
+        destructive.style.backgroundColor === rgbOf(colors.dangerPlate),
+        `${theme}: destructive after ghost ${destructive.style.backgroundColor}`,
+      );
+      destructive.remove();
+    });
+  });
+
+  await t("Kbd renders keycaps for text and key combinations, and CommandPalette uses it", () => {
+    ok(typeof W.Kbd === "function", "Kbd is not exported from the widgets barrel");
+    const single = mount(W.Kbd({ text: "Ctrl + K" }));
+    ok(single.tagName === "KBD", `single Kbd tag: ${single.tagName}`);
+    ok(single.textContent === "Ctrl + K", `single Kbd text: ${single.textContent}`);
+    const style = getComputedStyle(single);
+    ok(style.borderTopStyle === "solid", `keycap border: ${style.borderTopStyle}`);
+    ok(/mono/i.test(style.fontFamily), `keycap font: ${style.fontFamily}`);
+    single.remove();
+
+    const combo = mount(W.Kbd({ keys: ["Ctrl", "K"] }));
+    ok(combo.querySelectorAll("kbd").length === 2, `combo keycaps: ${combo.querySelectorAll("kbd").length}`);
+    ok(
+      combo.textContent.includes("Ctrl") && combo.textContent.includes("K") && combo.textContent.includes("+"),
+      `combo text: ${combo.textContent}`,
+    );
+    combo.update({ keys: ["Cmd", "Shift", "P"] });
+    ok(combo.querySelectorAll("kbd").length === 3, `updated combo keycaps: ${combo.querySelectorAll("kbd").length}`);
+    combo.update({ text: "Esc" });
+    ok(combo.querySelectorAll("kbd").length === 0 && combo.textContent === "Esc", `text mode after combo: ${combo.textContent}`);
+    combo.remove();
+
+    const palette = mount(W.CommandPalette({
+      commands: [{ label: "Search", shortcut: "Ctrl+K", onPress: () => {} }],
+    }));
+    palette.open();
+    ok(palette.querySelector("kbd") !== null, "CommandPalette shortcut is not rendered as a Kbd");
+    palette.close();
+    palette.remove();
+  });
+
+  await t("HoverCard opens on hover/focus with delays, stays while hovered, and closes on leave/Escape", async () => {
+    ok(typeof W.HoverCard === "function", "HoverCard is not exported from the widgets barrel");
+    const card = mount(W.HoverCard({
+      child: W.Button({ text: "Details" }),
+      content: W.Text({ text: "Rich preview" }),
+      openDelay: 30,
+      closeDelay: 30,
+    }));
+    ok(card.querySelector("button"), "trigger missing");
+    card.dispatchEvent(new MouseEvent("mouseenter"));
+    await wait(90);
+    const panel = () => document.querySelector("[data-fb-hover-card]");
+    ok(panel() && panel().textContent.includes("Rich preview"), "hover did not open the card");
+    ok(card.getAttribute("aria-expanded") === "true", "aria-expanded not true when open");
+    card.dispatchEvent(new MouseEvent("mouseleave"));
+    panel().dispatchEvent(new MouseEvent("mouseenter"));
+    await wait(90);
+    ok(panel() !== null, "card closed while the pointer was on the panel");
+    panel().dispatchEvent(new MouseEvent("mouseleave"));
+    await wait(120);
+    ok(panel() === null, "card did not close after leaving");
+    ok(card.getAttribute("aria-expanded") === "false", "aria-expanded not false after close");
+
+    card.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+    await wait(90);
+    ok(panel() !== null, "focus did not open the card");
+    card.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    await wait(20);
+    ok(panel() === null, "Escape did not close the card");
+
+    card.open();
+    ok(panel() && panel().textContent.includes("Rich preview"), "open() did not show the card");
+    card.update({ content: W.Text({ text: "Updated preview" }) });
+    ok(panel() && panel().textContent.includes("Updated preview"), "content update did not repaint the open card");
+    card.close();
+    ok(panel() === null, "close() did not remove the card");
+    card.remove();
+  });
+
+  await t("DataTable uses the shared resize watcher and releases it on unmount", async () => {
+    const { _debugResizeWatcherCount } = await import("../src/utils/resizeWatcher.js");
+    const before = _debugResizeWatcherCount();
+    const table = mount(W.DataTable({ columns: ["A", "B"], rows: [[1, 2]] }));
+    await wait(30);
+    ok(
+      _debugResizeWatcherCount() === before + 1,
+      `expected one shared resize watcher, got ${_debugResizeWatcherCount() - before}`,
+    );
+    table.remove();
+    await wait(60);
+    ok(
+      _debugResizeWatcherCount() === before,
+      `DataTable kept ${_debugResizeWatcherCount() - before} watcher(s) after unmount`,
+    );
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

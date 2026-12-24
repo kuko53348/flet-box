@@ -456,8 +456,8 @@ const progress = ProgressBar({
 
 ## Continue reading
 
-- **Previous:** [Popover](Popover.md)
+- **Previous:** [HoverCard](HoverCard.md)
 - **Next:** [CircularBar](CircularBar.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (10 of 15).
+You are reading **Chapter 4 · Feedback and overlays** (11 of 16).

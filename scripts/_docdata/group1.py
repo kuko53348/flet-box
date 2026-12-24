@@ -435,12 +435,37 @@ WIDGET_DOCS = {
   onPress: () => console.log("pressed"),
 });''',
     },
+    "Kbd": {
+        "summary": "A keyboard keycap (the semantic <kbd> element) for shortcut hints and command palettes.",
+        "when": "Use it beside a command, menu item or search hint to show the keys that trigger it.",
+        "related": ["Text", "CommandPalette", "Badge", "Chip"],
+        "tips": [
+            "Pass `text` for one keycap (e.g. `\"Ctrl + K\"` or `\"⌘K\"`), or `keys` to render a combination as separate keycaps joined by `+`.",
+            "The style follows the theme tokens (gray100 plate, border, textSecondary) and the keycap font is monospace.",
+        ],
+        "accessibility": [
+            "The element is a real `<kbd>`, so a reader announces it as keyboard input; keep the shortcut text literal.",
+        ],
+        "behavior": [
+            "Updating `text` switches back to a single keycap; updating `keys` renders one keycap per key with a plus separator.",
+        ],
+        "basic": '''const saveHint = Kbd({ text: "Ctrl + S" });''',
+        "normal": '''const commandHint = Kbd({ keys: ["Ctrl", "Shift", "P"] });''',
+        "full": '''const searchRow = Row({
+  gap: 8,
+  alignItems: "center",
+  children: [
+    Text({ text: "Quick search", size: 14 }),
+    Kbd({ keys: ["Ctrl", "K"] }),
+  ],
+});''',
+    },
     "Button": {
         "summary": "Interactive button with filled, tonal, outlined, and text variants, size presets, optional icons, and press feedback.",
         "when": "Use Button for actions such as submit, save, confirm, or any primary and secondary command.",
         "related": ["Icon", "Row", "Column", "FloatingActionButton"],
         "tips": [
-            "`variant` defaults to `\"filled\"`; use `\"tonal\"` for the brand tint (Flet's FilledTonalButton), or `\"outlined\"` / `\"text\"` for quieter actions.",
+            "`variant` defaults to `\"filled\"`; use `\"tonal\"` for the brand tint (Flet's FilledTonalButton), `\"outlined\"` / `\"text\"` / `\"ghost\"` for quieter actions, and `\"destructive\"` for a dangerous one.",
             "Place icons with `icon` and `iconPosition`, or use the explicit `iconLeft`, `iconRight`, `iconTop`, `iconBottom` props.",
             "Setting `disabled` also drops the click handler, not just the styling.",
             "With `href` the button is a real link: the browser owns Enter, middle click and \"open in a new tab\". A disabled or loading link loses its `href`.",

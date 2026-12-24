@@ -220,7 +220,7 @@ const calendarScreen = (t) => {
         title: `${MONTHS_LONG[month]} ${year}`,
         subtitle: `${monthTotal} events`,
         flex: 2,
-        minWidth: 520,
+        minWidth: 240,
         action: Row({
           gap: 6,
           children: [
@@ -359,7 +359,7 @@ const Kpi = (t, { label, value, delta, chart }) =>
     }),
   });
 
-const Panel = (t, { title, subtitle, action, child, flex = 1, minWidth = 280 }) =>
+const Panel = (t, { title, subtitle, action, child, flex = 1, minWidth = 240 }) =>
   Card({
     flex,
     minWidth,
@@ -408,7 +408,7 @@ const Sidebar = (t, screen, go) =>
     selectedIndex: Math.max(0, NAV.findIndex((item) => item.id === screen)),
     onSelect: (index) => go(NAV[index].id),
     label: "Pages",
-    width: 232,
+    width: { xs: "100%", md: 232 },
     backgroundColor: t.card,
     borderRight: `1px solid ${t.line}`,
     activeColor: t.accent,
@@ -860,6 +860,10 @@ const App = () => {
 
   return Container({
     display: "flex",
+    // Two columns on desktop; stacked on a phone so the rail is a top nav
+    // instead of squeezing the dashboard into ~88px.
+    flexDirection: { xs: "column", md: "row" },
+    width: "100%",
     minHeight: "100vh",
     bgColor: t.bg,
     color: t.ink,
@@ -874,7 +878,7 @@ const App = () => {
         children: [
           Topbar(t, ...titles[screen]),
           Column({
-            padding: 24,
+            padding: { xs: 12, md: 24 },
             gap: 16,
             flex: 1,
             children: Array.isArray(content) ? content : [content],
