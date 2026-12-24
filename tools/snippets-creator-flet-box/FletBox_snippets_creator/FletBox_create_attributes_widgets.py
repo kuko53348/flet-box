@@ -69,6 +69,11 @@ attrs_all_placeholders_complete = {
     'useBreakpoint': 'const size = useBreakpoint();',
     'useAtLeast': 'const wide = useAtLeast("md");',
 
+    # ---------- KEYBOARD ----------
+    'onKeyboard': 'const stop = onKeyboard((e) => console.log(e.type, e.label));\nstop();',
+    'useKeys': 'const keys = useKeys();\nconst stop = keys.onChange((e) => console.log(e.type, e.key));\nif (keys.isDown("Arrow Left")) console.log("moving left");\nstop();',
+    'hotkey': 'const stop = hotkey("Ctrl+K", (event) => { event.preventDefault(); console.log("palette"); });\nstop();',
+
     # ---------- DEVICE ----------
     'device.isMobile': 'device.isMobile()',
     'device.isTablet': 'device.isTablet()',

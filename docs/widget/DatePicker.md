@@ -454,4 +454,4 @@ const booking = DatePicker({
 - **Next:** [TimePicker](TimePicker.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (23 of 34).
+You are reading **Chapter 2 · Interaction basics** (24 of 35).

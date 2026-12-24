@@ -345,6 +345,57 @@ const trailer = Video({
   ],
 });''',
     },
+    "KeyboardListener": {
+        "summary": "A focusable wrapper that reports key down, repeat and key up events as normalized keyboard events.",
+        "when": "Use it for games, remote controls, keyboard shortcuts scoped to a pane, or any screen that needs held-key state without a text field.",
+        "related": ["Input", "GestureDetector", "Button"],
+        "tips": [
+            "With autofocus: true it takes focus when it mounts; otherwise focus it or one of its children first.",
+            "Each event carries key (DOM), label (Flet spelling such as Arrow Left, A or Numpad 7), code, shift, ctrl, alt, meta and repeat.",
+            "Repeats arrive through onKeyRepeat, not onKeyDown, so a held key does not fire the press handler again.",
+            "For page-wide input regardless of focus use onKeyboard(); useKeys() shares one held-key state across the page.",
+        ],
+        "accessibility": [
+            "The root is on the Tab path (tabIndex 0 by default); its content keeps its own semantics, so do not hide it with aria-hidden.",
+            "A keyboard-only game still needs visible controls or announced instructions so a reader knows which keys act.",
+        ],
+        "behavior": [
+            "keydown fires onKeyDown once per press; a held key fires onKeyRepeat for each repeat and onKeyUp once on release.",
+            "Updating onKeyDown, onKeyRepeat or onKeyUp swaps the handlers without re-attaching listeners; updating content replaces the child.",
+            "Unmounting removes both listeners; autofocus takes effect when the widget mounts.",
+        ],
+        "basic": '''const listener = KeyboardListener({
+  autofocus: true,
+  onKeyDown: (e) => console.log(e.label),
+  content: Text({ text: "Press an arrow key" }),
+});''',
+        "normal": '''const held = new Set();
+const playfield = KeyboardListener({
+  autofocus: true,
+  onKeyDown: (e) => held.add(e.label),
+  onKeyUp: (e) => held.delete(e.label),
+  onKeyRepeat: (e) => console.log("held", e.label),
+  content: Stack({ children: [Text({ text: "Use the arrows to move" })] }),
+});''',
+        "full": '''const nudge = (dx, dy) => console.log("move", dx, dy);
+const shoot = () => console.log("fire");
+const remote = KeyboardListener({
+  autofocus: true,
+  onKeyDown: (e) => {
+    if (e.label === "Arrow Left") nudge(-1, 0);
+    if (e.label === "Arrow Right") nudge(1, 0);
+    if (e.label === " ") shoot();
+  },
+  onKeyUp: (e) => console.log("released", e.code),
+  onKeyRepeat: (e) => {
+    if (e.label === "Arrow Up") nudge(0, -1);
+  },
+  content: Column({
+    gap: 8,
+    children: [Text({ text: "Click the board, then use the arrows and Space" })],
+  }),
+});''',
+    },
     "GestureDetector": {
         "summary": "Wraps content in pointer gestures: a two-axis pan with velocity and a swipe when the travel passes a threshold.",
         "when": "Use it for drag-to-reveal, swipe-to-dismiss actions, carousel sliders and any custom gesture that needs the travel and velocity instead of a plain press.",

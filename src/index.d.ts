@@ -1312,6 +1312,41 @@ declare module 'flet-box' {
   }
   export function GestureDetector(props?: GestureDetectorProps): FletWidget;
 
+  /** One normalized keyboard event, from a DOM key event with its Flet key label. */
+  export interface KeyEvent {
+    /** \`down\` for a press or repeat, \`up\` for a release. */
+    type: 'down' | 'up';
+    /** The DOM KeyboardEvent.key: \`ArrowLeft\`, \`a\`, \` \`. */
+    key: string;
+    /** The Flet key label: \`Arrow Left\`, \`A\`, \` \`, \`Numpad 7\`. */
+    label: string;
+    /** The DOM KeyboardEvent.code: \`ArrowLeft\`, \`KeyA\`, \`Space\`. */
+    code: string;
+    shift: boolean;
+    ctrl: boolean;
+    alt: boolean;
+    meta: boolean;
+    repeat: boolean;
+    target: EventTarget | null;
+    event: KeyboardEvent | null;
+  }
+  export interface KeyboardListenerProps extends Omit<CommonProps, 'onKeyDown' | 'onKeyUp'> {
+    /** Content shown inside the focusable listener. */
+    content?: Widget | Widget[];
+    /** Alias for \`content\`. */
+    child?: Widget | Widget[];
+    /** Focus the listener as soon as it mounts (false by default). */
+    autofocus?: boolean;
+    /** Called on a key press; a repeat reports through onKeyRepeat instead. */
+    onKeyDown?: (event: KeyEvent) => void;
+    /** Called once for each repeat while a key is held. */
+    onKeyRepeat?: (event: KeyEvent) => void;
+    /** Called when the key is released. */
+    onKeyUp?: (event: KeyEvent) => void;
+  }
+  /** A focusable wrapper that reports key down, repeat and key up events. */
+  export function KeyboardListener(props?: KeyboardListenerProps): FletWidget;
+
   export interface ContextMenuItem {
     label: string;
     icon?: string;
@@ -4819,6 +4854,41 @@ declare module 'flet-box' {
     title: string,
     options?: { body?: string; icon?: string; tag?: string; silent?: boolean },
   ): Promise<boolean>;
+  /** Options for `onKeyboard`. */
+  export interface OnKeyboardOptions {
+    /** Which events to deliver: both (default), only `down` or only `up`. */
+    type?: 'all' | 'down' | 'up';
+    /** Cancel the browser default for events this listener sees (off by default). */
+    preventDefault?: boolean;
+    /** Stop the event before later listeners see it (off by default). */
+    stopPropagation?: boolean;
+    /** Use the capture phase (true by default). */
+    capture?: boolean;
+    /** Event target; defaults to `document`. */
+    target?: EventTarget;
+  }
+  /** Subscribes to page-level key down and key up events; returns the unsubscribe. */
+  export function onKeyboard(handler: (event: KeyEvent) => void, options?: OnKeyboardOptions): () => void;
+  /** The shared held-key state for the page. */
+  export interface KeyStateHandle {
+    /** Whether a key is held, matched by DOM key, DOM code or Flet label. */
+    isDown(query: string): boolean;
+    /** Whether any of the queries is held. */
+    anyDown(...queries: string[]): boolean;
+    /** The DOM key of every held key. */
+    held(): string[];
+    /** Releases every held key (notifies as key up). */
+    clear(): void;
+    /** Subscribes to down/up transitions; returns the unsubscribe. */
+    onChange(callback: (event: KeyEvent) => void): () => void;
+  }
+  /** Tracks held keys with one shared page-level listener, cleared on window blur. */
+  export function useKeys(): KeyStateHandle;
+  /** Registers a global keyboard shortcut; returns the function that removes it. */
+  export function hotkey(
+    spec: string | { key: string; ctrl?: boolean; alt?: boolean; shift?: boolean; meta?: boolean },
+    callback: (event: KeyboardEvent) => void,
+  ): () => void;
 
   /** One media entry: from the device library, or from files handed to the web scan. */
   export interface MediaItem {

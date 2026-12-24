@@ -309,6 +309,32 @@
       "const wide = useAtLeast(\"md\");"
     ]
   },
+  "FletBox widgets onKeyboard": {
+    "prefix": "onKeyboard",
+    "description": "Make a FletBox widgets onKeyboard widget",
+    "body": [
+      "const stop = onKeyboard((e) => console.log(e.type, e.label));",
+      "stop();"
+    ]
+  },
+  "FletBox widgets useKeys": {
+    "prefix": "useKeys",
+    "description": "Make a FletBox widgets useKeys widget",
+    "body": [
+      "const keys = useKeys();",
+      "const stop = keys.onChange((e) => console.log(e.type, e.key));",
+      "if (keys.isDown(\"Arrow Left\")) console.log(\"moving left\");",
+      "stop();"
+    ]
+  },
+  "FletBox widgets hotkey": {
+    "prefix": "hotkey",
+    "description": "Make a FletBox widgets hotkey widget",
+    "body": [
+      "const stop = hotkey(\"Ctrl+K\", (event) => { event.preventDefault(); console.log(\"palette\"); });",
+      "stop();"
+    ]
+  },
   "FletBox widgets device.isMobile": {
     "prefix": "device.isMobile",
     "description": "Make a FletBox widgets device.isMobile widget",

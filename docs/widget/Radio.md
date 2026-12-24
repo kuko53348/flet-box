@@ -456,4 +456,4 @@ const option = Radio({
 - **Next:** [RadioGroup](RadioGroup.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (8 of 34).
+You are reading **Chapter 2 · Interaction basics** (9 of 35).

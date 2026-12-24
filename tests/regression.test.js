@@ -16018,6 +16018,108 @@ async function run() {
     switcher.remove();
   });
 
+  await t("onKeyboard: page-level keydown/keyup with Flet labels, preventDefault and dispose", async () => {
+    const { onKeyboard } = await import("../src/index.js");
+    ok(typeof onKeyboard === "function", "onKeyboard is not exported from the package");
+    const seen = [];
+    const stop = onKeyboard((e) => seen.push(e));
+    ok(typeof stop === "function", "onKeyboard did not return a dispose function");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent("keyup", { key: " ", code: "Space", shiftKey: true, bubbles: true }));
+    ok(seen.length === 2, `expected 2 page keyboard events, got ${seen.length}`);
+    ok(seen[0].type === "down" && seen[0].key === "ArrowLeft", `down event: ${seen[0].type} ${seen[0].key}`);
+    ok(seen[0].label === "Arrow Left", `Flet label expected "Arrow Left", got "${seen[0].label}"`);
+    ok(seen[0].shift === false && seen[0].ctrl === false, "modifier booleans were not normalized");
+    ok(seen[1].type === "up" && seen[1].key === " ", `up event: ${seen[1].type} ${JSON.stringify(seen[1].key)}`);
+    ok(seen[1].label === " " && seen[1].shift === true, `space label/shift: "${seen[1].label}" shift=${seen[1].shift}`);
+    stop();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }));
+    ok(seen.length === 2, "onKeyboard kept firing after dispose");
+
+    let prevented = false;
+    const stopPrevent = onKeyboard((e) => { prevented = Boolean(e.event.defaultPrevented); }, { preventDefault: true });
+    const event = new KeyboardEvent("keydown", { key: "a", code: "KeyA", cancelable: true, bubbles: true });
+    document.dispatchEvent(event);
+    ok(event.defaultPrevented && prevented, "preventDefault option did not cancel the event");
+    stopPrevent();
+  });
+
+  await t("useKeys: held state tracks down/up, accepts Flet labels, and clears on blur", async () => {
+    const { useKeys } = await import("../src/index.js");
+    ok(typeof useKeys === "function", "useKeys is not exported from the package");
+    const keys = useKeys();
+    ok(keys && typeof keys.isDown === "function" && typeof keys.onChange === "function", "useKeys did not return the held-state handle");
+    const changes = [];
+    const stop = keys.onChange((e) => changes.push(`${e.type}:${e.key}`));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }));
+    ok(keys.isDown("ArrowLeft"), "ArrowLeft not held after keydown");
+    ok(keys.isDown("Arrow Left"), "Flet label query did not match the held arrow key");
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "a", code: "KeyA", bubbles: true }));
+    ok(keys.isDown("A") && keys.isDown("KeyA"), "letter queries did not match the held key");
+    document.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }));
+    ok(!keys.isDown("ArrowLeft"), "ArrowLeft still held after keyup");
+    ok(keys.held().length === 1, `held() expected 1 key, got ${JSON.stringify(keys.held())}`);
+    const downBeforeRepeat = changes.filter((c) => c === "down:ArrowLeft").length;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", repeat: true, bubbles: true }));
+    const downAfterRepeat = changes.filter((c) => c === "down:ArrowLeft").length;
+    ok(
+      downAfterRepeat === downBeforeRepeat + 1,
+      `repeat counted as a second down (${downBeforeRepeat} -> ${downAfterRepeat}: ${changes.join(",")})`,
+    );
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }));
+    ok(keys.isDown(" "), "space not held after keydown");
+    window.dispatchEvent(new Event("blur"));
+    ok(!keys.isDown(" ") && !keys.isDown("ArrowLeft") && keys.held().length === 0, "window blur did not release held keys");
+    stop();
+    const before = changes.length;
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "b", code: "KeyB", bubbles: true }));
+    ok(changes.length === before, "onChange kept firing after its unsubscribe");
+    keys.clear();
+    ok(!keys.isDown("b"), "clear() did not release the held key");
+  });
+
+  await t("KeyboardListener: autofocus receives key down/up/repeat and update/unmount keep it clean", async () => {
+    const { KeyboardListener, Text } = await import("../src/index.js");
+    ok(typeof KeyboardListener === "function", "KeyboardListener is not exported from the package");
+    const events = [];
+    const kl = mount(KeyboardListener({
+      autofocus: true,
+      onKeyDown: (e) => events.push(`down:${e.key}:${e.label}`),
+      onKeyUp: (e) => events.push(`up:${e.key}`),
+      onKeyRepeat: (e) => events.push(`repeat:${e.key}`),
+      content: Text({ text: "Tilt" }),
+    }));
+    ok(kl.tabIndex === 0, `listener is not a Tab stop (tabIndex ${kl.tabIndex})`);
+    ok(await waitFor(() => document.activeElement === kl, 400), `autofocus did not focus the listener (active ${document.activeElement && document.activeElement.tagName})`);
+    kl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }));
+    kl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", code: "ArrowLeft", repeat: true, bubbles: true }));
+    kl.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowLeft", code: "ArrowLeft", bubbles: true }));
+    ok(events.join("|") === "down:ArrowLeft:Arrow Left|repeat:ArrowLeft|up:ArrowLeft", `events ${events.join("|")}`);
+    kl.update({ onKeyDown: (e) => events.push(`swapped:${e.key}`) });
+    kl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", code: "ArrowRight", bubbles: true }));
+    ok(events[events.length - 1] === "swapped:ArrowRight", `updated handler was not used (${events.join("|")})`);
+    kl.update({ content: Text({ text: "Nuevo" }) });
+    ok(kl.textContent.includes("Nuevo"), `content update did not replace the child ("${kl.textContent}")`);
+    const count = events.length;
+    kl.remove();
+    await wait(60);
+    kl.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", code: "ArrowUp", bubbles: true }));
+    ok(events.length === count, "key listener still fired after unmount");
+  });
+
+  await t("hotkey: exported publicly and still matches modifiers", async () => {
+    const { hotkey } = await import("../src/index.js");
+    ok(typeof hotkey === "function", "hotkey is not exported from the package");
+    let presses = 0;
+    const dispose = hotkey("Ctrl+K", () => { presses += 1; });
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
+    ok(presses === 1, `public Ctrl+K did not fire (${presses})`);
+    dispose();
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true }));
+    ok(presses === 1, "public hotkey fired after dispose");
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

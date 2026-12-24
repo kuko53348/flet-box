@@ -2729,6 +2729,36 @@
       "Lottie({ src: \"animation.json\", width: 200, height: 200, loop: true, autoplay: true })"
     ]
   },
+  "FletBox widgets KeyboardListener.basic": {
+    "prefix": "KeyboardListener.basic",
+    "description": "Make a FletBox widgets KeyboardListener.basic widget",
+    "body": [
+      "KeyboardListener({ onKeyDown: (e) => console.log(e.label), content: Text({ text: \"Press an arrow key\" }) })"
+    ]
+  },
+  "FletBox widgets KeyboardListener.autofocus": {
+    "prefix": "KeyboardListener.autofocus",
+    "description": "Make a FletBox widgets KeyboardListener.autofocus widget",
+    "body": [
+      "const listener = KeyboardListener({ autofocus: true, onKeyDown: (e) => console.log(e.label), content: Text({ text: \"Use the arrow keys\" }) });",
+      "listener.focus();"
+    ]
+  },
+  "FletBox widgets KeyboardListener.held": {
+    "prefix": "KeyboardListener.held",
+    "description": "Make a FletBox widgets KeyboardListener.held widget",
+    "body": [
+      "const held = new Set();",
+      "const listener = KeyboardListener({ onKeyDown: (e) => held.add(e.label), onKeyUp: (e) => held.delete(e.label), content: Text({ text: \"Hold a key\" }) });"
+    ]
+  },
+  "FletBox widgets KeyboardListener.repeat": {
+    "prefix": "KeyboardListener.repeat",
+    "description": "Make a FletBox widgets KeyboardListener.repeat widget",
+    "body": [
+      "const listener = KeyboardListener({ autofocus: true, onKeyDown: (e) => console.log(\"press\", e.key), onKeyRepeat: (e) => console.log(\"repeat\", e.label), onKeyUp: (e) => console.log(\"up\", e.code), content: Text({ text: \"Hold Space\" }) });"
+    ]
+  },
   "FletBox widgets GestureDetector.basic": {
     "prefix": "GestureDetector.basic",
     "description": "Make a FletBox widgets GestureDetector.basic widget",

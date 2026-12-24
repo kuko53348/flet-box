@@ -23,7 +23,7 @@ BOOK = [
     ),
     (
         "Chapter 2 · Interaction basics",
-        ["Button", "Input", "TextArea", "TagInput", "OTP", "FilePicker", "Checkbox", "Radio", "RadioGroup", "CheckboxGroup", "Switch", "Slider", "RangeSlider", "Dropdown", "MultiSelect", "TransferList", "Splitter", "CommandPalette", "PullToRefresh", "SignaturePad", "Hero", "Autocomplete", "DatePicker", "TimePicker", "WheelPicker", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ColorPicker", "ButtonGroup", "JoinedGroup", "NumberInput", "ThemeProvider"],
+        ["Button", "Input", "KeyboardListener", "TextArea", "TagInput", "OTP", "FilePicker", "Checkbox", "Radio", "RadioGroup", "CheckboxGroup", "Switch", "Slider", "RangeSlider", "Dropdown", "MultiSelect", "TransferList", "Splitter", "CommandPalette", "PullToRefresh", "SignaturePad", "Hero", "Autocomplete", "DatePicker", "TimePicker", "WheelPicker", "Rating", "ThemePicker", "ThemeToggle", "ThemeSystem", "ColorPicker", "ButtonGroup", "JoinedGroup", "NumberInput", "ThemeProvider"],
     ),
     (
         "Chapter 3 · Layout, cards and lists",
@@ -893,5 +893,13 @@ WIDGET_DESC = {
         # `surfaces` is not a paint switch on the picker: it changes what the tap
         # calls, so the row has to say which tokens move with it.
         "surfaces": "Offer each family as a theme rather than only as a brand: the tap also paints the page, the panels, the cards and the hairlines from that family's own ramp. Off by default, because a tinted page is a bigger promise than a button color.",
+    },
+    "KeyboardListener": {
+        "content": "The widget or widgets shown inside the focusable listener; updating it replaces the slot.",
+        "child": "Alias for content.",
+        "autofocus": "Focus the listener when it mounts (and when the prop flips to true).",
+        "onKeyDown": "Called on a key press with the normalized KeyEvent; a repeat goes to onKeyRepeat instead.",
+        "onKeyRepeat": "Called for each repeat while a key is held down.",
+        "onKeyUp": "Called when the key is released, with the same normalized KeyEvent shape.",
     },
 }
