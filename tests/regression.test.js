@@ -17004,6 +17004,13 @@ async function run() {
     ok(spark.querySelectorAll("circle").length === 0, "sparkline showLast false kept the dot");
     spark.remove();
 
+    const mini = mount(W.MiniBars({ data: [1, 3, 2], width: "100%", height: 40 }));
+    ok(
+      Math.round(mini.getBoundingClientRect().width) === Math.round(host.getBoundingClientRect().width),
+      `MiniBars width "100%" did not fill the host: ${Math.round(mini.getBoundingClientRect().width)} of ${Math.round(host.getBoundingClientRect().width)}`,
+    );
+    mini.remove();
+
     const narrow = WidgetFactory({ tag: "div", width: 180 });
     host.appendChild(narrow);
     try {
@@ -17308,14 +17315,15 @@ async function run() {
     group.remove();
   });
 
-  await t("Scaffold: a CollapsibleSideBar with bottomBar becomes a drawer + app bar hamburger on mobile and returns to a sidebar on desktop", async () => {
+  await t("Scaffold: a dashboard leftNavBar with bottomBar becomes a drawer + app bar hamburger on mobile and returns to a sidebar on desktop", async () => {
     const descriptor = Object.getOwnPropertyDescriptor(window, "innerWidth");
     const setWidth = (px) => Object.defineProperty(window, "innerWidth", { configurable: true, value: px });
     setWidth(400);
     window.dispatchEvent(new Event("resize"));
     await wait(100);
     const sc = mount(Scaffold({
-      leftNavBar: () => CollapsibleSideBar({ id: "scaffold-adaptive-with-bar", children: [W.Text({ text: "Dashboard nav" })] }),
+      leftNavBar: () => W.Text({ text: "Dashboard nav" }),
+      leftNavBarHeader: W.Text({ text: "Dash brand" }),
       bottomBar: () => BottomBar({ items: [{ icon: "home", label: "Home" }, { icon: "person", label: "Profile" }], useRouter: false }),
       appBar: AppBar({ title: "Dashboard" }),
       body: W.Text({ text: "Dashboard body" }),
@@ -17329,16 +17337,23 @@ async function run() {
       const drawerWithNav = () => [...document.querySelectorAll('[role="dialog"]')].find((d) => d.textContent.includes("Dashboard nav"));
       ok(bottomNav() && bottomNav().getClientRects().length > 0, "bottomBar is not visible on mobile");
       ok(!sidebarLabel() || sidebarLabel().offsetParent === null, "the sidebar is painted in the shell on mobile instead of the drawer");
+      const fabSlot = sc.children[3];
+      ok(
+        !fabSlot || fabSlot.style.display === "none" || fabSlot.children.length === 0,
+        "a hamburger FAB appeared even though the shell has a bottomBar",
+      );
       const menu = sc.querySelector('[aria-label="Open menu"]');
       ok(menu, "no hamburger menu in the AppBar on mobile with bottomBar");
       menu.click();
       await wait(80);
       ok(drawerWithNav(), "the hamburger did not open a drawer with the sidebar content");
+      ok(drawerWithNav().textContent.includes("Dash brand"), "the drawer lost the left nav header");
       setWidth(1200);
       window.dispatchEvent(new Event("resize"));
       await wait(260);
       ok(bottomNav() && bottomNav().getClientRects().length === 0, "bottomBar stayed visible on desktop");
       ok(sidebarLabel() && sidebarLabel().offsetParent !== null, "the sidebar did not come back on desktop");
+      ok(sc.textContent.includes("Dash brand"), "the sidebar lost the left nav header on desktop");
       ok(sc.querySelector('[aria-label="Open menu"]') === null, "the hamburger stayed on desktop");
       setWidth(400);
       window.dispatchEvent(new Event("resize"));
@@ -17346,6 +17361,10 @@ async function run() {
       ok(bottomNav() && bottomNav().getClientRects().length > 0, "bottomBar did not return on mobile");
       ok(sc.querySelector('[aria-label="Open menu"]') !== null, "the hamburger did not return on mobile");
       ok(!sidebarLabel() || sidebarLabel().offsetParent === null, "the sidebar stayed visible on mobile");
+      sc.querySelector('[aria-label="Open menu"]').click();
+      await wait(80);
+      ok(drawerWithNav(), "the drawer is empty after crossing back to mobile");
+      ok(drawerWithNav().textContent.includes("Dash brand"), "the drawer lost its header after crossing back");
     } finally {
       sc.remove();
       if (descriptor) Object.defineProperty(window, "innerWidth", descriptor);
@@ -17440,6 +17459,140 @@ async function run() {
       else delete window.innerWidth;
       window.dispatchEvent(new Event("resize"));
       await wait(100);
+    }
+  });
+
+  await t("CollapsibleSideBar: header stays on top and a NavigationRail content compacts to the icon rail", async () => {
+    const sidebar = mount(CollapsibleSideBar({
+      id: "collapsible-rail-test",
+      header: W.Text({ text: "Brand Full" }),
+      collapsedHeader: W.Text({ text: "Brand Mark" }),
+      children: W.NavigationRail({
+        items: [{ icon: "home", label: "Home" }, { icon: "search", label: "Search" }],
+        footer: W.Text({ text: "Account" }),
+      }),
+    }));
+    await wait(30);
+    const rail = () => sidebar.querySelector("[data-fb-navigation-rail]");
+    ok(rail() !== null, "the NavigationRail content was not marked");
+    ok(rail().getAttribute("data-fb-extended") === "true", `initial extended=${rail().getAttribute("data-fb-extended")}`);
+    ok(sidebar.textContent.includes("Brand Full"), "the expanded header is not on top");
+    const labels = () => [...rail().querySelectorAll("button")].map((b) => b.textContent);
+    ok(labels().join("|").includes("Home") && labels().join("|").includes("Search"), `expanded labels: ${labels().join("|")}`);
+    sidebar.setExpansion("rail");
+    await wait(30);
+    ok(sidebar.textContent.includes("Brand Mark") && !sidebar.textContent.includes("Brand Full"), `rail header: ${sidebar.textContent.slice(0, 50)}`);
+    ok(rail().getAttribute("data-fb-extended") === "false", `rail extended=${rail().getAttribute("data-fb-extended")}`);
+    ok(!labels().join("|").includes("Home") && !labels().join("|").includes("Search"), `rail labels still visible: ${labels().join("|")}`);
+    ok([...rail().querySelectorAll("button")].every((b) => b.getAttribute("aria-label")), "rail buttons lost their accessible names");
+    const footer = rail().querySelector("[data-fb-rail-footer]");
+    ok(footer && footer.style.display === "none", `rail footer display: ${footer && footer.style.display}`);
+    sidebar.setExpansion("expanded");
+    await wait(380);
+    ok(sidebar.textContent.includes("Brand Full"), "the expanded header did not come back");
+    ok(rail().getAttribute("data-fb-extended") === "true", `re-expanded extended=${rail().getAttribute("data-fb-extended")}`);
+    const footerAfter = rail().querySelector("[data-fb-rail-footer]");
+    ok(footerAfter && footerAfter.style.display !== "none", "the footer stayed hidden after expanding");
+    sidebar.remove();
+  });
+
+  await t("Input: the selection highlight defaults to the live theme color", () => {
+    const field = mount(W.Input({ value: "hello" }));
+    const native = field._input;
+    ok(native.hasAttribute("data-fb-selection"), "the default theme selection highlight is not applied");
+    ok(
+      native.style.getPropertyValue("--fb-selection-color") === "var(--color-primary)",
+      `selection color: ${native.style.getPropertyValue("--fb-selection-color")}`,
+    );
+    ok(
+      native.style.getPropertyValue("--fb-selection-ink") === "var(--color-onPrimary)",
+      `selection ink: ${native.style.getPropertyValue("--fb-selection-ink")}`,
+    );
+    const rule = [...document.querySelectorAll("style")].find((s) =>
+      (s.textContent || "").includes("--fb-selection-color"),
+    );
+    ok(
+      rule && rule.textContent.includes("var(--color-primary") && rule.textContent.includes("var(--color-onPrimary"),
+      `selection rule: ${rule && rule.textContent}`,
+    );
+    field.update({ selectionColor: "#ff0000", selectionTextColor: "#ffffff" });
+    ok(native.style.getPropertyValue("--fb-selection-color") === "#ff0000", "custom selectionColor did not override");
+    ok(native.style.getPropertyValue("--fb-selection-ink") === "#ffffff", "selectionTextColor did not apply");
+    field.update({ selectionColor: null });
+    ok(!native.hasAttribute("data-fb-selection"), "selectionColor null did not remove the selection rule marker");
+    field.remove();
+  });
+
+  await t("Drawer: the header has a top gutter instead of touching the panel edge", () => {
+    const d = Drawer({ header: W.Text({ text: "Menu header" }) });
+    try {
+      const panel = d.element.querySelector('[role="dialog"]');
+      const headerBox = panel.firstElementChild.firstElementChild;
+      ok(headerBox, "drawer header container missing");
+      const gap = parseFloat(getComputedStyle(headerBox).paddingTop) || 0;
+      ok(gap >= 12, `drawer header paddingTop: ${gap}px (expected a >= 12px gutter)`);
+    } finally {
+      d.destroy();
+    }
+  });
+
+  await t("theme switch repaints the whole app instead of reconciling stale token colors", async () => {
+    const originalTheme = getTheme();
+    const rootEl = WidgetFactory({ tag: "div" });
+    rootEl.id = "theme-repaint-guard";
+    rootEl.style.position = "absolute";
+    rootEl.style.left = "-9999px";
+    rootEl.style.top = "0";
+    document.body.appendChild(rootEl);
+    setTheme("dark");
+    const App = () =>
+      W.Column({
+        padding: 16,
+        children: [
+          W.Input({ label: "Name", value: "abc" }),
+          W.Spinner({ label: "Loading" }),
+        ],
+      });
+    const app = runApp(App, "theme-repaint-guard");
+    await wait(80);
+    try {
+      const read = () => {
+        const input = rootEl.querySelector("input");
+        const wrap = input && input.parentElement;
+        const arc = rootEl.querySelector("svg circle:last-child");
+        return {
+          input,
+          wrap,
+          wrapperBorder: wrap ? getComputedStyle(wrap).borderColor : null,
+          inputColor: input ? getComputedStyle(input).color : null,
+          arcStroke: arc ? arc.getAttribute("stroke") : null,
+        };
+      };
+      const dark = read();
+      ok(dark.input && dark.wrap, "the dark tree did not render an Input");
+      ok(dark.wrapperBorder === rgbOf(colors.border), `dark wrapper border ${dark.wrapperBorder}`);
+      ok(dark.arcStroke === colors.primary, `dark spinner stroke ${dark.arcStroke}`);
+
+      setTheme("light");
+      await wait(80);
+      const light = read();
+      ok(light.input && light.wrap, "the light tree did not render an Input");
+      ok(
+        light.wrapperBorder === rgbOf(colors.border),
+        `input kept the old theme border: ${light.wrapperBorder}, expected ${rgbOf(colors.border)}`,
+      );
+      ok(
+        light.inputColor === rgbOf(colors.text),
+        `input kept the old theme ink: ${light.inputColor}, expected ${rgbOf(colors.text)}`,
+      );
+      ok(
+        light.arcStroke === colors.primary,
+        `spinner kept the old theme stroke: ${light.arcStroke}, expected ${colors.primary}`,
+      );
+    } finally {
+      app?.destroy?.();
+      rootEl.remove();
+      setTheme(originalTheme);
     }
   });
 

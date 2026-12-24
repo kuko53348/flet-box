@@ -46,6 +46,8 @@ import { injectStyle } from "../utils/styleInjector.js";
  * @property {*} [prefix] - Widget rendered inside the field, before the native input.
  * @property {*} [suffix] - Widget rendered inside the field, after the native input.
  * @property {Function} [onSelectionChange] - Called with `{ start, end, value }` whenever the selection can change.
+ * @property {string} [selectionColor] - Background of the selected text; defaults to the live theme's primary token (null keeps the browser default).
+ * @property {string} [selectionTextColor] - Ink of the selected text; defaults to the live theme's onPrimary token.
  * @property {Function} [onInput] - Called with (value, event) on every keystroke.
  * @property {Function} [onChange] - Called with (value, event) after filtering/validation.
  * @property {Function} [onFocus] - Called when the input receives focus.
@@ -54,6 +56,36 @@ import { injectStyle } from "../utils/styleInjector.js";
 
 /** Suffix for generated field ids, so two Inputs never share one. */
 let inputIdSeed = 0;
+
+// The selection highlight defaults to the live theme's primary plate and its
+// readable ink. Both are CSS variables applyPalette writes on :root, so an
+// accent or theme change moves the highlight without rebuilding every input.
+const DEFAULT_SELECTION_COLOR = "var(--color-primary)";
+const DEFAULT_SELECTION_INK = "var(--color-onPrimary)";
+const SELECTION_RULE =
+  "[data-fb-selection]::selection { background-color: var(--fb-selection-color, var(--color-primary, #18181b)); color: var(--fb-selection-ink, var(--color-onPrimary, #ffffff)); }";
+
+const applySelectionHighlight = (input, selectionColor, selectionTextColor) => {
+  if (!input) return;
+  if (selectionColor === null) {
+    input.removeAttribute("data-fb-selection");
+    input.style.removeProperty("--fb-selection-color");
+    input.style.removeProperty("--fb-selection-ink");
+    return;
+  }
+  injectStyle("fletbox-input-selection", SELECTION_RULE);
+  input.setAttribute("data-fb-selection", "");
+  input.style.setProperty(
+    "--fb-selection-color",
+    selectionColor === undefined ? DEFAULT_SELECTION_COLOR : selectionColor,
+  );
+  input.style.setProperty(
+    "--fb-selection-ink",
+    selectionTextColor === undefined || selectionTextColor === null
+      ? DEFAULT_SELECTION_INK
+      : selectionTextColor,
+  );
+};
 
 /** Maps the public `align` values to the native CSS text-align. */
 const ALIGN_TO_TEXT_ALIGN = (align) => {
@@ -139,6 +171,7 @@ export const Input = (props = {}) => {
     autocorrect,
     enableSuggestions,
     selectionColor,
+    selectionTextColor,
 
     onInput,
     onChange,
@@ -562,7 +595,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "inputFilter", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable", "align"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "inputFilter", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "selectionTextColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable", "align"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -687,18 +720,12 @@ export const Input = (props = {}) => {
         if (autofocus && inputElement) inputElement.focus();
         delete container._originalProps.autofocus;
       }
-      if (props.selectionColor !== undefined) {
-        selectionColor = props.selectionColor;
-        if (inputElement) {
-          if (selectionColor === null || selectionColor === undefined) {
-            inputElement.removeAttribute("data-fb-selection");
-            inputElement.style.removeProperty("--fb-selection-color");
-          } else {
-            inputElement.setAttribute("data-fb-selection", "");
-            inputElement.style.setProperty("--fb-selection-color", selectionColor);
-          }
-        }
+      if (props.selectionColor !== undefined || props.selectionTextColor !== undefined) {
+        if (props.selectionColor !== undefined) selectionColor = props.selectionColor;
+        if (props.selectionTextColor !== undefined) selectionTextColor = props.selectionTextColor;
+        applySelectionHighlight(inputElement, selectionColor, selectionTextColor);
         delete container._originalProps.selectionColor;
+        delete container._originalProps.selectionTextColor;
       }
     },
   );
@@ -799,16 +826,10 @@ export const Input = (props = {}) => {
   if (enableSuggestions !== undefined) {
     inputElement.spellcheck = Boolean(enableSuggestions);
   }
-  if (selectionColor !== undefined && selectionColor !== null) {
-    // ::selection is a pseudo-element, not an inline declaration: one shared rule
-    // reads the custom property each field sets for itself.
-    injectStyle(
-      "fletbox-input-selection",
-      "[data-fb-selection]::selection { background-color: var(--fb-selection-color); }",
-    );
-    inputElement.setAttribute("data-fb-selection", "");
-    inputElement.style.setProperty("--fb-selection-color", selectionColor);
-  }
+  // ::selection is a pseudo-element, not an inline declaration: one shared rule
+  // reads the custom properties each field sets for itself. The default follows
+  // the live theme tokens (primary / onPrimary); null opts out to the browser's.
+  applySelectionHighlight(inputElement, selectionColor, selectionTextColor);
   inputElement.type = type;
   for (const [name, value] of Object.entries(fieldAttributes)) {
     if (value === null || value === false) continue;

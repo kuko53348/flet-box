@@ -279,7 +279,16 @@ export const runApp = (
    * Tears down the previous container (if any) before creating the new one so
    * that every re-render starts from a clean state.
    */
-  const renderApp = () => {
+  /**
+   * Builds the app tree and puts it on the root.
+   *
+   * @param {{ forceRebuild?: boolean }} [options] - `forceRebuild` skips the
+   *   reconcile fast path (used by theme changes: widgets bake token colors
+   *   into their own internals, so adopting the old DOM keeps stale colors).
+   * @returns {void}
+   */
+  const renderApp = (options = {}) => {
+    const forceRebuild = Boolean(options && options.forceRebuild);
     // A state write queued before destroy must not paint a tree the app already
     // tore down: the global render callback is cleared too, but the debounce
     // can still fire once after it.
@@ -369,6 +378,7 @@ export const runApp = (
     // Same shape: adopt the new values into the tree on screen instead of
     // throwing it away (focus, scroll and widget state survive).
     if (
+      !forceRebuild &&
       currentMainContainer &&
       keptScreens().length === 0 &&
       reconcileTree(currentMainContainer, mainContainer)
@@ -455,7 +465,10 @@ export const runApp = (
   unsubscribeTheme = subscribeTheme(() => {
     root.style.backgroundColor = colors.background;
     root.style.color = colors.text;
-    renderApp();
+    // Theme changes repaint every widget, including the ones that captured a
+    // token color in their own closure (Input, Spinner, charts): the
+    // reconcile fast path would keep the old palette in those internals.
+    renderApp({ forceRebuild: true });
   });
 
   // Teardown handle — lets callers unmount the app cleanly.

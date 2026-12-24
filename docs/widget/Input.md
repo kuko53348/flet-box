@@ -41,7 +41,8 @@ const name = Input({
 | `autocomplete` | `string` | The `autocomplete` value for the widget. |
 | `autocorrect` | `boolean` | Native autocorrect hint; maps to the `autocorrect` attribute. |
 | `enableSuggestions` | `boolean` | Whether the platform offers spelling suggestions; maps to `spellcheck`. |
-| `selectionColor` | `Color` | Background of the selected text, through a scoped `::selection` rule. |
+| `selectionColor` | `Color` | Background of the selected text, through a scoped `::selection` rule. Defaults to the live theme's primary token. |
+| `selectionTextColor` | `Color` | Ink of the selected text. Defaults to the live theme's onPrimary token. |
 | `onTapOutside` | `(event: Event) => void` | Fired with the event when a pointer goes down outside the field. |
 | `dense` | `boolean` | Compact header; an explicit `titlePadding` still wins. |
 | `contentPadding` | `Size \| Size[]` | Padding inside the selector; defaults to the size preset's. |

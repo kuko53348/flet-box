@@ -4340,3 +4340,22 @@ Green: regression `682 OK · 0 fallos`; `npm test` exit 0; full browser suite `1
 ```
 
 **Then green**: regression `685 OK · 0 fallos`; `npm test` exit 0; full browser suite `1517 OK · 0 fallos` (smoke 134, runtime contract 238); visual baseline passes; bundle baseline accepted (+658 B). Two pre-existing async tests were tightened to keep `window.innerWidth` fixed during their async assertions (they had been restoring it before the resize wait).
+
+## Batch 404 - 2026-12-24: theme repaint, drawer/input polish and compact collapsible rail
+
+Four framework-level fixes from the live myrtel review:
+
+- **Theme switch now repaints the whole tree.** `runApp`'s theme subscriber called `renderApp()`, which adopted the new tree through `reconcileTree`. Widgets that bake a token color into their own internals (Input's wrapper/input, Spinner's SVG stroke, charts, etc.) stayed on the previous palette until a manual reload. `renderApp` now accepts `{ forceRebuild: true }` and `subscribeTheme` uses it; state-driven renders still use the reconcile fast path. Guard: an app with `Input` + `Spinner` is built in dark, then `setTheme("light")`; the wrapper border, input ink and spinner stroke must equal the light tokens. Red first: `input kept the old theme border: rgb(39, 39, 42), expected rgb(228, 228, 231)`.
+- **Input selection highlight follows the live theme.** The widget now always installs the scoped `::selection` rule and defaults to `var(--color-primary)` / `var(--color-onPrimary)`, so a theme or accent change recolors it without rebuilding inputs. New `selectionTextColor` prop; `selectionColor: null` keeps the browser default. Guard red first: `the default theme selection highlight is not applied`.
+- **Drawer header gutter.** The header container now has `paddingTop: 16` and `paddingBottom: 4`, so a drawer header (brand or title) does not sit flush against the panel's top edge; the safe-area inset still stacks on top. Guard red first: `drawer header paddingTop: 0px (expected a >= 12px gutter)`.
+- **CollapsibleSideBar keeps its header on top in both states and compacts a NavigationRail child.** `NavigationRail` marks its root with `data-fb-navigation-rail` and its extended state with `data-fb-extended`, and marks its footer with `data-fb-rail-footer`. Collapsing a `CollapsibleSideBar` now switches a child NavigationRail to `extended: false` (icon rail, accessible names kept) and hides its footer; expanding restores both. The updated myrtel example passes its brand through `leftNavBarHeader` / `leftNavBarHeaderCollapsed`, so the brand sits in the sidebar's top row in both states and in the mobile drawer. Guard red first: `the NavigationRail content was not marked`.
+
+**Example polish (`docs/examples/myrtel`):** the KPI `Sparkline` and `MiniBars` now use `width: "100%"` so they auto-fit their card instead of staying at 200 px (`MiniBars` 100% is guarded too); the brand moved from inside `NavigationRail` to the `Scaffold` header slots; the example theme publishes its green accent through `--color-primary`/`--color-onPrimary`/`--color-focusRing`/`--color-primaryBg` so framework controls (input selection, focus ring) follow the current theme. Verified in Chrome at 320 px and 1280 px (no overflow, no console errors) and by toggling dark → light live in myrtel:
+
+```text
+before: inputBorder rgb(39, 39, 42), inputColor rgb(250, 250, 250), themePrimary #8fb397, rootBg rgb(9, 9, 11)
+after:  inputBorder rgb(228, 228, 231), inputColor rgb(9, 9, 11), themePrimary #557559, rootBg rgb(255, 255, 255), errors []
+```
+
+Final checks: regression `689 OK · 0 fallos`; `npm test` exit 0; full browser suite `1521 OK · 0 fallos`; visual baseline passes; bundle baseline accepted (+1,304 B).
+

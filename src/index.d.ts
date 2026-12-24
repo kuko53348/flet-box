@@ -2010,8 +2010,10 @@ declare module 'flet-box' {
     autocorrect?: boolean;
     /** Whether the platform offers spelling suggestions (`spellcheck`). */
     enableSuggestions?: boolean;
-    /** Background of the selected text (a `::selection` rule scoped to the field). */
+    /** Background of the selected text (a `::selection` rule scoped to the field). Defaults to the theme's primary token. */
     selectionColor?: Color;
+    /** Ink of the selected text. Defaults to the theme's onPrimary token. */
+    selectionTextColor?: Color;
     /** Fired with the event when a pointer goes down outside the field. */
     onTapOutside?: (event: Event) => void;
     /** Compact field: less vertical padding (an explicit `contentPadding` wins). */

@@ -55,6 +55,17 @@ const DARK = {
 };
 const tokens = () => (getTheme() === "dark" ? DARK : LIGHT);
 
+// The framework components (Input selection highlight, focus ring) read the
+// theme's CSS tokens; the example's green accent is the theme color here.
+const applyExampleTheme = (t) => {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.style.setProperty("--color-primary", t.accent);
+  root.style.setProperty("--color-onPrimary", t.accentInk);
+  root.style.setProperty("--color-primaryBg", t.accentSoft);
+  root.style.setProperty("--color-focusRing", t.accent);
+};
+
 const NAV = [
   { id: "overview", label: "Overview", icon: "space_dashboard" },
   { id: "homes", label: "Homes", icon: "home_work" },
@@ -403,6 +414,44 @@ const NavItem = (t, item, active, onPress) =>
     }),
   });
 
+const BrandMark = (t) =>
+  Container({
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: t.accent,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    child: Icon({ name: "home_work", size: 20, color: t.accentInk }),
+  });
+
+const BrandHeader = (t) =>
+  Row({
+    gap: 10,
+    alignItems: "center",
+    paddingLeft: 16,
+    children: [
+      BrandMark(t),
+      Column({
+        gap: 0,
+        children: [
+          Text({ text: "Myrtel", size: 16, weight: 700, color: t.ink }),
+          Text({ text: "Rental manager", size: 11, color: t.muted }),
+        ],
+      }),
+    ],
+  });
+
+const BrandCollapsed = (t) =>
+  Row({
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    children: [BrandMark(t)],
+  });
+
 const Sidebar = (t, screen, go) =>
   NavigationRail({
     items: NAV.map(({ icon, label }) => ({ icon, label })),
@@ -415,30 +464,6 @@ const Sidebar = (t, screen, go) =>
     activeColor: t.accent,
     activeBgColor: t.accentSoft,
     color: t.muted,
-    header: Row({
-      gap: 10,
-      alignItems: "center",
-      padding: "6px 4px 18px",
-      children: [
-        Container({
-          width: 34,
-          height: 34,
-          borderRadius: 10,
-          backgroundColor: t.accent,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          child: Icon({ name: "home_work", size: 20, color: t.accentInk }),
-        }),
-        Column({
-          gap: 0,
-          children: [
-            Text({ text: "Myrtel", size: 16, weight: 700, color: t.ink }),
-            Text({ text: "Rental manager", size: 11, color: t.muted }),
-          ],
-        }),
-      ],
-    }),
     footer: Container({
       padding: 12,
       borderRadius: 12,
@@ -492,13 +517,13 @@ const kpiRow = (t) =>
         label: "Rent collected",
         value: "$9,800",
         delta: "+8.2%",
-        chart: Sparkline({ data: COLLECTED, width: 200, height: 38, smooth: true, fillColor: t.accentSoft, color: t.accent, label: "Rent collected" }),
+        chart: Sparkline({ data: COLLECTED, width: "100%", height: 38, smooth: true, fillColor: t.accentSoft, color: t.accent, label: "Rent collected" }),
       }),
       Kpi(t, {
         label: "Outstanding",
         value: "$2,200",
         delta: "-14%",
-        chart: MiniBars({ data: OUTSTANDING, width: 200, height: 38, gap: 4, radius: 3, color: t.accent, highlightColor: t.warn, label: "Outstanding rent" }),
+        chart: MiniBars({ data: OUTSTANDING, width: "100%", height: 38, gap: 4, radius: 3, color: t.accent, highlightColor: t.warn, label: "Outstanding rent" }),
       }),
       Kpi(t, {
         label: "Occupancy",
@@ -794,6 +819,7 @@ const settingsPanel = (t) =>
 
 const App = () => {
   const t = tokens();
+  applyExampleTheme(t);
   // useState hands back a live reactive value (a function reading the store),
   // not the plain value: a switch or an arithmetic expression has to call it.
   const [screenState, setScreen] = useState("myrtel-screen", "money");
@@ -865,6 +891,8 @@ const App = () => {
   // opener to an AppBar hamburger instead.
   return Scaffold({
     leftNavBar: () => Sidebar(t, screen, go),
+    leftNavBarHeader: BrandHeader(t),
+    leftNavBarHeaderCollapsed: BrandCollapsed(t),
     appBar: Topbar(t, ...titles[screen]),
     body: Column({
       padding: { xs: 12, md: 24 },

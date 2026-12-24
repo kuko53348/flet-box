@@ -1019,13 +1019,41 @@ export const Scaffold = (props = {}) => {
   // whether or not a bottom bar exists: with a bottom bar the drawer is opened
   // from the app bar hamburger, without one from the hamburger FAB.
   let cachedDrawer = null;
+  let cachedDrawerContent = null;
   const buildMobileDrawer = () => {
     if (cachedDrawer && cachedDrawer.element && !document.body.contains(cachedDrawer.element)) {
       cachedDrawer = null;
+      cachedDrawerContent = null;
     }
-    if (cachedDrawer || !originalLeftNavBar) return cachedDrawer;
+    if (cachedDrawer) {
+      // A crossing back to desktop may have moved the header or the content
+      // back into the sidebar. Put them back in the drawer when it is shown
+      // again instead of leaving the drawer empty.
+      const bodyList = cachedDrawerContent
+        ? Array.isArray(cachedDrawerContent)
+          ? cachedDrawerContent
+          : [cachedDrawerContent]
+        : [];
+      const headerMoved =
+        leftNavBarHeader &&
+        leftNavBarHeader.nodeType &&
+        !cachedDrawer.element.contains(leftNavBarHeader);
+      const bodyMoved = bodyList.some(
+        (node) => node && node.nodeType && !cachedDrawer.element.contains(node),
+      );
+      if (headerMoved || bodyMoved) {
+        cachedDrawer.updateContent({
+          header: leftNavBarHeader,
+          body: bodyList,
+          footer: null,
+        });
+      }
+      return cachedDrawer;
+    }
+    if (!originalLeftNavBar) return cachedDrawer;
     const content = callNav(originalLeftNavBar);
     if (!content) return null;
+    cachedDrawerContent = content;
     cachedDrawer = Drawer({
       header: leftNavBarHeader,
       // `leftNavBar` may itself be a list, so it is flattened: a nested
