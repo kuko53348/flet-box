@@ -1063,6 +1063,31 @@
       "downloadFile(\"notes.csv\", \"a,b\", { type: \"text/csv\" })"
     ]
   },
+  "FletBox widgets saveFile": {
+    "prefix": "saveFile",
+    "description": "Make a FletBox widgets saveFile widget",
+    "body": [
+      "const saved = await saveFile(\"notes.txt\", \"hola mundo\", { type: \"text/plain\" });",
+      "console.log(saved.method, saved.uri);"
+    ]
+  },
+  "FletBox widgets listSavedFiles": {
+    "prefix": "listSavedFiles",
+    "description": "Make a FletBox widgets listSavedFiles widget",
+    "body": [
+      "const files = listSavedFiles();",
+      "console.log(files.map((f) => f.name));"
+    ]
+  },
+  "FletBox widgets readSavedFile": {
+    "prefix": "readSavedFile",
+    "description": "Make a FletBox widgets readSavedFile widget",
+    "body": [
+      "const saved = await saveFile(\"notes.txt\", \"hola\");",
+      "const bytes = await readSavedFile(saved.name);",
+      "console.log(bytes.length);"
+    ]
+  },
   "FletBox widgets trackDrag": {
     "prefix": "trackDrag",
     "description": "Make a FletBox widgets trackDrag widget",

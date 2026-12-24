@@ -5000,6 +5000,41 @@ declare module 'flet-box' {
   export function downloadFile(name: string, content: string | Blob | ArrayBuffer | Uint8Array, options?: { type?: string }): boolean;
   /** Reads a picked File as text; rejects when there is no file. */
   export function readFileAsText(file: File | Blob): Promise<string>;
+  /** One file saved during this session, as indexed for listSavedFiles(). */
+  export interface SavedFile {
+    name: string;
+    /** Native path (the file name) or the picker's name; null for a download. */
+    path: string | null;
+    /** Capacitor Directory value ("DOCUMENTS" by default); null for a download. */
+    directory: string | null;
+    /** Native URI returned by the Filesystem plugin, when it gave one. */
+    uri: string | null;
+    size: number;
+    type: string;
+    method: 'native' | 'picker' | 'download' | 'none';
+    savedAt: number;
+  }
+  /** What saveFile() reports: where the file went and whether it worked. */
+  export interface SaveFileResult extends SavedFile {
+    ok: boolean;
+    error?: unknown;
+  }
+  export interface SaveFileOptions {
+    /** MIME type when content is not a Blob. Defaults to text/plain;charset=utf-8. */
+    type?: string;
+    /** Use the Capacitor Filesystem plugin when present (true by default). */
+    native?: boolean;
+    /** Capacitor Directory value for the native write ("DOCUMENTS" by default). */
+    directory?: string;
+    /** Offer showSaveFilePicker() on the web before falling back to download (false by default). */
+    picker?: boolean;
+  }
+  /** Saves a generated file natively, through the picker, or as a browser download. */
+  export function saveFile(name: string, content: string | Blob | ArrayBuffer | Uint8Array, options?: SaveFileOptions): Promise<SaveFileResult>;
+  /** Lists the files this session saved through saveFile() (native/picker paths only). */
+  export function listSavedFiles(): SavedFile[];
+  /** Reads back a file saved through saveFile(); rejects when the name is not in the sandbox. */
+  export function readSavedFile(name: string): Promise<Uint8Array>;
   /** Tracks a pointer drag on one axis; the end carries distance, velocity and direction. */
   export function trackDrag(element: HTMLElement, options?: {
     axis?: "x" | "y";

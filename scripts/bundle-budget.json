@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 765699,
-    "gzip": 239410,
-    "brotli": 198355,
+    "raw": 768114,
+    "gzip": 240234,
+    "brotli": 199051,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23401,
@@ -18,8 +18,8 @@
       "src/navigations/Scaffold.js": 9955,
       "src/widgets/CircularChart.js": 9277,
       "src/navigations/Router.js": 9241,
+      "src/index.js": 9148,
       "src/widgets/Menu.js": 9140,
-      "src/index.js": 9089,
       "src/widgets/Modal.js": 8621,
       "src/widgets/SettingsScreen.js": 8602,
       "src/widgets/Accordion.js": 7873,
@@ -73,7 +73,7 @@
       "src/widgets/Checkbox.js": 3382,
       "src/widgets/Radio.js": 3379,
       "src/tools/actions.js": 3352,
-      "src/widgets/InteractiveViewer.js": 3311,
+      "src/widgets/InteractiveViewer.js": 3307,
       "src/widgets/ReorderableList.js": 3241,
       "src/animations/implicit.js": 3240,
       "src/widgets/ListTile.js": 3193,
@@ -81,6 +81,7 @@
       "src/widgets/RangeSlider.js": 3107,
       "src/widgets/GestureDetector.js": 3080,
       "src/widgets/DroppBox.js": 3039,
+      "src/tools/file.js": 2981,
       "src/widgets/SignaturePad.js": 2955,
       "src/widgets/WheelPicker.js": 2938,
       "src/animations/easings.js": 2931,
@@ -203,7 +204,6 @@
       "src/widget-factory/schema.js": 632,
       "src/utils/fieldFont.js": 627,
       "src/tools/insets.js": 623,
-      "src/tools/file.js": 621,
       "src/core/pwa.js": 608,
       "src/utils/scriptInjector.js": 602,
       "src/tools/vision.js": 600,
@@ -269,6 +269,6 @@
   "demo": {
     "raw": 184877,
     "gzip": 52834,
-    "brotli": 45651
+    "brotli": 45697
   }
 }

@@ -16120,6 +16120,86 @@ async function run() {
     ok(presses === 1, "public hotkey fired after dispose");
   });
 
+  await t("saveFile: native sandbox save/list/read round-trips PNG bytes, and web falls back to download", async () => {
+    const { saveFile, listSavedFiles, readSavedFile } = await import("../src/index.js");
+    ok(typeof saveFile === "function", "saveFile is not exported from the package");
+    ok(typeof listSavedFiles === "function", "listSavedFiles is not exported from the package");
+    ok(typeof readSavedFile === "function", "readSavedFile is not exported from the package");
+
+    const originalCapacitor = globalThis.Capacitor;
+    const store = new Map();
+    globalThis.Capacitor = {
+      Plugins: {
+        Filesystem: {
+          writeFile: async ({ path, data, directory }) => {
+            store.set(path, { data, directory });
+            return { uri: `file:///documents/${path}` };
+          },
+          readFile: async ({ path }) => ({ data: store.get(path).data }),
+        },
+      },
+    };
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    const originalClick = HTMLAnchorElement.prototype.click;
+    const created = [];
+    let clicked = null;
+    URL.createObjectURL = (blob) => {
+      created.push(blob);
+      return "blob:savefile-test";
+    };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () {
+      clicked = { name: this.download, href: this.href };
+    };
+    try {
+      const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10]);
+      const saved = await saveFile("meme.png", png, { type: "image/png" });
+      ok(saved && saved.ok === true && saved.method === "native", `native save result: ${JSON.stringify(saved && { ok: saved.ok, method: saved.method })}`);
+      ok(store.has("meme.png"), "native Filesystem.writeFile was not called");
+      const written = atob(store.get("meme.png").data);
+      const writtenBytes = Uint8Array.from(written, (c) => c.charCodeAt(0));
+      ok(
+        writtenBytes.length === png.length && writtenBytes.every((b, i) => b === png[i]),
+        `written bytes differ: ${Array.from(writtenBytes).join(",")}`,
+      );
+      const listed = listSavedFiles();
+      const entry = listed.find((item) => item.name === "meme.png");
+      ok(entry && entry.size === 8 && entry.type === "image/png", `sandbox listing: ${JSON.stringify(listed)}`);
+      ok(entry.directory === "DOCUMENTS" && /meme\.png$/.test(entry.uri || ""), `sandbox metadata: ${JSON.stringify(entry)}`);
+      const readBack = await readSavedFile("meme.png");
+      ok(
+        readBack instanceof Uint8Array && readBack.length === png.length && readBack.every((b, i) => b === png[i]),
+        `readSavedFile returned ${readBack && Array.from(readBack).join(",")}`,
+      );
+
+      globalThis.Capacitor = originalCapacitor;
+      const webSaved = await saveFile("report.txt", "hola", { type: "text/plain" });
+      ok(webSaved && webSaved.method === "download", `web fallback was not a download: ${JSON.stringify(webSaved)}`);
+      ok(clicked && clicked.name === "report.txt", `web download name: ${JSON.stringify(clicked)}`);
+      ok(created.length === 1 && created[0].type === "text/plain", `web blob type: ${created[0] && created[0].type}`);
+      ok(listSavedFiles().filter((item) => item.name === "report.txt").length === 0, "a web download was listed as a sandbox file");
+
+      globalThis.Capacitor = {
+        Plugins: {
+          Filesystem: {
+            writeFile: async () => {
+              throw new Error("native write should not run with native: false");
+            },
+          },
+        },
+      };
+      clicked = null;
+      const forcedWeb = await saveFile("only-web.txt", "x", { native: false });
+      ok(forcedWeb && forcedWeb.method === "download" && clicked && clicked.name === "only-web.txt", "native: false did not force the web download");
+    } finally {
+      globalThis.Capacitor = originalCapacitor;
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+      HTMLAnchorElement.prototype.click = originalClick;
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 
