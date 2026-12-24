@@ -14,7 +14,7 @@ import { watchResize } from "../utils/resizeWatcher.js";
 import { guardHandler } from "../utils/errorBoundary.js";
 import { addChildren, takePropChildren } from "./addChildren.js";
 import { isReactive, reactiveKeyOf, resolveReactive } from "./reactiveValue.js";
-import { registerWidget } from "../tools/useState.js";
+import { registerWidget, releaseWidgetBinding } from "../tools/useState.js";
 import {
   FAILURE_ATTR,
   clearFailure,
@@ -150,9 +150,15 @@ const watchResponsiveProps = (widget) => {
   const props = widget._originalProps || {};
   const adaptiveOn = props.adaptive !== false;
   // Any routed prop can carry a breakpoint map, not only styles.
-  const responsive =
-    adaptiveOn &&
-    Object.keys(props).some((key) => key !== "adaptive" && isBreakpointValue(props[key]));
+  let responsive = false;
+  if (adaptiveOn) {
+    for (const key in props) {
+      if (key !== "adaptive" && isBreakpointValue(props[key])) {
+        responsive = true;
+        break;
+      }
+    }
+  }
   if (responsive && !widget._fbResponsiveStop) {
     widget._fbResponsiveStop = onBreakpointChange(() => widget.update({}));
     if (!widget._fbResponsiveUnmount) {
@@ -200,9 +206,14 @@ const watchElementResize = (widget, props) => {
 };
 
 const bindReactiveProps = (widget, props) => {
-  for (const [prop, value] of Object.entries(props || {})) {
-    const key = reactiveKeyOf(value);
+  if (!props) return;
+  for (const prop in props) {
+    if (!Object.prototype.hasOwnProperty.call(props, prop)) continue;
+    const key = reactiveKeyOf(props[prop]);
     if (key) registerWidget(key, widget, prop);
+    // A prop that stopped being reactive (updated to a plain value) must
+    // release its old key, or that key keeps patching the widget later.
+    else releaseWidgetBinding(widget, prop);
   }
 };
 
@@ -424,9 +435,9 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       // explicit null removes the prop (styles/attributes cleared below);
       // child/children keep their own path.
       const merged = { ...widget._originalProps };
-      for (const key of Object.keys(normalized)) delete merged[key];
+      for (const key of incomingKeys) delete merged[key];
       const removedKeys = [];
-      for (const key of Object.keys(normalized)) {
+      for (const key of incomingKeys) {
         if (normalized[key] === null && key !== "child" && key !== "children") {
           removedKeys.push(key);
         } else {

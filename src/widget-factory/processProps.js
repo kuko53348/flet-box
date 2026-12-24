@@ -50,6 +50,8 @@ export const processProps = (props, tag = "div", widgetName = null) => {
 
   // Derive widget name from tag (e.g., 'div' → 'Div', 'span' → 'Span')
   const name = widgetName || tag.charAt(0).toUpperCase() + tag.slice(1);
+  // One context object for every prop of this widget instead of one per prop.
+  const context = { widgetName: name };
   // Adaptive is the default; a widget can switch it off and keep values fixed.
   const adaptiveOn = props.adaptive !== false;
 
@@ -97,7 +99,7 @@ export const processProps = (props, tag = "div", widgetName = null) => {
       }
     }
 
-    const def = getPropDefinition(key, { widgetName: name });
+    const def = getPropDefinition(key, context);
 
     if (def) {
       switch (def.type) {

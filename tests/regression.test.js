@@ -16803,6 +16803,28 @@ async function run() {
     }
   });
 
+  await t("engine: a prop that becomes plain releases its state binding", () => {
+    // bindReactiveProps only ever added (key -> widget -> prop): when a prop was
+    // updated to a plain value, the old key kept patching it on its next change.
+    const [color, setColor] = useState("plainAfterReactiveKey", "red");
+    const el = mount(WidgetFactory({ bgColor: color }));
+    ok(el.style.backgroundColor === "red", `initial "${el.style.backgroundColor}"`);
+    el.update({ bgColor: "blue" });
+    ok(el.style.backgroundColor === "blue", `updated "${el.style.backgroundColor}"`);
+    setColor("green");
+    ok(
+      el.style.backgroundColor === "blue",
+      `the old state key overwrote the plain update: "${el.style.backgroundColor}"`,
+    );
+    const [label, setLabel] = useState("plainAfterReactiveText", "A");
+    const text = mount(WidgetFactory({ text: label }));
+    text.update({ text: "plain" });
+    setLabel("B");
+    ok(text.textContent === "plain", `the old text key overwrote the plain update: "${text.textContent}"`);
+    el.remove();
+    text.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

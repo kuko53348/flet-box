@@ -4178,3 +4178,19 @@ Guards proven red first:
 ```
 
 Then green: regression `667 OK · 0 fallos`; `npm test` exit 0; full browser suite `1487 OK · 0 fallos`. The helper count is unchanged (181) because no new package exports were added.
+
+## Batch 397 - 2026-12-23: reactive binding release and engine hot-path cleanup
+
+Audit of the engine's wiring found one real defect and several per-widget allocations on the hot path:
+
+- **A prop that stops being reactive now releases its state binding.** `bindReactiveProps` only ever added `key -> widget -> prop`; updating a prop to a plain value left the old `useState` key subscribed, so the next state change overwrote the plain value. `src/tools/useState.js` now exports `releaseWidgetBinding(widget, propName)`, `widgetFactory.bindReactiveProps` calls it for every incoming prop that is no longer reactive, and each widget installs ONE `onUnmount` disposer instead of one closure per binding/rebinding (the old closure also accumulated on repeated rebinds).
+- **Hot-path allocation cleanup**: `assignProps` hoists its processed-key `Set` and shares an empty events object instead of allocating per call, `setStyles` hoists the custom-property writer and loops with `for…in` instead of `Object.entries`, `stackPosition` returns before allocating its closures for the 99% of widgets that are not `position: "stack"`, `createWidget` runs its four document-level ensure calls behind one module flag (`ensureFieldFont` stays separate because it re-checks the iOS attribute on purpose), and `processProps` builds one widget context object per call instead of one per prop.
+- **Two measured-losing changes were reverted**: making `processProps` buckets lazy and replacing `BREAKPOINT_NAMES.includes` with a `Set`/for-in in `isBreakpointValue` made 1000-Container creation 19.0 → 29.9 and 35.9 ms respectively in Chrome. They are not in the tree; the tree keeps the faster eager shape.
+
+Guard proven red first:
+
+```text
+❌ engine: a prop that becomes plain releases its state binding — the old state key overwrote the plain update: "green"
+```
+
+The guard also checks the text prop path. Then green: regression `668 OK · 0 fallos`; `npm test` exit 0; full browser suite `1488 OK · 0 fallos`. Chrome hot-path benchmark (median of 9 rounds, 1000 widgets): Containers 19.0 → 18.5 ms, Buttons 38.3 → 37.0 ms, factory 1000 props 3.4 → 3.2 ms; `Text` and 500-prop update stayed flat (8.0 ms / 2.3 ms). The bundle baseline was accepted (+428 B).

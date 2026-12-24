@@ -14,25 +14,28 @@ import { resolveReactive } from "./reactiveValue.js";
  * // → element.style.top = '0.625rem'
  * // → element.style.left = '1.25rem'
  */
+/** Strips the centering transform this pass added earlier. */
+const clearStackTransform = (widget) => {
+  const appliedTransform = widget._fbStackTransform || "";
+  if (appliedTransform && widget.style.transform?.endsWith(appliedTransform)) {
+    widget.style.transform = widget.style.transform.slice(0, -appliedTransform.length).trim();
+  }
+  widget._fbStackTransform = "";
+};
+
 export const stackPosition = (widget, props) => {
+  // Only apply if position is 'stack'. A live reactive position resolves
+  // here like everywhere else; leaving the stack mode strips the centering
+  // transform this pass added earlier instead of leaving it behind. The
+  // common case returns before allocating any helper or iterating props.
+  if (resolveReactive(props.position) !== "stack") {
+    if (widget._fbStackTransform) clearStackTransform(widget);
+    return widget;
+  }
+
   // Numeric offsets follow the framework-wide rule: numbers are pixels on a
   // 16px base, emitted as rem so they scale with the root font size.
   const offset = (value) => (typeof value === "number" ? toREM(value) : value);
-
-  // Only apply if position is 'stack'. A live reactive position resolves
-  // here like everywhere else; leaving the stack mode strips the centering
-  // transform this pass added earlier instead of leaving it behind.
-  const stripCentering = () => {
-    const appliedTransform = widget._fbStackTransform || "";
-    if (appliedTransform && widget.style.transform?.endsWith(appliedTransform)) {
-      widget.style.transform = widget.style.transform.slice(0, - appliedTransform.length).trim();
-    }
-    widget._fbStackTransform = "";
-  };
-  if (resolveReactive(props.position) !== "stack") {
-    stripCentering();
-    return widget;
-  }
 
   // Absolute positioning
   widget.style.position = "absolute";
@@ -42,9 +45,10 @@ export const stackPosition = (widget, props) => {
   const transforms = [];
 
   // Process each position prop
-  for (const [key, rawValue] of Object.entries(props)) {
+  for (const key in props) {
+    if (!Object.prototype.hasOwnProperty.call(props, key)) continue;
     if (key === "position") continue;
-    const value = resolveReactive(rawValue);
+    const value = resolveReactive(props[key]);
     // The placement shorthands are booleans: a present `false` means "do not
     // apply", not "the key exists".
     if (value === false || value === undefined) continue;
@@ -102,7 +106,7 @@ export const stackPosition = (widget, props) => {
 
   // Compose with any transform the caller set instead of overwriting it,
   // and strip the centering a previous pass added so it never stacks twice.
-  stripCentering();
+  clearStackTransform(widget);
   if (transforms.length) {
     // `center` already covers both axes; mixing it with a single-axis shorthand
     // must not shift the widget twice.
