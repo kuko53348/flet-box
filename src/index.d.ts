@@ -5610,6 +5610,20 @@ declare module 'flet-box' {
   export function padding(value: number | string | { all?: number; horizontal?: number; vertical?: number; top?: number; right?: number; bottom?: number; left?: number }): string;
   export function gradient(type: 'linear' | 'circle' | 'conic', colors: string[], angle?: number): string;
   export function shadow(x: number, y: number, blur: number, spread: number, color: string): string;
+  /** The 8-based spacing rhythm the design gate accepts, in framework units. */
+  export const SPACING_SCALE: Set<number>;
+  /** Corner radii the design gate accepts; `PILL` is the pill value. */
+  export const RADIUS_SCALE: Set<number>;
+  /** Type sizes the design gate accepts. */
+  export const TYPE_SCALE: Set<number>;
+  /** Fitts floor: the smallest pressable box a finger reliably hits (40). */
+  export const TAP_MINIMUM: number;
+  /** A radius that clamps to half the box: a pill. */
+  export const PILL: number;
+  /** The reading size a control's own label may not fall under (14). */
+  export const LABEL_TEXT: number;
+  /** Elevation presets 0–5 as CSS box-shadow strings. */
+  export const SHADOW_LEVELS: Record<number, string>;
   /**
    * Fluent color instance returned by `color()`. The chained methods mutate this
    * very instance and return it, which is why their type is `this` and not a
@@ -5671,8 +5685,28 @@ declare module 'flet-box' {
   }): string;
   export function animation(name: string | { name: string; duration?: number; timing?: string; delay?: number; iteration?: number | string; direction?: string; fillMode?: string }, duration?: number, timing?: string, iteration?: string): string;
 
-  export function dict(obj?: any): any;
-  export function emptyDict(): any;
+  /** The dictionary class returned by dict(): Python-like key access over a null-prototype store. */
+  export class Dict {
+    constructor(obj?: any);
+    get(key: string, defaultValue?: any): any;
+    set(key: string, value: any): this;
+    has(key: string): boolean;
+    keys(): string[];
+    values(): any[];
+    items(): Array<[string, any]>;
+    clear(): this;
+    copy(): Dict;
+    update(other?: any): this;
+    toObject(): Record<string, any>;
+    toJSON(): Record<string, any>;
+    getNested(path: string, defaultValue?: any): any;
+    setNested(path: string, value: any): this;
+    forEach(callback: (value: any, key: string) => void): void;
+    map(callback: (value: any, key: string) => any): any[];
+    filter(callback: (value: any, key: string) => boolean): Dict;
+  }
+  export function dict(obj?: any): Dict;
+  export function emptyDict(): Dict;
   export function fromJSON(jsonStr: string): any;
   export function fromEntries(entries: [string, any][]): any;
 

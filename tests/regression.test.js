@@ -16825,6 +16825,34 @@ async function run() {
     text.remove();
   });
 
+  await t("package barrel wires every tools/widgets/navigations/services/utils export", async () => {
+    const pkg = await import("../src/index.js");
+    const barrels = {
+      tools: await import("../src/tools/index.js"),
+      widgets: await import("../src/widgets/index.js"),
+      navigations: await import("../src/navigations/index.js"),
+      services: await import("../src/services/index.js"),
+      utils: await import("../src/utils/index.js"),
+      animations: await import("../src/animations/index.js"),
+      core: await import("../src/core/index.js"),
+      widgetFactory: await import("../src/widget-factory/index.js"),
+    };
+    for (const [barrelName, barrel] of Object.entries(barrels)) {
+      const missing = Object.keys(barrel).filter((name) => !(name in pkg));
+      ok(
+        missing.length === 0,
+        `${barrelName} exports missing from src/index.js: ${missing.join(", ")}`,
+      );
+    }
+    ok(pkg.SPACING_SCALE instanceof Set && pkg.SPACING_SCALE.has(16), "SPACING_SCALE missing or wrong");
+    ok(pkg.RADIUS_SCALE instanceof Set && pkg.RADIUS_SCALE.has(pkg.PILL), "RADIUS_SCALE missing or wrong");
+    ok(pkg.TYPE_SCALE instanceof Set && pkg.TYPE_SCALE.has(pkg.LABEL_TEXT), "TYPE_SCALE missing or wrong");
+    ok(pkg.TAP_MINIMUM === 40, `TAP_MINIMUM is ${pkg.TAP_MINIMUM}`);
+    ok(pkg.SHADOW_LEVELS && typeof pkg.SHADOW_LEVELS[2] === "string", "SHADOW_LEVELS missing");
+    const dictionary = new pkg.Dict({ a: 1 });
+    ok(dictionary.get("a") === 1 && dictionary.get("missing", 7) === 7, "Dict is not usable from the package");
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

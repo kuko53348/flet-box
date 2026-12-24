@@ -682,6 +682,18 @@ export const AdRow = () => Column({
     children: [Text({ text: 'Sponsored' }), WebUnit(), Banner()]
 });''',
 
+    'createModule.designTokens': '''import { SPACING_SCALE, RADIUS_SCALE, TYPE_SCALE, TAP_MINIMUM, PILL, LABEL_TEXT, SHADOW_LEVELS, Dict } from 'flet-box';
+
+// The same design scales `flet-box check-ui` enforces: use them instead of
+// inventing a number, and the screen stays on the scale by construction.
+const allowedSpacing = SPACING_SCALE.has(16);
+const allowedRadius = RADIUS_SCALE.has(16);
+const allowedType = TYPE_SCALE.has(14);
+const tapFloor = TAP_MINIMUM;
+const pill = PILL;
+const labelFloor = LABEL_TEXT;
+const raised = SHADOW_LEVELS[2];
+const typed = new Dict({ allowedSpacing, allowedRadius, allowedType, tapFloor, pill, labelFloor, raised });''',
     'createModule.dataTools': '''import { createList, mapList, dict, unique, chunk, sort, shuffle, memo, random } from 'flet-box';
 
 export const users = createList({

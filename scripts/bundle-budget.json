@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 786376,
-    "gzip": 247007,
-    "brotli": 204259,
+    "raw": 786652,
+    "gzip": 247157,
+    "brotli": 204422,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23405,
@@ -17,9 +17,9 @@
       "src/widgets/ListView.js": 11001,
       "src/widgets/Menu.js": 10177,
       "src/navigations/Scaffold.js": 9952,
+      "src/index.js": 9351,
       "src/widgets/CircularChart.js": 9278,
       "src/navigations/Router.js": 9241,
-      "src/index.js": 9210,
       "src/tools/device.js": 8836,
       "src/widgets/Modal.js": 8600,
       "src/widgets/SettingsScreen.js": 8589,
@@ -97,7 +97,7 @@
       "src/widgets/Rings.js": 2828,
       "src/widgets/AdSense.js": 2815,
       "src/widgets/Sparkline.js": 2770,
-      "src/widget-factory/processProps.js": 2765,
+      "src/widget-factory/processProps.js": 2769,
       "src/tools/random.js": 2716,
       "src/widgets/SwipeToDismiss.js": 2668,
       "src/services/errorJournal.js": 2593,
@@ -252,6 +252,7 @@
       "src/tools/border.js": 226,
       "src/helpers/originStorage.js": 211,
       "src/tools/transition.js": 178,
+      "src/tools/scale.js": 147,
       "src/utils/getWidgetProps.js": 142,
       "src/tools/flex.js": 140,
       "src/core/viewport.js": 137,
@@ -264,14 +265,13 @@
       "<stdin>": 19,
       "src/tools/margin.js": 16,
       "src/tools/padding.js": 16,
-      "src/tools/scale.js": 16,
       "src/version.js": 15,
       "src/widget-factory/remTool.js": 15
     }
   },
   "demo": {
-    "raw": 186365,
-    "gzip": 53421,
-    "brotli": 46098
+    "raw": 186367,
+    "gzip": 53422,
+    "brotli": 46176
   }
 }

@@ -809,6 +809,24 @@
       "});"
     ]
   },
+  "FletBox modules widgets createModule.designTokens": {
+    "prefix": "createModule.designTokens",
+    "description": "Make a FletBox modules widgets createModule.designTokens widget",
+    "body": [
+      "import { SPACING_SCALE, RADIUS_SCALE, TYPE_SCALE, TAP_MINIMUM, PILL, LABEL_TEXT, SHADOW_LEVELS, Dict } from 'flet-box';",
+      "",
+      "// The same design scales `flet-box check-ui` enforces: use them instead of",
+      "// inventing a number, and the screen stays on the scale by construction.",
+      "const allowedSpacing = SPACING_SCALE.has(16);",
+      "const allowedRadius = RADIUS_SCALE.has(16);",
+      "const allowedType = TYPE_SCALE.has(14);",
+      "const tapFloor = TAP_MINIMUM;",
+      "const pill = PILL;",
+      "const labelFloor = LABEL_TEXT;",
+      "const raised = SHADOW_LEVELS[2];",
+      "const typed = new Dict({ allowedSpacing, allowedRadius, allowedType, tapFloor, pill, labelFloor, raised });"
+    ]
+  },
   "FletBox modules widgets createModule.dataTools": {
     "prefix": "createModule.dataTools",
     "description": "Make a FletBox modules widgets createModule.dataTools widget",

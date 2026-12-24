@@ -4194,3 +4194,15 @@ Guard proven red first:
 ```
 
 The guard also checks the text prop path. Then green: regression `668 OK · 0 fallos`; `npm test` exit 0; full browser suite `1488 OK · 0 fallos`. Chrome hot-path benchmark (median of 9 rounds, 1000 widgets): Containers 19.0 → 18.5 ms, Buttons 38.3 → 37.0 ms, factory 1000 props 3.4 → 3.2 ms; `Text` and 500-prop update stayed flat (8.0 ms / 2.3 ms). The bundle baseline was accepted (+428 B).
+
+## Batch 398 - 2026-12-23: every internal barrel is wired to the package surface
+
+`src/tools/index.js` exported 181 names while `src/index.js` exposed only 173 of them: `Dict`, `LABEL_TEXT`, `PILL`, `RADIUS_SCALE`, `SHADOW_LEVELS`, `SPACING_SCALE`, `TAP_MINIMUM` and `TYPE_SCALE` were reachable inside the framework but not from `import { … } from "flet-box"`, even though the skills quote the helper count taken from that barrel. All eight are now exported by `src/index.js`, declared in `src/index.d.ts` (`SPACING_SCALE`, `RADIUS_SCALE`, `TYPE_SCALE`, `TAP_MINIMUM`, `PILL`, `LABEL_TEXT`, `SHADOW_LEVELS` and the `Dict` class with its methods), and shown in the new `createModule.designTokens` snippet (rebuilt: 1515 snippets).
+
+Guard proven red first:
+
+```text
+❌ package barrel wires every tools/widgets/navigations/services/utils export — tools exports missing from src/index.js: Dict, LABEL_TEXT, PILL, RADIUS_SCALE, SHADOW_LEVELS, SPACING_SCALE, TAP_MINIMUM, TYPE_SCALE
+```
+
+The guard imports every internal barrel (tools, widgets, navigations, services, utils, animations, core and widget-factory) and requires every export to exist on `src/index.js`, then checks the scale values (`SPACING_SCALE.has(16)`, `RADIUS_SCALE.has(PILL)`, `TYPE_SCALE.has(LABEL_TEXT)`, `TAP_MINIMUM === 40`, `SHADOW_LEVELS[2]`) and constructs a `Dict`. Then green: regression `669 OK · 0 fallos`; `npm test` exit 0; full browser suite `1489 OK · 0 fallos`. Bundle baseline accepted (+276 B).
