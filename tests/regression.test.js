@@ -16286,6 +16286,48 @@ async function run() {
     }
   });
 
+  await t("statusBar: applies style/overlay/background through Capacitor StatusBar and is a no-op on the web", async () => {
+    const { statusBar, Text } = await import("../src/index.js");
+    ok(typeof statusBar === "function", "statusBar is not exported from the package");
+    const originalCapacitor = globalThis.Capacitor;
+    const calls = [];
+    globalThis.Capacitor = {
+      Plugins: {
+        StatusBar: {
+          setStyle: async (options) => { calls.push(`style:${options.style}`); },
+          setOverlaysWebView: async (options) => { calls.push(`overlay:${options.overlay}`); },
+          setBackgroundColor: async (options) => { calls.push(`background:${options.color}`); },
+        },
+      },
+    };
+    try {
+      const native = await statusBar({ style: "light", overlay: true, background: "#0b1020" });
+      ok(native.ok === true && native.supported === true && native.method === "capacitor", `native result: ${JSON.stringify(native)}`);
+      ok(calls.join("|") === "overlay:true|background:#0b1020|style:LIGHT", `plugin calls: ${calls.join("|")}`);
+      ok(native.applied.join(",") === "overlay,background,style", `applied: ${native.applied.join(",")}`);
+      calls.length = 0;
+      const fletShaped = await statusBar({ statusBarIconBrightness: "Dark" });
+      ok(fletShaped.ok === true && calls.join("|") === "style:DARK", `Flet-shaped option: ${calls.join("|")}`);
+      globalThis.Capacitor = {
+        Plugins: {
+          StatusBar: {
+            setStyle: async () => { throw new Error("denied"); },
+          },
+        },
+      };
+      const refused = await statusBar({ style: "light" });
+      ok(refused.ok === false && refused.errors.length === 1 && /denied/.test(refused.errors[0]), `refused result: ${JSON.stringify(refused)}`);
+    } finally {
+      globalThis.Capacitor = originalCapacitor;
+    }
+    const web = await statusBar({ style: "light", overlay: false });
+    ok(web.ok === false && web.supported === false && web.method === "web", `web result: ${JSON.stringify(web)}`);
+    ok(web.applied.length === 0, `web applied: ${web.applied.join(",")}`);
+    const rendered = mount(Text({ text: "después de statusBar" }));
+    ok(rendered.textContent.includes("después"), "the page stopped rendering after statusBar");
+    rendered.remove();
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

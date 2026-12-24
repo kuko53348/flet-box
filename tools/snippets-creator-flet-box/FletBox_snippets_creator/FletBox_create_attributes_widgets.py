@@ -217,6 +217,7 @@ attrs_all_placeholders_complete = {
     'callPlugin': 'const answer = await callPlugin(Capacitor.Plugins.Share, "share", { title: "x" });',
     'normalizePluginHandle': 'const off = normalizePluginHandle(handle);',
     'observeIntersection': 'const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));',
+    'statusBar': 'const answer = await statusBar({ style: "light", overlay: true, background: "#0b1020" });\nconsole.log(answer.ok, answer.applied);',
     'createI18n': 'const i18n = createI18n({ es: { hello: "Hola" }, en: { hello: "Hello" } }, { locale: "es" });\ni18n.t("hello")',
     'toCSV': 'toCSV([["a", "b"], [1, 2]])',
     'startOf': 'startOf(new Date(), "month")',

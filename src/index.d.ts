@@ -4874,6 +4874,45 @@ declare module 'flet-box' {
   export function stopSpeaking(): void;
   /** Reads the device position; resolves `null` when unsupported or refused. */
   export function getLocation(options?: LocationOptions): Promise<LocationPosition | null>;
+  /** What statusBar() may set; the Flet SystemOverlayStyle names are accepted as aliases. */
+  export interface StatusBarOptions {
+    /** Status bar icon/content brightness: "light" for light icons on a dark bar, "dark" for dark icons on a light bar, "default". */
+    style?: 'light' | 'dark' | 'default' | string;
+    /** Flet-shaped alias for style (SystemOverlayStyle.status_bar_icon_brightness). */
+    statusBarIconBrightness?: 'light' | 'dark' | 'default' | string;
+    /** Alias for style. */
+    iconBrightness?: 'light' | 'dark' | 'default' | string;
+    /** Status bar background color (Android), e.g. "#0b1020". */
+    background?: string;
+    /** Alias for background. */
+    backgroundColor?: string;
+    /** Flet-shaped alias for background (SystemOverlayStyle.status_bar_color). */
+    statusBarColor?: string;
+    /** Let the webview draw behind the status bar (Android). */
+    overlay?: boolean;
+    /** Alias for overlay. */
+    overlaysWebView?: boolean;
+    /** StatusBar animation, forwarded to setAnimation when the plugin has it. */
+    animation?: string;
+  }
+  /** What statusBar() applied (or why it could not). */
+  export interface StatusBarResult {
+    /** True when the Capacitor StatusBar plugin was present and no call threw. */
+    ok: boolean;
+    /** False on the web, where there is no status bar to theme. */
+    supported: boolean;
+    /** "capacitor" when the plugin answered, "web" otherwise. */
+    method: 'capacitor' | 'web';
+    /** The option names that reached the plugin, in call order (overlay, background, style, animation). */
+    applied: string[];
+    /** Requested option names the plugin has no method for. */
+    unsupported: string[];
+    /** One message per plugin call that threw. */
+    errors: string[];
+  }
+  /** Applies the mobile status bar style/overlay/background through Capacitor StatusBar; a no-op on the web. */
+  export function statusBar(options?: StatusBarOptions): Promise<StatusBarResult>;
+
   /** The on-device vision seam: the app loads the runtime, FletBox drives it. */
   export const vision: {
     available(): boolean;

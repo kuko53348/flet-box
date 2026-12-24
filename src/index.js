@@ -75,6 +75,7 @@ export {
   useKeys,
   vision,
   scanImage,
+  statusBar,
   createList,
   debounce,
   throttle,

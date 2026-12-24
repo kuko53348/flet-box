@@ -1124,6 +1124,14 @@
       "const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));"
     ]
   },
+  "FletBox widgets statusBar": {
+    "prefix": "statusBar",
+    "description": "Make a FletBox widgets statusBar widget",
+    "body": [
+      "const answer = await statusBar({ style: \"light\", overlay: true, background: \"#0b1020\" });",
+      "console.log(answer.ok, answer.applied);"
+    ]
+  },
   "FletBox widgets createI18n": {
     "prefix": "createI18n",
     "description": "Make a FletBox widgets createI18n widget",
