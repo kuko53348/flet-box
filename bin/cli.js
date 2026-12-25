@@ -29,6 +29,7 @@ import { auditFix } from "./commands/auditFix.js";
 import { toPng } from "./commands/toPng.js";
 import { images } from "./commands/images.js";
 import { pruneAssets } from "./commands/pruneAssets.js";
+import { transpile } from "./commands/transpile.js";
 import { native } from "./commands/native.js";
 import { unpack } from "./commands/unpack.js";
 import { packageManager } from "./commands/package.js";
@@ -136,6 +137,8 @@ ${cmd("   └─ --install", "install the encoder this machine is missing")}
 ${cmd("   └─ alias", "optimize-images | imgs")}
 ${cmd("prune-assets [dir]", "Delete images the app never references (dry run unless --apply)")}
 ${cmd("   └─ alias", "prune")}
+${cmd("transpile <file.json>", "Transpile a declarative JSON UI definition into FletBox API calls")}
+${cmd("   └─ --out <file.js>", "write the transpiled code to a file instead of stdout")}
 ${cmd("build android", "Build Android debug APK")}
 ${cmd("build android --release", "Build unsigned release APK/AAB to sign yourself")}
 ${cmd("build android --release --sign", "Build release APK, sign it from env credentials → apk_signed/")}
@@ -539,6 +542,13 @@ async function main() {
       case "prune-assets":
       case "prune": {
         const { exitCode } = await pruneAssets(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      case "transpile":
+      case "transpile-ui": {
+        const { exitCode } = await transpile(args.slice(1));
         if (exitCode) process.exit(exitCode);
         break;
       }

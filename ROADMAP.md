@@ -87,4 +87,9 @@ Each batch follows the same loop: guard red first → implement → run the gate
 - [x] Cleanup of archived roadmap references and final full-suite evidence.
   - The open plan now closes 412 with the guide index entry, the contract gate and the suite evidence; the historical archive remains intact and no stale open item is left for this batch.
 
+### Batch 413 — JSON transpiler
+- [x] Declarative JSON UI transpiler (`bin/utils/transpileFletBox.mjs`, CLI `flet-box transpile <file.json>` via `bin/commands/transpile.js`): validates widget types/props against the FletBox registry and emits `Widget({ ... })` calls.
+  - Evidence: red first (missing module) → `node scripts/check-transpile-contract.mjs` green; valid fixture emits the expected import + calls; unknown widget/prop rejected; the contract also exercises the CLI.
+  - Scope: only the declarative JSON subset (`{ root: { type, props, children } }`). Arbitrary source languages are out of scope (see `docs/plans/transpile-to-fletbox.md`).
+
 Status legend: [ ] pending · [~] in progress · [x] done (guard + suite evidence in commit).

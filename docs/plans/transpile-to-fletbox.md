@@ -1,6 +1,6 @@
 # Plan: transpile a declarative UI definition to FletBox API
 
-Status: **planned** (follow-up to the production-scale batches).
+Status: **implemented for the declarative JSON subset** (follow-up to the production-scale batches).
 
 ## Goal
 
@@ -32,5 +32,9 @@ hand.
 
 - The multi-instance inspector capability is built and tested: more than
   five inspector panels can be open at the same time.
-- This plan is the roadmap for the transpiler; no code has been merged for
-  it yet.
+- The JSON subset transpiler is implemented at `bin/utils/transpileFletBox.mjs`,
+  with a CLI entry `flet-box transpile <file.json>` (command in
+  `bin/commands/transpile.js`): it validates the widget tree against the
+  FletBox registry and emits `Widget({ ... })` calls. The contract checker
+  is `scripts/check-transpile-contract.mjs` (wired into `npm test`), and
+  it also exercises the CLI.
