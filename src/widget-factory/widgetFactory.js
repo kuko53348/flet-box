@@ -205,15 +205,69 @@ const watchElementResize = (widget, props) => {
   }
 };
 
-const bindReactiveProps = (widget, props) => {
+/**
+ * Releases the generic live subscription of one prop (i18n live values and
+ * other `_subscribe` reactives). Idempotent.
+ *
+ * @param {HTMLElement} widget
+ * @param {string} prop
+ * @returns {void}
+ */
+const releaseLiveBinding = (widget, prop) => {
+  const stops = widget._fbLiveStops;
+  if (!stops) return;
+  const entry = stops.get(prop);
+  if (!entry) return;
+  try {
+    entry.stop();
+  } catch {
+    // A listener that already detached is fine; the binding is leaving.
+  }
+  stops.delete(prop);
+};
+
+const bindReactiveProps = (widget, props, keepBindings = null) => {
   if (!props) return;
   for (const prop in props) {
     if (!Object.prototype.hasOwnProperty.call(props, prop)) continue;
-    const key = reactiveKeyOf(props[prop]);
-    if (key) registerWidget(key, widget, prop);
+    const value = props[prop];
+    const key = reactiveKeyOf(value);
+    if (key) {
+      releaseLiveBinding(widget, prop);
+      registerWidget(key, widget, prop);
+      continue;
+    }
+    // A generic live value (an i18n translation, a derived value) carries its
+    // own subscription: the widget patches just that prop when it notifies.
+    if (isReactive(value) && typeof value._subscribe === "function") {
+      releaseWidgetBinding(widget, prop);
+      const stops = widget._fbLiveStops || (widget._fbLiveStops = new Map());
+      const existing = stops.get(prop);
+      if (existing && existing.value === value) continue;
+      if (existing) releaseLiveBinding(widget, prop);
+      const stop = value._subscribe(() => {
+        if (widget._updateDepth) return;
+        widget.update(
+          { [prop]: resolveReactive(value) },
+          { keepBindings: new Set([prop]) },
+        );
+      });
+      stops.set(prop, { value, stop });
+      if (!widget._fbLiveUnmount) {
+        widget._fbLiveUnmount = true;
+        widget.onUnmount(() => {
+          for (const name of [...stops.keys()]) releaseLiveBinding(widget, name);
+        });
+      }
+      continue;
+    }
+    // A state-driven update arrives as the resolved plain value; it is not the
+    // app saying "stop being reactive", so keep that key's binding alive.
+    if (keepBindings && keepBindings.has(prop)) continue;
     // A prop that stopped being reactive (updated to a plain value) must
     // release its old key, or that key keeps patching the widget later.
-    else releaseWidgetBinding(widget, prop);
+    releaseWidgetBinding(widget, prop);
+    releaseLiveBinding(widget, prop);
   }
 };
 
@@ -372,9 +426,11 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
    * the constructor).
    *
    * @param {Object} [newProps={}] - Partial or full prop set to apply.
+   * @param {Object} [options] - Internal: `keepBindings` (a Set of props) for a
+   *   resolved value pushed by a reactive binding, so the binding survives.
    * @returns {HTMLElement} The widget itself (for chaining).
    */
-  widget.update = (newProps = {}) => {
+  widget.update = (newProps = {}, options = null) => {
     if (updateDepth >= MAX_UPDATE_DEPTH) {
       console.warn("⚠️ [WidgetFactory] Max update depth reached, skipping");
       return widget;
@@ -475,7 +531,11 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       for (const key of removedKeys) delete widget._appliedProps[key];
       // Only the incoming keys can introduce a new binding; the ones present at
       // construction were registered then.
-      bindReactiveProps(widget, normalized);
+      bindReactiveProps(
+        widget,
+        normalized,
+        options && options.keepBindings instanceof Set ? options.keepBindings : null,
+      );
       stackPosition(widget, merged);
       watchElementResize(widget, merged);
 

@@ -5331,6 +5331,10 @@ declare module 'flet-box' {
     getLocale(): string;
     setLocale(next: string): void;
     setMessages(next: Record<string, Record<string, any>>): void;
+    /** Subscribes to locale or dictionary changes; returns the unsubscribe. */
+    subscribe(listener: (locale: string) => void): () => void;
+    /** A reactive translation prop that repaints its widget when the locale changes. */
+    live(key: string, params?: Record<string, any>): string;
   };
   export function buildQuery(params?: Record<string, any>): string;
   export function useBreakpoint(): "xs" | "sm" | "md" | "lg" | "xl";

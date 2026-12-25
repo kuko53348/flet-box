@@ -103,6 +103,7 @@ import {
   registerPalette, applyPalette, setContrast, isSystemTheme,
 } from "../src/utils/themes.js";
 import { dict } from "../src/tools/dict.js";
+import { createI18n } from "../src/tools/i18n.js";
 import { range as toolRange, mapList as toolMapList } from "../src/tools/mapList.js";
 import { random as toolRandom } from "../src/tools/random.js";
 import { grid as toolGrid } from "../src/tools/grid.js";
@@ -17594,6 +17595,106 @@ async function run() {
       rootEl.remove();
       setTheme(originalTheme);
     }
+  });
+
+  // ---------------------------------------------------- production batch 407
+  await t("useState: a bound prop keeps receiving surgical updates after the first change", () => {
+    // The dispatcher patches with the new plain value, and bindReactiveProps
+    // read that plain patch as "the prop stopped being reactive" — releasing the
+    // key after the first update. The second and later changes silently never
+    // reached the widget (A -> B -> B -> B).
+    const [value, setValue] = useState("repeat-bound-key", "A");
+    const el = mount(WidgetFactory({ text: value }));
+    ok(el.textContent === "A", `initial "${el.textContent}"`);
+    setValue("B");
+    ok(el.textContent === "B", `first update lost: "${el.textContent}"`);
+    setValue("C");
+    ok(el.textContent === "C", `second update lost: "${el.textContent}"`);
+    setValue("D");
+    ok(el.textContent === "D", `third update lost: "${el.textContent}"`);
+    el.remove();
+  });
+
+  await t("i18n: live() repaints a mounted widget on setLocale without a render", async() => {
+    const i18n = createI18n(
+      {
+        es: { hello: "Hola {name}", title: "Ajustes" },
+        en: { hello: "Hello {name}", title: "Settings" },
+      },
+      { locale: "es", fallback: "en" },
+    );
+    const root = document.createElement("div");
+    root.id = "i18n-live-root";
+    document.body.appendChild(root);
+    let renders = 0;
+    const App = () => {
+      renders++;
+      return W.Column({
+        children: [
+          W.Text({ id: "i18n-hello", text: i18n.live("hello", { name: "Ada" }) }),
+          W.Button({ id: "i18n-switch", text: i18n.t("title"), onPress: () => i18n.setLocale("en") }),
+        ],
+      });
+    };
+    const app = runApp(App, "i18n-live-root");
+    await wait(80);
+    const hello = root.querySelector("#i18n-hello");
+    ok(hello && hello.textContent === "Hola Ada", `initial "${hello?.textContent}"`);
+    const before = renders;
+
+    i18n.setLocale("en");
+    await wait(40);
+    const after = root.querySelector("#i18n-hello");
+    ok(after === hello, "the widget was replaced; the i18n update was not surgical");
+    ok(after.textContent === "Hello Ada", `locale switch left "${after.textContent}"`);
+    ok(renders === before, `the app re-rendered ${renders - before} time(s) for a live prop`);
+
+    i18n.setMessages({
+      es: { hello: "Hola {name}", title: "Ajustes" },
+      en: { hello: "Hi {name}", title: "Settings" },
+    });
+    await wait(40);
+    ok(after.textContent === "Hi Ada", `setMessages left "${after.textContent}"`);
+
+    app?.destroy?.();
+    root.remove();
+  });
+
+  await t("i18n: subscribe() reports locale changes and can unsubscribe", () => {
+    const i18n = createI18n({ es: { hi: "Hola" }, en: { hi: "Hi" } }, { locale: "es" });
+    const seen = [];
+    const stop = i18n.subscribe((locale) => seen.push(locale));
+    ok(typeof stop === "function", "subscribe() did not return an unsubscribe");
+    i18n.setLocale("en");
+    i18n.setLocale("en");
+    i18n.setLocale("es");
+    ok(seen.join(",") === "en,es", `listener saw [${seen.join(",")}]`);
+    stop();
+    i18n.setLocale("en");
+    ok(seen.join(",") === "en,es", `an unsubscribed listener still ran: [${seen.join(",")}]`);
+  });
+
+  await t("i18n: a live value read with a template literal repaints the app", async() => {
+    const i18n = createI18n({ es: { hi: "Hola" }, en: { hi: "Hi" } }, { locale: "es" });
+    const root = document.createElement("div");
+    root.id = "i18n-structural-root";
+    document.body.appendChild(root);
+    let renders = 0;
+    const App = () => {
+      renders++;
+      const greeting = i18n.live("hi");
+      return W.Text({ text: `Greeting: ${greeting}` });
+    };
+    const app = runApp(App, "i18n-structural-root");
+    await wait(80);
+    ok(root.textContent.includes("Greeting: Hola"), `initial "${root.textContent}"`);
+    const before = renders;
+    i18n.setLocale("en");
+    await wait(80);
+    ok(root.textContent.includes("Greeting: Hi"), `after locale "${root.textContent}"`);
+    ok(renders > before, "the app did not re-render for a structural live read");
+    app?.destroy?.();
+    root.remove();
   });
 
   // ------------------------------------------------------------------ report

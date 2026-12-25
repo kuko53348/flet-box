@@ -17,8 +17,17 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - Evidence: red first `29 OK · 3 FALLOS` → green `32 OK`; full browser `1529 OK · 0 fallos`; `npm test` exit 0; bundle baseline accepted (+1,106 B).
 
 ### Batch 407 — Reactive i18n
-- [ ] `createI18n` exposes reactive locale subscription and widgets/props can bind translations live.
-- [ ] Guard: switching locale updates a mounted text without rebuilding the app manually.
+- [x] `createI18n` exposes reactive locale subscription and widgets/props can bind translations live:
+  `subscribe(listener)`, `live(key, params)`, repeat-`setLocale` no-op, `setMessages` notifies,
+  and the widget factory binds any reactive carrying `_subscribe` surgically (with the same
+  structural-refresh path when a live value is coerced inside a component render).
+- [x] Fixed the binding loss found while testing: a state-bound prop only received its first
+  surgical update because the dispatcher's resolved value looked like a plain prop to
+  `bindReactiveProps`; state patches now preserve the binding (`keepBindings`).
+- [x] Guard: switching locale updates a mounted text without rebuilding the app manually;
+  repeated state updates keep landing surgically.
+  - Evidence: red first `689 OK · 4 FALLOS` → regression `693 OK`; full browser `1533 OK · 0 fallos`;
+  `npm test` exit 0; bundle baseline accepted (+1,325 B).
 
 ### Batch 408 — Derived state and surgical rendering
 - [ ] Computed/derived state bindings with dependency tracking and memoization to avoid whole-app renders.

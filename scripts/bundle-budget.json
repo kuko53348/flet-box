@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 806470,
-    "gzip": 253049,
-    "brotli": 209323,
+    "raw": 807795,
+    "gzip": 253477,
+    "brotli": 209616,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23404,
@@ -41,10 +41,10 @@
       "src/widgets/Audio.js": 5719,
       "src/widgets/DraggBox.js": 5670,
       "src/widgets/CircularBar.js": 5593,
+      "src/widget-factory/widgetFactory.js": 5513,
       "src/widgets/Stepper.js": 5372,
       "src/core/runApp.js": 5310,
       "src/animations/animate.js": 5187,
-      "src/widget-factory/widgetFactory.js": 4931,
       "src/widgets/Rating.js": 4925,
       "src/tools/jsTokenize.js": 4922,
       "src/widgets/ProgressBar.js": 4871,
@@ -78,7 +78,7 @@
       "src/widgets/Checkbox.js": 3382,
       "src/widgets/Radio.js": 3379,
       "src/tools/actions.js": 3352,
-      "src/widgets/InteractiveViewer.js": 3311,
+      "src/widgets/InteractiveViewer.js": 3307,
       "src/widgets/ButtonGroup.js": 3252,
       "src/widgets/ReorderableList.js": 3241,
       "src/animations/implicit.js": 3240,
@@ -135,11 +135,11 @@
       "src/utils/TextInputValidator.js": 1847,
       "src/widgets/Lottie.js": 1845,
       "src/animations/transitions.js": 1809,
+      "src/tools/useState.js": 1804,
       "src/tools/gesture.js": 1804,
       "src/tools/createList.js": 1795,
       "src/navigations/DrawerItem.js": 1779,
       "src/widgets/Popover.js": 1758,
-      "src/tools/useState.js": 1745,
       "src/tools/dict.js": 1683,
       "src/core/hmr-client.js": 1675,
       "src/widgets/Canvas.js": 1660,
@@ -173,6 +173,7 @@
       "src/widgets/AvatarGroup.js": 1136,
       "src/widgets/KeyboardListener.js": 1124,
       "src/utils/uiPrefs.js": 1121,
+      "src/widget-factory/reactiveValue.js": 1087,
       "src/widgets/Breadcrumb.js": 1077,
       "src/utils/focusRing.js": 1057,
       "src/widgets/Stack.js": 1031,
@@ -185,6 +186,7 @@
       "src/animations/color.js": 999,
       "src/tools/csv.js": 957,
       "src/core/reconcile.js": 935,
+      "src/tools/i18n.js": 929,
       "src/utils/focusScope.js": 838,
       "src/widgets/MenuBar.js": 831,
       "src/widgets/MediaHeader.js": 827,
@@ -204,9 +206,7 @@
       "src/utils/stackLayout.js": 690,
       "src/helpers/boxEdges.js": 685,
       "src/utils/styleInjector.js": 673,
-      "src/tools/i18n.js": 669,
       "src/tools/print.js": 661,
-      "src/widget-factory/reactiveValue.js": 659,
       "src/services/errorReporter.js": 644,
       "src/widget-factory/schema.js": 632,
       "src/utils/fieldFont.js": 627,
@@ -274,8 +274,8 @@
     }
   },
   "demo": {
-    "raw": 188594,
-    "gzip": 54139,
-    "brotli": 46818
+    "raw": 189347,
+    "gzip": 54395,
+    "brotli": 47019
   }
 }

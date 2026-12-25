@@ -3,6 +3,7 @@ import { saveRam, getRam, subscribeRam, hasRam } from "../services/RamStore.js";
 import {
   createReactiveValue,
   isStructuralRead,
+  setStructuralRefresh,
 } from "../widget-factory/reactiveValue.js";
 
 // Store callbacks for each state key
@@ -25,6 +26,9 @@ let renderPending = false;
  */
 export const setGlobalRender = (renderFn) => {
   globalRender = renderFn;
+  // Live values outside the state store (i18n, derived) use the same structural
+  // rebuild path as a key read inside a component computation.
+  setStructuralRefresh(renderFn ? triggerRender : null);
 };
 
 /**
@@ -87,7 +91,10 @@ const ensureRamDispatcher = () => {
           propNames.forEach((propName) => {
             changed[propName] = newValue;
           });
-          widget.update(changed);
+          // A state patch carries the resolved value, which looks like a plain
+          // prop to bindReactiveProps: keep the key's binding alive or the
+          // widget stops receiving surgical updates after the first change.
+          widget.update(changed, { keepBindings: propNames });
         });
       }
     }
@@ -197,7 +204,7 @@ export const registerWidget = (key, widget, propName) => {
       // `_originalProps` keeps the widget specials that read it raw happy.
       if (widget._originalProps) widget._originalProps[propName] = currentValue;
     } else {
-      widget.update({ [propName]: currentValue });
+      widget.update({ [propName]: currentValue }, { keepBindings: new Set([propName]) });
     }
   }
 
