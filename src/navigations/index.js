@@ -29,6 +29,8 @@ export {
   initRouter,
   createRouter,
 
+  /** Wrap a dynamic-import loader as a route entry (loaded on first visit). */
+  lazyRoute,
   /** Register or replace a route at runtime; returns an unregister function. */
   registerRoute,
   /** Remove a route at runtime; returns true when something was removed. */

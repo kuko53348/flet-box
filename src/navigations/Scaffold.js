@@ -3,9 +3,18 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { keptScreen, keepScreen, keptScreens } from "../core/keepAlive.js";
 import { applyEffects } from "../widget-factory/effects.js";
 import { Icon } from "../widgets/Icon.js";
+import { Spinner } from "../widgets/Spinner.js";
 import { FloatingActionButton } from "../widgets/FloatingActionButton.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
-import { initRouter, getCurrentRoute, getCurrentPath, subscribe } from "./Router.js";
+import { reportFailure } from "../services/errorJournal.js";
+import {
+  initRouter,
+  getCurrentRoute,
+  getCurrentPath,
+  subscribe,
+  loadLazyRoute,
+  peekLazyRoute,
+} from "./Router.js";
 import { Drawer } from "./Drawer.js";
 import { CollapsibleSideBar } from "./CollapsibleSideBar.js";
 import { BREAKPOINTS } from "../tools/breakpoints.js";
@@ -51,6 +60,42 @@ import { slideIn } from "../animations/transitions.js";
  */
 import { toREM } from "../utils/units.js";
 import { watchResize } from "../utils/resizeWatcher.js";
+
+/** The body a lazy route paints while its module is still loading. */
+const lazyLoadingScreen = () => {
+  const box = WidgetFactory({
+    tag: "div",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flex: 1,
+    minHeight: "40vh",
+    padding: 24,
+  });
+  box.appendChild(Spinner({ size: 28, label: "Loading page" }));
+  return box;
+};
+
+/** The body a lazy route paints when its loader rejects. */
+const lazyErrorScreen = (error) => {
+  const message = error && error.message ? error.message : String(error);
+  const box = WidgetFactory({
+    tag: "div",
+    role: "alert",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    padding: 24,
+    color: colors.text,
+  });
+  const title = WidgetFactory({ tag: "strong", text: "Could not load this route." });
+  const detail = WidgetFactory({ tag: "span", text: message });
+  box.appendChild(title);
+  box.appendChild(detail);
+  return box;
+};
 
 const baseScaffold = (props = {}) => {
   const {
@@ -591,6 +636,11 @@ const baseScaffold = (props = {}) => {
   const scrollMemory = new Map();
   // The new screen's name, for a reader who cannot see the swap.
   let routeStatus = null;
+  // True while the mounted body is a lazy route's loading placeholder, so a
+  // same-path notify does not mistake it for the real screen.
+  let paintedLazyPending = false;
+  // Guards asynchronous route loads against a later navigation or repaint.
+  let bodyRenderToken = 0;
 
   const BODY_ENTRANCE = { direction: "up", distance: 12, duration: 240, fade: true };
 
@@ -626,6 +676,7 @@ const baseScaffold = (props = {}) => {
    */
   const updateBody = ({ repaint = false } = {}) => {
     if (!mainContentContainer) return;
+    const renderToken = ++bodyRenderToken;
     // No upfront clear: each branch resolves its incoming body first and
     // clears with that element kept, so reinstalling the same instance
     // (theme flip, route revisit) never destroys its lifecycle.
@@ -662,6 +713,20 @@ const baseScaffold = (props = {}) => {
             : true;
       }
 
+      // A lazy route resolves its loader only when visited, then treats the
+      // resolved screen as the body. While it is pending the shell paints a
+      // loading status and leaves the route identity alone.
+      const lazyLoader =
+        routeConfig && typeof routeConfig === "object" && typeof routeConfig.lazy === "function"
+          ? routeConfig.lazy
+          : null;
+      let lazyPending = false;
+      if (lazyLoader) {
+        const loaded = peekLazyRoute(routeConfig);
+        if (loaded !== undefined) route = loaded;
+        else lazyPending = true;
+      }
+
       // A keepAlive route is mounted once and then only shown or hidden: its
       // state (fields, scroll inside it, open panels) is the reason to ask.
       const nextPath = routerApi.getCurrentPath();
@@ -674,6 +739,8 @@ const baseScaffold = (props = {}) => {
         routeConfig.reuse === true &&
         renderedPath === nextPath &&
         !repaint &&
+        !paintedLazyPending &&
+        !lazyPending &&
         mainContentContainer &&
         mainContentContainer.firstElementChild
       ) {
@@ -682,8 +749,9 @@ const baseScaffold = (props = {}) => {
       // What identifies the mounted body: an explicit route `key` (the screen
       // is the same whatever the path, like a tab set), or the path itself for
       // a keepAlive route. Everything else is rebuilt.
-      const routeIdentity =
-        routeConfig && typeof routeConfig === "object"
+      const routeIdentity = lazyPending
+        ? null
+        : routeConfig && typeof routeConfig === "object"
           ? routeConfig.key !== undefined
             ? `key:${routeConfig.key}`
             : routeConfig.keepAlive
@@ -692,7 +760,9 @@ const baseScaffold = (props = {}) => {
           : null;
       let bodyWidget = routeIdentity ? keptScreen(routeIdentity) : null;
       const fresh = !bodyWidget;
-      if (!bodyWidget) bodyWidget = makeFullSize(toElement(route));
+      if (!bodyWidget) {
+        bodyWidget = makeFullSize(lazyPending ? lazyLoadingScreen() : toElement(route));
+      }
       if (routeIdentity) keepScreen(routeIdentity, bodyWidget);
       // Everything kept stays; the incoming screen joins them.
       const kept = new Set(keptScreens());
@@ -730,6 +800,7 @@ const baseScaffold = (props = {}) => {
         }
       }
       renderedPath = nextPath;
+      paintedLazyPending = lazyPending;
       lastShellConfig = {
         static: false,
         appBarCfg,
@@ -750,6 +821,30 @@ const baseScaffold = (props = {}) => {
       // on the next page — only when the caller opts in via closeDrawerOnNavigate.
       if (closeDrawerOnNavigate && drawerInstance && drawerInstance.close) {
         drawerInstance.close();
+      }
+
+      if (lazyPending) {
+        loadLazyRoute(routeConfig)
+          .then(() => {
+            if (renderToken !== bodyRenderToken) return;
+            if (routerApi.getCurrentPath() !== nextPath) return;
+            updateBody({ repaint });
+          })
+          .catch((error) => {
+            if (renderToken !== bodyRenderToken) return;
+            if (routerApi.getCurrentPath() !== nextPath) return;
+            reportFailure(error, {
+              widgetName: "Scaffold",
+              phase: "route",
+              route: nextPath,
+            });
+            paintedLazyPending = false;
+            const failureWidget = makeFullSize(lazyErrorScreen(error));
+            clearContainer(mainContentContainer, failureWidget);
+            if (failureWidget.parentNode !== mainContentContainer) {
+              mainContentContainer.appendChild(failureWidget);
+            }
+          });
       }
     } else {
       const bodyWidget = body ? makeFullSize(toElement(body)) : null;

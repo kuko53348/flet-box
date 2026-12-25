@@ -42,8 +42,21 @@ Each batch follows the same loop: guard red first → implement → run the gate
   `npm test` exit 0 (helper/skill count updated to 183); bundle baseline accepted (+1,736 B framework).
 
 ### Batch 409 — Bundle scale and lazy routes
-- [ ] Subpath exports / explicit side-effect metadata and route-level lazy loading without breaking OTA single-bundle builds.
-- [ ] Guard: a lazy route loads on demand; existing bundle budget remains green.
+- [x] Subpath exports / explicit side-effect metadata: `flet-box/widgets`, `/tools`,
+  `/navigations`, `/widget-factory`, `/utils`, `/animations`, `/services`, `/core`
+  export real module barrels with types, and `package.json` lists the seven
+  modules with import-time effects in `sideEffects`; guarded by
+  `scripts/check-package-exports.mjs` (red first: 8 missing exports, no sideEffects).
+- [x] Route-level lazy loading: `lazyRoute(loader, options?)` loads on first visit,
+  caches the resolved default export, paints an accessible loading status, records
+  loader failures in the error journal and discards stale results after navigation;
+  nested layouts wrap lazy leaves. Inline dynamic imports stay in the single OTA
+  bundle (esbuild without splitting).
+- [x] Guard: a lazy route loads on demand, mounts on resolve and caches; a stale load
+  cannot overwrite a later route.
+  - Evidence: red first `697 OK · 2 FALLOS` → regression `699 OK`; full browser
+  `1539 OK · 0 fallos`; `npm test` exit 0; bundle baseline accepted (framework
+  +1,977 B, demo −6,927 B after sideEffects tree-shaking).
 
 ### Batch 410 — SSR/prerender and SEO strategy
 - [ ] Documented and enforced boundary: static prerender/shell metadata for public pages, with a clear guard/fallback for deep links and locale/meta.

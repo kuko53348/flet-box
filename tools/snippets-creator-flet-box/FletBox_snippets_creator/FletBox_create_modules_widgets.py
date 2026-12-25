@@ -286,11 +286,15 @@ export const Counter = () => Column({
     children: [label, Button({ text: '+1', onPress: () => setCount(count + 1) })]
 });''',
 
-    'createModule.router': '''import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe } from 'flet-box';
+    'createModule.router': '''import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe, lazyRoute, Text } from 'flet-box';
+
+const ReportsScreen = () => Text({ text: 'Reportes' });
 
 const routes = {
     '/': HomeScreen,
-    '/users/:id': UserScreen
+    '/users/:id': UserScreen,
+    // La ruta lazy carga su modulo recien al visitarla y lo cachea.
+    '/reports': lazyRoute(() => Promise.resolve({ default: ReportsScreen }))
 };
 
 // `base` fija el prefijo de despliegue cuando la app se sirve desde un subpath.

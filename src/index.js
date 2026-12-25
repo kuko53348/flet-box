@@ -428,6 +428,7 @@ export {
   createRouter,
   shellNav,
   AppShell,
+  lazyRoute,
   registerRoute,
   unregisterRoute,
   getRoutes,

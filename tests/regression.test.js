@@ -17843,6 +17843,84 @@ async function run() {
     }
   });
 
+  // ---------------------------------------------------- production batch 409
+  await t("lazy route: loads on demand, mounts on resolve and caches the module", async() => {
+    const { lazyRoute } = await import("../src/navigations/Router.js");
+    ok(typeof lazyRoute === "function", "lazyRoute export is missing");
+    const routes = {
+      "/": () => W.Text({ text: "home screen" }),
+      "/reports": lazyRoute(() => {
+        loads++;
+        return new Promise((resolve) => {
+          resolveLoader = () => resolve({ default: () => W.Text({ text: "reports screen" }) });
+        });
+      }),
+    };
+    let loads = 0;
+    let resolveLoader = null;
+    const embedded = createRouter(routes, "/");
+    const root = document.createElement("div");
+    root.id = "lazy-route-root";
+    document.body.appendChild(root);
+    const shell = Scaffold({ router: embedded });
+    root.appendChild(shell);
+    await wait(60);
+    try {
+      ok(root.textContent.includes("home screen"), `initial ${root.textContent}`);
+      ok(loads === 0, `lazy loader ran before navigation (${loads} time(s))`);
+      embedded.goTo("/reports");
+      await wait(30);
+      ok(loads === 1, `loader calls after navigating to the lazy route: ${loads}`);
+      ok(!root.textContent.includes("reports screen"), "the screen mounted before the loader resolved");
+      ok(root.querySelector('[role="status"]') !== null, "no loading status was announced");
+      resolveLoader();
+      await wait(80);
+      ok(root.textContent.includes("reports screen"), `after resolve ${root.textContent}`);
+      embedded.goTo("/");
+      await wait(30);
+      embedded.goTo("/reports");
+      await wait(40);
+      ok(loads === 1, `the cached lazy route reloaded its module (${loads} time(s))`);
+      ok(root.textContent.includes("reports screen"), "the cached lazy screen did not mount");
+    } finally {
+      shell.remove();
+      root.remove();
+      embedded.clear();
+    }
+  });
+
+  await t("lazy route: a stale load cannot overwrite a later route", async() => {
+    const { lazyRoute } = await import("../src/navigations/Router.js");
+    const routes = {
+      "/": () => W.Text({ text: "home screen" }),
+      "/slow": lazyRoute(() => new Promise((resolve) => {
+        slowResolve = () => resolve(() => W.Text({ text: "slow screen" }));
+      })),
+    };
+    let slowResolve = null;
+    const embedded = createRouter(routes, "/");
+    const root = document.createElement("div");
+    root.id = "lazy-race-root";
+    document.body.appendChild(root);
+    const shell = Scaffold({ router: embedded });
+    root.appendChild(shell);
+    await wait(60);
+    try {
+      embedded.goTo("/slow");
+      await wait(20);
+      embedded.goTo("/");
+      await wait(20);
+      slowResolve();
+      await wait(60);
+      ok(root.textContent.includes("home screen"), `stale lazy screen replaced the current route: ${root.textContent}`);
+      ok(!root.textContent.includes("slow screen"), "the stale route mounted after navigating away");
+    } finally {
+      shell.remove();
+      root.remove();
+      embedded.clear();
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

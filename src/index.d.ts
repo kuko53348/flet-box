@@ -2981,6 +2981,16 @@ declare module 'flet-box' {
     subscribe(callback: Function): () => void;
     clear(): void;
   };
+  /**
+   * Wraps a dynamic-import loader as a route entry. The loader runs only when
+   * the route is first visited; the default export (or resolved value) is
+   * cached for later visits. Route config fields such as `transition`,
+   * `keepAlive` and per-route shell visibility pass through `options`.
+   */
+  export function lazyRoute(
+    loader: () => Promise<any> | any,
+    options?: Record<string, any>
+  ): { lazy: () => Promise<any> | any; [key: string]: any };
   /** Register or replace a route at runtime; returns an unregister function. */
   export function registerRoute(path: string, component: any): () => void;
   /** Remove a route at runtime; true when one was actually removed. */
