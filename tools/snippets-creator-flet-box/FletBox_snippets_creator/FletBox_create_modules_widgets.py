@@ -729,4 +729,21 @@ export const index = dict({ total: users.length, active: users.filter((u) => u.a
 
 const square = memo((n) => n * n);
 export const expensive = () => square(12);''',
+    'createModule.security': '''import { isDangerousUrl, sanitizeHtml, setSafeHtml, setHtml, clearElement, toTrustedHtml, TRUSTED_TYPES_POLICY, DEFAULT_CSP, recommendedCsp, serializeCsp, cspMetaTag } from 'flet-box';
+
+// The one HTML sink: framework-built markup goes through setHtml, untrusted
+// markup goes through sanitizeHtml / setSafeHtml first.
+const host = document.createElement('div');
+setHtml(host, '<b>Trusted</b>');
+const clean = sanitizeHtml('<img src="x" onerror="alert(1)"><i>ok</i>');
+setSafeHtml(host, clean);
+clearElement(host);
+
+// URL policy, Trusted Types policy name and CSP helper.
+const safeLink = !isDangerousUrl('https://example.com');
+const trusted = toTrustedHtml('<u>text</u>');
+const policy = recommendedCsp({ trustedTypes: true, nonce: 'abc123' });
+const header = serializeCsp(policy);
+const meta = cspMetaTag(policy);
+console.log(TRUSTED_TYPES_POLICY, DEFAULT_CSP['default-src'], safeLink, trusted, header, meta);''',
 }

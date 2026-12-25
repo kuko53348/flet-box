@@ -141,7 +141,7 @@ export const DatePicker = (props = {}) => {
   const open = () => {
     if (disabled || isOpen) return;
     isOpen = true;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     calendar = Calendar({
       value: current || null,
       locale,
@@ -166,7 +166,7 @@ export const DatePicker = (props = {}) => {
   const close = () => {
     if (!isOpen) return;
     isOpen = false;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     calendar = null;
     panel.style.display = "none";
     if (nativeInput) nativeInput.setAttribute("aria-expanded", "false");

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>flet-box — visual surfaces</title>
+    <link rel="stylesheet" href="../src/fonts/icons.css" />
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+      }
+      /* Same pins as the gallery: the measurement is a pure function of the
+         framework's CSS, not of the reader's installed fonts. */
+      html {
+        font-size: 16px;
+      }
+      body {
+        background: var(--color-background);
+        color: var(--color-text);
+        font-family:
+          Arial,
+          "Liberation Sans",
+          Helvetica,
+          sans-serif;
+        line-height: 1.15;
+      }
+      #host {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 16px;
+        width: 420px;
+        box-sizing: border-box;
+      }
+      .row {
+        width: 388px;
+        box-sizing: border-box;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="host"></div>
+    <script type="module">
+      import {
+        Alert,
+        DataTable,
+        EmptyState,
+        IconButton,
+        Markdown,
+        NumberInput,
+        Spinner,
+        Toggle,
+        setTheme,
+      } from "../src/index.js";
+      import { publishVisual } from "./visualMeasure.js";
+
+      const params = new URLSearchParams(location.search);
+      const theme = params.get("theme") === "dark" ? "dark" : "light";
+      setTheme(theme);
+
+      // The surfaces the gallery does not carry: feedback, rich text, data
+      // grids, numeric input, empty states, icon controls and overlays.
+      const SURFACES = [
+        {
+          name: "Alert.info",
+          make: () => Alert({ type: "info", title: "Info", message: "Saved" }),
+        },
+        {
+          name: "Alert.error",
+          make: () => Alert({ type: "error", title: "Error", message: "Failed" }),
+        },
+        {
+          name: "Markdown",
+          make: () => Markdown({ source: "# Title\n\nBody with **bold** text." }),
+        },
+        {
+          name: "DataTable",
+          make: () =>
+            DataTable({
+              columns: ["Name", "Qty"],
+              rows: [
+                { Name: "A", Qty: 1 },
+                { Name: "B", Qty: 2 },
+              ],
+            }),
+        },
+        { name: "NumberInput", make: () => NumberInput({ value: 3, min: 0, max: 10 }) },
+        {
+          name: "EmptyState",
+          make: () => EmptyState({ icon: "home", title: "Empty", message: "Nothing here" }),
+        },
+        { name: "IconButton", make: () => IconButton({ icon: "home", ariaLabel: "Home" }), box: true },
+        { name: "Spinner", make: () => Spinner({ size: 24 }), box: true },
+        { name: "Toggle", make: () => Toggle({ text: "Bold", pressed: true }) },
+      ];
+
+      const host = document.getElementById("host");
+      for (const item of SURFACES) {
+        const row = document.createElement("div");
+        row.className = "row";
+        const el = item.make();
+        el.setAttribute("data-fb-v", item.name);
+        if (item.box) el.setAttribute("data-fb-v-box", "1");
+        if (item.text) el.setAttribute("data-fb-v-text", "1");
+        row.appendChild(el);
+        host.appendChild(row);
+      }
+
+      publishVisual(theme);
+    </script>
+  </body>
+</html>

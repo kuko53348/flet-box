@@ -16,6 +16,24 @@ FletBox targets browser-based applications and can also be packaged for mobile p
 | Desktop | Possible through Electron or Tauri | Package the generated web build. |
 | Server-side rendering | Not a primary target | Widgets depend on browser DOM APIs. |
 
+## Browser test matrix
+
+The browser suite (`tests/*.html`) is the real behavioural check; the default
+runner uses Chrome because CI already ships it, and the other two engines are
+optional paths of the same runner:
+
+| Engine | Command | Driver | Notes |
+| --- | --- | --- | --- |
+| Chrome | `npm run test:browser` | Puppeteer + CDP | Default path; every harness runs in CI. |
+| Firefox | `node scripts/run-browser-tests.mjs --firefox` | Puppeteer + WebDriver BiDi | Needs Firefox (`FLETBOX_FIREFOX` or a standard path); prints a skip when missing. |
+| WebKit | `node scripts/run-browser-tests.mjs --webkit` | Playwright WebKit, else Safari's `safaridriver` | Install Playwright WebKit (`npm i -D playwright && npx playwright install webkit`) or enable Safari → Settings → Developer → Allow Remote Automation. Prints `SKIPPED` with the reason and exits 0 when no driver is available. |
+
+Every optional browser follows the same rule as the Chrome default: a missing
+puppeteer, browser binary or automation permission is a printed skip, never a
+failed build — the machine that cannot run an engine is not a broken app. Set
+`FLETBOX_BROWSER=firefox` or `FLETBOX_BROWSER=webkit` to select an engine
+through the environment.
+
 ## Runtime requirements
 
 ### Browser

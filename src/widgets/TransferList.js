@@ -152,8 +152,8 @@ export const TransferList = (props = {}) => {
   };
 
   const paint = () => {
-    leftBox.innerHTML = "";
-    rightBox.innerHTML = "";
+    leftBox.replaceChildren();
+    rightBox.replaceChildren();
     for (const option of choices) {
       if (!current.has(option.value)) leftBox.appendChild(row(option, leftPicked));
     }
@@ -161,7 +161,7 @@ export const TransferList = (props = {}) => {
       if (current.has(option.value)) rightBox.appendChild(row(option, rightPicked));
     }
 
-    middle.innerHTML = "";
+    middle.replaceChildren();
     const toRight = Button({
       iconLeft: "chevron_right",
       variant: "outlined",

@@ -578,7 +578,7 @@ export const ListView = (props = {}, options = {}) => {
     }
 
     // Replace visible content in one operation
-    visibleContainer.innerHTML = "";
+    visibleContainer.replaceChildren();
     visibleContainer.appendChild(fragment);
   };
 

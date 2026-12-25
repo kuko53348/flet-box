@@ -5989,6 +5989,53 @@ declare module 'flet-box' {
    */
   export function setDocumentMeta(meta?: DocumentMeta): DocumentMeta;
 
+  /**
+   * True when a URL uses an executable scheme (javascript:, vbscript:, or a
+   * non-image data: URL). Whitespace and control characters are stripped
+   * before the scheme is read.
+   */
+  export function isDangerousUrl(value: unknown): boolean;
+  /**
+   * Sanitizes raw HTML: strips active elements, inline event handlers,
+   * srcdoc and executable URLs (neutralised to "#"), keeping benign markup
+   * and data:image URLs. Use a dedicated sanitizer for rich untrusted HTML.
+   */
+  export function sanitizeHtml(html: unknown): string;
+  /** Sanitizes untrusted HTML and writes it through the framework HTML sink. */
+  export function setSafeHtml(element: Element, html: unknown): string;
+  /**
+   * The framework's single HTML sink. Wraps the string in the "fletbox"
+   * Trusted Types policy when the browser enforces Trusted Types.
+   */
+  export function setHtml(element: Element, html: unknown): void;
+  /** Empties an element without using the innerHTML sink. */
+  export function clearElement(element: Element): void;
+  /** Wraps a framework-built HTML string in the "fletbox" Trusted Types policy. */
+  export function toTrustedHtml(html: unknown): string | { toString(): string };
+  /** The Trusted Types policy name a CSP should allow: "fletbox". */
+  export const TRUSTED_TYPES_POLICY: string;
+
+  /** Baseline Content Security Policy directives for a client-rendered app. */
+  export const DEFAULT_CSP: Readonly<Record<string, readonly string[]>>;
+  export interface CspOptions {
+    /** Directives that replace the default value. */
+    directives?: Record<string, string | string[]>;
+    /** Sources appended to existing directives without duplicates. */
+    extra?: Record<string, string | string[]>;
+    /** Adds 'nonce-…' to script-src and style-src. */
+    nonce?: string;
+    /** Adds require-trusted-types-for 'script' and trusted-types fletbox. */
+    trustedTypes?: boolean;
+    /** Optional report-uri endpoint(s). */
+    reportUri?: string | string[];
+  }
+  /** Builds a CSP directive map from DEFAULT_CSP plus caller changes. */
+  export function recommendedCsp(options?: CspOptions): Record<string, string[]>;
+  /** Serializes a directive map, or passes through a policy string. */
+  export function serializeCsp(policy: Record<string, string | string[]> | string): string;
+  /** Renders the policy as an escaped meta http-equiv tag. */
+  export function cspMetaTag(policy: Record<string, string | string[]> | string): string;
+
   export function capitalize(str: string): string;
   export function capitalizeWords(str: string): string;
   export function lowerCase(str: string): string;

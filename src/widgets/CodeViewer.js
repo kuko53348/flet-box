@@ -10,6 +10,7 @@ import { clipboard } from "../tools/clipboard.js";
 import { TAP_MINIMUM } from "../tools/index.js";
 
 import { toREM } from "../utils/units.js";
+import { setHtml } from "../utils/trustedTypes.js";
 
 export const CodeViewer = (props = {}) => {
   let {
@@ -55,7 +56,7 @@ code = "",
     if (showLineNumbers) {
       // Update line numbers
       if (lineNumbersColRef) {
-        lineNumbersColRef.innerHTML = "";
+        lineNumbersColRef.replaceChildren();
         for (let i = 0; i < lines.length; i++) {
           const numberDiv = WidgetFactory({
             tag: "div",
@@ -69,21 +70,21 @@ code = "",
 
       // Update code
       if (codeColRef) {
-        codeColRef.innerHTML = "";
+        codeColRef.replaceChildren();
         for (let i = 0; i < lines.length; i++) {
           const lineDiv = WidgetFactory({
             tag: "div",
             whiteSpace: "pre",
             minHeight: "1.5em",
           });
-          lineDiv.innerHTML = highlightedLines[i] || "&nbsp;";
+          setHtml(lineDiv, highlightedLines[i] || "&nbsp;");
           codeColRef.appendChild(lineDiv);
         }
       }
     } else {
       // Update code without line numbers
       if (codeWrapperRef) {
-        codeWrapperRef.innerHTML = highlightedLines.join("\n");
+        setHtml(codeWrapperRef, highlightedLines.join("\n"));
       }
     }
   };
@@ -287,11 +288,11 @@ code = "",
         whiteSpace: "pre",
         minHeight: "1.5em",
       });
-      lineDiv.innerHTML = highlightedLines[i] || "&nbsp;";
+      setHtml(lineDiv, highlightedLines[i] || "&nbsp;");
       codeColRef.appendChild(lineDiv);
     }
   } else {
-    codeWrapperRef.innerHTML = highlightedLines.join("\n");
+    setHtml(codeWrapperRef, highlightedLines.join("\n"));
   }
 
   // ========== PUBLIC METHODS ==========

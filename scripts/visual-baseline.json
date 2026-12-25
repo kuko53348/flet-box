@@ -516,5 +516,195 @@
       "contrast": 19.06,
       "w": 200
     }
+  },
+  "surfaces": {
+    "light": {
+      "Alert.info": {
+        "bg": "rgb(239, 246, 255)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "12px",
+        "font": "16px 400 18.4px",
+        "pad": "12px",
+        "h": 65,
+        "contrast": 18.28
+      },
+      "Alert.error": {
+        "bg": "rgb(254, 242, 242)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "12px",
+        "font": "16px 400 18.4px",
+        "pad": "12px",
+        "h": 65,
+        "contrast": 18.19
+      },
+      "Markdown": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "0px",
+        "font": "14px 400 22.4px",
+        "pad": "0px",
+        "h": 104.5,
+        "contrast": 19.9
+      },
+      "DataTable": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 109.5,
+        "contrast": 19.9
+      },
+      "NumberInput": {
+        "bg": "rgb(250, 250, 250)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "1px solid rgb(228, 228, 231)",
+        "radius": "999px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 42,
+        "contrast": 19.06
+      },
+      "EmptyState": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "24px",
+        "h": 169.5,
+        "contrast": 19.9
+      },
+      "IconButton": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "999px",
+        "font": "13.3333px 400 normal",
+        "pad": "0px",
+        "h": 40,
+        "contrast": 19.9,
+        "w": 40
+      },
+      "Spinner": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 24,
+        "contrast": 19.9,
+        "w": 24
+      },
+      "Toggle": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(9, 9, 11)",
+        "border": "0px none rgb(9, 9, 11)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 40,
+        "contrast": 19.9
+      }
+    },
+    "dark": {
+      "Alert.info": {
+        "bg": "rgb(18, 38, 60)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "12px",
+        "font": "16px 400 18.4px",
+        "pad": "12px",
+        "h": 65,
+        "contrast": 14.7
+      },
+      "Alert.error": {
+        "bg": "rgb(59, 17, 19)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "12px",
+        "font": "16px 400 18.4px",
+        "pad": "12px",
+        "h": 65,
+        "contrast": 15.77
+      },
+      "Markdown": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "0px",
+        "font": "14px 400 22.4px",
+        "pad": "0px",
+        "h": 104.5,
+        "contrast": 19.06
+      },
+      "DataTable": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 109.5,
+        "contrast": 19.06
+      },
+      "NumberInput": {
+        "bg": "rgb(24, 24, 27)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "1px solid rgb(39, 39, 42)",
+        "radius": "999px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 42,
+        "contrast": 16.97
+      },
+      "EmptyState": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "24px",
+        "h": 169.5,
+        "contrast": 19.06
+      },
+      "IconButton": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "999px",
+        "font": "13.3333px 400 normal",
+        "pad": "0px",
+        "h": 40,
+        "contrast": 19.06,
+        "w": 40
+      },
+      "Spinner": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 24,
+        "contrast": 19.06,
+        "w": 24
+      },
+      "Toggle": {
+        "bg": "rgba(0, 0, 0, 0)",
+        "fg": "rgb(250, 250, 250)",
+        "border": "0px none rgb(250, 250, 250)",
+        "radius": "0px",
+        "font": "16px 400 18.4px",
+        "pad": "0px",
+        "h": 40,
+        "contrast": 19.06
+      }
+    }
   }
 }

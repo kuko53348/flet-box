@@ -156,7 +156,7 @@ export const CommandPalette = (props = {}) => {
   };
 
   const render = () => {
-    list.innerHTML = "";
+    list.replaceChildren();
     rows = matches.map((command, index) => {
       const row = WidgetFactory({
         tag: "div",

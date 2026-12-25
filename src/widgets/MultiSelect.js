@@ -165,7 +165,7 @@ export const MultiSelect = (props = {}) => {
   };
 
   const paintChips = () => {
-    chipsRow.innerHTML = "";
+    chipsRow.replaceChildren();
     for (const option of choices) {
       if (!current.has(option.value)) continue;
       chipsRow.appendChild(
@@ -205,7 +205,7 @@ export const MultiSelect = (props = {}) => {
   };
 
   const renderOptions = () => {
-    panel.innerHTML = "";
+    panel.replaceChildren();
     optionEls = choices.map((option, index) => {
       const labelText = Text({ text: option.label, size: 16, color: colors.text });
       labelText.setAttribute("data-label", "1");
@@ -266,7 +266,7 @@ export const MultiSelect = (props = {}) => {
     if (!isOpen) return;
     isOpen = false;
     active = -1;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     optionEls = [];
     panel.style.display = "none";
     field.setAttribute("aria-expanded", "false");

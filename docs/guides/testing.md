@@ -9,6 +9,9 @@ below: a check exists so a person does not have to remember the rule.
 | --- | --- |
 | `npm test` | Every checker in one run: syntax, prop registry, docs, a11y, skills, bundle budget, snippets… One summary, one exit code. |
 | `npm run test:browser` | The browser suites (the regression harness and the widget behaviour tests) in a real Chrome. |
+| `node scripts/run-browser-tests.mjs --firefox` | The same harnesses in Firefox over WebDriver BiDi (skipped when Firefox is not installed). |
+| `node scripts/run-browser-tests.mjs --webkit` | The same harnesses in WebKit through Playwright or Safari's `safaridriver` (skipped with the reason when neither is available). |
+| `npm run test:visual` | The visual baseline: the gallery and the extra surfaces in both themes, compared with `scripts/visual-baseline.json`. |
 | `npm run verify` | An app's version of the same loop: parse, gates, its own test scripts. |
 | `flet-box lint` / `flet-box structure` | The style gate and the structural gate on their own. |
 | `flet-box report` | Every file of the project with its verdict and the next step (read-only). |
@@ -57,3 +60,17 @@ ROADMAP entry and keep a parity guard instead.
 
 The bundle budget and the visual baseline are tests too: a change that grows
 the bundle prints the number that grew, and `--write-baseline` is the receipt.
+
+## Browser matrix and visual surfaces
+
+Chrome is the default browser; `--firefox` and `--webkit` run the same
+harnesses in the other engines and print a skip when their driver is not
+installed (see [compatibility](compatibility.md)).
+
+The visual baseline measures two pages in both themes: `tests/visual.html`
+(the widget gallery) and `tests/visual-surfaces.html` (Alert info/error,
+Markdown, DataTable, NumberInput, EmptyState, IconButton, Spinner, Toggle).
+Both import the same measurement module (`tests/visualMeasure.js`) and pin the
+root font-size, font family and line-height so two machines report the same
+numbers. When an intended visual change lands, regenerate the baseline with
+`node scripts/check-visual.mjs --write-baseline` and commit the receipt.

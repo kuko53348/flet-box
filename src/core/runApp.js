@@ -449,7 +449,7 @@ export const runApp = (
   // Out of the tree before its cleanup runs, back into the next one.
   detachKeptScreens();
   Array.from(root.children).forEach((child) => teardownTree(child));
-  root.innerHTML = "";
+  root.replaceChildren();
 
   // 🔥 INITIALIZE ROUTER if routes are provided
   if (routes) {
@@ -663,7 +663,7 @@ export const createApp = (routes, options = {}) => {
       initRouter(routes);
       const root = document.getElementById(rootId);
       if (root && fallback) {
-        root.innerHTML = "";
+        root.replaceChildren();
         const fallbackEl =
           typeof fallback === "function" ? fallback() : fallback;
         if (fallbackEl instanceof HTMLElement) root.appendChild(fallbackEl);
@@ -679,7 +679,7 @@ export const createApp = (routes, options = {}) => {
         unwatchSystemTheme = null;
       }
       const root = document.getElementById(rootId);
-      if (root) root.innerHTML = "";
+      if (root) root.replaceChildren();
     },
   };
 };

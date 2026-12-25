@@ -8,7 +8,7 @@
  * new `<div id="root">` is created and appended to `document.body` — the body
  * itself is never cleared so that host scripts and markup are preserved.
  *
- * The root is reset on every call (via `innerHTML = ""`), making this function
+ * The root is reset on every call (via `replaceChildren()`), making this function
  * suitable for simple, single-widget apps that do not need the full lifecycle
  * management provided by `runApp`.
  *
@@ -28,7 +28,7 @@ export const App = (widget) => {
     root.id = "root";
     document.body.appendChild(root);
   }
-  root.innerHTML = "";
+  root.replaceChildren();
   root.style.margin = "0";
   root.style.padding = "0";
 

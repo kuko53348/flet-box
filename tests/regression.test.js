@@ -18014,6 +18014,81 @@ async function run() {
     }
   });
 
+  // ------------------------------------------------------- production batch 411
+  await t("security: URL policy rejects executable schemes and keeps relative links", async () => {
+    const api = await import("../src/index.js");
+    ok(typeof api.isDangerousUrl === "function", "isDangerousUrl is not exported");
+    const dangerous = [
+      "javascript:alert(1)",
+      " JaVaScRiPt:alert(1)",
+      "java\tscript:alert(1)",
+      "vbscript:msgbox(1)",
+      "data:text/html,<script>1</script>",
+    ];
+    for (const url of dangerous) ok(api.isDangerousUrl(url) === true, `dangerous URL passed: ${url}`);
+    const safe = [
+      "https://example.com/x",
+      "/docs",
+      "./a.png",
+      "#top",
+      "mailto:a@b.test",
+      "data:image/png;base64,AAAA",
+    ];
+    for (const url of safe) ok(api.isDangerousUrl(url) === false, `safe URL rejected: ${url}`);
+  });
+
+  await t("security: sanitizeHtml strips scripts, styles, frames, handlers, srcdoc and executable URLs", async () => {
+    const api = await import("../src/index.js");
+    ok(typeof api.sanitizeHtml === "function", "sanitizeHtml is not exported");
+    const clean = api.sanitizeHtml([
+      "<script>window.__pwned=1</script>",
+      "<style>body{display:none}</style>",
+      '<iframe src="https://evil.test"></iframe>',
+      '<img src="x>y" onerror="window.__pwned=1">',
+      '<a href="javascript:alert(1)">x</a>',
+      '<a href="data:text/html,<script>1</script>">bad</a>',
+      '<form action="javascript:alert(1)"><button>go</button></form>',
+      '<div srcdoc="<script>1</script>">d</div>',
+      "<p>keep <b>me</b></p>",
+    ].join(""));
+    ok(!/<script/i.test(clean), `script survived: ${clean.slice(0, 200)}`);
+    ok(!/<style/i.test(clean), `style survived: ${clean.slice(0, 200)}`);
+    ok(!/<iframe/i.test(clean), `iframe survived: ${clean.slice(0, 200)}`);
+    ok(!/\son[a-z]+\s*=/i.test(clean), `handler survived: ${clean.slice(0, 200)}`);
+    ok(!/javascript:/i.test(clean), `javascript URL survived: ${clean.slice(0, 200)}`);
+    ok(!/data:text\/html/i.test(clean), `data:text/html survived: ${clean.slice(0, 200)}`);
+    ok(!/srcdoc/i.test(clean), `srcdoc survived: ${clean.slice(0, 200)}`);
+    ok(/<b>me<\/b>/.test(clean), `benign markup lost: ${clean.slice(0, 200)}`);
+    ok(
+      api.sanitizeHtml('<img src="data:image/png;base64,AAAA" alt="ok">').includes("data:image/png"),
+      "safe image data URL was stripped",
+    );
+  });
+
+  await t("security: setSafeHtml and setHtml write through the Trusted Types sink", async () => {
+    const api = await import("../src/index.js");
+    ok(typeof api.setSafeHtml === "function" && typeof api.setHtml === "function", "sink helpers are not exported");
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    try {
+      api.setSafeHtml(host, '<img src="x" onerror="window.__pwned=1"><i>safe</i>');
+      ok(!/onerror/i.test(host.innerHTML), `setSafeHtml kept a handler: ${host.innerHTML}`);
+      ok(host.textContent.includes("safe"), `setSafeHtml lost safe content: ${host.innerHTML}`);
+      api.setHtml(host, "<b>trusted</b>");
+      ok(host.innerHTML === "<b>trusted</b>", `setHtml wrote ${host.innerHTML}`);
+      const { toTrustedHtml } = await import("../src/utils/trustedTypes.js");
+      const value = toTrustedHtml("<u>tt</u>");
+      ok(String(value) === "<u>tt</u>", `TrustedHTML value is ${String(value)}`);
+      if (window.trustedTypes) {
+        ok(typeof value !== "string", "trustedTypes is present but toTrustedHtml returned a raw string");
+        api.setSafeHtml(host, "<u>tt</u>");
+        ok(host.innerHTML === "<u>tt</u>", `Trusted Types assignment failed: ${host.innerHTML}`);
+      }
+    } finally {
+      host.remove();
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

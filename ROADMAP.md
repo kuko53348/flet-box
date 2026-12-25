@@ -69,8 +69,14 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - Range guards in `tests/regression.test.js`: red first `699 OK · 2 FALLOS` → `701 OK`; full browser suite `1541 OK · 0 fallos`; `npm test` exit 0; bundle baseline accepted (framework +2,918 B, new `documentMeta.js`).
 
 ### Batch 411 — Security and platform quality
-- [ ] Security guide + CSP/Trusted Types-safe helpers and sanitizer contract; automated guard for escaping surfaces.
-- [ ] Platform quality evidence: browser matrix notes (Chrome/Firefox/WebKit), optional WebKit runner, and visual coverage beyond the gallery.
+- [x] Security guide + CSP/Trusted Types-safe helpers and sanitizer contract; automated guard for escaping surfaces.
+  - One URL policy (`isDangerousUrl`) in `src/helpers/url.js`; one HTML sanitizer (`sanitizeHtml`, quote-aware DOM walk plus a quote-aware regex fallback) in `src/utils/sanitize.js`; one HTML sink with Trusted Types (`setHtml`, `setSafeHtml`, `toTrustedHtml`, `clearElement`, policy name `fletbox`) in `src/utils/trustedTypes.js`; CSP helper (`DEFAULT_CSP`, `recommendedCsp`, `serializeCsp`, `cspMetaTag`) in `src/utils/csp.js` (re-exported by `bin/utils/csp.js`).
+  - Widgets and roots no longer assign `innerHTML`: clears go through `replaceChildren()`, generated HTML writes go through `setHtml`, Markdown uses the shared sanitizer (local copies removed). All new names are exported in `src/index.js`/`src/utils/index.js`/`src/index.d.ts`, documented in `docs/guides/security.md` and covered by a snippet + regeneration.
+  - Guard: `scripts/check-security-contract.mjs` (URL policy, sanitizer strip/neutralise, Trusted Types sink, CSP options/serialization/meta escaping, one HTML sink in `src/`, no eval/`new Function`/`document.write`/`insertAdjacentHTML`) wired into `npm test`; range guards in `tests/regression.test.js`.
+- [x] Platform quality evidence: browser matrix notes (Chrome/Firefox/WebKit), optional WebKit runner, and visual coverage beyond the gallery.
+  - `scripts/run-browser-tests.mjs` accepts `--webkit`: Playwright WebKit when the package is installed, else Safari's `safaridriver`; missing drivers print SKIPPED with the enabling command and exit 0.
+  - `docs/guides/compatibility.md` and `docs/guides/testing.md` document the Chrome/Firefox/WebKit matrix and the flags; `docs/guides/security.md` documents the CSP helper, Trusted Types policy and escaping surface.
+  - Visual coverage beyond the gallery: `tests/visual-surfaces.html` (Alert info/error, Markdown, DataTable, NumberInput, EmptyState, IconButton, Spinner, Toggle) with the shared measurement module `tests/visualMeasure.js`; `scripts/check-visual.mjs` measures the gallery and the surfaces in both themes; baseline `scripts/visual-baseline.json` regenerated (34 widgets per theme: 25 gallery + 9 surfaces).
 
 ### Batch 412 — Devtools and DX for large teams
 - [ ] Runtime state/render inspector helpers (dev-only) and a production diagnostics report.

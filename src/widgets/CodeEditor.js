@@ -9,6 +9,7 @@ import { generateHighlightedHtml, syntaxPaletteFor } from "../utils/syntaxHighli
 import { formatJavaScriptIndentation, javascriptIndentDepthAt } from "../utils/javascriptFormatter.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
+import { setHtml } from "../utils/trustedTypes.js";
 
 /**
  * Editable JavaScript source surface. A native textarea owns editing, selection,
@@ -594,7 +595,7 @@ export const CodeEditor = (props = {}) => {
   const paint = () => {
     const lines = currentCode.split("\n");
     if (currentSyntaxHighlight) {
-      highlighted.innerHTML = generateHighlightedHtml(currentCode, syntaxPalette) || "&nbsp;";
+      setHtml(highlighted, generateHighlightedHtml(currentCode, syntaxPalette) || "&nbsp;");
     } else {
       highlighted.textContent = currentCode || " ";
     }

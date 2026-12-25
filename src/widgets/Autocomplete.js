@@ -155,7 +155,7 @@ export const Autocomplete = (props = {}) => {
   };
 
   const render = () => {
-    list.innerHTML = "";
+    list.replaceChildren();
     matches.forEach((option, index) => {
       const row = WidgetFactory({
         tag: "div",
