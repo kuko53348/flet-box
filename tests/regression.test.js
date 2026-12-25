@@ -18181,6 +18181,35 @@ async function run() {
     }
   });
 
+  await t("devtools: more than five inspector instances can be open at the same time", async () => {
+    const api = await import("../src/index.js");
+    const roots = [];
+    const inspectors = [];
+    for (let i = 0; i < 6; i++) {
+      const root = document.createElement("div");
+      root.id = `fb-multi-${i}`;
+      document.body.appendChild(root);
+      root.append(W.Text({ text: `ui-${i}` }));
+      roots.push(root);
+      const inspector = api.createInspector({ root, enabled: true });
+      inspectors.push(inspector);
+    }
+    try {
+      for (let i = 0; i < inspectors.length; i++) {
+        const opened = inspectors[i].open();
+        ok(opened.ok, `inspector ${i} did not open`);
+      }
+      const hosts = document.querySelectorAll("[data-fb-inspector]");
+      ok(hosts.length >= 6, `expected at least 6 panels, got ${hosts.length}`);
+      for (const host of hosts) {
+        ok(!!host.shadowRoot, "an inspector panel has no shadow root");
+      }
+    } finally {
+      for (const inspector of inspectors) inspector.dispose();
+      for (const root of roots) root.remove();
+    }
+  });
+
   await t("devtools: diagnostics are safe by default and redact secrets", async () => {
     const api = await import("../src/index.js");
     const { reportFailure } = await import("../src/utils/errorBoundary.js");
