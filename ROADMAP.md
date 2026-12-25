@@ -4,7 +4,7 @@
 > It is closed: every objective in it is implemented and covered by gates.
 
 **Branch:** `features` · **Base:** `23d289e` · **Constraint:** local only, no push.
-**Baseline:** 123 widgets, 59 tools, 11 browser harnesses, `1526 OK · 0 fallos`, `npm test` exit 0.
+**Baseline:** 123 widgets, 59 tools, 11 browser harnesses, `1548 OK · 0 fallos`, `npm test` exit 0.
 
 ## Production-scale plan
 
