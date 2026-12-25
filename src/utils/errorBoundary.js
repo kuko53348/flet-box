@@ -1,4 +1,4 @@
-import { reportFailure, getLastFailure } from "../services/errorJournal.js";
+import { reportFailure, getLastFailure, recordBreadcrumb } from "../services/errorJournal.js";
 
 export { reportFailure, getLastFailure };
 
@@ -164,6 +164,11 @@ export function guardHandler(handler, context = {}) {
       event: (event && event.type) || context.event || null,
     });
   return (event) => {
+    const eventName = (event && event.type) || context.event || null;
+    recordBreadcrumb("event", {
+      widgetName: context.widgetName || null,
+      event: eventName,
+    });
     try {
       const result = handler(event);
       // A handler written as `async` never throws synchronously: its failure

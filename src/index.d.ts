@@ -624,6 +624,14 @@ declare module 'flet-box' {
     widgetName: string | null;
     event: string | null;
     source: string | null;
+    /** Recent interactions/navigation that led to the failure. */
+    breadcrumbs?: Array<{
+      at: string;
+      action: string;
+      widgetName: string | null;
+      event: string | null;
+      detail: string | null;
+    }>;
     url: string;
     userAgent: string;
   }

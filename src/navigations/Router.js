@@ -19,6 +19,7 @@
 
 import { parseQuery, buildQuery } from "../tools/url.js";
 import { dropKeptScreen, keptIdentities } from "../core/keepAlive.js";
+import { recordBreadcrumb } from "../services/errorJournal.js";
 
 /**
  * The router's state. One object per router: the module-level exports work on
@@ -675,6 +676,7 @@ export const goTo = (path, params = {}, state = {}) => {
     routerState.currentParams = match?.params || {};
     routerState.currentQuery = nextQuery;
     routerState.currentState = nextState;
+    recordBreadcrumb("navigate", { detail: cleanPathStr });
 
     if (typeof window !== "undefined") {
       // The address bar has to carry the merged query: the extra params live in

@@ -12,7 +12,7 @@ import { runApp } from "../src/core/index.js";
 import { WidgetFactory } from "../src/widget-factory/index.js";
 import { colors, getTheme, setTheme, subscribeTheme } from "../src/utils/themes.js";
 import { FAILURE_ATTR, getLastFailure } from "../src/utils/errorBoundary.js";
-import { getErrors } from "../src/services/errorJournal.js";
+import { getErrors, clearErrors, formatErrorReport } from "../src/services/errorJournal.js";
 
 const results = [];
 const record = (name, ok, detail) => results.push({ name, ok, detail });
@@ -330,6 +330,45 @@ const run = async() => {
     "a theme subscriber that throws is recorded",
     Boolean(themeEntry) && themeEntry.phase === "theme",
     themeEntry ? `${themeEntry.phase} · ${themeEntry.message}` : "missing from the journal",
+  );
+
+  // ============================================================
+  // 12. BREADCRUMBS AND PERSISTENCE FOR PRODUCTION ERRORS
+  // ============================================================
+  clearErrors();
+  let tracedClicks = 0;
+  const tracedButton = Button({
+    text: "trace me",
+    onPress: () => {
+      tracedClicks++;
+    },
+  });
+  document.body.appendChild(tracedButton);
+  tracedButton.click();
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  setTimeout(() => {
+    throw new Error("global after click");
+  }, 0);
+  await new Promise((resolve) => setTimeout(resolve, 60));
+  const globalEntry = getErrors().find((entry) => entry.message === "global after click");
+  const trail = globalEntry?.breadcrumbs || [];
+  record(
+    "a global error carries the interaction breadcrumb",
+    trail.some((crumb) => crumb.widgetName === "Button" && crumb.event === "click"),
+    JSON.stringify(trail),
+  );
+  record(
+    "the error report prints the breadcrumb trail",
+    /Breadcrumbs/i.test(formatErrorReport()) && /Button.*click/.test(formatErrorReport()),
+    formatErrorReport().slice(0, 200),
+  );
+  const freshJournal = await import("../src/services/errorJournal.js?persist-probe=1");
+  record(
+    "the error journal survives a module reload",
+    freshJournal
+      .getErrors()
+      .some((entry) => entry.message === "global after click" && entry.phase === "global"),
+    freshJournal.getErrors().map((entry) => entry.message).join(", ") || "empty",
   );
 
   window.__ERRORBOUNDARY = {

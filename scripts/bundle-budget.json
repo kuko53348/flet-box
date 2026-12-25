@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 805364,
-    "gzip": 252696,
-    "brotli": 208839,
+    "raw": 806470,
+    "gzip": 253049,
+    "brotli": 209323,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23404,
@@ -19,7 +19,7 @@
       "src/widgets/CircularChart.js": 10611,
       "src/widgets/Menu.js": 10225,
       "src/index.js": 9408,
-      "src/navigations/Router.js": 9241,
+      "src/navigations/Router.js": 9267,
       "src/tools/device.js": 8836,
       "src/widgets/Modal.js": 8612,
       "src/widgets/SettingsScreen.js": 8589,
@@ -62,6 +62,7 @@
       "src/widgets/CodeViewer.js": 4039,
       "src/widgets/Skeleton.js": 4036,
       "src/widgets/Switch.js": 4035,
+      "src/services/errorJournal.js": 4026,
       "src/widgets/Chip.js": 3829,
       "src/widgets/CommandPalette.js": 3693,
       "src/widgets/Autocomplete.js": 3619,
@@ -86,7 +87,6 @@
       "src/widgets/RangeSlider.js": 3107,
       "src/widgets/GestureDetector.js": 3088,
       "src/widgets/DroppBox.js": 3039,
-      "src/services/errorJournal.js": 3029,
       "src/tools/file.js": 2981,
       "src/widgets/SignaturePad.js": 2955,
       "src/widgets/WheelPicker.js": 2938,
@@ -117,11 +117,11 @@
       "src/widgets/BarcodeScanner.js": 2202,
       "src/widgets/TextArea.js": 2191,
       "src/widgets/Avatar.js": 2187,
+      "src/utils/errorBoundary.js": 2125,
       "src/widgets/ThemePicker.js": 2103,
       "src/utils/visualEffects.js": 2088,
       "src/widgets/Camera.js": 2087,
       "src/widgets/KanbanBoard.js": 2044,
-      "src/utils/errorBoundary.js": 2042,
       "src/services/http.js": 1992,
       "src/widgets/BlurContainer.js": 1988,
       "src/widgets/Spinner.js": 1980,
@@ -274,8 +274,8 @@
     }
   },
   "demo": {
-    "raw": 187519,
-    "gzip": 53798,
-    "brotli": 46389
+    "raw": 188594,
+    "gzip": 54139,
+    "brotli": 46818
   }
 }

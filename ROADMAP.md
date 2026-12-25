@@ -11,9 +11,10 @@
 Each batch follows the same loop: guard red first → implement → run the gates → fix any red → record evidence → local commit. An item is checked only when its guard is green and full `npm test` passes.
 
 ### Batch 406 — Error observability for production
-- [ ] Breadcrumbs of the last interactions/events attached to every journal entry and Markdown report.
-- [ ] Session persistence of the error journal (survives reload; private-mode safe).
-- [ ] Guard: global error after a click carries the click breadcrumb; reloaded module instance restores the journal.
+- [x] Breadcrumbs of the last interactions/events attached to every journal entry and Markdown report.
+- [x] Session persistence of the error journal (survives reload; private-mode safe).
+- [x] Guard: global error after a click carries the click breadcrumb; reloaded module instance restores the journal.
+  - Evidence: red first `29 OK · 3 FALLOS` → green `32 OK`; full browser `1529 OK · 0 fallos`; `npm test` exit 0; bundle baseline accepted (+1,106 B).
 
 ### Batch 407 — Reactive i18n
 - [ ] `createI18n` exposes reactive locale subscription and widgets/props can bind translations live.

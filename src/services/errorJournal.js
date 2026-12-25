@@ -7,9 +7,65 @@
  */
 
 const MAX_ENTRIES = 50;
-const entries = [];
+const MAX_BREADCRUMBS = 20;
+const STORAGE_KEY = "fletbox-error-journal";
 const listeners = new Set();
 let lastFailure = null;
+
+const readPersisted = () => {
+  try {
+    if (typeof sessionStorage === "undefined") return [];
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((entry) => entry && typeof entry === "object" && typeof entry.message === "string")
+      .slice(-MAX_ENTRIES);
+  } catch {
+    return [];
+  }
+};
+
+const persist = () => {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    if (!entries.length) sessionStorage.removeItem(STORAGE_KEY);
+    else sessionStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // Private mode or a full storage: the in-memory journal keeps working.
+  }
+};
+
+const entries = readPersisted();
+const breadcrumbs = [];
+
+/**
+ * Records a short interaction/event trail entry so a later global failure can
+ * say what the person was doing. Only the last 20 are kept: a breadcrumb is
+ * context, not a second log.
+ *
+ * @param {string} action - e.g. "event", "navigate".
+ * @param {Object} [context={}] - widgetName, event, detail.
+ * @returns {Object} The stored breadcrumb.
+ */
+export const recordBreadcrumb = (action, context = {}) => {
+  const crumb = {
+    at: new Date().toISOString(),
+    action: String(action || context.action || "event"),
+    widgetName: context.widgetName || null,
+    event: context.event || null,
+    detail: context.detail ? String(context.detail) : null,
+  };
+  breadcrumbs.push(crumb);
+  if (breadcrumbs.length > MAX_BREADCRUMBS) {
+    breadcrumbs.splice(0, breadcrumbs.length - MAX_BREADCRUMBS);
+  }
+  return crumb;
+};
+
+/** A copy of the breadcrumb trail, oldest first. */
+export const getBreadcrumbs = () => breadcrumbs.map((crumb) => ({ ...crumb }));
 
 /**
  * Keeps one failure. Called by the error boundary, so every path that already
@@ -36,11 +92,13 @@ export const recordError = (error, context = {}) => {
     widgetName: context.widgetName || null,
     event: context.event || null,
     source: context.source || null,
+    breadcrumbs: getBreadcrumbs(),
     url: typeof location !== "undefined" ? location.href : "",
     userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
   };
   entries.push(entry);
   if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
+  persist();
   listeners.forEach((listener) => {
     try {
       listener(entry, getErrors());
@@ -116,6 +174,7 @@ export const getErrors = () => entries.map((entry) => ({ ...entry }));
 /** Empties the journal (after an app sent its report, for instance). */
 export const clearErrors = () => {
   entries.length = 0;
+  persist();
 };
 
 /**
@@ -222,6 +281,15 @@ export const formatErrorReport = (extra = {}) => {
     lines.push(`- When: ${entry.when}`);
     lines.push(`- Phase: ${entry.phase}${entry.widgetName ? ` · ${entry.widgetName}` : ""}${entry.event ? ` · ${entry.event}` : ""}`);
     if (entry.source) lines.push(`- Source: ${entry.source}`);
+    if (Array.isArray(entry.breadcrumbs) && entry.breadcrumbs.length) {
+      lines.push("- Breadcrumbs:");
+      entry.breadcrumbs.slice(-10).forEach((crumb) => {
+        const who = crumb.widgetName ? ` · ${crumb.widgetName}` : "";
+        const what = crumb.event ? ` · ${crumb.event}` : "";
+        const detail = crumb.detail ? ` · ${crumb.detail}` : "";
+        lines.push(`  - ${crumb.at || ""} · ${crumb.action || "event"}${who}${what}${detail}`);
+      });
+    }
     if (entry.stack) {
       lines.push("");
       lines.push("```");
@@ -244,4 +312,6 @@ export default {
   clearErrors,
   subscribeErrors,
   formatErrorReport,
+  recordBreadcrumb,
+  getBreadcrumbs,
 };
