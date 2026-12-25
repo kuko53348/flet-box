@@ -746,4 +746,21 @@ const policy = recommendedCsp({ trustedTypes: true, nonce: 'abc123' });
 const header = serializeCsp(policy);
 const meta = cspMetaTag(policy);
 console.log(TRUSTED_TYPES_POLICY, DEFAULT_CSP['default-src'], safeLink, trusted, header, meta);''',
+
+    'createModule.devtools': '''import { createInspector, INSPECTOR_SCHEMA, getDiagnostics, diagnosticsJson, downloadDiagnostics, copyDiagnostics, DIAGNOSTICS_SCHEMA } from 'flet-box';
+
+// Dev only: the inspector is inert until explicitly enabled.
+const inspector = createInspector({ enabled: true });
+const snapshot = inspector.snapshot();
+console.log(INSPECTOR_SCHEMA, snapshot.counts, snapshot.tree.map((n) => n.name));
+inspector.open();
+// Search the tree, click a row, then use Refresh / Copy JSON / Close.
+inspector.close();
+
+// Production-safe report: no app state, no stacks, secrets redacted.
+const report = getDiagnostics();
+console.log(DIAGNOSTICS_SCHEMA, report.health, report.errors.count);
+console.log(diagnosticsJson().length);
+downloadDiagnostics();
+copyDiagnostics();''',
 }

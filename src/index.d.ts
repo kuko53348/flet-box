@@ -6075,4 +6075,145 @@ declare module 'flet-box' {
   export const highlightColors: Record<string, string>;
   export function tokenize(code: string): Array<{ type: string; value: string }>;
   export function generateHighlightedHtml(code: string, palette?: Record<string, string>): string;
+
+  // =========================================================================
+  // Devtools: runtime inspector (dev-only, opt-in) and diagnostics
+  // =========================================================================
+  export interface InspectorNode {
+    id: string;
+    name: string;
+    tag: string;
+    depth: number;
+    parentId: string | null;
+    path: string[];
+    size: { width: number; height: number };
+    visible: boolean;
+    text: string;
+    props: Record<string, any>;
+    children?: InspectorNode[];
+  }
+
+  export interface InspectorSnapshot {
+    schema: string;
+    enabled: boolean;
+    generatedAt: string;
+    root: { id: string; name: string; tag: string; size: { width: number; height: number } } | null;
+    counts: { nodes: number; visible: number; byName: Record<string, number> };
+    tree: InspectorNode[];
+    truncated: boolean;
+  }
+
+  export interface InspectorOptions {
+    /** The mounted root; defaults to #root. */
+    root?: HTMLElement;
+    /** Explicit opt-in. The default is false, so production stays inert. */
+    enabled?: boolean;
+  }
+
+  export interface InspectorApi {
+    schema: string;
+    readonly open: boolean;
+    isEnabled(): boolean;
+    snapshot(options?: { includeProps?: boolean; includeText?: boolean; maxNodes?: number }): InspectorSnapshot;
+    inspect(target: string | Element): InspectorNode | { ok: false; error: string; target: string };
+    search(query: string): InspectorNode[];
+    errors(): Array<Record<string, any>>;
+    clearErrors(): { ok: boolean };
+    renderCount(): number;
+    renders(): { count: number; lastAt: number | null; history: number[] };
+    open(): { ok: boolean; open?: boolean; reason?: string; panel?: HTMLElement };
+    close(): { ok: boolean; open: boolean };
+    toggle(): { ok: boolean; open?: boolean; reason?: string };
+    mount(): { ok: boolean; panel?: HTMLElement; reason?: string };
+    unmount(): { ok: boolean; open: boolean };
+    copyJson(): Promise<{ ok: boolean; method?: string; error?: string }>;
+    exportJson(): string;
+    dispose(): void;
+    readonly panel: HTMLElement | null;
+    readonly root: HTMLElement | null;
+  }
+
+  export interface DiagnosticsErrorEntry {
+    id: number;
+    when: string;
+    name: string;
+    message: string;
+    phase: string | null;
+    widgetName: string | null;
+    event: string | null;
+    source: string | null;
+    stack?: string;
+    url?: string;
+    userAgent?: string;
+    breadcrumbs?: Array<Record<string, any>>;
+  }
+
+  export interface DiagnosticsReport {
+    schema: string;
+    ok: boolean;
+    generatedAt: string;
+    framework: { name: string; version: string };
+    runtime: {
+      platform: string;
+      secureContext: boolean;
+      standalone: boolean;
+      language: string;
+      timezone: string;
+      viewport: { width: number; height: number; dpr: number };
+    };
+    capabilities: Record<string, boolean>;
+    performance: {
+      navigation: {
+        startTime: number;
+        duration: number;
+        type: string | null;
+        redirectCount: number;
+        domContentLoaded: number;
+        load: number;
+      } | null;
+      paint: Array<{ name: string; startTime: number }>;
+      longTasks: { count: number; totalDuration: number; entries: Array<{ startTime: number; duration: number }> };
+    } | null;
+    errors: {
+      count: number;
+      first: DiagnosticsErrorEntry | null;
+      last: DiagnosticsErrorEntry | null;
+      recent: DiagnosticsErrorEntry[];
+      health: string;
+    };
+    health: string;
+    warnings: string[];
+    reason?: string;
+  }
+
+  export interface DiagnosticsOptions {
+    /** Include stack/url/user agent/breadcrumbs. Default false. */
+    includeContext?: boolean;
+    /** Redact bearer tokens and key/value secrets. Default true. */
+    redact?: boolean;
+    /** Include the performance section. Default true. */
+    includePerformance?: boolean;
+  }
+
+  export interface DiagnosticsTransportResult {
+    ok: boolean;
+    method?: string;
+    filename?: string;
+    bytes?: number;
+    error?: string;
+    reason?: string;
+  }
+
+  export const INSPECTOR_SCHEMA: string;
+  export const DIAGNOSTICS_SCHEMA: string;
+  export function createInspector(options?: InspectorOptions): InspectorApi;
+  export function getDiagnostics(options?: DiagnosticsOptions): DiagnosticsReport;
+  export function diagnosticsJson(options?: DiagnosticsOptions, space?: number): string;
+  export function downloadDiagnostics(
+    options?: DiagnosticsOptions,
+    filename?: string,
+  ): DiagnosticsTransportResult;
+  export function copyDiagnostics(
+    options?: DiagnosticsOptions,
+  ): Promise<DiagnosticsTransportResult>;
 }

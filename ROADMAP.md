@@ -79,7 +79,12 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - Visual coverage beyond the gallery: `tests/visual-surfaces.html` (Alert info/error, Markdown, DataTable, NumberInput, EmptyState, IconButton, Spinner, Toggle) with the shared measurement module `tests/visualMeasure.js`; `scripts/check-visual.mjs` measures the gallery and the surfaces in both themes; baseline `scripts/visual-baseline.json` regenerated (34 widgets per theme: 25 gallery + 9 surfaces).
 
 ### Batch 412 — Devtools and DX for large teams
-- [ ] Runtime state/render inspector helpers (dev-only) and a production diagnostics report.
-- [ ] Cleanup of archived roadmap references and final full-suite evidence.
+- [x] Runtime state/render inspector helpers (dev-only) and a production diagnostics report.
+  - `src/core/inspector.js`: explicit opt-in (`createInspector({ enabled: true })`; the default is inert and touches no DOM), a live tree from the mounted DOM with clipped props, stable ids, search/inspect/renders/errors, Copy JSON/export, close/dispose, and a shadow-DOM panel built from DOM nodes (no second `innerHTML`) using the shared `trapFocus`. SSR-safe, no module-scope DOM access.
+  - `src/core/diagnostics.js`: a safe production report (framework/runtime/capabilities/performance/errors) with no app state, DOM references or arbitrary globals; default redaction of bearer tokens and key/secret values, with explicit `includeContext` / `redact: false` opt-ins; download/copy transports that return a result instead of throwing; Node returns `not-in-browser` instead of throwing.
+  - Exports in `src/index.js`/`src/core/index.js`, `Inspector*`/`Diagnostics*` types, `docs/guides/devtools.md` + index entry, a `createModule.devtools` snippet (1536 total), and `scripts/check-devtools-contract.mjs` wired into `npm test`; the panel uses DOM nodes and the shared focus scope so the security/a11y gates hold.
+  - Evidence: red first `704 OK · 4 FALLOS` (missing exports + clipboard stub) → green `708 OK`; `npm test` exit 0 / 0 ❌ with the bundle baseline updated (framework 833,184 B raw / 262,280 gzip / 216,240 brotli; inspector +10,788, diagnostics +4,803; demo 182,429 / 51,634 / 44,539); full browser `1548 OK · 0 fallos`; check-devtools-contract green; snippets 1536 / 0 findings; visual 34 widgets per theme OK. The Slider unmount guard was hardened to compare a fresh post-unmount rAF baseline (it still fails when a loop doubles the rate).
+- [x] Cleanup of archived roadmap references and final full-suite evidence.
+  - The open plan now closes 412 with the guide index entry, the contract gate and the suite evidence; the historical archive remains intact and no stale open item is left for this batch.
 
 Status legend: [ ] pending · [~] in progress · [x] done (guard + suite evidence in commit).

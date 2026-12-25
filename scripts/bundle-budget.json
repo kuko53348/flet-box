@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 817421,
-    "gzip": 256804,
-    "brotli": 212128,
+    "raw": 833184,
+    "gzip": 262280,
+    "brotli": 216240,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 22584,
@@ -16,10 +16,11 @@
       "src/widgets/Dropdown.js": 13452,
       "src/navigations/Scaffold.js": 11829,
       "src/widgets/ListView.js": 11002,
+      "src/core/inspector.js": 10788,
       "src/widgets/CircularChart.js": 10611,
       "src/navigations/Router.js": 10303,
       "src/widgets/Menu.js": 10225,
-      "src/index.js": 9709,
+      "src/index.js": 9877,
       "src/tools/device.js": 8836,
       "src/widgets/Modal.js": 8612,
       "src/widgets/SettingsScreen.js": 8589,
@@ -48,6 +49,7 @@
       "src/widgets/Rating.js": 4925,
       "src/tools/jsTokenize.js": 4922,
       "src/widgets/ProgressBar.js": 4871,
+      "src/core/diagnostics.js": 4803,
       "src/navigations/CollapsibleSideBar.js": 4800,
       "src/widgets/Heatmap.js": 4515,
       "src/widgets/MultiSelect.js": 4405,
@@ -78,7 +80,7 @@
       "src/widgets/Checkbox.js": 3382,
       "src/widgets/Radio.js": 3379,
       "src/tools/actions.js": 3352,
-      "src/widgets/InteractiveViewer.js": 3307,
+      "src/widgets/InteractiveViewer.js": 3311,
       "src/widgets/ButtonGroup.js": 3252,
       "src/widgets/ReorderableList.js": 3241,
       "src/animations/implicit.js": 3240,
@@ -282,6 +284,6 @@
   "demo": {
     "raw": 182429,
     "gzip": 51634,
-    "brotli": 44648
+    "brotli": 44539
   }
 }

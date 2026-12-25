@@ -295,6 +295,19 @@ export { getUiPref, getUiPrefs, setUiPref, subscribeUiPrefs } from "./utils/uiPr
 // The framework's own version (kept in step with package.json by a gate).
 export { FLETBOX_VERSION };
 
+// Dev-only runtime inspector and the production diagnostics report.
+export {
+  createInspector,
+  INSPECTOR_SCHEMA,
+} from "./core/inspector.js";
+export {
+  getDiagnostics,
+  diagnosticsJson,
+  downloadDiagnostics,
+  copyDiagnostics,
+  DIAGNOSTICS_SCHEMA,
+} from "./core/diagnostics.js";
+
 // ========== WIDGETS ==========
 export {
   AdSense,

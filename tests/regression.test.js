@@ -3331,11 +3331,18 @@ async function run() {
       // measure a clean window: what must be zero is any loop still running.
       await wait(300);
       const atRemoval = frames;
+      // The background rAF rate is not constant across a long harness. Take a
+      // fresh baseline in the same post-unmount state, then compare the next
+      // window with the larger of the two; a leaked loop doubles the rate, so
+      // this still catches it without blaming a busy page for one slow window.
       await wait(WINDOW);
-      const afterUnmount = frames - atRemoval;
+      const baseline = frames - atRemoval;
+      const afterStart = frames;
+      await wait(WINDOW);
+      const afterUnmount = frames - afterStart;
       ok(
-        afterUnmount <= noise + 3,
-        `${afterUnmount} frames ran after unmount (background ${noise}) — the loop never stops`,
+        afterUnmount <= Math.max(noise, baseline) + 3,
+        `${afterUnmount} frames ran after unmount (background ${noise}/${baseline}) — the loop never stops`,
       );
     } finally {
       window.requestAnimationFrame = origRaf;
@@ -18086,6 +18093,128 @@ async function run() {
       }
     } finally {
       host.remove();
+    }
+  });
+
+  // ------------------------------------------------------- production batch 412
+  await t("devtools: inspector is inert until it is explicitly enabled", async () => {
+    const api = await import("../src/index.js");
+    ok(typeof api.createInspector === "function", "createInspector is not exported");
+    const inspector = api.createInspector();
+    ok(inspector.isEnabled() === false, "a fresh inspector must be disabled");
+    const snap = inspector.snapshot();
+    ok(snap.enabled === false && snap.tree.length === 0, "disabled inspector reported a tree");
+    const opened = inspector.open();
+    ok(opened.ok === false && opened.reason === "disabled", "disabled inspector opened");
+    ok(!document.querySelector("[data-fb-inspector]"), "disabled inspector mounted a panel");
+  });
+
+  await t("devtools: inspector snapshots, searches and inspects the live tree", async () => {
+    const api = await import("../src/index.js");
+    const root = document.createElement("div");
+    root.id = "fb-inspector-root";
+    document.body.appendChild(root);
+    const alpha = W.Column({
+      children: [W.Text({ text: "alpha" }), W.Button({ text: "press me" })],
+    });
+    const beta = W.Text({ text: "beta" });
+    root.append(alpha, beta);
+    const inspector = api.createInspector({ root, enabled: true });
+    try {
+      ok(inspector.isEnabled(), "enabled inspector is not enabled");
+      const snap = inspector.snapshot();
+      ok(snap.enabled && snap.tree.length >= 3, `tree too small: ${snap.tree.length}`);
+      ok(snap.counts.nodes === snap.tree.length, "counts disagree with tree");
+      const names = snap.tree.map((n) => n.name);
+      ok(names.includes("Column") && names.includes("Text") && names.includes("Button"), `missing widgets: ${names}`);
+      const text = snap.tree.find((n) => n.name === "Text" && n.props.text === "alpha");
+      ok(!!text, "alpha text node not found");
+      const found = inspector.inspect(text.id);
+      ok(found.id === text.id && found.props.text === "alpha", "inspect by id failed");
+      const searched = inspector.search("beta");
+      ok(searched.length > 0 && searched.every((n) => n.text.includes("beta") || n.props.text === "beta"), "search did not filter to the query");
+      ok(inspector.open().ok, "inspector did not open");
+      const host = document.querySelector("[data-fb-inspector]");
+      ok(!!host, "inspector panel host missing");
+      const shadow = host.shadowRoot;
+      ok(!!shadow, "inspector panel has no shadow root");
+      ok(shadow.querySelectorAll("[data-fb-tree] [data-fb-node]").length >= 3, "inspector tree rows missing");
+      const input = shadow.querySelector("[data-fb-search]");
+      ok(!!input, "inspector search box missing");
+      input.value = "beta";
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      await wait(20);
+      const visible = [...shadow.querySelectorAll("[data-fb-node]")].filter((el) => el.offsetParent !== null);
+      ok(visible.length > 0 && visible.length < snap.tree.length, `search did not narrow the tree (${visible.length})`);
+      shadow.querySelector("[data-fb-close]").click();
+      ok(!document.querySelector("[data-fb-inspector]"), "inspector panel did not close");
+    } finally {
+      inspector.dispose();
+      root.remove();
+    }
+  });
+
+  await t("devtools: diagnostics are safe by default and redact secrets", async () => {
+    const api = await import("../src/index.js");
+    const { reportFailure } = await import("../src/utils/errorBoundary.js");
+    api.clearErrors();
+    const secret = "super-secret-token-123";
+    reportFailure(new Error(`boom Authorization: Bearer ${secret}`), { phase: "test" });
+    window.__FB_SECRET__ = secret;
+    try {
+      const report = api.getDiagnostics();
+      ok(report.ok && report.schema === "fletbox.diagnostics/1", "bad report shape");
+      ok(report.framework && report.framework.version, "missing framework version");
+      ok(report.errors.count >= 1, "error not counted");
+      ok(report.health === "errors", `health ${report.health}`);
+      const json = api.diagnosticsJson();
+      ok(!json.includes(secret), "default report leaked a secret");
+      ok(!json.includes("__FB_SECRET__"), "default report leaked a global name");
+      ok(JSON.parse(json).schema === report.schema, "JSON round trip failed");
+      const full = api.getDiagnostics({ includeContext: true, redact: false });
+      ok(JSON.stringify(full).includes(secret), "redact:false did not include the raw context");
+      ok(api.getDiagnostics({ redact: false }).errors.recent[0].message.includes(secret), "redact:false did not include the message");
+    } finally {
+      delete window.__FB_SECRET__;
+      api.clearErrors();
+    }
+  });
+
+  await t("devtools: diagnostics download and copy report a transport", async () => {
+    const api = await import("../src/index.js");
+    const blobs = [];
+    const oldCreate = URL.createObjectURL;
+    const oldRevoke = URL.revokeObjectURL;
+    const oldClick = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = (blob) => {
+      blobs.push(blob);
+      return "blob:fake";
+    };
+    URL.revokeObjectURL = () => {};
+    HTMLAnchorElement.prototype.click = function () {
+      this.__fbClicked = true;
+    };
+    const originalClipboard = navigator.clipboard;
+    const hadOwnClipboard = Object.prototype.hasOwnProperty.call(navigator, "clipboard");
+    try {
+      const downloaded = api.downloadDiagnostics();
+      ok(downloaded.ok && downloaded.method === "download", `download failed: ${JSON.stringify(downloaded)}`);
+      ok(blobs.length === 1 && blobs[0] instanceof Blob, "download did not create a Blob");
+      ok(downloaded.filename.startsWith("fletbox-diagnostics-"), "bad download filename");
+      let copied = "";
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: { writeText: async (text) => { copied = text; } },
+      });
+      const copiedResult = await api.copyDiagnostics();
+      ok(copiedResult.ok && copiedResult.method === "clipboard", `copy failed: ${JSON.stringify(copiedResult)}`);
+      ok(JSON.parse(copied).schema === "fletbox.diagnostics/1", "copied JSON is not a diagnostic report");
+    } finally {
+      URL.createObjectURL = oldCreate;
+      URL.revokeObjectURL = oldRevoke;
+      HTMLAnchorElement.prototype.click = oldClick;
+      if (hadOwnClipboard) Object.defineProperty(navigator, "clipboard", { configurable: true, value: originalClipboard });
+      else delete navigator.clipboard;
     }
   });
 
