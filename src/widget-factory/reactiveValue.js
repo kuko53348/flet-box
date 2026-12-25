@@ -52,6 +52,35 @@ let structuralKeys = new Set();
 let passKeys = null;
 
 /**
+ * The active derived-value dependency collector, or `null`.
+ *
+ * While a derived value evaluates, every state reactive or live value it reads
+ * reports itself here so the derived can subscribe to exactly what it consumed.
+ * A read inside this collector is not a structural component read: the derived
+ * owns it.
+ */
+let activeTracker = null;
+
+/**
+ * Runs `fn` with a fresh dependency tracker and returns its result. Nested
+ * evaluations stack: an outer derived that reads another derived subscribes to
+ * that derived as one live dependency, not to its internal state keys.
+ *
+ * @param {(dep: { key?: string, live?: Function }) => void} tracker
+ * @param {() => *} fn
+ * @returns {*}
+ */
+export const withDependencyTracking = (tracker, fn) => {
+  const previous = activeTracker;
+  activeTracker = typeof tracker === "function" ? tracker : null;
+  try {
+    return fn();
+  } finally {
+    activeTracker = previous;
+  }
+};
+
+/**
  * The app's structural render callback, installed by `setGlobalRender`.
  * A live value outside the state store (i18n, derived values) needs the same
  * structural path: read inside a computation, it asks the app to re-render.
@@ -168,7 +197,8 @@ export const resolveReactive = (val) => {
 export const createReactiveValue = (read, key) => {
   const live = () => {
     const value = read();
-    if (!resolving && passKeys) passKeys.add(key);
+    if (activeTracker) activeTracker({ key });
+    else if (!resolving && passKeys) passKeys.add(key);
     return value;
   };
   live._isReactive = true;
@@ -204,7 +234,8 @@ export const createReactiveValue = (read, key) => {
 export const createLiveValue = (read, subscribe, key) => {
   const live = () => {
     const value = read();
-    if (!resolving && passKeys && key) passKeys.add(key);
+    if (activeTracker) activeTracker({ live, key });
+    else if (!resolving && passKeys && key) passKeys.add(key);
     return value;
   };
   live._isReactive = true;
@@ -239,4 +270,5 @@ export default {
   endRenderPass,
   setStructuralRefresh,
   requestStructuralRefresh,
+  withDependencyTracking,
 };

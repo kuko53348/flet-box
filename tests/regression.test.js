@@ -17697,6 +17697,152 @@ async function run() {
     root.remove();
   });
 
+  // ---------------------------------------------------- production batch 408
+  await t("computed: a derived prop updates surgically on its dependencies only", async() => {
+    const { computed, clearComputed } = await import("../src/tools/computed.js");
+    clearComputed();
+    const [price, setPrice] = useState("computed-price", 10);
+    const [qty, setQty] = useState("computed-qty", 2);
+    const [other, setOther] = useState("computed-other", 0);
+    let runs = 0;
+    let renders = 0;
+    const total = computed("computed-total", () => {
+      runs++;
+      return price.valueOf() * qty.valueOf();
+    });
+    const root = document.createElement("div");
+    root.id = "computed-live-root";
+    document.body.appendChild(root);
+    const App = () => {
+      renders++;
+      return W.Column({
+        children: [
+          W.Text({ id: "computed-price", text: price }),
+          W.Text({ id: "computed-total", text: total }),
+          W.Text({ id: "computed-other", text: other }),
+        ],
+      });
+    };
+    const app = runApp(App, "computed-live-root");
+    await wait(80);
+    try {
+      const priceNode = root.querySelector("#computed-price");
+      const totalNode = root.querySelector("#computed-total");
+      const otherNode = root.querySelector("#computed-other");
+      ok(priceNode && totalNode && otherNode, "the computed screen did not build");
+      ok(totalNode.textContent === "20", `initial total "${totalNode.textContent}"`);
+      const initialRenders = renders;
+      const initialRuns = runs;
+
+      setQty(3);
+      await wait(30);
+      ok(totalNode.textContent === "30", `after qty total "${totalNode.textContent}"`);
+      ok(root.querySelector("#computed-total") === totalNode, "the derived widget was replaced");
+      ok(renders === initialRenders, `the app re-rendered ${renders - initialRenders} time(s) for a derived prop`);
+      ok(runs === initialRuns + 1, `the compute ran ${runs - initialRuns} time(s) for one dependency change`);
+
+      setPrice(7);
+      await wait(30);
+      ok(totalNode.textContent === "21", `after price total "${totalNode.textContent}"`);
+      ok(otherNode.textContent === "0", "the unrelated prop changed");
+      ok(renders === initialRenders, "the app re-rendered on a derived dependency change");
+
+      const runsAfterDeps = runs;
+      setOther(1);
+      await wait(30);
+      ok(otherNode.textContent === "1", `the unrelated prop stayed "${otherNode.textContent}"`);
+      ok(runs === runsAfterDeps, `the compute ran ${runs - runsAfterDeps} time(s) for an unrelated key`);
+      ok(renders === initialRenders, "the app re-rendered for unrelated state");
+    } finally {
+      app?.destroy?.();
+      root.remove();
+      clearComputed();
+    }
+  });
+
+  await t("computed: equal derived results are memoized and notify nobody", async() => {
+    const { computed, clearComputed } = await import("../src/tools/computed.js");
+    clearComputed();
+    const [n, setN] = useState("computed-parity-n", 1);
+    let runs = 0;
+    const parity = computed("computed-parity", () => {
+      runs++;
+      return n.valueOf() % 2 === 0 ? "even" : "odd";
+    });
+    const el = mount(WidgetFactory({ text: parity }));
+    try {
+      ok(el.textContent === "odd", `initial "${el.textContent}"`);
+      let updates = 0;
+      const originalUpdate = el.update;
+      el.update = (...args) => {
+        updates++;
+        return originalUpdate(...args);
+      };
+      const runsBefore = runs;
+      setN(3);
+      ok(el.textContent === "odd", `after same parity "${el.textContent}"`);
+      ok(updates === 0, `an equal derived value updated the widget ${updates} time(s)`);
+      ok(runs === runsBefore + 1, `the memo check did not evaluate once (runs=${runs - runsBefore})`);
+      setN(4);
+      ok(el.textContent === "even", `after parity flipped "${el.textContent}"`);
+      ok(updates === 1, `the changed derived value updated ${updates} time(s), expected 1`);
+
+      const runsBeforeClear = runs;
+      clearComputed();
+      setN(6);
+      ok(runs === runsBeforeClear, "clearComputed did not release the dependency subscription");
+    } finally {
+      el.remove();
+      clearComputed();
+    }
+  });
+
+  await t("computed: chained derived values follow their own dependencies", async() => {
+    const { computed, clearComputed } = await import("../src/tools/computed.js");
+    clearComputed();
+    const [base, setBase] = useState("computed-chain-base", 2);
+    const doubled = computed("computed-chain-doubled", () => base.valueOf() * 2);
+    const plusOne = computed("computed-chain-plus", () => doubled.valueOf() + 1);
+    const el = mount(WidgetFactory({ text: plusOne }));
+    try {
+      ok(el.textContent === "5", `initial chain "${el.textContent}"`);
+      setBase(6);
+      ok(el.textContent === "13", `after base changed, chain "${el.textContent}"`);
+    } finally {
+      el.remove();
+      clearComputed();
+    }
+  });
+
+  await t("computed: a structural template read re-renders the app once on change", async() => {
+    const { computed, clearComputed } = await import("../src/tools/computed.js");
+    clearComputed();
+    const [count, setCount] = useState("computed-structural-count", 1);
+    let renders = 0;
+    const label = computed("computed-structural-label", () => `Count: ${count.valueOf()}`);
+    const root = document.createElement("div");
+    root.id = "computed-structural-root";
+    document.body.appendChild(root);
+    const App = () => {
+      renders++;
+      return W.Text({ text: `${label}` });
+    };
+    const app = runApp(App, "computed-structural-root");
+    await wait(80);
+    try {
+      ok(root.textContent === "Count: 1", `initial structural "${root.textContent}"`);
+      const before = renders;
+      setCount(2);
+      await wait(80);
+      ok(root.textContent === "Count: 2", `after change structural "${root.textContent}"`);
+      ok(renders === before + 1, `expected one app render, got ${renders - before}`);
+    } finally {
+      app?.destroy?.();
+      root.remove();
+      clearComputed();
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

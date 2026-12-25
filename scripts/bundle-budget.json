@@ -1,8 +1,8 @@
 {
   "framework": {
-    "raw": 807795,
-    "gzip": 253477,
-    "brotli": 209616,
+    "raw": 809531,
+    "gzip": 254040,
+    "brotli": 210218,
     "modules": {
       "src/widget-factory/translateProps.js": 55824,
       "src/widgets/Markdown.js": 23404,
@@ -18,7 +18,7 @@
       "src/navigations/Scaffold.js": 10822,
       "src/widgets/CircularChart.js": 10611,
       "src/widgets/Menu.js": 10225,
-      "src/index.js": 9408,
+      "src/index.js": 9445,
       "src/navigations/Router.js": 9267,
       "src/tools/device.js": 8836,
       "src/widgets/Modal.js": 8612,
@@ -148,6 +148,7 @@
       "src/widgets/IconButton.js": 1599,
       "src/widgets/Hero.js": 1594,
       "src/widgets/TagInput.js": 1590,
+      "src/tools/computed.js": 1571,
       "src/tools/web.js": 1552,
       "src/widget-factory/tools.js": 1537,
       "src/widgets/MiniBars.js": 1521,
@@ -168,12 +169,12 @@
       "src/tools/breakpoints.js": 1258,
       "src/widgets/AlertDialog.js": 1246,
       "src/tools/transform.js": 1220,
+      "src/widget-factory/reactiveValue.js": 1215,
       "src/widgets/ColorPicker.js": 1202,
       "src/tools/statusBar.js": 1189,
       "src/widgets/AvatarGroup.js": 1136,
       "src/widgets/KeyboardListener.js": 1124,
       "src/utils/uiPrefs.js": 1121,
-      "src/widget-factory/reactiveValue.js": 1087,
       "src/widgets/Breadcrumb.js": 1077,
       "src/utils/focusRing.js": 1057,
       "src/widgets/Stack.js": 1031,
@@ -274,8 +275,8 @@
     }
   },
   "demo": {
-    "raw": 189347,
+    "raw": 189351,
     "gzip": 54395,
-    "brotli": 47019
+    "brotli": 46960
   }
 }

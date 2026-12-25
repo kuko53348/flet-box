@@ -30,8 +30,16 @@ Each batch follows the same loop: guard red first → implement → run the gate
   `npm test` exit 0; bundle baseline accepted (+1,325 B).
 
 ### Batch 408 — Derived state and surgical rendering
-- [ ] Computed/derived state bindings with dependency tracking and memoization to avoid whole-app renders.
-- [ ] Guard: derived value updates only dependent widgets and does not re-render the app when bound directly.
+- [x] Computed state bindings with automatic dependency tracking and memoization:
+  `computed(key, compute)` collects state keys and nested live values read inside
+  `compute`, re-subscribes when a branch changes, recomputes once per dependency
+  change and only notifies on an `Object.is` change; `clearComputed(key)` disposes.
+  Reuses the live-value binding and structural-refresh protocol from batch 407.
+- [x] Guard: derived value updates only dependent widgets and does not re-render the app
+  when bound directly; equal results notify nobody; chained derived values follow their
+  dependencies; structural reads re-render once.
+  - Evidence: red first `693 OK · 4 FALLOS` → regression `697 OK`; full browser `1537 OK · 0 fallos`;
+  `npm test` exit 0 (helper/skill count updated to 183); bundle baseline accepted (+1,736 B framework).
 
 ### Batch 409 — Bundle scale and lazy routes
 - [ ] Subpath exports / explicit side-effect metadata and route-level lazy loading without breaking OTA single-bundle builds.

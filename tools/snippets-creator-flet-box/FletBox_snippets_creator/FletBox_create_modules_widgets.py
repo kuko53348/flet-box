@@ -249,11 +249,17 @@ export const MyGallery = ({ items = generateImages(), onPress }) => {
     # exports for real, so `npm test` fails if the API changes.
     # =========================================================================
 
-    'createModule.state': '''import { useState, useWatchState, createStore, debounce, throttle, onAfterRender, Column, Text, Button } from 'flet-box';
+    'createModule.state': '''import { useState, useWatchState, computed, clearComputed, createStore, debounce, throttle, onAfterRender, Column, Text, Button } from 'flet-box';
 
 // useState() saves the key in RamStore, so it survives re-renders.
 const [count, setCount, onCount] = useState('counter', 0);
 const label = Text({ text: '0' });
+
+// computed() derives a value from state and patches only the widgets bound to it.
+const doubled = computed('counter-doubled', () => count.valueOf() * 2);
+const doubleLabel = Text({ text: doubled });
+// clearComputed() releases its subscriptions when the feature is torn down.
+clearComputed('counter-doubled');
 
 // Pasando el widget y el nombre del prop, el label se actualiza solo.
 useState('counter', 0, label, 'text');

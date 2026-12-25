@@ -577,6 +577,16 @@ declare module 'flet-box' {
     callback: (newValue: T, oldValue: T) => void
   ): () => void;
 
+  /**
+   * A keyed derived value with automatic dependency tracking. It reads state
+   * reactives or other live values, recomputes when one changes, and notifies
+   * bound widgets only when its result changes (Object.is). Pass it into a
+   * prop for a surgical update, or coerce it in a template for one app render.
+   */
+  export function computed<T>(key: string, compute: () => T): T;
+  /** Drops one computed value, or every one when the key is omitted. */
+  export function clearComputed(key?: string): void;
+
   export interface Store<S extends Record<string, any> = Record<string, any>> {
     /** The whole current state (a copy of the live object). */
     get(): S;

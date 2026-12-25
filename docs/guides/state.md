@@ -97,6 +97,34 @@ new elements**, discarding the old ones. That is why passing the value straight 
 is worth the small change in style. See
 [Reactivity in FletBox](../tools/reactivity.md) for the full decision rule.
 
+## Derived values with `computed`
+
+`computed(key, compute)` derives a value from state without re-running the app. It reads
+state reactives (or other live values) inside `compute`, subscribes to exactly what it
+read, and recomputes when one of those changes:
+
+```javascript
+import { computed, useState, Text, Row } from "flet-box";
+
+const [price, setPrice] = useState("price", 10);
+const [qty, setQty] = useState("qty", 2);
+const total = computed("cart-total", () => price.valueOf() * qty.valueOf());
+
+Row({ children: [Text({ text: total }), Text({ text: price })] });
+setQty(3); // total becomes 30; only the Text bound to `total` is patched
+```
+
+- The first compute runs once to collect dependencies. Conditional reads stay on the branch
+  they took: a dependency the branch no longer reads is released.
+- The result is memoized with `Object.is`; a recomputation that yields the same value
+  notifies nobody.
+- A derived value can feed another `computed`; the outer one subscribes to the inner one
+  and changes there only recompute what depends on it.
+- Pass it straight into a prop for a surgical update. Coercing it inside a component
+  (`Count: ${total}`) marks it structural, so that case re-renders the app once.
+- Keys are global and the first compute registered for a key wins. `clearComputed(key)`
+  (or `clearComputed()`) releases its subscriptions when the feature goes away.
+
 ## Set a direct value
 
 ```javascript

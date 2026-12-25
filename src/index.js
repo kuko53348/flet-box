@@ -187,6 +187,8 @@ export {
   useState,
   useWatchState,
   getState,
+  computed,
+  clearComputed,
   memo,
   memoWithKey,
   clearMemo,

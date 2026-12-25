@@ -140,6 +140,7 @@ export {
 export { transform } from "./transform.js";
 export { transition } from "./transition.js";
 export { useState, useWatchState, getState } from "./useState.js";
+export { computed, clearComputed } from "./computed.js";
 export { uuid, shortId, numericId, timestampId } from "./uuid.js";
 export { dict, emptyDict, fromJSON, fromEntries, Dict } from "./dict.js";
 export { ref } from "./ref.js";
