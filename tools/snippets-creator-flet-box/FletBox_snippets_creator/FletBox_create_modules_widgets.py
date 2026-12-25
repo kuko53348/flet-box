@@ -286,7 +286,7 @@ export const Counter = () => Column({
     children: [label, Button({ text: '+1', onPress: () => setCount(count + 1) })]
 });''',
 
-    'createModule.router': '''import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe, lazyRoute, Text } from 'flet-box';
+    'createModule.router': '''import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe, lazyRoute, setDocumentMeta, Text } from 'flet-box';
 
 const ReportsScreen = () => Text({ text: 'Reportes' });
 
@@ -294,8 +294,13 @@ const routes = {
     '/': HomeScreen,
     '/users/:id': UserScreen,
     // La ruta lazy carga su modulo recien al visitarla y lo cachea.
-    '/reports': lazyRoute(() => Promise.resolve({ default: ReportsScreen }))
+    '/reports': lazyRoute(() => Promise.resolve({ default: ReportsScreen }), {
+        meta: { title: 'Reportes', description: 'Informe mensual' }
+    })
 };
+
+// El titulo, idioma y tags sociales de la pagina actual; sin campo vuelve al inicio.
+setDocumentMeta({ title: 'Reportes', lang: 'es-CL', locale: 'es-CL' });
 
 // `base` fija el prefijo de despliegue cuando la app se sirve desde un subpath.
 initRouter(routes, window.location.pathname, { base: '/my-app' });

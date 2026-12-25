@@ -19,6 +19,7 @@ import { fileURLToPath } from "url";
 import { c, banner, gradient, section } from "../utils/colors.js";
 import { buildBundleConfig, collectAssets, getGitRemoteUrl, resolveAssetPatterns, absoluteShareTags, declaredUpdateUrl, isPlaceholderUpdateUrl, sha256 } from "../utils/bundleConfig.js";
 import { normaliseManifest, writeSpaFallback } from "../utils/pwaShell.js";
+import { readSeoConfig, writePrerenderedRoutes } from "../utils/seo.js";
 import { INITIAL_VERSION, incrementVersion, isValidVersion } from "../utils/version.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -515,6 +516,36 @@ export const createBundle = async(targetArg) => {
       fs.writeFileSync(shareIndex, stamped);
       console.log(c("green", `✅ share card → absolute images at ${bundleConfig.update.url}`));
     }
+  }
+
+  // ---- Static SEO boundary -------------------------------------------------
+  // Crawlers read the HTML before the bundle runs. The shell already carries
+  // the app's metadata; `seo.prerender` adds per-route pages with their own
+  // title/description/locale/canonical and a plain-text fallback in #root,
+  // plus a sitemap when the site URL is known. Route pages keep relative
+  // asset URLs working on a deep link through a depth-relative <base>.
+  const seoConfig = readSeoConfig(projectRoot);
+  const seoResult = writePrerenderedRoutes(targetDir, {
+    routes: seoConfig.routes,
+    siteUrl: bundleConfig.update?.url || null,
+    lang: seoConfig.lang,
+    locale: seoConfig.locale,
+  });
+  if (seoResult.pages.length) {
+    console.log(
+      c(
+        "green",
+        `✅ SEO → ${seoResult.pages.length} prerendered route page(s)${seoResult.sitemap ? " + sitemap.xml" : ""}`,
+      ),
+    );
+  }
+  if (seoResult.skipped.length) {
+    console.log(
+      c(
+        "yellow",
+        `⚠️  SEO → ${seoResult.skipped.length} route(s) skipped (unsafe path or duplicate)`,
+      ),
+    );
   }
 
   // ---- Installable, deep-linkable output ----------------------------------

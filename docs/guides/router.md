@@ -360,6 +360,28 @@ reduce startup work and parse cost without changing the bundle layout. Use
 `flet-box/widgets`, `flet-box/tools`, `flet-box/navigations` and the other
 subpath entries when only one layer of the framework is needed.
 
+## Route metadata
+
+A route config can carry `meta` (`title`, `description`, `lang`, `locale`,
+`canonical`, `image`). When the route is current, the shell applies it with
+`setDocumentMeta()`, and a route without it restores the boot baseline so the
+previous screen's title never leaks into the next page. The same helper is
+available directly outside the router:
+
+```javascript
+import { setDocumentMeta } from "flet-box";
+
+setDocumentMeta({
+  title: "Pricing",
+  description: "Plans and pricing",
+  lang: "es-CL",
+  locale: "es_CL",
+});
+```
+
+Static metadata in the shell and per-route prerendered pages for crawlers are
+covered in [SEO and prerendered public routes](seo.md).
+
 ## Unknown routes
 
 If the initial URL is not found, the router redirects to the first configured route. You can also define a `*` or `/404` route for navigation attempts that do not exist.

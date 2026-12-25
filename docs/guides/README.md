@@ -38,6 +38,7 @@ This directory is the **conceptual index** of FletBox: how to build apps, set up
 
 ## Appendices (Advanced — for shipping)
 
+- **[SEO and prerendered public routes](seo.md)** — static shell metadata, per-route prerender, sitemap, locale and deep-link fallback.
 - **[Minify and protect a FletBox build](minification-and-protection.md)** — smaller production bundles and code protection.
 - **[Build FletBox for mobile and other platforms](mobile-and-platforms.md)** — package the same frontend for web, PWA, Android (Capacitor), and iOS.
 - **[Compatibility and support](compatibility.md)** — what FletBox ships in, and the platform matrix.

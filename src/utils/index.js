@@ -78,6 +78,7 @@ export {
 } from "./visualEffects.js";
 export { default as stackPosition } from "./stackPosition.js";
 export { toREM, setBaseFontSize, toPX, getBaseFontSize } from "./units.js";
+export { setDocumentMeta } from "./documentMeta.js";
 export { addNavigation } from "./navigation.js";
 export { stopWebRefresh } from "./stopWebRefresh.js";
 export { TextInputValidator } from "./TextInputValidator.js";

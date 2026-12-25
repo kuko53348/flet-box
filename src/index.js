@@ -263,6 +263,7 @@ export {
   setBaseFontSize,
   toPX,
   getBaseFontSize,
+  setDocumentMeta,
   addNavigation,
   stopWebRefresh,
   ThemeProvider,

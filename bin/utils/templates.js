@@ -18,8 +18,30 @@ export const SHELL_BRAND = "#18181b";
 /** `SHELL_BRAND` as the channels the icon and splash scripts composite with. */
 export const SHELL_BRAND_RGB = { r: 24, g: 24, b: 27 };
 
-export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
-<html lang="en">
+/** Escapes a value for an HTML text node or a double-quoted attribute. */
+const escapeHtmlAttr = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+export const indexHtml = (appName = "FletBox App", options = {}) => {
+  const lang = options.lang ?? "en";
+  const locale = options.locale ?? "en_US";
+  const description = options.description ?? `${appName} built with Flet-Box.`;
+  const keywords =
+    options.keywords ??
+    "fletbox, framework, ui, javascript, animations, gradients";
+  const author = options.author ?? "Your name";
+  const themeColor = options.themeColor ?? SHELL_BRAND;
+  const escapedName = escapeHtmlAttr(appName);
+  const escapedDescription = escapeHtmlAttr(description);
+  const escapedLang = escapeHtmlAttr(lang);
+  const escapedLocale = escapeHtmlAttr(locale);
+  return `<!DOCTYPE html>
+<html lang="${escapedLang}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
@@ -32,24 +54,26 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
          apple-touch-icon it puts a page screenshot there instead of the brand. -->
     <link rel="apple-touch-icon" href="./src/assets/icon-192.png">
 
-    <title>${appName}</title>
-    <meta name="description" content="${appName} built with Flet-Box.">
-    <meta name="keywords" content="fletbox, framework, ui, javascript, animations, gradients">
-    <meta name="author" content="Your name">
+    <title>${escapedName}</title>
+    <meta name="description" content="${escapedDescription}">
+    <meta name="keywords" content="${escapeHtmlAttr(keywords)}">
+    <meta name="author" content="${escapeHtmlAttr(author)}">
+    <meta name="robots" content="index,follow">
 
-    <meta property="og:title" content="${appName}">
-    <meta property="og:description" content="${appName} built with Flet-Box.">
+    <meta property="og:title" content="${escapedName}">
+    <meta property="og:description" content="${escapedDescription}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="./">
+    <meta property="og:locale" content="${escapedLocale}">
     <meta property="og:image" content="./src/assets/icon-512.png">
-    <meta property="og:image:alt" content="${appName}">
+    <meta property="og:image:alt" content="${escapedName}">
 
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="${appName}">
-    <meta name="twitter:description" content="${appName} built with Flet-Box.">
+    <meta name="twitter:title" content="${escapedName}">
+    <meta name="twitter:description" content="${escapedDescription}">
     <meta name="twitter:url" content="./">
     <meta name="twitter:image" content="./src/assets/icon-512.png">
-    <meta name="twitter:image:alt" content="${appName}">
+    <meta name="twitter:image:alt" content="${escapedName}">
 
     <!-- The share tags stay relative on purpose: this one file runs on :8000,
          through a tunnel and on Pages. 'flet-box build' rewrites og:image,
@@ -58,7 +82,7 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
          a relative path the way a browser does. Replace the icon with a real
          cover if you have one: a square icon is what a 'summary' card expects. -->
 
-    <meta name="theme-color" content="${SHELL_BRAND}">
+    <meta name="theme-color" content="${escapeHtmlAttr(themeColor)}">
 
     <!-- ============================================================
          GOOGLE ADSENSE (optional — disabled by default)
@@ -111,7 +135,7 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
     <script type="module" src="src/app.js"></script>
 </body>
 </html>`;
-
+};
 
 export const rootScreenJs = () => `// screens/RootScreen.js
 // The welcome screen. It is also a reference implementation of the app's own
@@ -3559,6 +3583,11 @@ export const fletboxConfig = (url = OTA_PLACEHOLDER_URL) => `${JSON.stringify(
       minNativeVersion: "0.0.0",
       notes: "",
       assets: PROJECT_ASSET_PATTERNS,
+    },
+    seo: {
+      lang: "en",
+      locale: "en_US",
+      prerender: [],
     },
   },
   null,

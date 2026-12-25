@@ -17921,6 +17921,99 @@ async function run() {
     }
   });
 
+  // ---------------------------------------------------- production batch 410
+  await t("document meta: writes title, lang, social and canonical tags, then restores the baseline", async () => {
+    const { setDocumentMeta } = await import("../src/utils/documentMeta.js");
+    ok(typeof setDocumentMeta === "function", "setDocumentMeta export is missing");
+    const meta = (attr, key) => document.querySelector(`meta[${attr}="${key}"]`);
+    const before = {
+      title: document.title,
+      lang: document.documentElement.getAttribute("lang"),
+      description: meta("name", "description")?.getAttribute("content") ?? null,
+      ogUrl: meta("property", "og:url")?.getAttribute("content") ?? null,
+      canonical: document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? null,
+    };
+    try {
+      setDocumentMeta({
+        title: 'Pricing "Pro"',
+        description: "Plans <today>",
+        lang: "es-CL",
+        locale: "es-CL",
+        canonical: "https://example.com/app/pricing",
+        image: "https://example.com/app/cover.png",
+      });
+      ok(document.title === 'Pricing "Pro"', `title: ${document.title}`);
+      ok(document.documentElement.getAttribute("lang") === "es-CL", `lang: ${document.documentElement.getAttribute("lang")}`);
+      ok(meta("name", "description")?.getAttribute("content") === "Plans <today>", `description: ${meta("name", "description")?.getAttribute("content")}`);
+      ok(meta("property", "og:title")?.getAttribute("content") === 'Pricing "Pro"', `og:title: ${meta("property", "og:title")?.getAttribute("content")}`);
+      ok(meta("property", "og:description")?.getAttribute("content") === "Plans <today>", `og:description: ${meta("property", "og:description")?.getAttribute("content")}`);
+      ok(meta("property", "og:locale")?.getAttribute("content") === "es_CL", `og:locale: ${meta("property", "og:locale")?.getAttribute("content")}`);
+      ok(meta("property", "og:url")?.getAttribute("content") === "https://example.com/app/pricing", "og:url did not follow canonical");
+      ok(meta("property", "og:image")?.getAttribute("content") === "https://example.com/app/cover.png", "og:image was not written");
+      ok(meta("name", "twitter:title")?.getAttribute("content") === 'Pricing "Pro"', "twitter:title did not follow title");
+      ok(meta("name", "twitter:description")?.getAttribute("content") === "Plans <today>", "twitter:description did not follow description");
+      ok(meta("name", "twitter:image")?.getAttribute("content") === "https://example.com/app/cover.png", "twitter:image was not written");
+      ok(document.querySelector('link[rel="canonical"]')?.getAttribute("href") === "https://example.com/app/pricing", "canonical link was not created");
+
+      setDocumentMeta({});
+      ok(document.title === before.title, `baseline title not restored: ${document.title}`);
+      ok((document.documentElement.getAttribute("lang") || null) === (before.lang || null), `baseline lang not restored: ${document.documentElement.getAttribute("lang")}`);
+      ok((meta("name", "description")?.getAttribute("content") ?? null) === before.description, "baseline description not restored");
+      ok((meta("property", "og:url")?.getAttribute("content") ?? null) === before.ogUrl, "baseline og:url not restored");
+      ok((document.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? null) === before.canonical, "baseline canonical not restored");
+    } finally {
+      setDocumentMeta({});
+    }
+  });
+
+  await t("route meta: navigating applies the route's meta and restores the baseline", async () => {
+    const { setDocumentMeta } = await import("../src/utils/documentMeta.js");
+    setDocumentMeta({});
+    const baseline = {
+      title: document.title,
+      lang: document.documentElement.getAttribute("lang"),
+      description: document.querySelector('meta[name="description"]')?.getAttribute("content") ?? null,
+    };
+    const embedded = createRouter({
+      "/": () => W.Text({ text: "meta home" }),
+      "/pricing": {
+        body: () => W.Text({ text: "meta pricing" }),
+        meta: {
+          title: "Pricing",
+          description: "Plans and pricing",
+          lang: "es-CL",
+          locale: "es_CL",
+        },
+      },
+    }, "/");
+    const root = document.createElement("div");
+    root.id = "route-meta-root";
+    document.body.appendChild(root);
+    const shell = Scaffold({ router: embedded });
+    root.appendChild(shell);
+    await wait(60);
+    try {
+      ok(document.title === baseline.title, `home should restore the baseline title, got ${document.title}`);
+      embedded.goTo("/pricing");
+      await wait(40);
+      ok(root.textContent.includes("meta pricing"), `pricing screen did not mount: ${root.textContent}`);
+      ok(document.title === "Pricing", `title after navigation: ${document.title}`);
+      ok(document.querySelector('meta[name="description"]')?.getAttribute("content") === "Plans and pricing", "description after navigation did not follow route meta");
+      ok(document.documentElement.getAttribute("lang") === "es-CL", `lang after navigation: ${document.documentElement.getAttribute("lang")}`);
+      ok(document.querySelector('meta[property="og:locale"]')?.getAttribute("content") === "es_CL", "og:locale did not follow route meta");
+      embedded.goTo("/");
+      await wait(40);
+      ok(document.title === baseline.title, `baseline title not restored on return: ${document.title}`);
+      ok((document.querySelector('meta[name="description"]')?.getAttribute("content") ?? null) === baseline.description, "baseline description not restored on return");
+      ok((document.documentElement.getAttribute("lang") || null) === (baseline.lang || null), "baseline lang not restored on return");
+    } finally {
+      shell.remove();
+      root.remove();
+      embedded.clear();
+      setDocumentMeta({});
+    }
+  });
+
   // ------------------------------------------------------------------ report
   window.__REGRESSION = { pass, fail, total: pass + fail, results };
 

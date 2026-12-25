@@ -5963,6 +5963,32 @@ declare module 'flet-box' {
   export function toPX(value: number | string): string | undefined;
   export function getBaseFontSize(): number;
 
+  /**
+   * Page metadata a route can declare in its `meta` object. The build writes
+   * the same fields statically into prerendered route pages.
+   */
+  export interface DocumentMeta {
+    /** Document title; also fills og:title and twitter:title. */
+    title?: string;
+    /** Meta description; also fills og:description and twitter:description. */
+    description?: string;
+    /** `<html lang>` value, such as "es-CL". */
+    lang?: string;
+    /** Open Graph locale such as "es_CL" (normalised from "es-CL"). */
+    locale?: string;
+    /** Canonical URL; also fills og:url and twitter:url. */
+    canonical?: string;
+    /** Social image URL; fills og:image and twitter:image. */
+    image?: string;
+  }
+  /**
+   * Updates the current page's title, lang, description and social/canonical
+   * tags at runtime. Any field omitted returns to the value the document had
+   * before the first call, so a route without meta never inherits the previous
+   * screen's title.
+   */
+  export function setDocumentMeta(meta?: DocumentMeta): DocumentMeta;
+
   export function capitalize(str: string): string;
   export function capitalizeWords(str: string): string;
   export function lowerCase(str: string): string;

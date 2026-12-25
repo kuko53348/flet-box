@@ -60,6 +60,7 @@ import { slideIn } from "../animations/transitions.js";
  */
 import { toREM } from "../utils/units.js";
 import { watchResize } from "../utils/resizeWatcher.js";
+import { setDocumentMeta } from "../utils/documentMeta.js";
 
 /** The body a lazy route paints while its module is still loading. */
 const lazyLoadingScreen = () => {
@@ -730,6 +731,19 @@ const baseScaffold = (props = {}) => {
       // A keepAlive route is mounted once and then only shown or hidden: its
       // state (fields, scroll inside it, open panels) is the reason to ask.
       const nextPath = routerApi.getCurrentPath();
+      // Per-route document metadata: a route's `meta` updates the title, lang
+      // and social/canonical tags; a route without one restores the boot
+      // baseline instead of inheriting the previous screen's title.
+      if (renderedPath !== nextPath) {
+        setDocumentMeta(
+          routeConfig &&
+            typeof routeConfig === "object" &&
+            routeConfig.meta &&
+            typeof routeConfig.meta === "object"
+            ? routeConfig.meta
+            : {},
+        );
+      }
       // A route that says `reuse` owns its updates: its own bindings patch the
       // widgets they own, so a same-path notify must not throw them away. A
       // repaint (theme) still rebuilds, because the colors are baked at build.

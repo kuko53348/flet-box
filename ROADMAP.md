@@ -59,8 +59,14 @@ Each batch follows the same loop: guard red first → implement → run the gate
   +1,977 B, demo −6,927 B after sideEffects tree-shaking).
 
 ### Batch 410 — SSR/prerender and SEO strategy
-- [ ] Documented and enforced boundary: static prerender/shell metadata for public pages, with a clear guard/fallback for deep links and locale/meta.
-- [ ] Guard: generated public shell contains SEO/meta and deep-link fallback.
+- [x] Documented and enforced boundary: static prerender/shell metadata for public pages, with a clear guard/fallback for deep links and locale/meta.
+  - Shell template escapes app name/metadata (`escapeHtmlAttr`), carries robots, og:locale and `lang`/`locale` options; `fletbox.config.json` gains a `seo` block (`lang`, `locale`, `prerender`).
+  - `bin/utils/seo.js` (`renderSeoShell`, `writePrerenderedRoutes`, `readSeoConfig`, `normalizeRoutePath`) writes per-route `<route>/index.html` with escaped title/description/fallback body, depth-relative `<base>`, canonical/og/twitter URLs, and `sitemap.xml` when the site URL is known; unsafe paths are skipped.
+  - `src/utils/documentMeta.js` (`setDocumentMeta`) is the runtime half: route `meta` applied by `Scaffold.updateBody`, omitted fields restore the boot baseline, SSR/Node no-op. Exported in `src/index.js`/`src/index.d.ts`/`src/utils/index.js`.
+  - Docs: `docs/guides/seo.md` + router guide section; snippet coverage updated + regenerated.
+- [x] Guard: generated public shell contains SEO/meta and deep-link fallback.
+  - `scripts/check-seo-shell.mjs` wired into `npm test`: shell tags/escaping, config seo block, prerendered pages, base rewriting, sitemap, path-traversal rejection, byte-identical 404 fallback, Node no-op for `setDocumentMeta`.
+  - Range guards in `tests/regression.test.js`: red first `699 OK · 2 FALLOS` → `701 OK`; full browser suite `1541 OK · 0 fallos`; `npm test` exit 0; bundle baseline accepted (framework +2,918 B, new `documentMeta.js`).
 
 ### Batch 411 — Security and platform quality
 - [ ] Security guide + CSP/Trusted Types-safe helpers and sanitizer contract; automated guard for escaping surfaces.
