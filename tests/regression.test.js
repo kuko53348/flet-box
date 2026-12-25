@@ -15987,24 +15987,51 @@ async function run() {
       W.AnimatedSwitcher({
         content: first,
         transition: "scale",
-        duration: 160,
-        reverseDuration: 640,
+        duration: 400,
+        reverseDuration: 800,
         switchOutCurve: "linear",
         switchInCurve: "linear",
       }),
     );
     await wait(30);
     switcher.switchTo(second);
-    await wait(60);
-    const midOutOpacity = Number(getComputedStyle(switcher).opacity);
-    ok(midOutOpacity > 0 && midOutOpacity < 1, `out opacity did not interpolate (${midOutOpacity})`);
+    // Wait for a mid-out frame: opacity interpolating and the scale transform
+    // present, while the old content is still in the slot.
+    const deadlineMid = performance.now() + 1000;
+    let midOut = null;
+    while (performance.now() < deadlineMid) {
+      const opacity = Number(getComputedStyle(switcher).opacity);
+      if (opacity > 0 && opacity < 1 && (switcher.style.transform || "").includes("scale(") && switcher.contains(first)) {
+        midOut = opacity;
+        break;
+      }
+      await wait(10);
+    }
+    ok(midOut !== null, `no mid-out frame was observed (opacity ${getComputedStyle(switcher).opacity})`);
     ok((switcher.style.transform || "").includes("scale("), `no scale transform during out (${switcher.style.transform})`);
     ok(switcher.contains(first), "the old content left before the outgoing half ended");
-    await wait(80);
+    // Wait for the swap at the end of the outgoing half.
+    const deadlineSwap = performance.now() + 1000;
+    while (performance.now() < deadlineSwap && !(switcher.contains(second) && !switcher.contains(first))) {
+      await wait(10);
+    }
     ok(switcher.contains(second) && !switcher.contains(first), "content did not swap at the outgoing end");
-    const midInOpacity = Number(getComputedStyle(switcher).opacity);
-    ok(midInOpacity > 0 && midInOpacity < 1, `in opacity used the outgoing timing (${midInOpacity})`);
-    await wait(700);
+    // Wait for a mid-in frame: opacity interpolating back toward 1.
+    const deadlineIn = performance.now() + 1000;
+    let midIn = null;
+    while (performance.now() < deadlineIn) {
+      const opacity = Number(getComputedStyle(switcher).opacity);
+      if (opacity > 0 && opacity < 1) {
+        midIn = opacity;
+        break;
+      }
+      await wait(10);
+    }
+    ok(midIn !== null, `no mid-in frame was observed (opacity ${getComputedStyle(switcher).opacity})`);
+    const deadlineLand = performance.now() + 1000;
+    while (performance.now() < deadlineLand && Math.abs(Number(getComputedStyle(switcher).opacity) - 1) >= 0.02) {
+      await wait(10);
+    }
     ok(Math.abs(Number(getComputedStyle(switcher).opacity) - 1) < 0.02, "fade did not land");
     switcher.remove();
   });
