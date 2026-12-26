@@ -77,7 +77,7 @@ export const Tabs = (props = {}) => {
     // Thickness of the underline indicator, in framework units.
     indicatorWeight = 2,
     // Long strips scroll instead of squeezing every tab.
-    scrollable = false,
+    scrollable = true,
     onChange,
     variant = "underline",
     size = "medium",
@@ -106,6 +106,7 @@ export const Tabs = (props = {}) => {
   let currentIndex = Math.min(Math.max(0, activeIndex | 0), Math.max(0, tabs.length - 1));
   let indicatorMs = Math.max(0, Number(animationDuration) || 0);
   let weight = indicatorWeight;
+  let scrollableProp = scrollable;
   let scrollableOn = Boolean(scrollable);
   const indicatorTransition = () =>
     indicatorMs > 0
@@ -226,6 +227,7 @@ export const Tabs = (props = {}) => {
     if (idx < 0 || idx >= tabs.length || currentIndex === idx) return;
     currentIndex = idx;
     updateActiveTab(idx);
+    revealActive();
     onChange?. (idx);
     if (moveFocus) tabButtonsRef[idx]?.focus();
   };
@@ -584,13 +586,42 @@ export const Tabs = (props = {}) => {
     container.activeIndex = idx;
   };
 
+  // Scroll mode is the default: a long strip scrolls instead of squeezing
+  // every label, and a short strip simply fits. An explicit scrollable
+  // still wins, and `false` opts back into squeezing.
+  const applyScrollMode = () => {
+    if (scrollableProp !== undefined) scrollableOn = Boolean(scrollableProp);
+    if (tabsWrapperRef) {
+      tabsWrapperRef.style.justifyContent = fullWidth && !scrollableOn ? "space-between" : "flex-start";
+      tabsWrapperRef.style.overflowX = scrollableOn ? "auto" : "";
+    }
+    tabButtonsRef.forEach((button) => {
+      button.style.flex = fullWidth && !scrollableOn ? "1" : "0 0 auto";
+    });
+    revealActive();
+  };
+
+  // Keep the active tab inside the scrollport when it changes programmatically
+  // (deep link, state restore) or on resize, without stealing focus.
+  const prefersReduced = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const revealActive = () => {
+    const btn = tabButtonsRef[currentIndex];
+    const wrap = tabsWrapperRef;
+    if (!btn || !wrap) return;
+    const br = btn.getBoundingClientRect();
+    const wr = wrap.getBoundingClientRect();
+    if (br.left < wr.left || br.right > wr.right) {
+      btn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: prefersReduced() ? "auto" : "smooth" });
+    }
+  };
+
   composeUpdate(container, ["animationDuration", "indicatorWeight", "scrollable"], (next) => {
     if (next.scrollable !== undefined) {
-      scrollableOn = Boolean(next.scrollable);
-      if (tabsWrapperRef) tabsWrapperRef.style.overflowX = scrollableOn ? "auto" : "";
-      tabButtonsRef.forEach((button) => {
-        button.style.flex = fullWidth && !scrollableOn ? "1" : "0 0 auto";
-      });
+      scrollableProp = next.scrollable;
+      applyScrollMode();
       updateSliderPosition();
       delete container._originalProps.scrollable;
     }
@@ -608,6 +639,7 @@ export const Tabs = (props = {}) => {
     }
   });
 
+  requestAnimationFrame(() => revealActive());
   return container;
 };
 

@@ -21,12 +21,35 @@ import { animateAsync, stopAnimation } from "../animations/animate.js";
  * @param {number} [props.duration=200] - Total fade time in milliseconds (half out, half in).
  * @returns {HTMLElement} The root, with `switchTo(next)`.
  */
+const TRANSITIONS = new Set(["fade", "scale", "rotation"]);
+
+// Flet names the transition as an enum (`AnimatedSwitcherTransition.SCALE`),
+// so accept the bare word, the enum-shaped string and the snake case alike.
+const transitionMode = (value) => {
+  const last = String(value ?? "fade").trim().toLowerCase().split(/[.\s_-]+/).pop();
+  return TRANSITIONS.has(last) ? last : "fade";
+};
+
+const halfMs = (value) => Math.max(0, Number(value) / 2) || 0;
+
 export const AnimatedSwitcher = (props = {}) => {
-  const { content, duration = 200, ...rest } = props;
+  const {
+    content,
+    duration = 200,
+    reverseDuration,
+    transition,
+    switchInCurve = "easeOut",
+    switchOutCurve = "easeIn",
+    ...rest
+  } = props;
 
   let current = content || null;
   let generation = 0;
-  const half = Math.max(0, Number(duration) / 2) || 0;
+  let mode = transitionMode(transition);
+  let outMs = halfMs(duration);
+  let inMs = halfMs(reverseDuration ?? duration);
+  let outCurve = switchOutCurve;
+  let inCurve = switchInCurve;
 
   const root = WidgetFactory({
     tag: "div",
@@ -35,28 +58,55 @@ export const AnimatedSwitcher = (props = {}) => {
   });
   if (current) root.appendChild(current);
 
+  const outSteps = () => {
+    const steps = [animateAsync(root, "opacity", undefined, 0, outMs, outCurve)];
+    if (mode === "scale") steps.push(animateAsync(root, "scale", undefined, 0.92, outMs, outCurve));
+    if (mode === "rotation") steps.push(animateAsync(root, "rotate", undefined, 90, outMs, outCurve));
+    return steps;
+  };
+
+  const inSteps = () => {
+    const steps = [animateAsync(root, "opacity", undefined, 1, inMs, inCurve)];
+    if (mode === "scale") steps.push(animateAsync(root, "scale", undefined, 1, inMs, inCurve));
+    if (mode === "rotation") steps.push(animateAsync(root, "rotate", undefined, 0, inMs, inCurve));
+    return steps;
+  };
+
   const switchTo = async (next) => {
     if (!next || next === current) return;
     const token = ++generation;
     const previous = current;
     // `from` is read from the widget: a swap that interrupts another one
-    // continues from where the opacity actually is, instead of jumping to 1.
-    await animateAsync(root, "opacity", undefined, 0, half, "easeIn");
+    // continues from where the opacity/transform actually is, instead of
+    // jumping to the start value.
+    await Promise.all(outSteps());
     if (token !== generation) return;
     if (previous && previous.parentNode === root) root.removeChild(previous);
     current = next;
     root.appendChild(next);
-    await animateAsync(root, "opacity", undefined, 1, half, "easeOut");
+    await Promise.all(inSteps());
   };
 
   root.switchTo = switchTo;
   root.getContent = () => current;
 
-  composeUpdate(root, ["content"], (next) => {
-    if (next.content !== undefined) switchTo(next.content);
-  });
+  composeUpdate(
+    root,
+    ["content", "transition", "duration", "reverseDuration", "switchInCurve", "switchOutCurve"],
+    (next) => {
+      if (next.transition !== undefined) mode = transitionMode(next.transition);
+      if (next.duration !== undefined) {
+        outMs = halfMs(next.duration);
+        if (next.reverseDuration === undefined) inMs = halfMs(next.duration);
+      }
+      if (next.reverseDuration !== undefined) inMs = halfMs(next.reverseDuration);
+      if (next.switchOutCurve !== undefined) outCurve = next.switchOutCurve;
+      if (next.switchInCurve !== undefined) inCurve = next.switchInCurve;
+      if (next.content !== undefined) switchTo(next.content);
+    },
+  );
 
-  root.onUnmount(() => stopAnimation(root, "opacity"));
+  root.onUnmount(() => stopAnimation(root));
 
   return root;
 };

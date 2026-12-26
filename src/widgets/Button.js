@@ -9,6 +9,7 @@ import { readableInk } from "../utils/readableInk.js";
 import { Text } from "./Text.js";
 import { Icon } from "./Icon.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { isBreakpointValue, pick, onBreakpointChange } from "../tools/breakpoints.js";
 import { applyEffects } from "../widget-factory/effects.js";
 import { injectKeyframes } from "../utils/styleInjector.js";
 import { markMotionLoop } from "../animations/motion.js";
@@ -27,6 +28,19 @@ import { markMotionLoop } from "../animations/motion.js";
  * control that is still a real target. `medium` and `large` land on 40 and 48;
  * `small` is 32 and is a desktop-density escape hatch, not a touch target.
  */
+// Boolean props accept a boolean or the strings "true"/"false" (state/JSON
+// values often do). `Boolean("false")` is true, which disabled every button
+// whose state came back from storage as a string.
+const asBoolean = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true") return true;
+    if (normalized === "false") return false;
+  }
+  return Boolean(value);
+};
+
 const SIZE_PRESETS = {
   small: { padding: [4, 12], fontSize: 12, gap: 4, iconSize: 16, minHeight: 32 },
   medium: { padding: [8, 16], fontSize: 14, gap: 8, iconSize: 20, minHeight: TAP_MINIMUM },
@@ -44,22 +58,34 @@ function normalizeSpacing(value, defaultPair) {
   return value;
 }
 
-function computeBackground(variant, disabled, bgColor, gradient) {
+function computeBackground(variant, disabled, bgColor, gradient, namesItsOwnFill) {
   if (disabled) return colors.gray100;
   if (variant === "filled") return gradient || bgColor || colors.primary;
+  // Tonal is the brand wash: primaryBg unless the caller named a fill.
+  if (variant === "tonal") return gradient || (namesItsOwnFill ? bgColor : colors.primaryBg);
+  // Destructive is the danger plate; its ink is chosen against it below.
+  if (variant === "destructive") {
+    return gradient || (namesItsOwnFill ? bgColor : colors.dangerPlate);
+  }
   return "transparent";
 }
 
-function computeTextColor(variant, disabled, color, background, inkFromFill) {
+function computeTextColor(variant, disabled, color, background, inkFromFill, explicitColor = false) {
   if (disabled) return colors.textDisabled;
-  if (variant === "filled") {
+  if (variant === "destructive") {
+    if (explicitColor) return color;
+    return readableInk(background, "#ffffff");
+  }
+  if (variant === "filled" || variant === "tonal") {
     // The default `color` is the theme's ink, which is the right answer for a
     // filled button sitting on the default surface. Once the caller names the
     // fill, that ink can be the fill itself (dark on the light theme's primary,
     // near-white on the dark theme's), so the label has to follow the plate.
     if (!inkFromFill) return color;
-    if (background === colors.primary) return colors.onPrimary;
-    if (background === colors.secondary) return colors.onSecondary;
+    if (variant === "filled") {
+      if (background === colors.primary) return colors.onPrimary;
+      if (background === colors.secondary) return colors.onSecondary;
+    }
     return readableInk(background, colors.text);
   }
   return color || background || colors.primary;
@@ -71,7 +97,9 @@ function computeBorder(variant, disabled, color, bgColor, borderColor, namesItsO
     const tint = color || bgColor || colors.primary;
     return `2px solid ${tint}`;
   }
-  if (variant === "text") return "none";
+  if (variant === "text" || variant === "tonal" || variant === "ghost" || variant === "destructive") {
+    return "none";
+  }
   // A filled button whose caller named the fill is a colour decision; a neutral
   // grey ring around it is an edge that belongs to no token and reads as a
   // rendering bug on the deep variants. A button that names no fill lands on
@@ -230,10 +258,10 @@ export const Button = (props = {}) => {
     fontSize,
     borderRadius = 16,
     elevation = null,
-    disabled = false,
+    disabled: disabledProp = false,
     // A press that is in flight: the label stays (it is the accessible name),
     // a ring turns, and the button cannot be pressed again.
-    loading = false,
+    loading: loadingProp = false,
     href,
     target,
     rel,
@@ -243,27 +271,42 @@ export const Button = (props = {}) => {
     ...rest
   } = props;
 
-  const sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
+  let disabled = asBoolean(disabledProp);
+  let loading = asBoolean(loadingProp);
+
+  // size and variant are widget-owned props, so a breakpoint map has to be
+  // resolved here (the factory never sees them). adaptive defaults to true;
+  // with adaptive: false a map is refused and the fallback is used.
+  const adaptiveOn = props.adaptive !== false;
+  const resolveOwned = (raw, fallback) =>
+    isBreakpointValue(raw) ? (adaptiveOn ? pick(raw, fallback) : fallback) : raw;
+  let rawSize = size;
+  let rawVariant = variant;
+  size = resolveOwned(rawSize, "medium");
+  variant = resolveOwned(rawVariant, "filled");
+  let sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
   const isLink = Boolean(href);
   // Depth follows the variant: a text or outlined button is not a surface lifted
   // off the page, and a shadow drawn around a transparent box paints a grey blob
   // where the label should sit alone. An explicit `elevation` still wins.
-  const lifted = elevation === null ? (variant === "filled" ? 2 : 0) : elevation;
+  const lifted =
+    elevation === null ? (variant === "filled" || variant === "destructive" ? 2 : 0) : elevation;
   const shadow = SHADOW_LEVELS[lifted] || SHADOW_LEVELS[0];
 
-  const background = computeBackground(variant, disabled, bgColor, gradient);
-  // `bgColor` above always has a value (the default is the surface), so whether
-  // the caller chose the fill has to be read off the props, not the local.
+  // `bgColor` always has a value (the default is the surface), so whether the
+  // caller chose the fill has to be read off the props, not the local.
   const namesItsOwnFill =
     props.bgColor !== undefined ||
     props.backgroundColor !== undefined ||
     !!gradient;
+  const background = computeBackground(variant, disabled, bgColor, gradient, namesItsOwnFill);
   const textColor = computeTextColor(
     variant,
     disabled,
     color,
     background,
     props.color === undefined && namesItsOwnFill,
+    props.color !== undefined,
   );
   const border = computeBorder(
     variant,
@@ -364,6 +407,26 @@ export const Button = (props = {}) => {
   }
   if (loading) button.setAttribute("aria-busy", "true");
 
+  // A breakpoint map on size or variant repaints the live button when the
+  // window crosses a step. Only widgets that asked for a map subscribe.
+  if (adaptiveOn && (isBreakpointValue(rawSize) || isBreakpointValue(rawVariant))) {
+    const stopOwnedBreakpoints = onBreakpointChange(() => {
+      const nextSize = resolveOwned(rawSize, "medium");
+      const nextVariant = resolveOwned(rawVariant, "filled");
+      let repaint = false;
+      if (nextSize !== size) {
+        applySizePreset(nextSize);
+        repaint = true;
+      }
+      if (nextVariant !== variant) {
+        variant = nextVariant;
+        repaint = true;
+      }
+      if (repaint) rebuildButtonContent();
+    });
+    button.onUnmount(stopOwnedBreakpoints);
+  }
+
   // `text`/`disabled`/`onPress` are owned here: letting them reach the factory
   // root turned update({text}) into a textContent wipe of the whole pill.
   let labelEl = button.querySelector("span:not(.material-icons)");
@@ -383,18 +446,34 @@ export const Button = (props = {}) => {
     labelEl = span;
     return span;
   };
+  /** Applies a resolved size preset to the live button (construction + update + breakpoint). */
+  const applySizePreset = (nextSize) => {
+    size = nextSize;
+    sizePreset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
+    button.style.minHeight = toREM(sizePreset.minHeight);
+    button.style.gap = toREM(sizePreset.gap);
+    button.style.paddingTop = toREM(sizePreset.padding[0]);
+    button.style.paddingBottom = toREM(sizePreset.padding[0]);
+    button.style.paddingLeft = toREM(sizePreset.padding[1]);
+    button.style.paddingRight = toREM(sizePreset.padding[1]);
+    if (labelEl) labelEl.update({ size: fontSize ?? sizePreset.fontSize });
+    button.querySelectorAll(".material-icons").forEach((glyph) => {
+      glyph.style.fontSize = toREM(sizePreset.iconSize);
+    });
+  };
   // variant/icon* are owned too: they used to land as junk attributes while
   // the pill kept its construction plate and glyphs. Rebuilding reuses the
   // same derivation the construction path used, so a live switch paints
   // exactly what building with the new props would have painted.
   const rebuildButtonContent = () => {
-    const background = computeBackground(variant, disabled, bgColor, gradient);
+    const background = computeBackground(variant, disabled, bgColor, gradient, namesItsOwnFill);
     const nextTextColor = computeTextColor(
       variant,
       disabled,
       color,
       background,
       props.color === undefined && namesItsOwnFill,
+      props.color !== undefined,
     );
     const iconElements = buildIconElements(
       resolveIconNames({ icon, iconPosition, iconTop, iconLeft, iconRight, iconBottom }),
@@ -421,7 +500,8 @@ export const Button = (props = {}) => {
     }
     button.style.color = nextTextColor;
     button.style.border = computeBorder(variant, disabled, color, bgColor, rest.borderColor, namesItsOwnFill);
-    const liftedNow = elevation === null ? (variant === "filled" ? 2 : 0) : elevation;
+    const liftedNow =
+      elevation === null ? (variant === "filled" || variant === "destructive" ? 2 : 0) : elevation;
     button.style.boxShadow = SHADOW_LEVELS[liftedNow] || SHADOW_LEVELS[0];
   };
   const BUTTON_OWNED_KEYS = [
@@ -443,7 +523,10 @@ export const Button = (props = {}) => {
       next.iconBottom !== undefined ||
       next.iconPosition !== undefined
     ) {
-      if (next.variant !== undefined) variant = next.variant;
+      if (next.variant !== undefined) {
+        rawVariant = next.variant;
+        variant = resolveOwned(rawVariant, "filled");
+      }
       if (next.icon !== undefined) icon = next.icon;
       if (next.iconLeft !== undefined) iconLeft = next.iconLeft;
       if (next.iconRight !== undefined) iconRight = next.iconRight;
@@ -453,7 +536,7 @@ export const Button = (props = {}) => {
       rebuildButtonContent();
     }
     if (next.loading !== undefined) {
-      loading = Boolean(next.loading);
+      loading = asBoolean(next.loading);
       if (isLink) syncLinkState();
       else button.disabled = Boolean(disabled || loading);
       if (loading) button.setAttribute("aria-busy", "true");
@@ -465,7 +548,7 @@ export const Button = (props = {}) => {
       delete button._originalProps.loading;
     }
     if (next.disabled !== undefined) {
-      disabled = Boolean(next.disabled);
+      disabled = asBoolean(next.disabled);
       if (isLink) syncLinkState();
       else button.disabled = Boolean(disabled || loading);
       button.style.opacity = disabled ? "0.6" : "1";
@@ -478,18 +561,8 @@ export const Button = (props = {}) => {
       delete button._originalProps.disabled;
     }
     if (next.size !== undefined) {
-      size = next.size;
-      const preset = SIZE_PRESETS[size] || SIZE_PRESETS.medium;
-      button.style.minHeight = toREM(preset.minHeight);
-      button.style.gap = toREM(preset.gap);
-      button.style.paddingTop = toREM(preset.padding[0]);
-      button.style.paddingBottom = toREM(preset.padding[0]);
-      button.style.paddingLeft = toREM(preset.padding[1]);
-      button.style.paddingRight = toREM(preset.padding[1]);
-      if (labelEl) labelEl.update({ size: fontSize ?? preset.fontSize });
-      button.querySelectorAll(".material-icons").forEach((glyph) => {
-        glyph.style.fontSize = toREM(preset.iconSize);
-      });
+      rawSize = next.size;
+      applySizePreset(resolveOwned(rawSize, "medium"));
       delete button._originalProps.size;
     }
     if (next.gradient !== undefined) {

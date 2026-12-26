@@ -9,6 +9,7 @@ import { Checkbox } from "./Checkbox.js";
 import { Text } from "./Text.js";
 
 import { toREM } from "../utils/units.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 
 export const DataTable = (props = {}) => {
   let {
@@ -47,7 +48,7 @@ export const DataTable = (props = {}) => {
     sortable = true,
     // States: nothing yet, still arriving, and picking rows.
     loading = false,
-    emptyText = "Sin datos",
+    emptyText = "No data",
     selectable = false,
     selectedRows = [],
     onSelectionChange,
@@ -315,7 +316,18 @@ export const DataTable = (props = {}) => {
       // Row click handler
       if (onRowClick) {
         tr.style.cursor = "pointer";
+        // Keyboard operable: the row is a tab stop and Enter/Space activate it,
+        // so a clickable row is not mouse-only.
+        tr.tabIndex = 0;
+        tr.setAttribute("role", "row");
+        tr.setAttribute("aria-label", `Fila ${(originalIndex >= 0 ? originalIndex : index) + 1}`);
         tr.addEventListener("click", () => onRowClick(row, originalIndex >= 0 ? originalIndex : index));
+        tr.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onRowClick(row, originalIndex >= 0 ? originalIndex : index);
+          }
+        });
       }
 
       if (selectionOn) {
@@ -455,6 +467,34 @@ export const DataTable = (props = {}) => {
     if (next.selectedRows !== undefined) container.setSelected(next.selectedRows);
     if (handlerChanged && !rebuilt) container.updateData(rowList);
   });
+
+  // Below a phone width the table must scroll instead of crushing every
+  // column into a sliver: give it a min-width and let the container's
+  // overflowX auto engage. Desktop keeps the full-width fixed layout.
+  // Applied outside the ResizeObserver callback (next frame) and only when the
+  // mobile/desktop state changes: writing minWidth inside the callback moved
+  // the table height inside the same delivery and Chrome reported a
+  // "ResizeObserver loop completed with undelivered notifications" error.
+  let mobileRaf = 0;
+  let lastMobile = null;
+  const applyMobileTable = () => {
+    if (mobileRaf) cancelAnimationFrame(mobileRaf);
+    mobileRaf = requestAnimationFrame(() => {
+      mobileRaf = 0;
+      const mobile = container.clientWidth > 0 && container.clientWidth < 600;
+      if (mobile === lastMobile) return;
+      lastMobile = mobile;
+      table.style.minWidth = mobile ? toREM(600) : "";
+    });
+  };
+  applyMobileTable();
+  const stopWatchingResize = watchResize(container, applyMobileTable);
+  if (typeof container.onUnmount === "function") {
+    container.onUnmount(() => {
+      if (mobileRaf) cancelAnimationFrame(mobileRaf);
+      stopWatchingResize();
+    });
+  }
 
   return container;
 };

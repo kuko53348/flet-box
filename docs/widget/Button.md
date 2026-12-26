@@ -1,6 +1,6 @@
 # Button
 
-Interactive button with filled, outlined, and text variants, size presets, optional icons, and press feedback.
+Interactive button with filled, tonal, outlined, and text variants, size presets, optional icons, and press feedback.
 
 ## When to use it
 
@@ -24,12 +24,12 @@ const save = Button({
 | --- | --- | --- |
 | `text` | `string` | Visible text content. |
 | `onPress` | `() => void` | Callback fired when the widget is pressed. Alias: `onClick`. |
-| `variant` | `'filled' \| 'outlined' \| 'text'` | Visual variation or style preset. |
+| `variant` | `Adaptive<'filled' \| 'tonal' \| 'outlined' \| 'text' \| 'ghost' \| 'destructive'>` | Visual variation or style preset. |
 | `bgColor` | `Color` | Background color. Alias: `backgroundColor`. |
 | `gradient` | `string` | CSS gradient used as the fill. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `textColor` | `Color` | Color of the button label. |
-| `size` | `'small' \| 'medium' \| 'large'` | Overall size preset or pixel value, depending on the widget. |
+| `size` | `Adaptive<'small' \| 'medium' \| 'large'>` | Overall size preset or pixel value, depending on the widget. |
 | `fullWidth` | `boolean` | Stretches the widget to the full width of its parent. |
 | `borderRadius` | `number \| string` | Rounds the corners of the widget. |
 | `elevation` | `number` | Shadow depth, from 0 to 4. |
@@ -337,6 +337,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -442,7 +449,7 @@ const checkout = Button({
 
 ## Tips
 
-- `variant` defaults to `"filled"`; switch to `"outlined"` or `"text"` for secondary actions.
+- `variant` defaults to `"filled"`; use `"tonal"` for the brand tint (Flet's FilledTonalButton), `"outlined"` / `"text"` / `"ghost"` for quieter actions, and `"destructive"` for a dangerous one.
 - Place icons with `icon` and `iconPosition`, or use the explicit `iconLeft`, `iconRight`, `iconTop`, `iconBottom` props.
 - Setting `disabled` also drops the click handler, not just the styling.
 - With `href` the button is a real link: the browser owns Enter, middle click and "open in a new tab". A disabled or loading link loses its `href`.
@@ -454,6 +461,7 @@ const checkout = Button({
 ## Behavior
 
 - Size presets control padding, font size, and icon size (they apply live through update); `fullWidth` stretches the button to 100%.
+- With adaptive on (the default), `size` and `variant` accept breakpoint maps such as `{ xs: "small", md: "large" }` and repaint live when the window crosses a step.
 - `onPress` receives no arguments and is wired to the native click; `elevation` picks a shadow level.
 - The label is one line. A longer `text` is ellipsized instead of wrapped, so a fixed-height pill keeps its shape and the words never run through the rounded ends; the full string stays the accessible name. A block of copy that needs to wrap belongs in a card or a list tile, not in a button.
 
@@ -468,8 +476,8 @@ const checkout = Button({
 
 ## Continue reading
 
-- **Previous:** [Image](Image.md)
-- **Next:** [Input](Input.md)
+- **Previous:** [Kbd](Kbd.md)
+- **Next:** [Toggle](Toggle.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (1 of 34).
+You are reading **Chapter 2 · Interaction basics** (1 of 36).

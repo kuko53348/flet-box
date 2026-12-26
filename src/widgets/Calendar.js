@@ -253,6 +253,16 @@ export const Calendar = (props = {}) => {
     return Button(base);
   };
 
+  // Roving tabindex: the selected day is the single tab stop; the rest are
+  // reachable with the arrow keys (which move the selection and focus), so a
+  // grid of ~30 buttons is one Tab stop, not thirty.
+  const applyRoving = () => {
+    const iso = selected ? isoOf(selected) : null;
+    root.querySelectorAll("[data-date]").forEach((el) => {
+      el.tabIndex = el.getAttribute("data-date") === iso ? 0 : -1;
+    });
+  };
+
   const render = () => {
     root.setAttribute("aria-label", label || monthTitle());
     const nodes = [];
@@ -288,6 +298,7 @@ export const Calendar = (props = {}) => {
       children: cells,
     }));
     root.replaceChildren(...nodes);
+    applyRoving();
   };
 
   render();

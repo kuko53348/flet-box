@@ -34,6 +34,10 @@ const skills = RadarChart({
 | `levels` | `number` | Concentric grid rings. |
 | `color` | `Color` | Polygon stroke. |
 | `trackColor` | `Color` | Grid and axis ink. |
+| `fillColor` | `Color \| null` | Polygon fill; defaults to `color`. |
+| `fillOpacity` | `number` | Polygon fill alpha, 0..1. Defaults to 0.18. |
+| `strokeWidth` | `number` | Polygon stroke width in framework units. Defaults to 2. |
+| `showPoints` | `boolean` | Draw the vertex dots. Defaults to true. |
 | `showLabels` | `boolean` | Axis labels around the chart. |
 | `labelSize` | `number` | Axis label size in framework units. |
 | `label` | `string \| null` | Accessible name. Without one the chart is decorative. |

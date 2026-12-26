@@ -51,14 +51,15 @@ const linePath = (points, smooth) => {
  *
  * @param {Object} [props]
  * @param {number[]} [props.data] - The series, oldest first.
- * @param {number} [props.width=120] - Drawing width in framework units.
- * @param {number} [props.height=32] - Drawing height in framework units.
+ * @param {number|string} [props.width=120] - Drawing width (framework units or CSS length such as "100%").
+ * @param {number|string} [props.height=32] - Drawing height (framework units or CSS length).
  * @param {import('../index.d.ts').Color} [props.color] - Line color.
  * @param {import('../index.d.ts').Color|null} [props.fillColor=null] - Paints the area under the line.
  * @param {number} [props.lineWidth=2] - Stroke width.
  * @param {boolean} [props.smooth=false] - Join the points with a curve.
  * @param {number} [props.min] - Scale floor; defaults to the series minimum.
  * @param {number} [props.max] - Scale ceiling; defaults to the series maximum.
+ * @param {boolean} [props.showLast=false] - Draws a dot on the latest point.
  * @param {string|null} [props.label=null] - Accessible name; without one the chart is decorative.
  * @returns {HTMLElement}
  */
@@ -73,6 +74,7 @@ export const Sparkline = (props = {}) => {
     smooth = false,
     min,
     max,
+    showLast = false,
     label: labelProp = null,
     ...rest
   } = props;
@@ -80,14 +82,27 @@ export const Sparkline = (props = {}) => {
   let height = heightProp;
   let label = labelProp;
 
-  let current = { data: cleanSeries(data), color, fillColor, lineWidth, smooth, min, max };
+  let current = { data: cleanSeries(data), color, fillColor, lineWidth, smooth, min, max, showLast: Boolean(showLast) };
 
+  // A fluid width belongs to the root, not only to the <svg>: an inline-flex
+  // box with no width of its own shrink-wraps its child, so a child's
+  // width: 100% resolved against the intrinsic 120px instead of the parent.
+  const isFluidWidth = (value) =>
+    typeof value === "string" && /%|vw|calc|fit-content/.test(value);
+  const sizeValue = (value, fallback) =>
+    typeof value === "number" && value > 0
+      ? value
+      : typeof value === "string" && value.trim()
+        ? value.trim()
+        : fallback;
   const root = WidgetFactory({
     tag: "div",
     widgetName: "Sparkline",
-    display: "inline-flex",
+    display: isFluidWidth(width) ? "flex" : "inline-flex",
     alignItems: "center",
     lineHeight: 0,
+    width: sizeValue(width, 120),
+    height: sizeValue(height, 32),
     ...rest,
   });
 
@@ -115,8 +130,17 @@ export const Sparkline = (props = {}) => {
     iw = typeof width === "number" && width > 0 ? width : iw;
     ih = typeof height === "number" && height > 0 ? height : ih;
     svg.setAttribute("viewBox", `0 0 ${iw} ${ih}`);
-    svg.style.width = typeof width === "number" ? toREM(width) : typeof width === "string" ? width : toREM(iw);
-    svg.style.height = typeof height === "number" ? toREM(height) : typeof height === "string" ? height : toREM(ih);
+    svg.style.width =
+      typeof width === "number" ? toREM(width) : typeof width === "string" ? width : toREM(iw);
+    svg.style.height =
+      typeof height === "number" ? toREM(height) : typeof height === "string" ? height : toREM(ih);
+    // Through update(), so the engine keeps the rem/unit contract and the
+    // root width is the factory's, not a hand-written pixel.
+    root.update({
+      width: sizeValue(width, 120),
+      height: sizeValue(height, 32),
+      display: isFluidWidth(width) ? "flex" : "inline-flex",
+    });
   };
   applySvgSize();
   const area = document.createElementNS(SVG_NS, "path");
@@ -125,6 +149,10 @@ export const Sparkline = (props = {}) => {
   line.style.strokeWidth = toREM(current.lineWidth);
   line.setAttribute("stroke-linecap", "round");
   line.setAttribute("stroke-linejoin", "round");
+  const lastDot = document.createElementNS(SVG_NS, "circle");
+  lastDot.setAttribute("r", "2.5");
+  lastDot.setAttribute("stroke", colors.surface);
+  lastDot.setAttribute("stroke-width", "1");
   svg.append(area, line);
   root.appendChild(svg);
 
@@ -133,6 +161,7 @@ export const Sparkline = (props = {}) => {
     if (!values.length) {
       area.setAttribute("d", "");
       line.setAttribute("d", "");
+      lastDot.remove();
       return;
     }
     let lo = Number.isFinite(Number(current.min)) ? Number(current.min) : Math.min(...values);
@@ -164,12 +193,21 @@ export const Sparkline = (props = {}) => {
     } else {
       area.setAttribute("d", "");
     }
+    if (current.showLast) {
+      const last = points[points.length - 1];
+      lastDot.setAttribute("cx", last.x);
+      lastDot.setAttribute("cy", last.y);
+      lastDot.setAttribute("fill", current.color);
+      if (lastDot.parentNode !== svg) svg.appendChild(lastDot);
+    } else {
+      lastDot.remove();
+    }
   };
   render();
 
-  composeUpdate(root, ["data", "color", "fillColor", "lineWidth", "smooth", "min", "max", "width", "height", "label"], (next) => {
+  composeUpdate(root, ["data", "color", "fillColor", "lineWidth", "smooth", "min", "max", "showLast", "width", "height", "label"], (next) => {
     if (next.data !== undefined) current.data = cleanSeries(next.data);
-    for (const key of ["color", "fillColor", "lineWidth", "smooth", "min", "max"]) {
+    for (const key of ["color", "fillColor", "lineWidth", "smooth", "min", "max", "showLast"]) {
       if (next[key] !== undefined) current[key] = next[key];
     }
     if (next.width !== undefined) width = next.width;

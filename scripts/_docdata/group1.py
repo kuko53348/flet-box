@@ -368,7 +368,7 @@ WIDGET_DOCS = {
             "GridView is ListView in grid mode (`wrapItems: true`): one shared engine, a plain CSS grid where every cell stays in the DOM, in flow, so the page (or whatever scrolls it) owns the scrolling.",
             "Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.",
             "A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.",
-            "A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.",
+            "A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a breakpoint map such as `{ xs: 1, md: 3 }` to follow the window (live on crossings), or a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a fluid track list.",
             "`update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The plain CSS grid does not virtualize, so ListView's list-mode props (`bufferSize`, `onEndReached`, pull-to-refresh…) only apply with `virtual: true`.",
         ],
         "basic": '''const grid = GridView({
@@ -435,12 +435,64 @@ WIDGET_DOCS = {
   onPress: () => console.log("pressed"),
 });''',
     },
+    "Kbd": {
+        "summary": "A keyboard keycap (the semantic <kbd> element) for shortcut hints and command palettes.",
+        "when": "Use it beside a command, menu item or search hint to show the keys that trigger it.",
+        "related": ["Text", "CommandPalette", "Badge", "Chip"],
+        "tips": [
+            "Pass `text` for one keycap (e.g. `\"Ctrl + K\"` or `\"⌘K\"`), or `keys` to render a combination as separate keycaps joined by `+`.",
+            "The style follows the theme tokens (gray100 plate, border, textSecondary) and the keycap font is monospace.",
+        ],
+        "accessibility": [
+            "The element is a real `<kbd>`, so a reader announces it as keyboard input; keep the shortcut text literal.",
+        ],
+        "behavior": [
+            "Updating `text` switches back to a single keycap; updating `keys` renders one keycap per key with a plus separator.",
+        ],
+        "basic": '''const saveHint = Kbd({ text: "Ctrl + S" });''',
+        "normal": '''const commandHint = Kbd({ keys: ["Ctrl", "Shift", "P"] });''',
+        "full": '''const searchRow = Row({
+  gap: 8,
+  alignItems: "center",
+  children: [
+    Text({ text: "Quick search", size: 14 }),
+    Kbd({ keys: ["Ctrl", "K"] }),
+  ],
+});''',
+    },
+    "Toggle": {
+        "summary": "A two-state button (shadcn Toggle): pressed or unpressed, with flat props and a pressable surface.",
+        "when": "Use it for formatting controls (Bold, Italic), view toggles or any single on/off action that is not a form field; for mutually exclusive options use ButtonGroup and for multi-select toggles ButtonGroup({ multiple: true }).",
+        "related": ["Button", "ButtonGroup", "Switch", "Checkbox"],
+        "tips": [
+            "Props are flat: text, icon/iconLeft, iconRight, pressed, onChange, variant (\"default\" | \"outline\"), size and disabled.",
+            "The pressed state uses the tonal plate; variant: \"outline\" gives the unpressed state a border.",
+            "Use ButtonGroup for mutually exclusive options and ButtonGroup({ multiple: true }) for a multi-select toggle group.",
+        ],
+        "accessibility": [
+            "The inner button reports aria-pressed true/false, so the state is announced without relying on color.",
+            "Pass label when the toggle is icon-only, or the button has no accessible name.",
+        ],
+        "behavior": [
+            "A press flips pressed and calls onChange(next) (and onPress if given); update({ pressed }) changes it silently, without calling onChange.",
+            "isPressed() and setPressed(next) are attached for programmatic control; setPressed notifies onChange like a press.",
+        ],
+        "basic": '''const bold = Toggle({ text: "Bold", iconLeft: "format_bold" });''',
+        "normal": '''const italic = Toggle({
+  text: "Italic",
+  iconLeft: "format_italic",
+  variant: "outline",
+  onChange: (pressed) => console.log("italic", pressed),
+});''',
+        "full": '''const grid = Toggle({ text: "Grid", iconLeft: "grid_view", pressed: true, size: "small" });
+const compact = Toggle({ icon: "density_small", label: "Compact density", variant: "outline" });''',
+    },
     "Button": {
-        "summary": "Interactive button with filled, outlined, and text variants, size presets, optional icons, and press feedback.",
+        "summary": "Interactive button with filled, tonal, outlined, and text variants, size presets, optional icons, and press feedback.",
         "when": "Use Button for actions such as submit, save, confirm, or any primary and secondary command.",
         "related": ["Icon", "Row", "Column", "FloatingActionButton"],
         "tips": [
-            "`variant` defaults to `\"filled\"`; switch to `\"outlined\"` or `\"text\"` for secondary actions.",
+            "`variant` defaults to `\"filled\"`; use `\"tonal\"` for the brand tint (Flet's FilledTonalButton), `\"outlined\"` / `\"text\"` / `\"ghost\"` for quieter actions, and `\"destructive\"` for a dangerous one.",
             "Place icons with `icon` and `iconPosition`, or use the explicit `iconLeft`, `iconRight`, `iconTop`, `iconBottom` props.",
             "Setting `disabled` also drops the click handler, not just the styling.",
             "With `href` the button is a real link: the browser owns Enter, middle click and \"open in a new tab\". A disabled or loading link loses its `href`.",
@@ -450,6 +502,7 @@ WIDGET_DOCS = {
         ],
         "behavior": [
             "Size presets control padding, font size, and icon size (they apply live through update); `fullWidth` stretches the button to 100%.",
+            "With adaptive on (the default), `size` and `variant` accept breakpoint maps such as `{ xs: \"small\", md: \"large\" }` and repaint live when the window crosses a step.",
             "`onPress` receives no arguments and is wired to the native click; `elevation` picks a shadow level.",
             "The label is one line. A longer `text` is ellipsized instead of wrapped, so a fixed-height pill keeps its shape and the words never run through the rounded ends; the full string stays the accessible name. A block of copy that needs to wrap belongs in a card or a list tile, not in a button.",
         ],

@@ -23,8 +23,8 @@ const grid = GridView({
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `columns` | `number \| string` | Number of grid columns. |
-| `crossAxisCount` | `number` | Number of items per row when wrapping. |
+| `columns` | `Adaptive<number \| string>` | Number of grid columns. |
+| `crossAxisCount` | `Adaptive<number>` | Number of items per row when wrapping. |
 | `spacing` | `number` | Space between grid items. |
 | `itemHeight` | `number \| string` | Height of each grid cell. |
 | `itemAspectRatio` | `number` | The `itemAspectRatio` value for the widget. |
@@ -328,6 +328,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -437,7 +444,7 @@ const grid = GridView({
 - GridView is ListView in grid mode (`wrapItems: true`): one shared engine, a plain CSS grid where every cell stays in the DOM, in flow, so the page (or whatever scrolls it) owns the scrolling.
 - Cells stretch to their row: with `itemHeight` every row is that tall; with `itemAspectRatio` the row height comes from the column width divided by the ratio (the classic grid-view cell proportion); without either, a row is as tall as its tallest cell. The gutter is exactly `spacing`/`gap` between neighbours.
 - A cell fits its grid area exactly: the child's own width/height are overridden to fill the cell (`100%`), so a 300px image in a 160px column fills the column (clipped to the cell, never spilling over its neighbours) and a smaller widget stretches to the whole cell.
-- A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a responsive track list.
+- A numeric `columns` is fixed, not a breakpoint: tracks are equal fractions of the container. Pass a breakpoint map such as `{ xs: 1, md: 3 }` to follow the window (live on crossings), or a string such as `repeat(auto-fill, minmax(160px, 1fr))` for a fluid track list.
 - `update({ columns: 3 })`, `update({ spacing: 16 })` and `updateData(next)` re-lay the grid in place. The plain CSS grid does not virtualize, so ListView's list-mode props (`bufferSize`, `onEndReached`, pull-to-refresh…) only apply with `virtual: true`.
 
 ## Related widgets

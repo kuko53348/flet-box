@@ -19,6 +19,7 @@ import { fileURLToPath } from "url";
 import { c, banner, gradient, section } from "../utils/colors.js";
 import { buildBundleConfig, collectAssets, getGitRemoteUrl, resolveAssetPatterns, absoluteShareTags, declaredUpdateUrl, isPlaceholderUpdateUrl, sha256 } from "../utils/bundleConfig.js";
 import { normaliseManifest, writeSpaFallback } from "../utils/pwaShell.js";
+import { readSeoConfig, writePrerenderedRoutes } from "../utils/seo.js";
 import { INITIAL_VERSION, incrementVersion, isValidVersion } from "../utils/version.js";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -204,7 +205,7 @@ export const createBundle = async(targetArg) => {
 <body>
     <div id="fletbox-splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#18181b">
         <img src="./src/assets/splash-bg.webp" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.05;filter:blur(28px) saturate(1.3);transform:scale(1.2);pointer-events:none" onerror="this.remove()">
-        <img src="./src/assets/icon-512.png" alt="" width="112" height="112" style="position:relative;border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192.png'}else{this.remove()}">
+        <img src="./src/assets/icon-512-splash.png" alt="" width="112" height="112" style="position:relative;border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192-splash.png'}else if(!this.dataset.fbk2){this.dataset.fbk2='1';this.src='./src/assets/icon-512.png'}else{this.remove()}">
     </div>
     <div id="root"></div>
     <script type="module" src="./src/app.js"></script>
@@ -515,6 +516,36 @@ export const createBundle = async(targetArg) => {
       fs.writeFileSync(shareIndex, stamped);
       console.log(c("green", `✅ share card → absolute images at ${bundleConfig.update.url}`));
     }
+  }
+
+  // ---- Static SEO boundary -------------------------------------------------
+  // Crawlers read the HTML before the bundle runs. The shell already carries
+  // the app's metadata; `seo.prerender` adds per-route pages with their own
+  // title/description/locale/canonical and a plain-text fallback in #root,
+  // plus a sitemap when the site URL is known. Route pages keep relative
+  // asset URLs working on a deep link through a depth-relative <base>.
+  const seoConfig = readSeoConfig(projectRoot);
+  const seoResult = writePrerenderedRoutes(targetDir, {
+    routes: seoConfig.routes,
+    siteUrl: bundleConfig.update?.url || null,
+    lang: seoConfig.lang,
+    locale: seoConfig.locale,
+  });
+  if (seoResult.pages.length) {
+    console.log(
+      c(
+        "green",
+        `✅ SEO → ${seoResult.pages.length} prerendered route page(s)${seoResult.sitemap ? " + sitemap.xml" : ""}`,
+      ),
+    );
+  }
+  if (seoResult.skipped.length) {
+    console.log(
+      c(
+        "yellow",
+        `⚠️  SEO → ${seoResult.skipped.length} route(s) skipped (unsafe path or duplicate)`,
+      ),
+    );
   }
 
   // ---- Installable, deep-linkable output ----------------------------------

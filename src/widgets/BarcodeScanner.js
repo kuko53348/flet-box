@@ -7,6 +7,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { colors } from "../utils/themes.js";
+import { scanImage } from "../tools/barcode.js";
 
 /**
  * A camera preview that reports barcodes as it sees them.
@@ -153,6 +154,17 @@ export const BarcodeScanner = (props = {}) => {
   container.start = start;
   container.stop = stop;
   container.isScanning = () => scanning;
+  // Reads a still image with the same formats and reports through the same onScan:
+  // the camera loop stays untouched, and a photo can be scanned beside it.
+  container.scanImage = (source, options = {}) =>
+    scanImage(source, {
+      formats,
+      ...options,
+      onScan: (value, format, code) => {
+        if (typeof options.onScan === "function") options.onScan(value, format, code);
+        if (typeof onScan === "function") onScan(value, format);
+      },
+    });
 
   composeUpdate(container, ["onScan", "formats", "facingMode", "scanInterval"], (next) => {
     if (next.onScan !== undefined) onScan = next.onScan;

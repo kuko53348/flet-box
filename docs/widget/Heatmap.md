@@ -32,6 +32,7 @@ const activity = Heatmap({
 | `locale` | `string` | Locale for month names. |
 | `showMonthLabels` | `boolean` | Month captions above their first week. |
 | `showLegend` | `boolean` | "Menos … Más" scale under the grid. |
+| `onSelect` | `({ date, value }) => void` | Called when a day cell is clicked. |
 | `label` | `string \| null` | Accessible name. Without one the chart is decorative. |
 
 ### Common props

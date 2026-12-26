@@ -37,6 +37,7 @@ const progress = CircularBar({
 | `lineCap` | `'butt' \| 'round' \| 'square'` | Shape of the ends of the progress stroke. |
 | `animate` | `boolean` | The `animate` value for the widget. |
 | `animationDuration` | `number` | Duration of the widget's animation, in milliseconds. |
+| `indeterminate` | `boolean` | Shows an unknown-progress animation. |
 | `onComplete` | `() => void` | Called when a non-looping animation ends. |
 | `ref` | `(canvas: HTMLCanvasElement) => void` | Callback that receives the underlying DOM node. |
 | `valueFormat` | `'percent' \| 'value' \| 'custom'` | Formats the displayed value. |
@@ -351,6 +352,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -481,7 +489,7 @@ const progress = CircularBar({
 ## Continue reading
 
 - **Previous:** [ProgressBar](ProgressBar.md)
-- **Next:** [Skeleton](Skeleton.md)
+- **Next:** [Spinner](Spinner.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (11 of 15).
+You are reading **Chapter 4 · Feedback and overlays** (12 of 17).

@@ -13,6 +13,10 @@ report modal. From then on:
   The placeholder goes away on the next successful update.
 - An **event handler** is wrapped before it is bound: a throw inside it is
   reported with the name of the widget that owns it, not an anonymous stack.
+  Async handlers, lifecycle callbacks and theme subscribers are reported too.
+- The last 20 **breadcrumbs** (events and navigations) are attached to every
+  journal entry, so a global error from a timer or a rejected promise still
+  says what the person last did.
 
 ```javascript
 import { FAILURE_ATTR, getLastFailure, reportFailure } from "flet-box";
@@ -24,7 +28,11 @@ reportFailure(error, { widget: "Cart" }); // report one you caught yourself
 
 ## The journal
 
-Every reported error is kept in a short journal:
+Every reported error is kept in a short journal (50 entries). It is mirrored
+into `sessionStorage` when available, so a reload keeps the report, and it
+silently falls back to memory in private mode:
+
+## The journal API
 
 ```javascript
 import { recordError, getErrors, subscribeErrors, clearErrors, formatErrorReport } from "flet-box";

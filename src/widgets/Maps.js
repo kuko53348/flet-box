@@ -1202,6 +1202,11 @@ export const Maps = (inputProps = {}) => {
     .filter(Boolean);
 
   rebuildCredit();
+  // `onMount` can run before the initial `markers`/`polylines` are assigned
+  // (the lifecycle hook is registered above), which paints an empty map once
+  // and never again. Repaint now that the initial data is in place, otherwise
+  // a widget created with markers shows no pins until the next zoom/pan.
+  if (running) scheduleRender();
 
   /**
    * Applies the widget-owned keys of an `update()`. Everything else went to the

@@ -47,14 +47,24 @@ export function composeUpdate(container, widgetPropKeys, applyWidgetProps) {
   container.update = (newProps = {}) => {
     const widgetProps = {};
     const factoryProps = {};
-    for (const key of Object.keys(newProps)) {
-      if (widgetKeys.has(key)) widgetProps[key] = newProps[key];
-      else factoryProps[key] = newProps[key];
+    let hasWidgetProps = false;
+    let hasFactoryProps = false;
+    for (const key in newProps) {
+      if (!Object.prototype.hasOwnProperty.call(newProps, key)) continue;
+      if (widgetKeys.has(key)) {
+        widgetProps[key] = newProps[key];
+        hasWidgetProps = true;
+      } else {
+        factoryProps[key] = newProps[key];
+        hasFactoryProps = true;
+      }
     }
 
-    applyWidgetProps(widgetProps);
-
-    if (Object.keys(factoryProps).length > 0) factoryUpdate(factoryProps);
+    // Do not call the widget's own handler when none of its keys came in:
+    // it used to run on every internal root.update and a handler that repaints
+    // unconditionally recursed.
+    if (hasWidgetProps) applyWidgetProps(widgetProps);
+    if (hasFactoryProps) factoryUpdate(factoryProps);
 
     return container;
   };

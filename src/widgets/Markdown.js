@@ -13,64 +13,11 @@ import {
 } from "../utils/syntaxHighlight.js";
 import { escapeHtml } from "../helpers/html.js";
 import { toREM } from "../utils/units.js";
+import { sanitizeHtml } from "../utils/sanitize.js";
+import { setHtml } from "../utils/trustedTypes.js";
 
 /** Monotonic counter giving each Markdown instance its own CSS scope class. */
 let markdownScopeUid = 0;
-
-/**
- * Sanitizes Markdown-rendered HTML. Strips `<script>` elements, then walks real
- * tags to remove inline event handlers and `javascript:` URLs. It deliberately
- * avoids a global regex over the raw text so code samples containing
- * `onerror=` or `= await` survive untouched. This is NOT a full XSS defense:
- * for untrusted input use a proper sanitizer.
- *
- * @param {string} html - Raw HTML produced by `parseMarkdown`.
- * @returns {string} The sanitized HTML.
- */
-/** True for URL values that must never reach an attribute (see sanitizeMarkdown). */
-const isDangerousUrl = (value) => {
-  const v = String(value).replace(/[\u0000-\u0020]/g, "").toLowerCase();
-  if (v.startsWith("javascript:") || v.startsWith("vbscript:")) return true;
-  // Inline images are legitimate; every other `data:` URL is not.
-  return v.startsWith("data:") && !v.startsWith("data:image/");
-};
-
-const sanitizeMarkdown = (html) => {
-  const withoutScripts = html.replace(
-    /<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi,
-    "",
-  );
-  // Parse for real and walk the tree. A regex over raw tags cannot see a `>`
-  // that sits *inside* a quoted attribute value, so `<img src="x>y" onerror=…>`
-  // used to pass through untouched while the browser kept the handler. Letting
-  // the browser tokenize removes that entire class of bypass.
-  try {
-    const doc = new DOMParser().parseFromString(withoutScripts, "text/html");
-    doc.querySelectorAll("script").forEach((node) => node.remove());
-    doc.querySelectorAll("*").forEach((node) => {
-      for (const attr of [...node.attributes]) {
-        if (attr.name.toLowerCase().startsWith("on")) {
-          node.removeAttribute(attr.name);
-        } else if (isDangerousUrl(attr.value)) {
-          // Neutralise rather than delete: the documented contract keeps the
-          // attribute and points it at "#", so links stay focusable and styled.
-          node.setAttribute(attr.name, "#");
-        }
-      }
-    });
-    return doc.body.innerHTML;
-  } catch {
-    // No DOMParser (non-browser host): keep the previous best-effort regex pass.
-    return withoutScripts.replace(/<[^<>]+>/g, (tag) =>
-      tag
-        .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-        .replace(
-          /\s(href|src|xlink:href|formaction|action)\s*=\s*(?:"javascript:[^"]*"|'javascript:[^']*'|javascript:[^\s>]+)/gi,
-          ' $1="#"',
-        ),
-    );
-  }
-};
 
 // ─── Syntax highlighting ────────────────────────────────────────────────────
 //
@@ -957,9 +904,7 @@ export const Markdown = (props = {}) => {
   let copyResetTimer = null;
 
   // Sanitize by default; `allowDangerousHtml` bypasses it for trusted sources.
-  contentDiv.innerHTML = allowDangerousHtml
-    ? rawHtml
-    : sanitizeMarkdown(rawHtml);
+  setHtml(contentDiv, allowDangerousHtml ? rawHtml : sanitizeHtml(rawHtml));
 
   // Delegated copy handler. The button cannot carry an inline onclick because
   // the sanitizer strips on*= attributes, and a per-button listener would not
@@ -1331,9 +1276,7 @@ export const Markdown = (props = {}) => {
       copyResetTimer = null;
     }
     const newHtml = parseMarkdown(markdownText, syntax);
-    contentDiv.innerHTML = allowDangerousHtml
-      ? newHtml
-      : sanitizeMarkdown(newHtml);
+    setHtml(contentDiv, allowDangerousHtml ? newHtml : sanitizeHtml(newHtml));
   };
 
   /**

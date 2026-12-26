@@ -211,6 +211,11 @@ export const Drawer = (props = {}) => {
       currentHeader &&
         Container({
           flexShrink: 0,
+          // A small top gutter so the header (a brand, a title) does not sit
+          // flush against the panel's top edge; the panel's env() padding keeps
+          // clearing the notch on top of this.
+          paddingTop: 16,
+          paddingBottom: 4,
           borderTopLeftRadius: position === "right" ? toREM(borderRadius) : "0",
           borderTopRightRadius: position === "left" ? toREM(borderRadius) : "0",
           overflow: "hidden",

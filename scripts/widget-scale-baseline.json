@@ -5,9 +5,9 @@
   ],
   "src/widgets/Canvas.js": [
     "width: width",
-    "width: `${width}px`",
     "height: height",
-    "height: `${height}px`"
+    "width: width",
+    "height: height"
   ],
   "src/widgets/Chart.js": [
     "left: `${Math.max(4, Math.min(hit.x - tw / 2, cw - tw - 4))}px`",
@@ -33,6 +33,10 @@
   "src/widgets/ListView.js": [
     "height: `${getTotalHeight()}px`",
     "top: `${getItemTop(i)}px`"
+  ],
+  "src/widgets/Modal.js": [
+    "min-width: `${min}px`",
+    "max-width: `${Math.min(max, available)}px`"
   ],
   "src/widgets/QRCode.js": [
     "width: `${size}px`",

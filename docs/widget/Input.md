@@ -36,11 +36,13 @@ const name = Input({
 | `fullWidth` | `boolean` | Stretches the widget to the full width of its parent. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
 | `validation` | `'none' \| 'letters' \| 'numbers' \| 'email' \| 'alphanumeric' \| 'safe' \| 'custom'` | Built-in validation rule, such as `email` or `numbers`. |
+| `inputFilter` | `string \| RegExp \| ((value: string) => string \| boolean \| null \| undefined)` | Live filter on every keystroke: a regex the whole value must match, or a function returning the filtered string, true to accept or false/null to reject. |
 | `maxLength` | `number` | Maximum number of characters accepted. |
 | `autocomplete` | `string` | The `autocomplete` value for the widget. |
 | `autocorrect` | `boolean` | Native autocorrect hint; maps to the `autocorrect` attribute. |
 | `enableSuggestions` | `boolean` | Whether the platform offers spelling suggestions; maps to `spellcheck`. |
-| `selectionColor` | `Color` | Background of the selected text, through a scoped `::selection` rule. |
+| `selectionColor` | `Color` | Background of the selected text, through a scoped `::selection` rule. Defaults to the live theme's primary token. |
+| `selectionTextColor` | `Color` | Ink of the selected text. Defaults to the live theme's onPrimary token. |
 | `onTapOutside` | `(event: Event) => void` | Fired with the event when a pointer goes down outside the field. |
 | `dense` | `boolean` | Compact header; an explicit `titlePadding` still wins. |
 | `contentPadding` | `Size \| Size[]` | Padding inside the selector; defaults to the size preset's. |
@@ -359,6 +361,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -463,6 +472,7 @@ const password = Input({
 - Match type to the data (email, password, search) so mobile keyboards adapt.
 - A search field is this widget, not another one: iconLeft: "search", clearable: true and onEnter give the icon, the clear button and the submit.
 - Set validation and showValidationMessage to get inline feedback without extra code.
+- inputFilter runs on every keystroke: a regex string like "^-?\\d{0,9}([.,]\\d{0,6})?$" rejects edits that do not match, and a function can return the filtered value or false to reject.
 - The trailing controls are Icon glyphs from the Material face the app links in its own index.html, drawn in the theme's secondary ink. An emoji in that slot ignores the colour, the font and the size the field sets.
 
 ## Accessibility
@@ -473,6 +483,7 @@ const password = Input({
 ## Behavior
 
 - onChange fires on every keystroke; onEnter fires when the user presses Enter.
+- inputFilter is applied before validation and maxLength; a rejected edit restores the previous value and does not fire onInput/onChange.
 - clearable and passwordToggle add trailing controls that manage the value for you.
 - passwordToggle swaps visibility for visibility_off and moves the button's accessible name with the state.
 
@@ -486,8 +497,8 @@ const password = Input({
 
 ## Continue reading
 
-- **Previous:** [Button](Button.md)
-- **Next:** [TextArea](TextArea.md)
+- **Previous:** [Toggle](Toggle.md)
+- **Next:** [KeyboardListener](KeyboardListener.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 2 · Interaction basics** (2 of 34).
+You are reading **Chapter 2 · Interaction basics** (3 of 36).

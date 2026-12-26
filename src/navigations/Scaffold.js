@@ -3,8 +3,18 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { keptScreen, keepScreen, keptScreens } from "../core/keepAlive.js";
 import { applyEffects } from "../widget-factory/effects.js";
 import { Icon } from "../widgets/Icon.js";
+import { Spinner } from "../widgets/Spinner.js";
+import { FloatingActionButton } from "../widgets/FloatingActionButton.js";
 import { colors, subscribeTheme } from "../utils/themes.js";
-import { initRouter, getCurrentRoute, getCurrentPath, subscribe } from "./Router.js";
+import { reportFailure } from "../services/errorJournal.js";
+import {
+  initRouter,
+  getCurrentRoute,
+  getCurrentPath,
+  subscribe,
+  loadLazyRoute,
+  peekLazyRoute,
+} from "./Router.js";
 import { Drawer } from "./Drawer.js";
 import { CollapsibleSideBar } from "./CollapsibleSideBar.js";
 import { BREAKPOINTS } from "../tools/breakpoints.js";
@@ -50,6 +60,43 @@ import { slideIn } from "../animations/transitions.js";
  */
 import { toREM } from "../utils/units.js";
 import { watchResize } from "../utils/resizeWatcher.js";
+import { setDocumentMeta } from "../utils/documentMeta.js";
+
+/** The body a lazy route paints while its module is still loading. */
+const lazyLoadingScreen = () => {
+  const box = WidgetFactory({
+    tag: "div",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flex: 1,
+    minHeight: "40vh",
+    padding: 24,
+  });
+  box.appendChild(Spinner({ size: 28, label: "Loading page" }));
+  return box;
+};
+
+/** The body a lazy route paints when its loader rejects. */
+const lazyErrorScreen = (error) => {
+  const message = error && error.message ? error.message : String(error);
+  const box = WidgetFactory({
+    tag: "div",
+    role: "alert",
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    padding: 24,
+    color: colors.text,
+  });
+  const title = WidgetFactory({ tag: "strong", text: "Could not load this route." });
+  const detail = WidgetFactory({ tag: "span", text: message });
+  box.appendChild(title);
+  box.appendChild(detail);
+  return box;
+};
 
 const baseScaffold = (props = {}) => {
   const {
@@ -76,7 +123,9 @@ const baseScaffold = (props = {}) => {
     // bottom bar below it - re-evaluated whenever the viewport crosses a step.
     // An app that wants both at once passes adaptiveNav: false.
     adaptiveNav = true,
-    navBreakpoint = "lg",
+    navBreakpoint = "md",
+    forceMobile = false,
+    forceDesktop = false,
     ...rest
   } = props;
 
@@ -192,6 +241,31 @@ const baseScaffold = (props = {}) => {
   if (!originalBottomBar && rest.paddingBottom === undefined && container.style) {
     container.style.paddingBottom = "env(safe-area-inset-bottom, 0px)";
   }
+  // Left/right insets: a landscape notched phone can put content under the
+  // corner bars even when top/bottom are handled. The root carries them so
+  // the appBar, body and sidebars all stay inside the safe area.
+  if (rest.paddingLeft === undefined && container.style) {
+    container.style.paddingLeft = "env(safe-area-inset-left, 0px)";
+  }
+  if (rest.paddingRight === undefined && container.style) {
+    container.style.paddingRight = "env(safe-area-inset-right, 0px)";
+  }
+  // 100dvh follows the browser toolbar/url bar; 100vh is the fallback for
+  // engines without it. A caller-supplied height still wins.
+  if (rest.height === undefined && container.style) {
+    container.style.height = "100vh";
+    if (typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh")) {
+      container.style.height = "100dvh";
+    }
+  }
+
+  // The shell flags the last paint used, so a breakpoint crossing can repaint
+  // only the chrome (app bar, bars, FAB, drawer) without rebuilding the body.
+  let lastShellConfig = { static: true };
+
+  /** True when the shell is in its narrow (drawer + bar/FAB) layout. */
+  const isSmallScreen = () =>
+    forceMobile || (!forceDesktop && !atLeast(navBreakpoint));
 
   // Slot references — populated during buildStructure().
   let appBarContainer = null;
@@ -270,11 +344,16 @@ const baseScaffold = (props = {}) => {
   // A route may own a drawer visibility override just like the other shell
   // slots. Destroy the previous instance before constructing the next one so
   // hidden routes leave no overlay or document listeners behind.
+  // The drawer may be a function that resolves the current one: the mobile
+  // drawer of a leftNavBar only exists on narrow screens, while an explicit
+  // drawer stays the same instance on both sides of the breakpoint.
+  let resolvedDrawerSource = null;
   const updateDrawer = (cfg) => {
-    const source = cfg === false ? null : cfg === true || cfg === undefined ? drawer : cfg;
+    const rawSource = cfg === false ? null : cfg === true || cfg === undefined ? drawer : cfg;
+    const source = typeof rawSource === "function" ? rawSource() : rawSource;
     if (!source) {
       drawerActive = false;
-      if (drawerInstance && drawerInstance === drawer) {
+      if (drawerInstance && drawerInstance === resolvedDrawerSource) {
         drawerInstance.close?. ();
         return;
       }
@@ -282,19 +361,24 @@ const baseScaffold = (props = {}) => {
         drawerInstance.destroy();
       }
       drawerInstance = null;
+      resolvedDrawerSource = null;
       delete container._drawer;
+      delete container.openDrawer;
+      delete container.closeDrawer;
       return;
     }
     if (source === drawerInstance) {
       drawerActive = true;
+      resolvedDrawerSource = source;
       return;
     }
     if (drawerInstance && typeof drawerInstance.destroy === "function") {
       drawerInstance.destroy();
     }
     drawerInstance = null;
+    resolvedDrawerSource = source;
     delete container._drawer;
-    const instance = source ? toElement(source) : null;
+    const instance = toElement(source);
     if (!instance) return;
     drawerInstance = instance;
     drawerActive = true;
@@ -327,25 +411,37 @@ const baseScaffold = (props = {}) => {
     appBarContainer.style.display = "block";
     if (widget) {
       if (widget.parentNode !== appBarContainer) appBarContainer.appendChild(widget);
+      // A menu icon this shell injected on an earlier pass is removed first:
+      // crossing back to the wide layout must not leave a hamburger on desktop.
+      widget.querySelectorAll("[data-fb-auto-menu]").forEach((node) => node.remove());
       // Auto-wire the first Material Icons "menu" icon to open the drawer,
       // so callers don't need to pass an explicit onPress handler.
       if (drawerActive && drawerInstance) {
         let menuIcon = [...widget.querySelectorAll(".material-icons")].find(
           (icon) => icon.textContent?.trim() === "menu",
         );
-        if (!menuIcon) {
+        // On a narrow screen with a bottom bar, the sidebar lives in a drawer
+        // and the hamburger is the way in. Without a bottom bar the shell
+        // paints a FAB with the hamburger instead.
+        if (!menuIcon && isSmallScreen() && originalBottomBar) {
+          const menu = Icon({
+            name: "menu",
+            size: 24,
+            "aria-label": "Open menu",
+          });
+          menu.setAttribute("data-fb-auto-menu", "");
           const leading = widget.firstElementChild;
           if (leading && !leading.querySelector(".material-icons") && !leading.firstElementChild) {
-            const menu = Icon({
-              name: "menu",
-              size: 24,
-              "aria-label": "Open menu",
-            });
             leading.appendChild(menu);
-            menuIcon = menu.querySelector(".material-icons");
+          } else {
+            widget.insertBefore(menu, widget.firstChild);
           }
+          // Icon() returns the .material-icons span itself (not a wrapper).
+          menuIcon = menu.classList.contains("material-icons")
+            ? menu
+            : menu.querySelector(".material-icons");
         }
-        if (menuIcon && menuIcon.textContent === "menu") {
+        if (menuIcon && menuIcon.textContent?.trim() === "menu") {
           const oldClick = menuIcon.onclick;
           menuIcon.onclick = (e) => {
             e.stopPropagation();
@@ -404,6 +500,24 @@ const baseScaffold = (props = {}) => {
    *
    * @param {boolean|HTMLElement|Function|undefined} cfg
    */
+  const openActiveDrawer = () => {
+    if (!drawerInstance) return;
+    if (typeof drawerInstance.open === "function") drawerInstance.open();
+    else if (typeof drawerInstance.toggle === "function") drawerInstance.toggle();
+  };
+
+  /** On a narrow screen with a sidebar and no bottom bar, the hamburger is a FAB. */
+  const menuFabActive = () =>
+    Boolean(finalLeftNavBar) && !originalBottomBar && isSmallScreen();
+
+  const buildMenuFab = () =>
+    FloatingActionButton({
+      icon: "menu",
+      label: "Open menu",
+      "aria-label": "Open menu",
+      onPress: openActiveDrawer,
+    });
+
   const updateFab = (cfg) => {
     if (!fabContainer) return;
     const widget =
@@ -412,13 +526,36 @@ const baseScaffold = (props = {}) => {
         : cfg === true || cfg === undefined
           ? toElement(originalFab)
           : toElement(cfg);
+    const menuFab = menuFabActive() ? buildMenuFab() : null;
     clearContainer(fabContainer, widget);
-    if (cfg === false) {
+    if (!widget && !menuFab) {
       fabContainer.style.display = "none";
       return;
     }
-    fabContainer.style.display = "block";
+    fabContainer.style.display = "flex";
+    fabContainer.style.flexDirection = "column";
+    fabContainer.style.alignItems = "flex-end";
+    fabContainer.style.gap = toREM(12);
     if (widget && widget.parentNode !== fabContainer) fabContainer.appendChild(widget);
+    if (menuFab) fabContainer.appendChild(menuFab);
+  };
+
+  /**
+   * Chooses the AppBar for the current screen width:
+   * - wide: the app's own bar (or none);
+   * - narrow with a sidebar and a bottom bar: an auto hamburger bar when the
+   *   app has no AppBar;
+   * - narrow with a sidebar and no bottom bar: no auto bar, because the FAB
+   *   carries the hamburger.
+   */
+  const resolveAppBarCfg = (rawCfg = true) => {
+    if (rawCfg === false) return false;
+    if (rawCfg === true && originalAppBar === undefined && finalLeftNavBar && isSmallScreen()) {
+      return originalBottomBar
+        ? Icon({ name: "menu", size: 24, "aria-label": "Open menu" })
+        : false;
+    }
+    return rawCfg;
   };
 
   /**
@@ -452,7 +589,9 @@ const baseScaffold = (props = {}) => {
           ? toElement(finalLeftNavBar)
           : toElement(cfg);
     clearContainer(leftNavBarContainer, widget);
-    leftBarWanted = cfg !== false;
+    // A left nav that resolved to nothing (the mobile drawer mode hands a
+    // function returning false) must not keep an empty column taking width.
+    leftBarWanted = Boolean(widget);
     if (widget) {
       if (widget.parentNode !== leftNavBarContainer) leftNavBarContainer.appendChild(widget);
       syncSlotWidth(leftNavBarContainer, widget, true);
@@ -498,6 +637,11 @@ const baseScaffold = (props = {}) => {
   const scrollMemory = new Map();
   // The new screen's name, for a reader who cannot see the swap.
   let routeStatus = null;
+  // True while the mounted body is a lazy route's loading placeholder, so a
+  // same-path notify does not mistake it for the real screen.
+  let paintedLazyPending = false;
+  // Guards asynchronous route loads against a later navigation or repaint.
+  let bodyRenderToken = 0;
 
   const BODY_ENTRANCE = { direction: "up", distance: 12, duration: 240, fade: true };
 
@@ -533,6 +677,7 @@ const baseScaffold = (props = {}) => {
    */
   const updateBody = ({ repaint = false } = {}) => {
     if (!mainContentContainer) return;
+    const renderToken = ++bodyRenderToken;
     // No upfront clear: each branch resolves its incoming body first and
     // clears with that element kept, so reinstalling the same instance
     // (theme flip, route revisit) never destroys its lifecycle.
@@ -569,9 +714,36 @@ const baseScaffold = (props = {}) => {
             : true;
       }
 
+      // A lazy route resolves its loader only when visited, then treats the
+      // resolved screen as the body. While it is pending the shell paints a
+      // loading status and leaves the route identity alone.
+      const lazyLoader =
+        routeConfig && typeof routeConfig === "object" && typeof routeConfig.lazy === "function"
+          ? routeConfig.lazy
+          : null;
+      let lazyPending = false;
+      if (lazyLoader) {
+        const loaded = peekLazyRoute(routeConfig);
+        if (loaded !== undefined) route = loaded;
+        else lazyPending = true;
+      }
+
       // A keepAlive route is mounted once and then only shown or hidden: its
       // state (fields, scroll inside it, open panels) is the reason to ask.
       const nextPath = routerApi.getCurrentPath();
+      // Per-route document metadata: a route's `meta` updates the title, lang
+      // and social/canonical tags; a route without one restores the boot
+      // baseline instead of inheriting the previous screen's title.
+      if (renderedPath !== nextPath) {
+        setDocumentMeta(
+          routeConfig &&
+            typeof routeConfig === "object" &&
+            routeConfig.meta &&
+            typeof routeConfig.meta === "object"
+            ? routeConfig.meta
+            : {},
+        );
+      }
       // A route that says `reuse` owns its updates: its own bindings patch the
       // widgets they own, so a same-path notify must not throw them away. A
       // repaint (theme) still rebuilds, because the colors are baked at build.
@@ -581,6 +753,8 @@ const baseScaffold = (props = {}) => {
         routeConfig.reuse === true &&
         renderedPath === nextPath &&
         !repaint &&
+        !paintedLazyPending &&
+        !lazyPending &&
         mainContentContainer &&
         mainContentContainer.firstElementChild
       ) {
@@ -589,8 +763,9 @@ const baseScaffold = (props = {}) => {
       // What identifies the mounted body: an explicit route `key` (the screen
       // is the same whatever the path, like a tab set), or the path itself for
       // a keepAlive route. Everything else is rebuilt.
-      const routeIdentity =
-        routeConfig && typeof routeConfig === "object"
+      const routeIdentity = lazyPending
+        ? null
+        : routeConfig && typeof routeConfig === "object"
           ? routeConfig.key !== undefined
             ? `key:${routeConfig.key}`
             : routeConfig.keepAlive
@@ -599,7 +774,9 @@ const baseScaffold = (props = {}) => {
           : null;
       let bodyWidget = routeIdentity ? keptScreen(routeIdentity) : null;
       const fresh = !bodyWidget;
-      if (!bodyWidget) bodyWidget = makeFullSize(toElement(route));
+      if (!bodyWidget) {
+        bodyWidget = makeFullSize(lazyPending ? lazyLoadingScreen() : toElement(route));
+      }
       if (routeIdentity) keepScreen(routeIdentity, bodyWidget);
       // Everything kept stays; the incoming screen joins them.
       const kept = new Set(keptScreens());
@@ -637,8 +814,18 @@ const baseScaffold = (props = {}) => {
         }
       }
       renderedPath = nextPath;
+      paintedLazyPending = lazyPending;
+      lastShellConfig = {
+        static: false,
+        appBarCfg,
+        bottomBarCfg,
+        fabCfg,
+        drawerCfg,
+        leftBarCfg,
+        rightBarCfg,
+      };
       updateDrawer(drawerCfg);
-      updateAppBar(appBarCfg);
+      updateAppBar(resolveAppBarCfg(appBarCfg));
       updateBottomBar(bottomBarCfg);
       updateFab(fabCfg);
       updateLeftBar(leftBarCfg);
@@ -649,6 +836,30 @@ const baseScaffold = (props = {}) => {
       if (closeDrawerOnNavigate && drawerInstance && drawerInstance.close) {
         drawerInstance.close();
       }
+
+      if (lazyPending) {
+        loadLazyRoute(routeConfig)
+          .then(() => {
+            if (renderToken !== bodyRenderToken) return;
+            if (routerApi.getCurrentPath() !== nextPath) return;
+            updateBody({ repaint });
+          })
+          .catch((error) => {
+            if (renderToken !== bodyRenderToken) return;
+            if (routerApi.getCurrentPath() !== nextPath) return;
+            reportFailure(error, {
+              widgetName: "Scaffold",
+              phase: "route",
+              route: nextPath,
+            });
+            paintedLazyPending = false;
+            const failureWidget = makeFullSize(lazyErrorScreen(error));
+            clearContainer(mainContentContainer, failureWidget);
+            if (failureWidget.parentNode !== mainContentContainer) {
+              mainContentContainer.appendChild(failureWidget);
+            }
+          });
+      }
     } else {
       const bodyWidget = body ? makeFullSize(toElement(body)) : null;
       clearContainer(mainContentContainer, bodyWidget);
@@ -657,7 +868,12 @@ const baseScaffold = (props = {}) => {
       // Static mode mounts the shell zones too. They used to be router-only, so
       // the documented `Scaffold({ appBar, body })` example rendered the body
       // with no top bar, bottom bar or FAB at all.
-      updateAppBar(originalAppBar !== false);
+      // A leftNavBar-only scaffold has no AppBar of its own; on mobile that
+      // nav is a drawer with no way to open it. Add the standard menu trigger
+      // so the drawer is reachable; the auto-wire below opens it.
+      lastShellConfig = { static: true };
+      updateDrawer(true);
+      updateAppBar(resolveAppBarCfg(originalAppBar !== false));
       updateBottomBar(originalBottomBar !== false);
       updateFab(originalFab !== false);
       if (finalLeftNavBar) updateLeftBar(true);
@@ -841,6 +1057,30 @@ const baseScaffold = (props = {}) => {
       rightNavBarContainer.style.width = toREM(w);
   };
 
+  /**
+   * Repaints only the shell chrome after a breakpoint crossing: the sidebar
+   * slot, the drawer source, the app bar menu, the bottom bar and the FAB,
+   * without touching the body or its state. Internal to Scaffold's adaptive
+   * wrapper.
+   */
+  container._fbRefreshShell = () => {
+    if (!lastShellConfig || lastShellConfig.static) {
+      updateDrawer(true);
+      updateAppBar(resolveAppBarCfg(originalAppBar !== false));
+      updateBottomBar(originalBottomBar !== false);
+      updateFab(originalFab !== false);
+      if (finalLeftNavBar) updateLeftBar(true);
+      if (finalRightNavBar) updateRightBar(true);
+      return;
+    }
+    updateDrawer(lastShellConfig.drawerCfg);
+    updateAppBar(resolveAppBarCfg(lastShellConfig.appBarCfg));
+    updateBottomBar(lastShellConfig.bottomBarCfg);
+    updateFab(lastShellConfig.fabCfg);
+    updateLeftBar(lastShellConfig.leftBarCfg);
+    updateRightBar(lastShellConfig.rightBarCfg);
+  };
+
   return container;
 };
 
@@ -871,33 +1111,58 @@ export const Scaffold = (props = {}) => {
     backgroundColor = colors.background,
     forceMobile = false,
     forceDesktop = false,
+    navBreakpoint = "md",
     ...rest
   } = props;
 
-  // The width is the framework's own `md` step, so the scaffold and every
-  // `atLeast("md")` in the app answer to the same line. Width only: a UA
+  // The width is the framework's own `md` step by default, so the scaffold and
+  // every `atLeast("md")` in the app answer to the same line. Width only: a UA
   // check would keep a rotated phone (wide, but a phone UA) in the mobile
-  // layout while the app already switched to its wide shell — the bottom
-  // bar gone and the sidebar buried in a hidden drawer, with no navigation
-  // visible anywhere.
-  const isMobile =
-    forceMobile ||
-    (!forceDesktop && window.innerWidth < BREAKPOINTS.md);
-
-  // A shell that carries BOTH navigations does not need the left one as a
-  // phone drawer: the bottom bar is the phone navigation, and the adaptive
-  // switch in baseScaffold decides which of the two is shown. A sidebar
-  // without a bottom bar still becomes the off-canvas drawer on a phone.
-  const adaptiveNav = props.adaptiveNav !== false;
-  const drawerFromLeftNav = !(adaptiveNav && originalLeftNavBar && bottomBar);
-  let modeMobile = drawerFromLeftNav && isMobile;
+  // layout while the app already switched to its wide shell.
+  const isMobileNow = () =>
+    forceMobile || (!forceDesktop && !atLeast(navBreakpoint));
+  let modeMobile = isMobileNow();
   const callNav = (source) => (typeof source === "function" ? source() : source);
 
+  // The left navigation is always the drawer source on a narrow screen,
+  // whether or not a bottom bar exists: with a bottom bar the drawer is opened
+  // from the app bar hamburger, without one from the hamburger FAB.
   let cachedDrawer = null;
+  let cachedDrawerContent = null;
   const buildMobileDrawer = () => {
-    if (cachedDrawer || !originalLeftNavBar) return cachedDrawer;
+    if (cachedDrawer && cachedDrawer.element && !document.body.contains(cachedDrawer.element)) {
+      cachedDrawer = null;
+      cachedDrawerContent = null;
+    }
+    if (cachedDrawer) {
+      // A crossing back to desktop may have moved the header or the content
+      // back into the sidebar. Put them back in the drawer when it is shown
+      // again instead of leaving the drawer empty.
+      const bodyList = cachedDrawerContent
+        ? Array.isArray(cachedDrawerContent)
+          ? cachedDrawerContent
+          : [cachedDrawerContent]
+        : [];
+      const headerMoved =
+        leftNavBarHeader &&
+        leftNavBarHeader.nodeType &&
+        !cachedDrawer.element.contains(leftNavBarHeader);
+      const bodyMoved = bodyList.some(
+        (node) => node && node.nodeType && !cachedDrawer.element.contains(node),
+      );
+      if (headerMoved || bodyMoved) {
+        cachedDrawer.updateContent({
+          header: leftNavBarHeader,
+          body: bodyList,
+          footer: null,
+        });
+      }
+      return cachedDrawer;
+    }
+    if (!originalLeftNavBar) return cachedDrawer;
     const content = callNav(originalLeftNavBar);
     if (!content) return null;
+    cachedDrawerContent = content;
     cachedDrawer = Drawer({
       header: leftNavBarHeader,
       // `leftNavBar` may itself be a list, so it is flattened: a nested
@@ -965,55 +1230,45 @@ export const Scaffold = (props = {}) => {
     return cachedRightBar;
   };
 
-  let drawerInstance = modeMobile ? buildMobileDrawer() : null;
+  // The drawer source resolves against the live mode: on a narrow screen a
+  // left navigation becomes the drawer (an explicit drawer still wins), on a
+  // wide screen the explicit drawer is the only one.
+  const drawerForShell = () =>
+    modeMobile ? originalDrawer || buildMobileDrawer() : originalDrawer;
 
   const scaffoldEl = baseScaffold({
     appBar,
-    drawer: modeMobile ? drawerInstance || originalDrawer : originalDrawer,
+    drawer: drawerForShell,
     // Functions, not fixed widgets: baseScaffold re-evaluates them on every
-    // repaint, so crossing the `md` line can swap the slot in place.
+    // repaint, so crossing the breakpoint can swap the slot in place.
     leftNavBar: originalLeftNavBar ? () => (modeMobile ? false : buildDesktopLeft()) : null,
     rightNavBar: originalRightNavBar ? () => (modeMobile ? false : buildDesktopRight()) : null,
     bottomBar,
     fab,
     body: routes || body,
     backgroundColor,
+    forceMobile,
+    forceDesktop,
+    navBreakpoint,
     ...rest,
   });
 
-  // Rotation/resize across `md`: hide the sidebar slot going mobile (the
-  // app's bottom bar carries navigation there, as at a portrait boot) and
-  // mount it again going wide. The drawer-from-leftNavBar remains a
-  // boot-mode decision — baseScaffold wires its drawer at construction —
-  // so no new drawer is fabricated on a flip.
-  if (!forceMobile && !forceDesktop && drawerFromLeftNav && typeof window !== "undefined" && (originalLeftNavBar || originalRightNavBar)) {
-    let resizeTimer = null;
+  // Crossing the breakpoint (rotation, resized window) repaints only the
+  // chrome: the sidebar becomes the drawer (and back), the app bar swaps its
+  // hamburger, and the FAB appears/disappears in step with the bottom bar.
+  if (!forceMobile && !forceDesktop && typeof window !== "undefined" && (originalLeftNavBar || originalRightNavBar)) {
     const applyMode = () => {
-      const nowMobile = window.innerWidth < BREAKPOINTS.md;
+      const nowMobile = isMobileNow();
       if (nowMobile === modeMobile) return;
       modeMobile = nowMobile;
-      if (nowMobile) {
-        scaffoldEl.updateLeftNavBar?. (false);
-        scaffoldEl.updateRightNavBar?. (false);
-      } else {
-        scaffoldEl.closeDrawer?. ();
-        scaffoldEl.updateLeftNavBar?. (true);
-        if (originalRightNavBar) scaffoldEl.updateRightNavBar?. (true);
-      }
+      // The desktop slot element may have been cleaned up when entering the
+      // mobile layout; the next desktop paint builds a fresh one.
+      cachedLeftBar = null;
+      scaffoldEl.closeDrawer?. ();
+      scaffoldEl._fbRefreshShell?.();
     };
-    const onResize = () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(applyMode, 120);
-    };
-    window.addEventListener("resize", onResize);
-    window.addEventListener("orientationchange", onResize);
-    if (typeof scaffoldEl.onUnmount === "function") {
-      scaffoldEl.onUnmount(() => {
-        clearTimeout(resizeTimer);
-        window.removeEventListener("resize", onResize);
-        window.removeEventListener("orientationchange", onResize);
-      });
-    }
+    const offMode = onBreakpointChange(() => applyMode());
+    if (typeof scaffoldEl.onUnmount === "function") scaffoldEl.onUnmount(offMode);
   }
 
   return scaffoldEl;

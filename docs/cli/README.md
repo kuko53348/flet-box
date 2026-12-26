@@ -58,7 +58,7 @@ npm link                          # the `flet-box` command now points at this ch
 
 ## Your first project
 
-Create a project with the default template:
+Create a project with the default (adaptive) template:
 
 ```bash
 flet-box create my-app
@@ -73,7 +73,7 @@ Open the address shown in the terminal, normally:
 http://localhost:8000
 ```
 
-The default project includes screens, an app bar, a drawer, routing, and the files needed to start experimenting.
+The default project is the adaptive shell: screens, an app bar, a drawer and a bottom navigation bar on small screens, a sidebar on large screens, routing, and the files needed to start experimenting.
 
 ### Pointing the project at its repository
 
@@ -118,27 +118,33 @@ because OTA cannot rewrite the loader inside an installed shell.
 
 ## Project templates
 
-FletBox provides four project templates.
+FletBox provides five project templates. The default is **Adaptive**. Every
+template ships the same starter routes — a welcome at `/`, a `Home` that
+describes the framework at `/home`, and the configured Settings at `/ajustes` —
+and they differ in the navigation shell around them.
 
 ### Blank project
 
-Use this when you want to start with only the essential app files:
+Use this when you want the same starter routes with minimal copy and no
+navigation chrome:
 
 ```bash
 flet-box create my-app --blank
 ```
 
-This creates a minimal `src/app.js` where you can build the interface from the beginning.
+It creates a welcome `RootScreen`, a `HomeScreen` that describes FletBox, the
+configured Settings screen (`PreferencesScreen`), and a minimal `src/app.js`
+wiring those three routes.
 
 ### Basic project
 
-This is the default template:
+Use this for a fixed AppBar + Drawer project:
 
 ```bash
-flet-box create my-app
+flet-box create my-app --basic
 ```
 
-It includes a basic app structure with screens, an app bar, a drawer, and routes.
+It includes a basic app structure with screens, an app bar, a drawer, and routes. Unlike the adaptive template, the shell stays one shape on phone and desktop.
 
 ### Full project
 
@@ -156,15 +162,16 @@ Use this for a desktop-style application with a sidebar:
 flet-box create my-app --sidebar
 ```
 
-### Adaptive project
+### Adaptive project (default)
 
-Use this when the navigation should change between mobile and desktop layouts:
+This is the default template, so both commands are the same:
 
 ```bash
+flet-box create my-app
 flet-box create my-app --adaptive
 ```
 
-The adaptive template can use a drawer and bottom navigation on small screens and a sidebar on larger screens.
+It uses a drawer and bottom navigation on small screens and a sidebar on larger screens. Reserve `--basic`, `--full` or `--sidebar` for a single fixed layout, or `--blank` for the same routes with minimal copy and no navigation chrome.
 
 ## Create a screen
 
@@ -349,7 +356,7 @@ npm run check   # the gate: real API, real props, real imports
 
 ```bash
 # 1. Create the project
-flet-box create notes-app --adaptive
+flet-box create notes-app
 
 # 2. Enter the project
 cd notes-app
@@ -783,11 +790,12 @@ project records what it proved, and the next release cannot rewrite its past.
 
 | Command | What it does |
 | --- | --- |
-| `flet-box create <name>` | Creates a default project. |
-| `flet-box create <name> --blank` | Creates a minimal project. |
+| `flet-box create <name>` | Creates the default adaptive project (drawer + bottom bar on phone, sidebar on desktop). |
+| `flet-box create <name> --basic` | Creates a fixed AppBar + Drawer project. |
+| `flet-box create <name> --blank` | Creates a minimal project: same routes and minimal copy, no navigation chrome. |
 | `flet-box create <name> --full` | Creates a project with drawer and bottom navigation. |
 | `flet-box create <name> --sidebar` | Creates a desktop sidebar project. |
-| `flet-box create <name> --adaptive` | Creates a mobile and desktop project. |
+| `flet-box create <name> --adaptive` | Same as the default: a mobile and desktop project. |
 | `flet-box create <name> --repo <user>/<repo>` | Sets the GitHub Pages address, the OTA URL and the workflow header from the repo. |
 | `flet-box screen <name>` | Creates one screen. |
 | `flet-box screen <number>` | Creates up to ten screens. |

@@ -29,6 +29,7 @@ import { auditFix } from "./commands/auditFix.js";
 import { toPng } from "./commands/toPng.js";
 import { images } from "./commands/images.js";
 import { pruneAssets } from "./commands/pruneAssets.js";
+import { transpile } from "./commands/transpile.js";
 import { native } from "./commands/native.js";
 import { unpack } from "./commands/unpack.js";
 import { packageManager } from "./commands/package.js";
@@ -76,12 +77,13 @@ const showHelp = () => {
 ${banner("🚀 FletBox CLI", `v${version}`)}
 
 ${section("🧭", "COMMANDS")}
-${cmd("create <name>", "Create a new project")}
-${cmd("create --adaptive", "responsive (mobile + desktop)")}
+${cmd("create <name>", "Create a new adaptive project (mobile + desktop)")}
+${cmd("create --adaptive", "same: responsive shell (the default)")}
+${cmd("create --basic", "AppBar+Drawer only")}
 ${cmd("create --blank", "empty project")}
 ${cmd("create --full", "AppBar+Drawer+BottomNav")}
 ${cmd("create --sidebar", "desktop (Sidebar+AppBar)")}
-${cmd("create --template <name>", "same four by name: basic|adaptive|blank|full|sidebar")}
+${cmd("create --template <name>", "same five by name: adaptive|basic|blank|full|sidebar")}
 ${cmd("create --repo <user/repo>", "set GitHub repo for OTA updates")}
 ${cmd("screen <name|num>", "Create screen(s) (1-10)")}
 ${cmd("component <name|num>", "Create component(s) (1-10)")}
@@ -135,6 +137,10 @@ ${cmd("   └─ --install", "install the encoder this machine is missing")}
 ${cmd("   └─ alias", "optimize-images | imgs")}
 ${cmd("prune-assets [dir]", "Delete images the app never references (dry run unless --apply)")}
 ${cmd("   └─ alias", "prune")}
+${cmd("transpile <file.json | file.py>", "Transpile a declarative JSON UI or Flet/Python source into FletBox API calls")}
+${cmd("   └─ --out <file.js>", "write the transpiled code to a file instead of stdout")}
+${cmd("   └─ --from <origin>", "flet | flet-py (.py) | react-jsx (.jsx/.tsx) | flutter-dart (.dart) | kotlin-compose (.kt) | swiftui (.swift) | flutter | react | kotlin | swift")}
+${cmd("   └─ --map <file.json>", "extra widget mapping entries for that origin")}
 ${cmd("build android", "Build Android debug APK")}
 ${cmd("build android --release", "Build unsigned release APK/AAB to sign yourself")}
 ${cmd("build android --release --sign", "Build release APK, sign it from env credentials → apk_signed/")}
@@ -169,7 +175,7 @@ ${opt("fix ota --force", "Overwrite even a custom update.url (a custom URL is ke
 ${opt("fix ota --dry-run", "Report the OTA patch without writing or rebuilding")}
 
 ${section("✨", "EXAMPLES")}
-  ${c("gray", "flet-box create my-app --adaptive")}
+  ${c("gray", "flet-box create my-app              # adaptive: bottom bar on phone, sidebar on desktop")}
   ${c("gray", "flet-box build android        # create a debug APK")}
   ${c("gray", "flet-box build android --release --aab  # unsigned .aab for Play")}
   ${c("yellow", "──────────────────────────────────────")}
@@ -334,7 +340,7 @@ async function main() {
           console.log(
             c(
               "gray",
-              "Usage: flet-box create <project-name> [--adaptive|--blank|--full|--sidebar|--template <name>|--repo user/repo]",
+              "Usage: flet-box create <project-name> [--adaptive|--basic|--blank|--full|--sidebar|--template <name>|--repo user/repo]",
             ),
           );
           process.exit(1);
@@ -538,6 +544,13 @@ async function main() {
       case "prune-assets":
       case "prune": {
         const { exitCode } = await pruneAssets(args.slice(1));
+        if (exitCode) process.exit(exitCode);
+        break;
+      }
+
+      case "transpile":
+      case "transpile-ui": {
+        const { exitCode } = await transpile(args.slice(1));
         if (exitCode) process.exit(exitCode);
         break;
       }

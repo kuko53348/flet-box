@@ -11,6 +11,7 @@ import { Text } from "./Text.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { watchResize } from "../utils/resizeWatcher.js";
 
 const pad2 = (n) => String(n).padStart(2, "0");
 const isoOf = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
@@ -66,6 +67,7 @@ const normalizeData = (input) => {
  * @param {string} [props.locale="es-ES"] - Locale for month names.
  * @param {boolean} [props.showMonthLabels=true] - Month captions above their first week.
  * @param {boolean} [props.showLegend=true] - "Menos … Más" scale under the grid.
+ * @param {(day: {date: string, value: number}) => void} [props.onSelect] - Called when a day cell is clicked.
  * @param {string|null} [props.label=null] - Accessible name; without one the chart is decorative.
  * @returns {HTMLElement}
  */
@@ -80,10 +82,14 @@ export const Heatmap = (props = {}) => {
     locale = "es-ES",
     showMonthLabels = true,
     showLegend = true,
+    onSelect = null,
     label: labelProp = null,
     ...rest
   } = props;
   let label = labelProp;
+  let selectHandler = onSelect;
+  let fitCells = null;
+  let fitRaf = 0;
 
   let current = {
     values: normalizeData(data),
@@ -122,6 +128,10 @@ export const Heatmap = (props = {}) => {
   };
 
   const paint = () => {
+    if (fitRaf) {
+      cancelAnimationFrame(fitRaf);
+      fitRaf = 0;
+    }
     const values = current.values;
     const max = Math.max(0, ...values.values());
     // Grid ends at `end`, starts on the first weekday `weeks` columns back.
@@ -131,6 +141,7 @@ export const Heatmap = (props = {}) => {
     const gap = 3;
 
     const nodes = [];
+    const monthLabels = [];
     if (current.showMonthLabels) {
       const head = WidgetFactory({ tag: "div", position: "relative", height: toREM(16), width: "100%" });
       // Absolute month key (year matters across >12 month ranges), and a
@@ -156,7 +167,7 @@ export const Heatmap = (props = {}) => {
           try {
             name = new Intl.DateTimeFormat(loc, { month: "short" }).format(probe).replace(/\./g, "");
           } catch (e) { /* keep the year */ }
-          head.appendChild(WidgetFactory({
+          const labelEl = WidgetFactory({
             tag: "span",
             text: name,
             position: "absolute",
@@ -164,7 +175,9 @@ export const Heatmap = (props = {}) => {
             fontSize: toREM(11),
             color: colors.textSecondary,
             lineHeight: 1,
-          }));
+          });
+          monthLabels.push({ el: labelEl, week: w });
+          head.appendChild(labelEl);
         }
       }
       nodes.push(head);
@@ -182,6 +195,7 @@ export const Heatmap = (props = {}) => {
       const iso = isoOf(day);
       const value = values.get(iso) || 0;
       const future = day > end;
+      const selectable = !future && typeof selectHandler === "function";
       grid.appendChild(WidgetFactory({
         tag: "div",
         width: toREM(cell),
@@ -189,9 +203,38 @@ export const Heatmap = (props = {}) => {
         borderRadius: toREM(3),
         backgroundColor: future ? "transparent" : fillFor(value, max),
         title: future ? "" : `${iso} · ${value}`,
+        cursor: selectable ? "pointer" : "default",
+        onclick: selectable ? () => selectHandler({ date: iso, value }) : undefined,
         "data-date": iso,
       }));
     }
+    // Fit the cells to the container so the grid does not overflow narrow
+    // screens: the cell shrinks to (available - gaps) / weekCount, capped at
+    // the authored size. Recomputed on resize.
+    fitCells = () => {
+      if (fitRaf) cancelAnimationFrame(fitRaf);
+      // Apply outside the ResizeObserver callback (next frame): changing the
+      // cells inside the callback made the root's height move in the same
+      // delivery and Chrome reported a ResizeObserver loop error at narrow widths.
+      fitRaf = requestAnimationFrame(() => {
+        fitRaf = 0;
+        // Read the container, never the grid: after shrinking, the grid's own
+        // width is the shrunk size and the grid could never grow back.
+        const avail = root.clientWidth || grid.clientWidth || 0;
+        if (!avail) return;
+        const computed = Math.max(6, Math.min(cell, Math.floor((avail - (weekCount - 1) * gap) / weekCount)));
+        grid.style.gridTemplateRows = `repeat(7, ${toREM(computed)})`;
+        [...grid.children].forEach((c) => {
+          c.style.width = toREM(computed);
+          c.style.height = toREM(computed);
+        });
+        monthLabels.forEach(({ el, week }) => {
+          el.style.left = toREM(week * (computed + gap));
+        });
+      });
+    };
+    fitCells();
+
     nodes.push(grid);
 
     if (current.showLegend) {
@@ -203,16 +246,20 @@ export const Heatmap = (props = {}) => {
           borderRadius: toREM(3),
           backgroundColor: s === 0 ? colors.primaryBg : /^#[0-9a-f]{6}$/i.test(current.color) ? `${current.color}${Math.round(s * 255).toString(16).padStart(2, "0")}` : current.color,
         }));
-      nodes.push(Row({
+      const legend = Row({
         alignItems: "center",
         gap: 4,
-        marginLeft: "auto",
+        // Under the grid, not pinned to the far right of the page: the root
+        // is 100% wide while the grid is as wide as its cells.
+        alignSelf: "flex-start",
         children: [
           Text({ text: "Menos", size: 12, color: colors.textSecondary }),
           ...steps,
           Text({ text: "Más", size: 12, color: colors.textSecondary }),
         ],
-      }));
+      });
+      legend.setAttribute("data-fb-legend", "");
+      nodes.push(legend);
     }
 
     root.replaceChildren(...nodes);
@@ -225,9 +272,22 @@ export const Heatmap = (props = {}) => {
       root.removeAttribute("aria-label");
     }
   };
+  // One shared ResizeObserver for the widget's whole life, released on unmount:
+  // the old per-paint `new ResizeObserver().observe(root)` leaked one observer
+  // for every repaint and was never disconnected.
+  const stopWatchingResize = watchResize(root, () => {
+    if (fitCells) fitCells();
+  });
+  root.onUnmount(() => {
+    stopWatchingResize();
+    if (fitRaf) {
+      cancelAnimationFrame(fitRaf);
+      fitRaf = 0;
+    }
+  });
   paint();
 
-  composeUpdate(root, ["data", "color", "cellSize", "weeks", "endDate", "firstDayOfWeek", "locale", "showMonthLabels", "showLegend", "label"], (next) => {
+  composeUpdate(root, ["data", "color", "cellSize", "weeks", "endDate", "firstDayOfWeek", "locale", "showMonthLabels", "showLegend", "onSelect", "label"], (next) => {
     if (next.data !== undefined) current.values = normalizeData(next.data);
     if (next.color !== undefined) current.color = next.color;
     if (next.cellSize !== undefined) cell = Math.max(4, Number(next.cellSize) || 13);
@@ -237,6 +297,7 @@ export const Heatmap = (props = {}) => {
     if (next.locale !== undefined && next.locale) loc = next.locale;
     if (next.showMonthLabels !== undefined) current.showMonthLabels = Boolean(next.showMonthLabels);
     if (next.showLegend !== undefined) current.showLegend = Boolean(next.showLegend);
+    if (next.onSelect !== undefined) selectHandler = next.onSelect;
     if (next.label !== undefined) label = next.label;
     paint();
   });

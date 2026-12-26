@@ -77,6 +77,40 @@ const BOOLEAN_ATTRIBUTES = new Set([
   "draggable",
 ]);
 
+// The keys processProps already classified; the flat-prop fallback skips them.
+const KNOWN_PROCESSED_KEYS = new Set([
+  "style",
+  "events",
+  "attributes",
+  "textContent",
+  "special",
+  "child",
+  "children",
+  "ref",
+]);
+
+const EMPTY_EVENTS = Object.freeze({});
+
+/**
+ * Boolean attributes accept a boolean or the strings "true"/"false" (state
+ * values, JSON and <input disabled>-style data all produce strings). The old
+ * `Boolean("false")` turned the string into `true`, so `Button({ disabled:
+ * "false" })` was disabled for the whole life of the widget. Presence/omission
+ * for the other values is unchanged.
+ *
+ * @param {*} value
+ * @returns {boolean}
+ */
+const toBooleanAttribute = (value) => {
+  if (typeof value === "boolean") return value;
+  if (typeof value === "string") {
+    const normalized = value.trim().toLowerCase();
+    if (normalized === "true") return true;
+    if (normalized === "false") return false;
+  }
+  return Boolean(value);
+};
+
 /**
  * Applies a single "special" prop directly to the widget. Handles cases that
  * are not pure CSS assignments, such as `value` for form elements and `variant`
@@ -247,6 +281,15 @@ const applySpecial = (widget, key, value) => {
       }
       break;
     }
+    case "offset": {
+      // Flet offsets are in control-size units; the CSS translate percentage
+      // is the same fraction of the element's own box, so a 1.6 offset is 160%.
+      const offset = val == null ? [0, 0] : Array.isArray(val) ? val : typeof val === "number" ? [val, 0] : val;
+      const x = Number(offset?.x ?? offset?.[0] ?? 0) || 0;
+      const y = Number(offset?.y ?? offset?.[1] ?? 0) || 0;
+      widget.style.translate = `${x * 100}% ${y * 100}%`;
+      break;
+    }
     case "visible": {
       // Hiding must not destroy the `display` the widget's own styles chose
       // (`flex` for a Row, `inline-flex` for an Input…), so the previous inline
@@ -321,7 +364,7 @@ export const assignProps = (widget, props) => {
       widget.style.transition = "";
       widget._fbImplicitTransition = false;
     }
-    if (props.style && Object.keys(props.style).length > 0) {
+    if (props.style) {
       setStyles(widget, props.style);
       // CSS gives every flex item `min-width: auto`, so it refuses to shrink
       // below its text: a long label pushed its row past the screen even with
@@ -366,7 +409,7 @@ export const assignProps = (widget, props) => {
     // function is already bound: tearing it down and rebuilding its guard
     // wrapper was work with no effect (and it re-ran on every update).
     const nextEvents =
-      props.events && typeof props.events === "object" ? props.events : {};
+      props.events && typeof props.events === "object" ? props.events : EMPTY_EVENTS;
     if (widget._events && widget._events.length > 0) {
       widget._events = widget._events.filter((entry) => {
         if (entry.raw && nextEvents[entry.event] === entry.raw) return true;
@@ -410,17 +453,16 @@ export const assignProps = (widget, props) => {
     // ============================================================
     // 4. ATTRIBUTES
     // ============================================================
-    if (props.attributes && Object.keys(props.attributes).length > 0) {
-      Object.entries(props.attributes).forEach(([key, value]) => {
+    if (props.attributes) {
+      for (const key in props.attributes) {
+        if (!Object.prototype.hasOwnProperty.call(props.attributes, key)) continue;
+        const value = props.attributes[key];
         const finalValue = getValue(value);
         try {
           if (key === "className" || key === "class") {
             widget.className = finalValue;
           } else if (BOOLEAN_ATTRIBUTES.has(key)) {
-            const next =
-              typeof finalValue === "boolean"
-                ? finalValue
-                : Boolean(finalValue);
+            const next = toBooleanAttribute(finalValue);
             // A click moves `checked` in the DOM (the attribute is only its
             // default), so re-applying the stored value on an unrelated update
             // would silently revert the user's choice. Adopt the DOM change the
@@ -461,15 +503,16 @@ export const assignProps = (widget, props) => {
             );
           }
         }
-      });
+      }
     }
 
     // ============================================================
     // 5. SPECIALS
     // ============================================================
     if (props.special) {
-      for (const [key, value] of Object.entries(props.special)) {
-        applySpecial(widget, key, value);
+      for (const key in props.special) {
+        if (!Object.prototype.hasOwnProperty.call(props.special, key)) continue;
+        applySpecial(widget, key, props.special[key]);
       }
     }
 
@@ -478,20 +521,9 @@ export const assignProps = (widget, props) => {
     // ============================================================
     // Props not belonging to any known category are handled here as a best-
     // effort: event handlers, common HTML attributes, and inline CSS.
-    const knownKeys = new Set([
-      "style",
-      "events",
-      "attributes",
-      "textContent",
-      "special",
-      "child",
-      "children",
-      "ref",
-    ]);
-
-    const extraKeys = Object.keys(props).filter((key) => !knownKeys.has(key));
-    if (extraKeys.length > 0) {
-      for (const key of extraKeys) {
+    for (const key in props) {
+      if (KNOWN_PROCESSED_KEYS.has(key)) continue;
+      {
         const value = props[key];
         if (value === undefined || value === null) continue;
 

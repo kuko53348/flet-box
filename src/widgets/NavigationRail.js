@@ -116,6 +116,11 @@ export const NavigationRail = (props = {}) => {
     ...rest,
   });
 
+  // Marker read by CollapsibleSideBar when this rail is its content: it
+  // compacts the destinations while the sidebar is a rail and restores them
+  // when it expands.
+  root.setAttribute("data-fb-navigation-rail", "");
+
   const itemElement = (item, index) => {
     const active = index === current.selectedIndex;
     const disabled = item.disabled === true;
@@ -220,6 +225,7 @@ export const NavigationRail = (props = {}) => {
   };
 
   const paint = () => {
+    root.setAttribute("data-fb-extended", String(current.extended));
     root.replaceChildren();
     if (header) root.appendChild(header);
     group.style.overflowY = current.scrollable ? "auto" : "";
@@ -231,13 +237,13 @@ export const NavigationRail = (props = {}) => {
     );
     root.appendChild(group);
     if (footer) {
-      root.appendChild(
-        WidgetFactory({
-          tag: "div",
-          paddingTop: 12,
-          child: footer,
-        }),
-      );
+      const footerWrap = WidgetFactory({
+        tag: "div",
+        paddingTop: 12,
+        child: footer,
+      });
+      footerWrap.setAttribute("data-fb-rail-footer", "");
+      root.appendChild(footerWrap);
     }
   };
   paint();

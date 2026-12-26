@@ -61,36 +61,6 @@ export const stopSpeaking = () => {
  * @returns {Promise<{latitude: number, longitude: number, accuracy: number, altitude: number|null, heading: number|null, speed: number|null, timestamp: number}|null>}
  *   `null` when geolocation is unsupported or the reader refuses it.
  */
-/**
- * Shows a platform notification.
- *
- * Asks for permission the first time, and answers `false` instead of
- * throwing when the platform has no Notification API or the reader refuses.
- *
- * @param {string} title
- * @param {{body?: string, icon?: string, tag?: string, silent?: boolean}} [options={}]
- * @returns {Promise<boolean>} `true` when it was shown.
- */
-export const notify = async (title, options = {}) => {
-  if (typeof window === "undefined" || typeof window.Notification !== "function") return false;
-  let permission = window.Notification.permission;
-  if (permission === "default" && typeof window.Notification.requestPermission === "function") {
-    try {
-      permission = await window.Notification.requestPermission();
-    } catch (error) {
-      permission = "denied";
-    }
-  }
-  if (permission !== "granted") return false;
-  try {
-    new window.Notification(String(title), options);
-    return true;
-  } catch (error) {
-    console.warn("[flet-box] notification failed:", error);
-    return false;
-  }
-};
-
 export const getLocation = (options = {}) =>
   new Promise((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -112,3 +82,46 @@ export const getLocation = (options = {}) =>
       options,
     );
   });
+
+/**
+ * Register a global keyboard shortcut and return a function that removes it.
+ *
+ * @param {string|Object} spec - "Ctrl+S", "Alt+ArrowDown", "Shift+?", "Meta+K",
+ *   or `{ key, ctrl?, alt?, shift?, meta? }`.
+ * @param {(event: KeyboardEvent) => void} callback - Runs on the exact combo.
+ * @returns {() => void} Dispose the shortcut.
+ */
+export const hotkey = (spec, callback) => {
+  let wanted;
+  if (typeof spec === "string") {
+    const parts = spec.split("+").map((p) => p.trim());
+    const key = parts.pop();
+    const has = (name) => parts.some((p) => p.toLowerCase() === name);
+    wanted = {
+      key: key.toLowerCase(),
+      ctrl: has("ctrl") || has("control"),
+      alt: has("alt"),
+      shift: has("shift"),
+      meta: has("meta"),
+    };
+  } else {
+    wanted = {
+      key: String(spec.key || "").toLowerCase(),
+      ctrl: Boolean(spec.ctrl),
+      alt: Boolean(spec.alt),
+      shift: Boolean(spec.shift),
+      meta: Boolean(spec.meta),
+    };
+  }
+  const onKeyDown = (event) => {
+    if (event.key.toLowerCase() !== wanted.key) return;
+    if (Boolean(event.ctrlKey) !== wanted.ctrl) return;
+    if (Boolean(event.altKey) !== wanted.alt) return;
+    if (Boolean(event.shiftKey) !== wanted.shift) return;
+    if (Boolean(event.metaKey) !== wanted.meta) return;
+    event.preventDefault();
+    if (typeof callback === "function") callback(event);
+  };
+  document.addEventListener("keydown", onKeyDown, true);
+  return () => document.removeEventListener("keydown", onKeyDown, true);
+};

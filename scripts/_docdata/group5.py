@@ -123,6 +123,54 @@ row.open(120, 80);''',
   }),
 });''',
     },
+    "HoverCard": {
+        "summary": "A rich preview that opens while the pointer or focus rests on its trigger and closes when both leave.",
+        "when": "Use it for user cards, term glossaries, link previews or any extra detail that should not cost a click; for click-opened UI use Popover and for plain text use Tooltip.",
+        "related": ["Popover", "Tooltip", "Avatar", "Text"],
+        "tips": [
+            "Give the trigger something focusable (a Button or a link): focusin/focusout open and close the card for keyboard readers too.",
+            "openDelay and closeDelay let the pointer travel from the trigger to the panel without the card flickering.",
+            "The panel is a portal on document.body and clamps itself inside the viewport; Escape closes it and returns focus to the trigger.",
+        ],
+        "accessibility": [
+            "The trigger carries aria-haspopup and aria-expanded, and the panel is a role=tooltip that stays open while the pointer is over it.",
+            "Do not put the only copy of essential information in a hover card; keep it available without hovering too.",
+        ],
+        "behavior": [
+            "update({ content }) repaints an open card in place; update({ placement, width, openDelay, closeDelay, onOpenChange }) retunes the live card.",
+            "open(), close() and isOpen() are attached to the root for programmatic control, and the panel is registered with the app portals.",
+        ],
+        "basic": '''const card = HoverCard({
+  child: Button({ text: "Details" }),
+  content: Text({ text: "Rich preview" }),
+});''',
+        "normal": '''const profileCard = HoverCard({
+  child: Avatar({ name: "Ana Torres" }),
+  placement: "right",
+  content: Column({
+    gap: 4,
+    children: [
+      Text({ text: "Ana Torres", weight: 700 }),
+      Text({ text: "Tenant since 2024", size: 12, color: colors.textSecondary }),
+    ],
+  }),
+});''',
+        "full": '''const help = HoverCard({
+  child: Icon({ name: "info", size: 18 }),
+  width: 260,
+  openDelay: 250,
+  closeDelay: 150,
+  onOpenChange: (open) => console.log("hover card", open),
+  content: Column({
+    gap: 8,
+    children: [
+      Text({ text: "What is this?", weight: 700 }),
+      Text({ text: "A hover card stays open while you read it.", size: 13, color: colors.textSecondary }),
+      Button({ text: "Got it", onPress: () => help.close() }),
+    ],
+  }),
+});''',
+    },
     "MenuBar": {
         "summary": "A horizontal bar of menus: one text trigger per menu, each opening its own panel.",
         "when": "Use it for a desktop-style top bar (File, Edit, View) or any row of menu buttons that need words instead of a kebab.",
@@ -171,6 +219,7 @@ row.open(120, 80);''',
             "Keep the items to the actions of the row it belongs to. A menu that copies the whole app navigation is a drawer with extra steps.",
             "Mark a destructive item with danger: true; the ink becomes colors.dangerStrong, the token that is readable as words.",
             "The trigger is an icon-only control, so label is not optional in practice: it is the name a screen reader reads before opening the menu.",
+            "Pass trigger to replace the kebab button with your own widget (a FilledTonal Button, an icon, a chip): it gets aria-haspopup/aria-expanded, the ArrowDown/ArrowUp handling and the click/keyboard toggle.",
         ],
         "accessibility": [
             "The trigger keeps the Tab stop and reports aria-haspopup and aria-expanded; ArrowDown and ArrowUp open the panel on the first and last action.",
@@ -307,6 +356,137 @@ const trailer = Video({
   ref: (video) => video.playVideo(),
 });''',
     },
+    "IconButton": {
+        "summary": "A square icon-only button with a 40-unit hit target and an accessible name.",
+        "when": "Use it for toolbar actions, row actions and compact controls where the icon is the whole content and the surrounding text or the button's label gives the action its meaning.",
+        "related": ["Button", "Icon", "FloatingActionButton"],
+        "tips": [
+            "Pass `label` (or `ariaLabel`) always: an icon-only control with no name is invisible to a screen reader.",
+            "The default size is 40, the framework tap minimum; pass a larger size for a prominent action and the icon scales with it.",
+            "It is a native `<button type=\"button\">`, so it submits nothing inside a form and is keyboard operable with Enter/Space.",
+        ],
+        "accessibility": [
+            "`label` or `ariaLabel` is the accessible name; without one the widget warns and falls back to a generic name, so a build warning is a cue to fix it.",
+            "Disabled controls are not focusable and announce as disabled; keep the action discoverable elsewhere if it is essential.",
+        ],
+        "behavior": [
+            "`onPress` updates live; changing `icon`, `size`, `color` or `disabled` repaints the control without recreating it.",
+            "The icon is 55% of the target size, so a 40 button carries a 22-unit glyph and keeps the tap area intact.",
+        ],
+        "basic": '''const save = IconButton({
+  icon: "save",
+  label: "Save",
+  onPress: () => console.log("saved"),
+});''',
+        "normal": '''const toolbar = Row({
+  gap: 8,
+  children: [
+    IconButton({ icon: "edit", label: "Edit", onPress: () => edit() }),
+    IconButton({ icon: "delete", label: "Delete", disabled: !canDelete, onPress: () => remove() }),
+  ],
+});''',
+        "full": '''const actions = Column({
+  gap: 4,
+  children: [
+    IconButton({ icon: "share", label: "Share", color: colors.primary, size: 48, onPress: () => share() }),
+    IconButton({ icon: "favorite", label: "Favorite", iconColor: colors.amber, onPress: () => toggleFavorite() }),
+    IconButton({ icon: "close", label: "Close", disabled: true, onPress: () => close() }),
+  ],
+});''',
+    },
+    "KeyboardListener": {
+        "summary": "A focusable wrapper that reports key down, repeat and key up events as normalized keyboard events.",
+        "when": "Use it for games, remote controls, keyboard shortcuts scoped to a pane, or any screen that needs held-key state without a text field.",
+        "related": ["Input", "GestureDetector", "Button"],
+        "tips": [
+            "With autofocus: true it takes focus when it mounts; otherwise focus it or one of its children first.",
+            "Each event carries key (DOM), label (Flet spelling such as Arrow Left, A or Numpad 7), code, shift, ctrl, alt, meta and repeat.",
+            "Repeats arrive through onKeyRepeat, not onKeyDown, so a held key does not fire the press handler again.",
+            "For page-wide input regardless of focus use onKeyboard(); useKeys() shares one held-key state across the page.",
+        ],
+        "accessibility": [
+            "The root is on the Tab path (tabIndex 0 by default); its content keeps its own semantics, so do not hide it with aria-hidden.",
+            "A keyboard-only game still needs visible controls or announced instructions so a reader knows which keys act.",
+        ],
+        "behavior": [
+            "keydown fires onKeyDown once per press; a held key fires onKeyRepeat for each repeat and onKeyUp once on release.",
+            "Updating onKeyDown, onKeyRepeat or onKeyUp swaps the handlers without re-attaching listeners; updating content replaces the child.",
+            "Unmounting removes both listeners; autofocus takes effect when the widget mounts.",
+        ],
+        "basic": '''const listener = KeyboardListener({
+  autofocus: true,
+  onKeyDown: (e) => console.log(e.label),
+  content: Text({ text: "Press an arrow key" }),
+});''',
+        "normal": '''const held = new Set();
+const playfield = KeyboardListener({
+  autofocus: true,
+  onKeyDown: (e) => held.add(e.label),
+  onKeyUp: (e) => held.delete(e.label),
+  onKeyRepeat: (e) => console.log("held", e.label),
+  content: Stack({ children: [Text({ text: "Use the arrows to move" })] }),
+});''',
+        "full": '''const nudge = (dx, dy) => console.log("move", dx, dy);
+const shoot = () => console.log("fire");
+const remote = KeyboardListener({
+  autofocus: true,
+  onKeyDown: (e) => {
+    if (e.label === "Arrow Left") nudge(-1, 0);
+    if (e.label === "Arrow Right") nudge(1, 0);
+    if (e.label === " ") shoot();
+  },
+  onKeyUp: (e) => console.log("released", e.code),
+  onKeyRepeat: (e) => {
+    if (e.label === "Arrow Up") nudge(0, -1);
+  },
+  content: Column({
+    gap: 8,
+    children: [Text({ text: "Click the board, then use the arrows and Space" })],
+  }),
+});''',
+    },
+    "GestureDetector": {
+        "summary": "Wraps content in pointer gestures: a two-axis pan with velocity and a swipe when the travel passes a threshold.",
+        "when": "Use it for drag-to-reveal, swipe-to-dismiss actions, carousel sliders and any custom gesture that needs the travel and velocity instead of a plain press.",
+        "related": ["SwipeToDismiss", "Slider", "Draggable"],
+        "tips": [
+            "One pointer owns the gesture at a time; a second pointer is ignored rather than mixed into the deltas.",
+            "The wrapper sets `touch-action: none` only while it can pan or swipe, so ordinary scrolling outside a gesture still works.",
+            "Use `onPan` for live feedback and `onSwipe`/`onPanEnd` for the commit; `swipeThreshold` is in pixels, not framework units.",
+        ],
+        "accessibility": [
+            "A gesture is not a keyboard operation: keep the action reachable by a button or a key handler for keyboard and screen-reader users.",
+            "The wrapper exposes no role of its own; it is a container, so do not announce it as a control.",
+        ],
+        "behavior": [
+            "`onPan` fires on every move; `onSwipe` fires once on release when the travel passes the threshold, choosing the axis with the larger travel.",
+            "Pointer cancellation reports `cancelled: true` through `onPanEnd` and does not fire `onSwipe`.",
+            "Handlers update live without recreating the wrapper; changing `disabled` stops new gestures immediately.",
+        ],
+        "basic": '''const card = GestureDetector({
+  child: Text({ text: "Drag me" }),
+  onPan: (d) => console.log("drag", d.dx, d.dy),
+  onSwipe: (d) => console.log("swiped", d.direction),
+});''',
+        "normal": '''const swipeRow = GestureDetector({
+  child: Text({ text: "Swipe to reveal" }),
+  onSwipe: ({ direction }) => {
+    if (direction === "left") archive();
+  },
+  swipeThreshold: 40,
+});''',
+        "full": '''const pannable = GestureDetector({
+  child: Card({ child: Text({ text: "Drag and release" }) }),
+  onPan: ({ dx, dy, velocity }) => setOffset(dx, dy),
+  onSwipe: ({ direction, velocity }) => {
+    if (velocity > 0.5) commit(direction);
+  },
+  onPanEnd: ({ cancelled, distance }) => {
+    if (cancelled || distance < 24) reset();
+  },
+  disabled: isBusy,
+});''',
+    },
     "Lottie": {
         "summary": "Plays a Lottie animation through lottie-web, with a placeholder when the library is not loaded.",
         "when": "Use it for lightweight vector illustrations, loading states and onboarding art exported from After Effects or Figma as Lottie JSON.",
@@ -428,13 +608,14 @@ camera.start();''',
 const photo = camera.capture();''',
     },
     "BarcodeScanner": {
-        "summary": "Camera barcode scanning through the platform's BarcodeDetector, with a placeholder when the platform cannot scan.",
-        "when": "Use it for QR codes on tickets, product barcodes, or any code the camera can read.",
+        "summary": "Camera and still-image barcode scanning through the platform's BarcodeDetector, with a built-in QR fallback and a placeholder when the platform cannot scan.",
+        "when": "Use it for QR codes on tickets, product barcodes, or any code the camera can read, or call scanner.scanImage(source) for a photo the reader picked.",
         "related": ["Video", "Image", "SignaturePad"],
         "tips": [
             "Call start() from a press: opening the camera asks for permission, so it should not happen on render.",
             "stop() releases the camera and stops its tracks; onUnmount does it too.",
             "formats are the platform's own names (qr_code, ean_13, code_128...); omit them for the platform default.",
+            "scanner.scanImage(source) reads a File/Blob, image URL, Image, canvas or ImageData with the same formats and reports through onScan too; the scanImage() helper returns { ok, method, codes, value, format } and calls its own onScan(value, format).",
         ],
         "accessibility": [
             "The camera preview is named, and the placeholder is words: a screen with no camera still explains itself.",
@@ -443,6 +624,7 @@ const photo = camera.capture();''',
         "behavior": [
             "Without BarcodeDetector or getUserMedia, start() resolves false and the placeholder explains why.",
             "A code is reported once until it changes; a frame with no code is not an error.",
+            "scanImage() uses BarcodeDetector when the platform has one (multiple codes plus boundingBox/cornerPoints) and falls back to a built-in QR decoder for clean images; it never touches the camera stream.",
         ],
         "basic": '''const scanner = BarcodeScanner({
   onScan: (value, format) => console.log(value, format),
@@ -466,7 +648,11 @@ scanner.start();''',
   },
 });
 
-scanner.start();''',
+scanner.start();
+
+// A still image the reader picked:
+const result = await scanner.scanImage(file);
+if (result.ok) console.log(result.value, result.format);''',
     },
     "InteractiveViewer": {
         "summary": "A clipped pan/zoom surface: drag to move the content, wheel or pinch to scale it, with the transform readable from code.",
@@ -615,6 +801,8 @@ viewer.reset();''',
             "Each slice is { value, label, color }; omit color to take colors from defaultColors in order.",
             "Set innerRadius for a donut, or widen strokeWidth relative to size to make a ring.",
             "semiCircle: \"top\" renders a half gauge and adjusts the canvas aspect to match.",
+            "Fluid charts (no size) fill their column up to maxSize (320 by default) and stay centered, so the same chart fits a 320px phone and a desktop card.",
+            "showLegend: true renders the slice list (dot + label · share) under the chart and updates with data.",
         ],
         "accessibility": [
             "Canvas slices are not read by screen readers; mirror the same data in text or a table legend beside the chart.",
@@ -673,6 +861,7 @@ viewer.reset();''',
             "Pin min and max when several sparklines sit side by side: an auto scale makes each one look equally dramatic.",
             "fillColor turns the line into an area chart; it takes any theme color.",
             "smooth joins the points with a curve that never overshoots the data.",
+            "showLast draws a dot on the latest point; width and height accept CSS lengths such as \"100%\" as well as framework numbers.",
         ],
         "accessibility": [
             "The chart is decorative by default (aria-hidden). Pass label to give it an accessible name, and put the numbers in text beside it.",
@@ -792,6 +981,7 @@ viewer.reset();''',
         "tips": [
             "value is clamped to min..max, so an out-of-range number never draws past the arc.",
             "suffix appends to the printed value: use \"%\" for a percentage and \"\" for a raw count.",
+            "showMinMax prints the scale ends at the open ends of the arc, useful when min/max are not 0..100.",
             "The arc animates through a CSS transition, so update({ value }) moves it smoothly.",
         ],
         "accessibility": [
@@ -821,6 +1011,32 @@ viewer.reset();''',
   showValue: true,
   suffix: " GB",
   label: "Storage used",
+});''',
+    },
+    "Spinner": {
+        "summary": "A compact indeterminate loading ring (the shadcn Spinner) built as inline SVG.",
+        "when": "Use it for a loading row, button or section that is still fetching data or running a task. For a determinate value use ProgressBar or CircularBar.",
+        "related": ["ProgressBar", "CircularBar", "Skeleton"],
+        "tips": [
+            "size is in framework units (16 by default); thickness is the SVG stroke width (0-10) and speed is milliseconds per turn (800 by default).",
+            "Give it a label to announce it as role=status; without a label it is decorative (aria-hidden).",
+        ],
+        "accessibility": [
+            "With label, the root is a role=status live region with that accessible name; without one it is hidden from assistive technology, so do not rely on it as the only loading signal.",
+        ],
+        "behavior": [
+            "The spin uses the shared fletbox-spinner keyframes and the engine's reduced-motion hook, so a reader asking for less motion sees a still ring.",
+            "update({ size, color, thickness, speed, label }) repaints live; the SVG stays square.",
+        ],
+        "basic": '''const loading = Spinner({ label: "Loading" });''',
+        "normal": '''const saving = Spinner({ size: 20, color: colors.primary, thickness: 2.5, speed: 700, label: "Saving" });''',
+        "full": '''const inline = Row({
+  gap: 8,
+  alignItems: "center",
+  children: [
+    Spinner({ size: 16, label: "Loading results" }),
+    Text({ text: "Loading results…", size: 14, color: colors.textSecondary }),
+  ],
 });''',
     },
     "Rings": {
@@ -971,6 +1187,7 @@ Edit the **props** and render.`,
         "tips": [
             "Keep both contents the same size or give the switcher a height: a crossfade does not reserve space.",
             "Call switchTo() or update({ content }) with a built widget; the old one is removed after it faded.",
+            "`transition` picks the swap style: `fade` (default), `scale` or `rotation`; `duration` and `reverseDuration` time the outgoing and incoming halves separately, with `switchOutCurve`/`switchInCurve` easing each.",
         ],
         "accessibility": [
             "A fade is polite motion: the content is there at the end of it, and reduced motion lands it in one frame.",
@@ -978,12 +1195,17 @@ Edit the **props** and render.`,
         "behavior": [
             "content is the switcher's own slot, so update({ content }) animates instead of the engine swapping children.",
             "A second swap during the first wins: the older one stops at its next await.",
+            "scale shrinks the slot to 0.92 on the way out and grows it back on the way in; rotation turns it to 90deg and back; duration is the outgoing total (half sweep) and reverseDuration the incoming total, both defaulting to the same time.",
         ],
         "basic": '''const switcher = AnimatedSwitcher({
   content: Text({ text: "3 resultados" }),
 });''',
         "normal": '''const switcher = AnimatedSwitcher({
   duration: 260,
+  reverseDuration: 320,
+  transition: "scale",
+  switchOutCurve: "easeIn",
+  switchInCurve: "easeOut",
   content: Text({ text: "Cargando…" }),
 });
 switcher.switchTo(Text({ text: "Listo" }));''',

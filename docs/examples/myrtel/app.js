@@ -31,6 +31,7 @@ import {
   Input,
   Modal,
   NavigationRail,
+  Scaffold,
   useState,
   getTheme,
   ThemeToggle,
@@ -53,6 +54,17 @@ const DARK = {
   shadow: "0 1px 2px #0000004d, 0 14px 34px -18px #000c",
 };
 const tokens = () => (getTheme() === "dark" ? DARK : LIGHT);
+
+// The framework components (Input selection highlight, focus ring) read the
+// theme's CSS tokens; the example's green accent is the theme color here.
+const applyExampleTheme = (t) => {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  root.style.setProperty("--color-primary", t.accent);
+  root.style.setProperty("--color-onPrimary", t.accentInk);
+  root.style.setProperty("--color-primaryBg", t.accentSoft);
+  root.style.setProperty("--color-focusRing", t.accent);
+};
 
 const NAV = [
   { id: "overview", label: "Overview", icon: "space_dashboard" },
@@ -220,7 +232,7 @@ const calendarScreen = (t) => {
         title: `${MONTHS_LONG[month]} ${year}`,
         subtitle: `${monthTotal} events`,
         flex: 2,
-        minWidth: 520,
+        minWidth: 240,
         action: Row({
           gap: 6,
           children: [
@@ -359,7 +371,7 @@ const Kpi = (t, { label, value, delta, chart }) =>
     }),
   });
 
-const Panel = (t, { title, subtitle, action, child, flex = 1, minWidth = 280 }) =>
+const Panel = (t, { title, subtitle, action, child, flex = 1, minWidth = 240 }) =>
   Card({
     flex,
     minWidth,
@@ -391,15 +403,53 @@ const NavItem = (t, item, active, onPress) =>
       gap: 10,
       alignItems: "center",
       children: [
-        Icon({ name: item.icon, size: 18, color: active ? "var(--accent)" : t.muted }),
+        Icon({ name: item.icon, size: 18, color: active ? t.accent : t.muted }),
         Text({
           text: item.label,
           size: 13.5,
           weight: active ? 700 : 500,
-          color: active ? "var(--accent)" : t.muted,
+          color: active ? t.accent : t.muted,
         }),
       ],
     }),
+  });
+
+const BrandMark = (t) =>
+  Container({
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: t.accent,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+    child: Icon({ name: "home_work", size: 20, color: t.accentInk }),
+  });
+
+const BrandHeader = (t) =>
+  Row({
+    gap: 10,
+    alignItems: "center",
+    paddingLeft: 16,
+    children: [
+      BrandMark(t),
+      Column({
+        gap: 0,
+        children: [
+          Text({ text: "Myrtel", size: 16, weight: 700, color: t.ink }),
+          Text({ text: "Rental manager", size: 11, color: t.muted }),
+        ],
+      }),
+    ],
+  });
+
+const BrandCollapsed = (t) =>
+  Row({
+    width: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    children: [BrandMark(t)],
   });
 
 const Sidebar = (t, screen, go) =>
@@ -408,36 +458,12 @@ const Sidebar = (t, screen, go) =>
     selectedIndex: Math.max(0, NAV.findIndex((item) => item.id === screen)),
     onSelect: (index) => go(NAV[index].id),
     label: "Pages",
-    width: 232,
+    width: "100%",
     backgroundColor: t.card,
     borderRight: `1px solid ${t.line}`,
     activeColor: t.accent,
     activeBgColor: t.accentSoft,
     color: t.muted,
-    header: Row({
-      gap: 10,
-      alignItems: "center",
-      padding: "6px 4px 18px",
-      children: [
-        Container({
-          width: 34,
-          height: 34,
-          borderRadius: 10,
-          backgroundColor: t.accent,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          child: Icon({ name: "home_work", size: 20, color: t.accentInk }),
-        }),
-        Column({
-          gap: 0,
-          children: [
-            Text({ text: "Myrtel", size: 16, weight: 700, color: t.ink }),
-            Text({ text: "Rental manager", size: 11, color: t.muted }),
-          ],
-        }),
-      ],
-    }),
     footer: Container({
       padding: 12,
       borderRadius: 12,
@@ -457,7 +483,7 @@ const Topbar = (t, title, subtitle) =>
   Row({
     justifyContent: "space-between",
     alignItems: "center",
-    padding: "16px 24px",
+    padding: { xs: "12px 12px", md: "16px 24px" },
     gap: 16,
     flexWrap: "wrap",
     borderBottom: `1px solid ${t.line}`,
@@ -474,7 +500,7 @@ const Topbar = (t, title, subtitle) =>
         gap: 10,
         alignItems: "center",
         children: [
-          Input({ placeholder: "Search homes, tenants…", size: "small", width: 220 }),
+          Input({ placeholder: "Search homes, tenants…", size: "small", width: { xs: 140, sm: 220 } }),
           ThemeToggle({ size: 36 }),
           Avatar({ name: "M J", size: 34, bgColor: t.accent, textColor: t.accentInk }),
         ],
@@ -491,13 +517,13 @@ const kpiRow = (t) =>
         label: "Rent collected",
         value: "$9,800",
         delta: "+8.2%",
-        chart: Sparkline({ data: COLLECTED, width: 200, height: 38, smooth: true, fillColor: t.accentSoft, color: t.accent, label: "Rent collected" }),
+        chart: Sparkline({ data: COLLECTED, width: "100%", height: 38, smooth: true, fillColor: t.accentSoft, color: t.accent, label: "Rent collected" }),
       }),
       Kpi(t, {
         label: "Outstanding",
         value: "$2,200",
         delta: "-14%",
-        chart: MiniBars({ data: OUTSTANDING, width: 200, height: 38, gap: 4, radius: 3, color: t.accent, highlightColor: t.warn, label: "Outstanding rent" }),
+        chart: MiniBars({ data: OUTSTANDING, width: "100%", height: 38, gap: 4, radius: 3, color: t.accent, highlightColor: t.warn, label: "Outstanding rent" }),
       }),
       Kpi(t, {
         label: "Occupancy",
@@ -793,6 +819,7 @@ const settingsPanel = (t) =>
 
 const App = () => {
   const t = tokens();
+  applyExampleTheme(t);
   // useState hands back a live reactive value (a function reading the store),
   // not the plain value: a switch or an arithmetic expression has to call it.
   const [screenState, setScreen] = useState("myrtel-screen", "money");
@@ -858,30 +885,23 @@ const App = () => {
     }
   })();
 
-  return Container({
-    display: "flex",
-    minHeight: "100vh",
-    bgColor: t.bg,
+  // Scaffold is adaptive: on a desktop the sidebar is the pinned dashboard rail;
+  // below md it becomes a drawer and, since there is no bottom bar in this
+  // example, a hamburger FAB opens it. Passing a bottomBar would switch that
+  // opener to an AppBar hamburger instead.
+  return Scaffold({
+    leftNavBar: () => Sidebar(t, screen, go),
+    leftNavBarHeader: BrandHeader(t),
+    leftNavBarHeaderCollapsed: BrandCollapsed(t),
+    appBar: Topbar(t, ...titles[screen]),
+    body: Column({
+      padding: { xs: 12, md: 24 },
+      gap: 16,
+      children: Array.isArray(content) ? content : [content],
+    }),
+    leftNavBarWidth: 232,
+    backgroundColor: t.bg,
     color: t.ink,
-    // The new design-token support: the accent is declared once on the root
-    // and children read it with var(--accent).
-    "--accent": t.accent,
-    child: [
-      Sidebar(t, screen, go),
-      Column({
-        flex: 1,
-        minWidth: 0,
-        children: [
-          Topbar(t, ...titles[screen]),
-          Column({
-            padding: 24,
-            gap: 16,
-            flex: 1,
-            children: Array.isArray(content) ? content : [content],
-          }),
-        ],
-      }),
-    ],
   });
 };
 

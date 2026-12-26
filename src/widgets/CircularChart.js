@@ -14,6 +14,10 @@ export const CircularChart = (props = {}) => {
   let {
     data = [],
     size = null,
+    // Fluid charts (no fixed size) fill their column up to this cap and stay
+    // centred: a pie chart is not a 1256px square on a desktop.
+    maxSize = 320,
+    showLegend = false,
     strokeWidth = 20,
     innerRadius = null,
     rounded = false,
@@ -33,12 +37,11 @@ export const CircularChart = (props = {}) => {
     onClick = null,
     onHover = null,
     defaultColors = [
-      colors.primary,
-      colors.secondary,
-      colors.success,
-      colors.warning,
-      colors.danger,
-      colors.info,
+      colors.chart1,
+      colors.chart2,
+      colors.chart3,
+      colors.chart4,
+      colors.chart5,
     ],
     ref,
     shadowBlur = 0,
@@ -314,8 +317,11 @@ export const CircularChart = (props = {}) => {
       // The disc behind a donut is the hole's filler, not a shape of its own:
       // `gray200` painted a pale plate inside the ring, so the widget read as a
       // pie with a grey centre instead of a ring with nothing in it. The slices'
-      // separators already use `colors.card` for the same reason.
+      // separators already use `colors.card` for the same reason. An empty
+      // chart must stay empty: filling the hole would paint a solid disc over
+      // the very hole it is supposed to leave blank.
       ctx.fillStyle = colors.card;
+      ctx.fillRect(0, 0, currentWidth, currentHeight);
       ctx.fill();
     }
   };
@@ -517,12 +523,71 @@ export const CircularChart = (props = {}) => {
           )
           .join(", ")}`;
 
+  /** Renders the slice list (dot + label · share) under the chart when showLegend is true. */
+  const renderLegend = () => {
+    if (!container) return;
+    const previous = container.querySelector("[data-fb-legend]");
+    if (previous) previous.remove();
+    if (!showLegend) return;
+    const entries = Array.isArray(data) ? data : [];
+    if (!entries.length) return;
+    const total = entries.reduce((sum, slice) => sum + Math.max(0, Number(slice?.value) || 0), 0);
+    const legend = WidgetFactory({
+      tag: "div",
+      display: "flex",
+      flexWrap: "wrap",
+      gap: toREM(12),
+      justifyContent: "center",
+      padding: `${toREM(4)} ${toREM(4)} ${toREM(8)}`,
+    });
+    legend.setAttribute("data-fb-legend", "");
+    entries.forEach((slice, index) => {
+      const value = Math.max(0, Number(slice?.value) || 0);
+      const percent = total > 0 ? Math.round((value / total) * 100) : 0;
+      const name =
+        slice?.label !== undefined && slice?.label !== null && String(slice.label) !== ""
+          ? String(slice.label)
+          : `Slice ${index + 1}`;
+      const item = WidgetFactory({
+        tag: "div",
+        display: "flex",
+        alignItems: "center",
+        gap: toREM(6),
+        children: [
+          WidgetFactory({
+            tag: "span",
+            width: toREM(8),
+            height: toREM(8),
+            borderRadius: toREM(4),
+            backgroundColor: getColor(index, slice?.color),
+          }),
+          WidgetFactory({
+            tag: "span",
+            text: `${name} · ${percent}%`,
+            fontSize: toREM(12),
+            color: colors.textSecondary,
+          }),
+        ],
+      });
+      item.setAttribute("data-fb-legend-item", "");
+      legend.appendChild(item);
+    });
+    container.appendChild(legend);
+  };
+
   const initWidget = () => {
     container = WidgetFactory({
       tag: "div",
       widgetName: "CircularChart",
       display: isFixedSize ? "inline-block" : "block",
       width: isFixedSize ? toREM(canvasWidth) : "100%",
+      ...(isFixedSize
+        ? {}
+        : {
+            maxWidth: toREM(Math.max(1, Number(maxSize) || 320)),
+            marginLeft: "auto",
+            marginRight: "auto",
+          }),
       height: isFixedSize ? toREM(canvasHeight) : "auto",
       position: "relative",
       overflow: "hidden",
@@ -571,6 +636,7 @@ export const CircularChart = (props = {}) => {
       );
     }
     ctx = canvas.getContext("2d");
+    renderLegend();
     updateCanvasSize();
 
     if (!isFixedSize && typeof ResizeObserver !== "undefined") {
@@ -590,6 +656,7 @@ export const CircularChart = (props = {}) => {
     data = newData;
     // New numbers on the drawing, and new numbers in the sentence that says them.
     if (canvas) canvas.setAttribute("aria-label", chartSummary());
+    renderLegend();
     // Per-run flag only: omitted means "use the animate prop", and the prop
     // itself is never rewritten by an imperative update.
     startAnimation(animateUpdate);
@@ -619,7 +686,7 @@ export const CircularChart = (props = {}) => {
   // update({data}) kept the construction drawing (only the imperative
   // updateData worked) and every other prop landed as a junk attribute.
   const CIRCULAR_CHART_KEYS = [
-    "data", "size", "strokeWidth", "innerRadius", "rounded", "cornerRadius",
+    "data", "size", "maxSize", "showLegend", "strokeWidth", "innerRadius", "rounded", "cornerRadius",
     "startAngle", "endAngle", "semiCircle", "animate", "animationDuration",
     "onComplete", "centerContent", "showLabels", "labelSize", "labelColor",
     "onClick", "onHover", "defaultColors", "shadowBlur", "shadowColor",
@@ -638,11 +705,22 @@ export const CircularChart = (props = {}) => {
     if (next.animationDuration !== undefined) animationDuration = next.animationDuration;
     if (next.onComplete !== undefined) onComplete = next.onComplete;
     if (next.showLabels !== undefined) showLabels = next.showLabels;
+    if (next.showLegend !== undefined) {
+      showLegend = next.showLegend;
+      renderLegend();
+    }
+    if (next.maxSize !== undefined) {
+      maxSize = next.maxSize;
+      if (!isFixedSize) container.style.maxWidth = toREM(Math.max(1, Number(maxSize) || 320));
+    }
     if (next.labelSize !== undefined) labelSize = next.labelSize;
     if (next.labelColor !== undefined) labelColor = next.labelColor;
     if (next.onClick !== undefined) onClick = next.onClick;
     if (next.onHover !== undefined) onHover = next.onHover;
-    if (next.defaultColors !== undefined) defaultColors = next.defaultColors;
+    if (next.defaultColors !== undefined) {
+      defaultColors = next.defaultColors;
+      renderLegend();
+    }
     if (next.shadowBlur !== undefined) shadowBlur = next.shadowBlur;
     if (next.shadowColor !== undefined) shadowColor = next.shadowColor;
     if (next.glow !== undefined) glow = next.glow;
@@ -686,9 +764,15 @@ export const CircularChart = (props = {}) => {
       if (isFixedSize) {
         container.style.width = toREM(canvasWidth);
         container.style.height = toREM(canvasHeight);
+        container.style.maxWidth = "";
+        container.style.marginLeft = "";
+        container.style.marginRight = "";
       } else {
         container.style.width = "100%";
         container.style.height = "auto";
+        container.style.maxWidth = toREM(Math.max(1, Number(maxSize) || 320));
+        container.style.marginLeft = "auto";
+        container.style.marginRight = "auto";
       }
       updateCanvasSize();
     } else {

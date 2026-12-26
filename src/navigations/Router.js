@@ -19,6 +19,7 @@
 
 import { parseQuery, buildQuery } from "../tools/url.js";
 import { dropKeptScreen, keptIdentities } from "../core/keepAlive.js";
+import { recordBreadcrumb } from "../services/errorJournal.js";
 
 /**
  * The router's state. One object per router: the module-level exports work on
@@ -261,6 +262,105 @@ const resolveBase = (explicitBase, rawPath) => {
   return detectBase(rawPath);
 };
 
+// ========== LAZY ROUTES ==========
+
+/**
+ * Loaded lazy route results keyed by the loader function. A lazy route runs its
+ * loader once, when first visited, and every later visit reuses the record.
+ */
+const lazyRouteCache = new WeakMap();
+
+/** The loader of a lazy route entry, or null for any other route value. */
+const lazyLoaderOf = (entry) =>
+  entry && typeof entry === "object" && typeof entry.lazy === "function"
+    ? entry.lazy
+    : null;
+
+/** Unwrap an ES module namespace to its default export, leaving anything else. */
+const unwrapLazyModule = (loaded) => {
+  if (
+    loaded &&
+    typeof loaded === "object" &&
+    !(typeof HTMLElement !== "undefined" && loaded instanceof HTMLElement) &&
+    "default" in loaded
+  ) {
+    return loaded.default;
+  }
+  return loaded;
+};
+
+/**
+ * Wraps a dynamic-import loader as a route entry. The loader is not called
+ * until the route is first visited; its resolved default export (or value) is
+ * cached for later visits, and the resulting entry accepts every route config
+ * field (`transition`, `keepAlive`, `key`, shell visibility, …).
+ *
+ * In a bundled build the dynamic import stays inside the single OTA bundle:
+ * esbuild inlines it when the app is built without code splitting, so the
+ * lazy route trades startup work and parse cost, not the OTA file layout.
+ *
+ * @param {() => Promise<*>|*} loader - Returns a screen component/widget or a module with `default`.
+ * @param {Object} [options={}] - Route config fields merged onto the entry.
+ * @returns {Object} A route entry carrying `lazy`.
+ */
+export const lazyRoute = (loader, options = {}) => {
+  if (typeof loader !== "function") {
+    throw new TypeError("lazyRoute(loader, options): loader must be a function");
+  }
+  return {
+    ...(options && typeof options === "object" ? options : {}),
+    lazy: loader,
+  };
+};
+
+/**
+ * The already-resolved value of a lazy route, or `undefined` while it is not
+ * loaded. Scaffold reads this synchronously so a cached route paints without
+ * a loading state.
+ *
+ * @param {Object} entry - Route entry with a `lazy` loader.
+ * @returns {*} The resolved component/widget, or `undefined`.
+ */
+export const peekLazyRoute = (entry) => {
+  const loader = lazyLoaderOf(entry);
+  if (!loader) return undefined;
+  return lazyRouteCache.get(loader)?.value;
+};
+
+/**
+ * Starts (or reuses) the loader of a lazy route. A rejected load is evicted so
+ * a later visit can retry instead of replaying the rejected promise forever.
+ *
+ * @param {Object} entry - Route entry with a `lazy` loader.
+ * @returns {Promise<*>} Resolves with the component/widget.
+ */
+export const loadLazyRoute = (entry) => {
+  const loader = lazyLoaderOf(entry);
+  if (!loader) return Promise.resolve(null);
+  const existing = lazyRouteCache.get(loader);
+  if (existing) return existing.promise;
+  const record = { value: undefined, promise: null };
+  record.promise = Promise.resolve()
+    .then(() => loader())
+    .then((loaded) => {
+      const value = unwrapLazyModule(loaded);
+      if (value === undefined || value === null) {
+        throw new TypeError("lazyRoute: the loader resolved to no component");
+      }
+      record.value = value;
+      return value;
+    })
+    .catch((error) => {
+      lazyRouteCache.delete(loader);
+      throw error;
+    });
+  // The caller may navigate away before this settles; keep the rejection
+  // handled on the shared promise while the caller still receives it.
+  record.promise.catch(() => {});
+  lazyRouteCache.set(loader, record);
+  return record.promise;
+};
+
 // ========== INITIALIZATION ==========
 
 /**
@@ -301,7 +401,7 @@ const flattenRoutes = (map, prefix = "", layouts = [], inherited = null) => {
     const isConfig =
       entry &&
       typeof entry === "object" &&
-      (entry.children || entry.layout || "body" in entry);
+      (entry.children || entry.layout || "body" in entry || typeof entry.lazy === "function");
 
     if (isConfig && entry.children && typeof entry.children === "object") {
       const layoutFn = entry.layout || entry.body || null;
@@ -330,6 +430,26 @@ const flattenRoutes = (map, prefix = "", layouts = [], inherited = null) => {
     const merged = { ...(inherited || {}) };
     if (isConfig) Object.assign(merged, entry);
     else merged.body = entry;
+    // A lazy leaf under layouts: its loader resolves the screen, then the
+    // layout chain wraps it exactly as it would wrap a synchronous leaf.
+    if (isConfig && typeof entry.lazy === "function") {
+      const lazyLeaf = entry.lazy;
+      merged.lazy = () =>
+        Promise.resolve()
+          .then(() => lazyLeaf())
+          .then((loaded) => {
+            const leaf = unwrapLazyModule(loaded);
+            return () => {
+              let content = typeof leaf === "function" ? leaf() : leaf;
+              for (let i = layouts.length - 1; i >= 0; i--) {
+                content = layouts[i]({ outlet: content });
+              }
+              return content;
+            };
+          });
+      out[full] = merged;
+      continue;
+    }
     const leaf = merged.body;
     merged.body = () => {
       let content = typeof leaf === "function" ? leaf() : leaf;
@@ -675,6 +795,7 @@ export const goTo = (path, params = {}, state = {}) => {
     routerState.currentParams = match?.params || {};
     routerState.currentQuery = nextQuery;
     routerState.currentState = nextState;
+    recordBreadcrumb("navigate", { detail: cleanPathStr });
 
     if (typeof window !== "undefined") {
       // The address bar has to carry the merged query: the extra params live in

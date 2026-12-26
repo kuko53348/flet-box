@@ -43,6 +43,7 @@ export const WheelPicker = (props = {}) => {
     onChange,
     itemHeight = 40,
     visible = 5,
+    looping = false,
     width,
     ariaLabel = "Selector",
     ...rest
@@ -147,7 +148,10 @@ export const WheelPicker = (props = {}) => {
   };
 
   const select = (next, fromUser = true, smooth = true) => {
-    const bounded = Math.max(0, Math.min(choices.length - 1, next));
+    const n = choices.length;
+    const bounded = looping
+      ? (n ? ((next % n) + n) % n : 0)
+      : Math.max(0, Math.min(n - 1, next));
     if (bounded === index) {
       paint();
       return;
@@ -164,9 +168,29 @@ export const WheelPicker = (props = {}) => {
     frame = requestAnimationFrame(() => {
       frame = 0;
       const next = Math.round(scroller.scrollTop / rowHeight);
+      if (looping) {
+        const max = Math.max(0, choices.length - 1);
+        const atBottom = scroller.scrollTop >= maxScroll() - 1;
+        const atTop = scroller.scrollTop <= 1;
+        if (atBottom && lastTop < scroller.scrollTop && next >= max) {
+          scroller.scrollTop = 0;
+          select(0, true, false);
+          lastTop = 0;
+          return;
+        }
+        if (atTop && lastTop > scroller.scrollTop && next <= 0) {
+          scroller.scrollTop = maxScroll();
+          select(max, true, false);
+          lastTop = maxScroll();
+          return;
+        }
+      }
+      lastTop = scroller.scrollTop;
       if (next !== index) select(next, true, false);
     });
   };
+  const maxScroll = () => Math.max(0, scroller.scrollHeight - scroller.clientHeight);
+  let lastTop = scroller.scrollTop;
   scroller.addEventListener("scroll", onScroll, { passive: true });
 
   const onKeyDown = (event) => {

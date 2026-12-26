@@ -25,6 +25,7 @@ const title = Text({
 | `text` | `string` | Visible text content. |
 | `value` | `string` | Current value controlled by the widget. |
 | `children` | `string` | An array of child widgets. Alias: `child` for a single child. |
+| `spans` | `Array<TextSpanProps>` | The `spans` value for the widget. |
 | `size` | `number` | Overall size preset or pixel value, depending on the widget. |
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `weight` | `'normal' \| 'bold' \| 'bolder' \| 'lighter' \| '100' \| '200' \| '300' \| '400' \| '500' \| '600' \| '700' \| '800' \| '900' \| number` | Font weight, such as `normal`, `bold`, or a number. |
@@ -332,6 +333,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -458,4 +466,4 @@ const body = Text({
 - **Next:** [Container](Container.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 1 · First steps: the core mental model** (1 of 7).
+You are reading **Chapter 1 · First steps: the core mental model** (1 of 8).

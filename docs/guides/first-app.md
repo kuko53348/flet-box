@@ -21,7 +21,7 @@ npm run dev
 
 If you would rather not install anything globally, `npx flet-box create my-app` does the same thing.
 
-Open your browser at `http://localhost:8000`. You should see "Hello FletBox" (or a small welcome screen). If you do, everything is working.
+Open your browser at `http://localhost:8000`. You should see the welcome screen ("Welcome to FletBox"). If you do, everything is working.
 
 ## Step 1: the smallest app
 

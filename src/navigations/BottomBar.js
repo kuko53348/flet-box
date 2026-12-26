@@ -405,6 +405,9 @@ export const BottomBar = (props = {}) => {
       gap: 4,
       cursor: "pointer",
       padding: "8px 0",
+      minWidth: 0,
+      maxWidth: "100%",
+      overflow: "hidden",
       backgroundColor: "transparent",
       disableTransform: true,
       position: "relative",
@@ -479,6 +482,14 @@ export const BottomBar = (props = {}) => {
         fontWeight: isActive ? "500" : "400",
         className: "bottom-nav-label",
       });
+      // Labels must fit their cell, never spill past the bar: ellipsis and a
+      // zero-basis min-width let the flex item shrink instead of pushing the
+      // last tab past the viewport at 320px.
+      labelWidget.style.minWidth = "0";
+      labelWidget.style.maxWidth = "100%";
+      labelWidget.style.overflow = "hidden";
+      labelWidget.style.textOverflow = "ellipsis";
+      labelWidget.style.whiteSpace = "nowrap";
       // Only the active tab speaks in "selected"; the others keep the label
       // in the DOM for the switch to reveal.
       if (labelMode === "selected" && !isActive) labelWidget.style.display = "none";

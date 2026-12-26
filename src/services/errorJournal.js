@@ -7,8 +7,65 @@
  */
 
 const MAX_ENTRIES = 50;
-const entries = [];
+const MAX_BREADCRUMBS = 20;
+const STORAGE_KEY = "fletbox-error-journal";
 const listeners = new Set();
+let lastFailure = null;
+
+const readPersisted = () => {
+  try {
+    if (typeof sessionStorage === "undefined") return [];
+    const raw = sessionStorage.getItem(STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter((entry) => entry && typeof entry === "object" && typeof entry.message === "string")
+      .slice(-MAX_ENTRIES);
+  } catch {
+    return [];
+  }
+};
+
+const persist = () => {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    if (!entries.length) sessionStorage.removeItem(STORAGE_KEY);
+    else sessionStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  } catch {
+    // Private mode or a full storage: the in-memory journal keeps working.
+  }
+};
+
+const entries = readPersisted();
+const breadcrumbs = [];
+
+/**
+ * Records a short interaction/event trail entry so a later global failure can
+ * say what the person was doing. Only the last 20 are kept: a breadcrumb is
+ * context, not a second log.
+ *
+ * @param {string} action - e.g. "event", "navigate".
+ * @param {Object} [context={}] - widgetName, event, detail.
+ * @returns {Object} The stored breadcrumb.
+ */
+export const recordBreadcrumb = (action, context = {}) => {
+  const crumb = {
+    at: new Date().toISOString(),
+    action: String(action || context.action || "event"),
+    widgetName: context.widgetName || null,
+    event: context.event || null,
+    detail: context.detail ? String(context.detail) : null,
+  };
+  breadcrumbs.push(crumb);
+  if (breadcrumbs.length > MAX_BREADCRUMBS) {
+    breadcrumbs.splice(0, breadcrumbs.length - MAX_BREADCRUMBS);
+  }
+  return crumb;
+};
+
+/** A copy of the breadcrumb trail, oldest first. */
+export const getBreadcrumbs = () => breadcrumbs.map((crumb) => ({ ...crumb }));
 
 /**
  * Keeps one failure. Called by the error boundary, so every path that already
@@ -35,11 +92,13 @@ export const recordError = (error, context = {}) => {
     widgetName: context.widgetName || null,
     event: context.event || null,
     source: context.source || null,
+    breadcrumbs: getBreadcrumbs(),
     url: typeof location !== "undefined" ? location.href : "",
     userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "",
   };
   entries.push(entry);
   if (entries.length > MAX_ENTRIES) entries.splice(0, entries.length - MAX_ENTRIES);
+  persist();
   listeners.forEach((listener) => {
     try {
       listener(entry, getErrors());
@@ -49,6 +108,60 @@ export const recordError = (error, context = {}) => {
   });
   return entry;
 };
+
+/**
+ * Reports a failure with the context that makes it actionable.
+ *
+ * The console line names the widget, the phase and the message; the original
+ * error is passed along so the stack stays clickable. The failure is also
+ * remembered, because a screen that shows a placeholder must be able to say
+ * *why* without the developer hunting through the console.
+ *
+ * @param {Error|unknown} error - What was thrown.
+ * @param {Object} [context={}] - Where it happened.
+ * @param {string} [context.widgetName] - The widget that owns the failure.
+ * @param {string} [context.phase] - `render`, `update`, `handler`, `app`…
+ * @param {string} [context.event] - The event name, when a handler threw.
+ * @param {string} [context.source] - `file:line`, when the browser reported it.
+ * @returns {Object} The recorded failure.
+ */
+export function reportFailure(error, context = {}) {
+  const message =
+    error && typeof error.message === "string" && error.message
+      ? error.message
+      : String(error);
+
+  lastFailure = {
+    error,
+    message,
+    widgetName: context.widgetName || null,
+    phase: context.phase || "unknown",
+    event: context.event || null,
+    source: context.source || null,
+    when: new Date().toISOString(),
+  };
+
+  // The journal is what a UI can read: the console message scrolls away, and
+  // an error report needs the context this funnel already has.
+  recordError(error, context);
+
+  const whose = lastFailure.widgetName ? lastFailure.widgetName : "the app";
+  const where = lastFailure.event
+    ? `${whose} failed in its ${lastFailure.event} handler`
+    : `${whose} failed during ${lastFailure.phase}`;
+
+  console.error(`[FletBox] ${where}: ${message}`, error);
+  return lastFailure;
+}
+
+/**
+ * The last failure the boundary saw, or `null`.
+ *
+ * @returns {Object|null} The recorded failure.
+ */
+export function getLastFailure() {
+  return lastFailure;
+}
 
 /**
  * A copy of the journal, oldest first. Copying means a caller cannot mutate the
@@ -61,6 +174,7 @@ export const getErrors = () => entries.map((entry) => ({ ...entry }));
 /** Empties the journal (after an app sent its report, for instance). */
 export const clearErrors = () => {
   entries.length = 0;
+  persist();
 };
 
 /**
@@ -167,6 +281,15 @@ export const formatErrorReport = (extra = {}) => {
     lines.push(`- When: ${entry.when}`);
     lines.push(`- Phase: ${entry.phase}${entry.widgetName ? ` · ${entry.widgetName}` : ""}${entry.event ? ` · ${entry.event}` : ""}`);
     if (entry.source) lines.push(`- Source: ${entry.source}`);
+    if (Array.isArray(entry.breadcrumbs) && entry.breadcrumbs.length) {
+      lines.push("- Breadcrumbs:");
+      entry.breadcrumbs.slice(-10).forEach((crumb) => {
+        const who = crumb.widgetName ? ` · ${crumb.widgetName}` : "";
+        const what = crumb.event ? ` · ${crumb.event}` : "";
+        const detail = crumb.detail ? ` · ${crumb.detail}` : "";
+        lines.push(`  - ${crumb.at || ""} · ${crumb.action || "event"}${who}${what}${detail}`);
+      });
+    }
     if (entry.stack) {
       lines.push("");
       lines.push("```");
@@ -189,4 +312,6 @@ export default {
   clearErrors,
   subscribeErrors,
   formatErrorReport,
+  recordBreadcrumb,
+  getBreadcrumbs,
 };

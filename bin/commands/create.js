@@ -3,11 +3,11 @@
  * @description Scaffolds a new FletBox project from one of several built-in templates.
  *
  * Supported templates:
- * - `basic`    — AppBar + Drawer (default)
- * - `blank`    — Minimal app with a single screen
+ * - `adaptive` — Responsive layout that adapts between mobile and desktop (default)
+ * - `basic`    — AppBar + Drawer
+ * - `blank`    — Minimal app: same starter routes, minimal copy, no chrome
  * - `full`     — AppBar + Drawer + BottomBar
  * - `sidebar`  — AppBar + Sidebar (desktop-first)
- * - `adaptive` — Responsive layout that adapts between mobile and desktop
  */
 
 import fs from "fs";
@@ -49,10 +49,11 @@ const capacitorAppId = (projectName) => {
  *
  * Flag-to-template mapping:
  * - `--adaptive` → `"adaptive"`
+ * - `--basic`    → `"basic"`
  * - `--blank`    → `"blank"`
  * - `--full`     → `"full"`
  * - `--sidebar`  → `"sidebar"`
- * - (none)       → `"basic"` (default)
+ * - (none)       → `"adaptive"` (default: the screen adapts between phone and desktop)
  *
  * Any non-flag argument (does not start with `--`) is treated as the project name.
  * `--repo` consumes the next positional as its value (a GitHub user/repo or URL).
@@ -62,7 +63,7 @@ const capacitorAppId = (projectName) => {
  */
 const parseCreateArgs = (args) => {
   const TEMPLATES = ["basic", "adaptive", "blank", "full", "sidebar"];
-  let template = "basic"; // default template
+  let template = "adaptive"; // default: adaptive screen (phone shell + desktop shell)
   let projectName = null;
   let repo = null;
   for (let i = 0; i < args.length; i++) {
@@ -194,7 +195,7 @@ export const createProject = async(projectName, rawArgs = []) => {
     console.log(
       c(
         "gray",
-        "Usage: flet-box create <name> [--adaptive|--blank|--full|--sidebar|--repo user/repo]",
+        "Usage: flet-box create <name> [--adaptive|--basic|--blank|--full|--sidebar|--template <name>|--repo user/repo]",
       ),
     );
     process.exit(1);
@@ -258,8 +259,8 @@ export const createProject = async(projectName, rawArgs = []) => {
     ".qoder/skills",
     ".cursor/rules",
   ];
-  const extraDirs =
-    template === "blank" ? [] : ["src/screens", "src/components"];
+  const extraDirs = ["src/screens"];
+  if (template !== "blank") extraDirs.push("src/components");
   if (template === "sidebar" || template === "adaptive") {
     extraDirs.push("src/components/layouts");
   }
@@ -377,6 +378,8 @@ export const createProject = async(projectName, rawArgs = []) => {
     "icon-192-maskable.png",
     "icon-512.png",
     "icon-512-maskable.png",
+    "icon-512-splash.png",
+    "icon-192-splash.png",
   ]) {
     const source = path.join(sourceAssetsDir, icon);
     if (!fs.existsSync(source)) {
@@ -390,11 +393,32 @@ export const createProject = async(projectName, rawArgs = []) => {
   }
   copyFile(sourceLogo, path.join(projectPath, "assets/logo.png"));
 
+  const sourceSplashLogo = path.join(sourceAssetsDir, "splash-logo.png");
+  if (!fs.existsSync(sourceSplashLogo)) {
+    throw new Error(`Required Capacitor splash logo is missing: ${sourceSplashLogo}`);
+  }
+  copyFile(sourceSplashLogo, path.join(projectPath, "assets/splash-logo.png"));
+
   // Generate screens and components according to the chosen template.
+  // Every template starts from the same three routes: a welcome Root, a Home
+  // that describes the framework, and the configured Settings screen. Blank
+  // keeps those routes with minimal copies and no navigation chrome.
   if (template === "blank") {
+    createFile(
+      path.join(projectPath, "src/screens/RootScreen.js"),
+      templates.blankRootScreenJs(),
+    );
+    createFile(
+      path.join(projectPath, "src/screens/HomeScreen.js"),
+      templates.blankHomeScreenJs(),
+    );
+    createFile(
+      path.join(projectPath, "src/screens/index.js"),
+      templates.screensIndexJs("blank"),
+    );
     createFile(path.join(projectPath, "src/app.js"), templates.blankAppJs());
   } else {
-    // All non-blank templates share these three starter screens.
+    // All non-blank templates share these starter screens.
     createFile(
       path.join(projectPath, "src/screens/RootScreen.js"),
       templates.rootScreenJs(),

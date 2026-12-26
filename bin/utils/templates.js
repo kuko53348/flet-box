@@ -18,8 +18,30 @@ export const SHELL_BRAND = "#18181b";
 /** `SHELL_BRAND` as the channels the icon and splash scripts composite with. */
 export const SHELL_BRAND_RGB = { r: 24, g: 24, b: 27 };
 
-export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
-<html lang="en">
+/** Escapes a value for an HTML text node or a double-quoted attribute. */
+const escapeHtmlAttr = (value) =>
+  String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+export const indexHtml = (appName = "FletBox App", options = {}) => {
+  const lang = options.lang ?? "en";
+  const locale = options.locale ?? "en_US";
+  const description = options.description ?? `${appName} built with Flet-Box.`;
+  const keywords =
+    options.keywords ??
+    "fletbox, framework, ui, javascript, animations, gradients";
+  const author = options.author ?? "Your name";
+  const themeColor = options.themeColor ?? SHELL_BRAND;
+  const escapedName = escapeHtmlAttr(appName);
+  const escapedDescription = escapeHtmlAttr(description);
+  const escapedLang = escapeHtmlAttr(lang);
+  const escapedLocale = escapeHtmlAttr(locale);
+  return `<!DOCTYPE html>
+<html lang="${escapedLang}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="viewport-fit=cover, width=device-width, initial-scale=1.0">
@@ -32,24 +54,26 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
          apple-touch-icon it puts a page screenshot there instead of the brand. -->
     <link rel="apple-touch-icon" href="./src/assets/icon-192.png">
 
-    <title>${appName}</title>
-    <meta name="description" content="${appName} built with Flet-Box.">
-    <meta name="keywords" content="fletbox, framework, ui, javascript, animations, gradients">
-    <meta name="author" content="Your name">
+    <title>${escapedName}</title>
+    <meta name="description" content="${escapedDescription}">
+    <meta name="keywords" content="${escapeHtmlAttr(keywords)}">
+    <meta name="author" content="${escapeHtmlAttr(author)}">
+    <meta name="robots" content="index,follow">
 
-    <meta property="og:title" content="${appName}">
-    <meta property="og:description" content="${appName} built with Flet-Box.">
+    <meta property="og:title" content="${escapedName}">
+    <meta property="og:description" content="${escapedDescription}">
     <meta property="og:type" content="website">
     <meta property="og:url" content="./">
+    <meta property="og:locale" content="${escapedLocale}">
     <meta property="og:image" content="./src/assets/icon-512.png">
-    <meta property="og:image:alt" content="${appName}">
+    <meta property="og:image:alt" content="${escapedName}">
 
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="${appName}">
-    <meta name="twitter:description" content="${appName} built with Flet-Box.">
+    <meta name="twitter:title" content="${escapedName}">
+    <meta name="twitter:description" content="${escapedDescription}">
     <meta name="twitter:url" content="./">
     <meta name="twitter:image" content="./src/assets/icon-512.png">
-    <meta name="twitter:image:alt" content="${appName}">
+    <meta name="twitter:image:alt" content="${escapedName}">
 
     <!-- The share tags stay relative on purpose: this one file runs on :8000,
          through a tunnel and on Pages. 'flet-box build' rewrites og:image,
@@ -58,7 +82,7 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
          a relative path the way a browser does. Replace the icon with a real
          cover if you have one: a square icon is what a 'summary' card expects. -->
 
-    <meta name="theme-color" content="${SHELL_BRAND}">
+    <meta name="theme-color" content="${escapeHtmlAttr(themeColor)}">
 
     <!-- ============================================================
          GOOGLE ADSENSE (optional — disabled by default)
@@ -83,7 +107,6 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
         body { margin: 0; padding: 0; font-family: 'Roboto', system-ui, sans-serif}
         /* The splash follows the reader's colour scheme before any script runs. */
         #fletbox-splash { background: ${SHELL_BRAND}; }
-        @media (prefers-color-scheme: light) { #fletbox-splash { background: #ffffff; } }
     </style>
     <script type="importmap">
         {
@@ -98,7 +121,7 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
          behind the icon; without the file the layer removes itself. -->
     <div id="fletbox-splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden">
         <img src="./src/assets/splash-bg.webp" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.05;filter:blur(28px) saturate(1.3);transform:scale(1.2);pointer-events:none" onerror="this.remove()">
-        <img src="./src/assets/icon-512.png" alt="" width="112" height="112" style="position:relative;border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192.png'}else{this.remove()}">
+        <img src="./src/assets/icon-512-splash.png" alt="" width="112" height="112" style="position:relative;border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192-splash.png'}else if(!this.dataset.fbk2){this.dataset.fbk2='1';this.src='./src/assets/icon-512.png'}else{this.remove()}">
     </div>
     <div id="root"></div>
     <script>
@@ -111,12 +134,13 @@ export const indexHtml = (appName = "FletBox App") => `<!DOCTYPE html>
     <script type="module" src="src/app.js"></script>
 </body>
 </html>`;
-
+};
 
 export const rootScreenJs = () => `// screens/RootScreen.js
-// This screen is a reference implementation of the app's own design contract:
-// colors only from the tokens, spacing/radius/type only from the scale, one
-// filled action per screen. The gate that enforces it is 'npm run ui'.
+// The welcome screen. It is also a reference implementation of the app's own
+// design contract: colors only from the tokens, spacing/radius/type only from
+// the scale, one filled action per screen. The gate that enforces it is
+// 'npm run ui'.
 import { Container, Column, Text, Button, Icon, colors, goTo } from 'flet-box';
 
 export const RootScreen = () => {
@@ -143,7 +167,7 @@ export const RootScreen = () => {
                     gap: 8,
                     alignItems: 'center',
                     children: [
-                        Text({ text: 'FletBox', size: 40, weight: 'bold', color: colors.text }),
+                        Text({ text: 'Welcome to FletBox', size: 32, weight: 'bold', color: colors.text }),
                         // A lead is a sentence, not a paragraph: at desktop width this
                         // line would sit on 120 characters and no eye can track it.
                         Text({
@@ -162,7 +186,7 @@ export const RootScreen = () => {
                         // A filled Button defaults to colors.surface, not to the brand:
                         // the primary action has to name the fill it wants.
                         Button({
-                            text: 'See the design system',
+                            text: 'Explore the framework',
                             iconRight: 'arrow_forward',
                             bgColor: colors.primary,
                             color: colors.onPrimary,
@@ -171,7 +195,7 @@ export const RootScreen = () => {
                         }),
                         // One accent per screen: everything that is not the ask is quiet.
                         Button({
-                            text: 'Preferences',
+                            text: 'Settings',
                             variant: 'text',
                             color: colors.text,
                             fullWidth: true,
@@ -188,9 +212,10 @@ export default RootScreen;
 `;
 
 export const homeScreenJs = () => `// screens/HomeScreen.js
-// The screen that shows what the app is built on. Every number on this page is a
-// member of the framework's own scale, so the page documents the system it uses:
-// change one to an off-scale value and 'npm run ui' reports it.
+// The screen that describes the framework and the design system it ships with.
+// Every number on this page is a member of the framework's own scale, so the
+// page documents the system it uses: change one to an off-scale value and
+// 'npm run ui' reports it.
 import { Container, Column, Row, Text, Icon, Chip, colors } from 'flet-box';
 
 // A wallpaper behind this page is one layer away: src/components/Backdrop.js
@@ -228,6 +253,14 @@ const COLOR_ROLES = [
     { token: 'dangerStrong', text: 'Danger', note: 'the red that carries words' }
 ];
 
+// The framework in four facts, written the way the engine actually works.
+const FRAMEWORK_FEATURES = [
+    { icon: 'code', text: 'Widgets are calls', note: 'One function call returns a real element — no JSX and no build step.' },
+    { icon: 'tune', text: 'Props are the API', note: 'One flat props object; the engine routes every key it knows.' },
+    { icon: 'devices', text: 'Adaptive by default', note: 'Breakpoints resolve on their own: bottom bar on a phone, sidebar on a desktop.' },
+    { icon: 'bolt', text: 'Zero runtime dependencies', note: 'ESM only and fully offline: state, routing, theming and motion ship together.' }
+];
+
 export const HomeScreen = () => {
     return Container({
         flex: 1,
@@ -244,11 +277,37 @@ export const HomeScreen = () => {
                 Column({
                     gap: 8,
                     children: [
-                        Text({ text: 'The system this app is built on', size: 32, weight: 'bold', color: colors.text }),
+                        Text({ text: 'What is FletBox?', size: 32, weight: 'bold', color: colors.text }),
                         Text({
-                            text: 'Three roles, one rhythm, one type scale. Nothing here is typed by hand.',
+                            text: 'A zero-dependency, vanilla-JS UI framework. Every screen is a function call that returns an element: the engine turns props into styles, events, routing and layout.',
                             size: 16,
                             color: colors.textSecondary
+                        })
+                    ]
+                }),
+                Column({
+                    gap: 12,
+                    children: [
+                        Text({ text: 'Four things the framework does', size: 18, weight: 'bold', color: colors.text }),
+                        Column({
+                            gap: 12,
+                            children: FRAMEWORK_FEATURES.map((feature) =>
+                                Row({
+                                    gap: 12,
+                                    alignItems: 'center',
+                                    children: [
+                                        Icon({ name: feature.icon, size: 24, color: colors.primary }),
+                                        Column({
+                                            gap: 4,
+                                            flex: 1,
+                                            children: [
+                                                Text({ text: feature.text, size: 16, weight: 'bold', color: colors.text }),
+                                                Text({ text: feature.note, size: 14, color: colors.textSecondary })
+                                            ]
+                                        })
+                                    ]
+                                })
+                            )
                         })
                     ]
                 }),
@@ -520,6 +579,7 @@ export const AboutScreen = () => {
                             ]
                         }),
                         Slider({
+                            label: 'Text size',
                             min: 14,
                             max: 22,
                             step: 1,
@@ -611,7 +671,7 @@ export const DrawerMenu = () => {
         body: [
             DrawerItem({
                 icon: 'palette',
-                label: 'Design system',
+                label: 'FletBox',
                 route: '/home',
                 onPress: () => closeDrawer()
             }),
@@ -3523,6 +3583,11 @@ export const fletboxConfig = (url = OTA_PLACEHOLDER_URL) => `${JSON.stringify(
       notes: "",
       assets: PROJECT_ASSET_PATTERNS,
     },
+    seo: {
+      lang: "en",
+      locale: "en_US",
+      prerender: [],
+    },
   },
   null,
   2,
@@ -3536,9 +3601,10 @@ import sharp from "sharp";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const androidRes = path.join(projectRoot, "android", "app", "src", "main", "res");
 const logoPath = path.join(projectRoot, "assets", "logo.png");
+const splashLogoPath = path.join(projectRoot, "assets", "splash-logo.png");
 const backgroundPath = path.join(androidRes, "values", "ic_launcher_background.xml");
 
-for (const requiredPath of [logoPath, backgroundPath]) {
+for (const requiredPath of [logoPath, splashLogoPath, backgroundPath]) {
   try {
     await readFile(requiredPath);
   } catch {
@@ -3549,6 +3615,7 @@ for (const requiredPath of [logoPath, backgroundPath]) {
 }
 
 const logo = await readFile(logoPath);
+const splashLogo = await readFile(splashLogoPath);
 const densities = [
   ["mdpi", 48],
   ["hdpi", 72],
@@ -3605,7 +3672,7 @@ const ICON_SCALE = 0.3;
 const BORDER_RADIUS_DP = 24;
 
 const roundedIcon = async(size, radius) => {
-  const tile = await sharp(logo)
+  const tile = await sharp(splashLogo)
     .resize(size, size, { fit: "contain" })
     .flatten({ background })
     .png()
@@ -3661,6 +3728,7 @@ const splashSet = path.join(nativeAppDir, "Assets.xcassets", "Splash.imageset");
 const infoPlistPath = path.join(nativeAppDir, "Info.plist");
 const launchScreenPath = path.join(nativeAppDir, "Base.lproj", "LaunchScreen.storyboard");
 const logoPath = path.join(projectRoot, "assets", "logo.png");
+const splashLogoPath = path.join(projectRoot, "assets", "splash-logo.png");
 
 // Brand background, the same value as theme-color in index.html and manifest.json.
 const background = { r: ${SHELL_BRAND_RGB.r}, g: ${SHELL_BRAND_RGB.g}, b: ${SHELL_BRAND_RGB.b} };
@@ -3676,11 +3744,12 @@ const requireExists = async(target) => {
   }
 };
 
-for (const target of [logoPath, appIconSet, splashSet, infoPlistPath, launchScreenPath]) {
+for (const target of [logoPath, splashLogoPath, appIconSet, splashSet, infoPlistPath, launchScreenPath]) {
   await requireExists(target);
 }
 
 const logo = await readFile(logoPath);
+const splashLogo = await readFile(splashLogoPath);
 const logoMetadata = await sharp(logo).metadata();
 if ((logoMetadata.width ?? 0) < 512 || (logoMetadata.height ?? 0) < 512) {
   throw new Error(
@@ -3744,7 +3813,7 @@ for (const slot of splashSlots) {
     Math.round(iconSize * BORDER_RADIUS_RATIO),
     Math.floor(iconSize / 2),
   );
-  const tile = await sharp(logo)
+  const tile = await sharp(splashLogo)
     .resize(iconSize, iconSize, { fit: "contain" })
     .flatten({ background })
     .png()
@@ -4253,22 +4322,24 @@ package-lock.json
 
 export const readme = (name, template, appId) => {
     const describe = {
-        basic: `FletBox app with 3 screens: Root, Home (the design system) and About
-(preferences), plus Drawer menu. Read \`src/screens/HomeScreen.js\` first: it is
-the contract this app is built on, and \`npm run ui\` enforces it.`,
-        full: `FletBox app with 3 screens: Root, Home (the design system) and About
-(preferences), plus a Drawer menu and a bottom navigation bar. Read
+        basic: `FletBox app with 3 screens: Root (welcome), Home (what FletBox is)
+and About (preferences), plus Drawer menu. Read \`src/screens/HomeScreen.js\`
+first: it is the contract this app is built on, and \`npm run ui\` enforces it.`,
+        full: `FletBox app with 3 screens: Root (welcome), Home (what FletBox is) and
+About (preferences), plus a Drawer menu and a bottom navigation bar. Read
 \`src/screens/HomeScreen.js\` first: it is the contract this app is built on,
 and \`npm run ui\` enforces it.`,
-        sidebar: `FletBox app with 3 screens: Root, Home (the design system) and About
-(preferences), plus a desktop sidebar layout. Read \`src/screens/HomeScreen.js\`
-first: it is the contract this app is built on, and \`npm run ui\` enforces it.`,
-        adaptive: `FletBox app with 4 screens: Root, Home (the design system), About
-(preferences) and Profile, in a responsive shell — drawer and bottom bar on a
-phone, sidebar on a desktop. Read \`src/screens/HomeScreen.js\` first: it is
-the contract this app is built on, and \`npm run ui\` enforces it.`,
-        blank: `A minimal FletBox app: one screen, written inline in \`src/app.js\`.
-Add screens with \`flet-box screen <Name>\` (they land in \`src/screens/\`) and
+        sidebar: `FletBox app with 3 screens: Root (welcome), Home (what FletBox is) and
+About (preferences), plus a desktop sidebar layout. Read
+\`src/screens/HomeScreen.js\` first: it is the contract this app is built on,
+and \`npm run ui\` enforces it.`,
+        adaptive: `FletBox app with 4 screens: Root (welcome), Home (what FletBox is),
+About (preferences) and Profile, in a responsive shell — drawer and bottom bar
+on a phone, sidebar on a desktop. Read \`src/screens/HomeScreen.js\` first: it
+is the contract this app is built on, and \`npm run ui\` enforces it.`,
+        blank: `A blank FletBox app with the same starter routes as every template —
+Root (welcome), Home (what FletBox is) and Settings — and minimal copy. Add
+screens with \`flet-box screen <Name>\` (they land in \`src/screens/\`) and
 components with \`flet-box component <Name>\`.`,
     };
     const layouts = (names) =>
@@ -4292,7 +4363,10 @@ components with \`flet-box component <Name>\`.`,
 │   │   ├── backgrounds.js
 │   │   └── themes.js
 │   └── screens/
-│       └── PreferencesScreen.js
+│       ├── RootScreen.js
+│       ├── HomeScreen.js
+│       ├── PreferencesScreen.js
+│       └── index.js
 ├── index.html
 ├── package.json
 └── run.sh`;
@@ -4306,7 +4380,7 @@ components with \`flet-box component <Name>\`.`,
 │   ├── components/
 │   │   ├── Backdrop.js
 │   │   └── layouts/
-${layouts(layoutNames[key] || layoutNames.basic)}
+${layouts(layoutNames[key] || layoutNames.adaptive)}
 │   ├── screens/
 ${screensTree(screens)}
 │   ├── database/
@@ -4319,7 +4393,7 @@ ${screensTree(screens)}
 ├── package.json
 └── run.sh`;
     };
-    const kind = template && describe[template] ? template : "basic";
+    const kind = template && describe[template] ? template : "adaptive";
 
     return `# ${name}
 
@@ -4709,7 +4783,7 @@ export const ProfileScreen = () => {
                     alignItems: 'stretch',
                     children: [
                         linkRow('tune', 'Preferences', 'name, region, theme and text size', '/ajustes'),
-                        linkRow('palette', 'Design system', 'the spacing, type and color scales', '/home')
+                        linkRow('palette', 'FletBox', 'what the framework is and the system it ships', '/home')
                     ]
                 })
             ]
@@ -4720,16 +4794,18 @@ export const ProfileScreen = () => {
 export default ProfileScreen;
 `;
 
-// Screens index for easier imports. ProfileScreen only exists in the adaptive
-// template, so it is re-exported only when that screen file was actually written.
-export const screensIndexJs = (template) => `// screens/index.js
+// Screens index for easier imports. AboutScreen is skipped by blank (it has no
+// About screen) and ProfileScreen only exists in the adaptive template, so each
+// is re-exported only when that screen file was actually written.
+export const screensIndexJs = (template) => {
+    const about = template === "blank" ? "" : "export { AboutScreen } from './AboutScreen.js';\n";
+    const profile = template === "adaptive" ? "export { ProfileScreen } from './ProfileScreen.js';\n" : "";
+    return `// screens/index.js
 export { RootScreen } from './RootScreen.js';
 export { HomeScreen } from './HomeScreen.js';
-export { AboutScreen } from './AboutScreen.js';
-export { PreferencesScreen } from './PreferencesScreen.js';${
-  template === "adaptive" ? `\nexport { ProfileScreen } from './ProfileScreen.js';` : ""
-}
-`;
+${about}export { PreferencesScreen } from './PreferencesScreen.js';
+${profile}`;
+};
 
 // Layout components
 export const backdropComponentJs = () => `// components/Backdrop.js
@@ -4850,7 +4926,7 @@ import { t } from '../../core/i18n.js';
 export const BottomNav = ({ items = [] } = {}) => {
     const defaultItems = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'System', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const navItems = items.length ? items : defaultItems;
@@ -4884,7 +4960,7 @@ export const sidebarWidth = () => (sidebarPinnedNow() ? SIDEBAR_EXPANDED : SIDEB
 export const Sidebar = ({ items = [] } = {}) => {
     const defaultItems = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'Design system', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
@@ -4951,14 +5027,14 @@ export const Sidebar = ({ items = [] } = {}) => {
         });
     };
     const paintPanel = () => {
-        const expanded = (sidebar.getExpansion?.() || 'rail') !== 'rail';
+        const expanded = (sidebar.getExpansion?. () || 'rail') !== 'rail';
         sidebar.update({
             bgColor: expanded ? colors.surface : 'transparent',
             borderRight: expanded ? '1px solid ' + colors.border : 'none'
         });
     };
     const sync = () => {
-        layout((sidebar.getExpansion?.() || 'rail') === 'rail');
+        layout((sidebar.getExpansion?. () || 'rail') === 'rail');
         paintPanel();
     };
     const observer = new ResizeObserver(() => {
@@ -4977,7 +5053,7 @@ export const Sidebar = ({ items = [] } = {}) => {
     // Rail position) without rebuilding: pin moves the level, the rail
     // position moves the pill anchors.
     const offPrefs = uiPrefs.subscribe(() => {
-        if (sidebar.isPinned?.() !== sidebarPinnedNow()) {
+        if (sidebar.isPinned?. () !== sidebarPinnedNow()) {
             sidebar.setPinned(sidebarPinnedNow());
         }
         sidebar.setRailPosition(currentRailPosition());
@@ -5001,7 +5077,7 @@ import { t } from '../../core/i18n.js';
 export const DrawerMenu = ({ items = [] } = {}) => {
     const defaultItems = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'Design system', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
@@ -5268,14 +5344,79 @@ export const PreferencesScreen = () => FletBoxSettings({
 });
 `;
 // App templates (blank, basic, full, sidebar, adaptive)
-export const blankAppJs = () => `// app.js - Blank template
-import { runApp, Scaffold, Container, Column, Text, Button, goTo, colors, ensureErrorReporter } from 'flet-box';
+// The blank template keeps the same three starter routes as every other
+// template — a welcome, a Home that describes the framework, and the configured
+// Settings screen — with minimal copy and no navigation chrome.
+export const blankRootScreenJs = () => `// screens/RootScreen.js - blank template
+import { Container, Column, Text, Button, goTo, colors } from 'flet-box';
+
+export const RootScreen = () => Container({
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: colors.background,
+    child: Column({
+        gap: 16,
+        alignItems: 'center',
+        children: [
+            Text({ text: 'Welcome', size: 32, weight: 'bold', color: colors.text }),
+            Button({
+                text: 'Next',
+                bgColor: colors.primary,
+                color: colors.onPrimary,
+                onPress: () => goTo('/home')
+            })
+        ]
+    })
+});
+
+export default RootScreen;
+`;
+
+export const blankHomeScreenJs = () => `// screens/HomeScreen.js - blank template
+import { Container, Column, Text, Button, goTo, colors } from 'flet-box';
+
+export const HomeScreen = () => Container({
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 24,
+    backgroundColor: colors.background,
+    child: Column({
+        gap: 16,
+        alignItems: 'center',
+        maxWidth: 480,
+        children: [
+            Text({ text: 'FletBox', size: 24, weight: 'bold', color: colors.text }),
+            Text({
+                text: 'A zero-dependency, vanilla-JS UI framework.',
+                size: 14,
+                color: colors.textSecondary,
+                align: 'center'
+            }),
+            Button({
+                text: 'Settings',
+                variant: 'outlined',
+                onPress: () => goTo('/ajustes')
+            })
+        ]
+    })
+});
+
+export default HomeScreen;
+`;
+
+export const blankAppJs = () => `// app.js - Blank template (welcome, framework home, Settings)
+import { runApp, Scaffold, colors, ensureErrorReporter } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
 import './database/themes.js';
 import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
 import { backgroundGradient } from './database/backgrounds.js';
+import { RootScreen } from './screens/RootScreen.js';
+import { HomeScreen } from './screens/HomeScreen.js';
 import { PreferencesScreen } from './screens/PreferencesScreen.js';
 
 // Fill appInfo.js with the repositories this project lives in: the error
@@ -5287,27 +5428,18 @@ ensureErrorReporter({
     appVersion: APP_VERSION
 });
 
-const Home = () => Column({
-    width: '100%',
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 16,
-    backgroundColor: colors.background,
-    children: [
-        Text({ text: 'Hello FletBox!', size: 24, color: colors.primary }),
-        Button({ text: 'Settings', icon: 'settings', variant: 'outlined', onPress: () => goTo('/ajustes') })
-    ]
-});
+const routes = {
+    '/': RootScreen,
+    '/home': HomeScreen,
+    '/ajustes': PreferencesScreen
+};
 
 runApp(
     Scaffold({
         // The background preset the Settings screen writes, bound reactively.
         gradient: backgroundGradient(),
-        routes: {
-            '/': Home,
-            '/ajustes': PreferencesScreen
-        }
+        routes,
+        backgroundColor: colors.background
     }),
     'root'
 );
@@ -5517,7 +5649,7 @@ const MyApp = () => {
     // t() reads are structural: changing the language repaints the shell.
     const menu = [
         { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'System', route: '/home' },
+        { icon: 'palette', label: 'FletBox', route: '/home' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' },
         { icon: 'person', label: t('profile'), route: '/profile' }
     ];
@@ -5728,7 +5860,7 @@ export const agentsMd = (appName, template, version) =>
     '  idempotent `onUnmount` disposer. Never monkey-patch `_cleanup`.',
     '- State is key-based: `useState("key", 0)` plus subscribers. There is no',
     '  component re-render tree to reason about.',
-    '- The package exports 172 helpers next to the widgets and they are the short',
+    '- The package exports 183 helpers next to the widgets and they are the short',
     '  form of the code you would otherwise write: `mapList` (an array, a number or',
     "  an object), `createList`, `range`, `repeat`, `sort`, `unique`, `chunk`,",
     '  `shadow`, `gradient`, `rgba`, `transform`, `transition`, `filter` (a CSS',

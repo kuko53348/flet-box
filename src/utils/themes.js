@@ -2,6 +2,7 @@
 import { readableInk } from "./readableInk.js";
 import { color } from "../tools/color.js";
 import { ACCENT_PRESETS, accentSurfaces, accentTokens, accentStop } from "./colors.js";
+import { reportFailure } from "../services/errorJournal.js";
 
 // ========== DEFAULT COLORS (static, safe) ==========
 const DEFAULT_COLORS = {
@@ -50,6 +51,13 @@ const DEFAULT_COLORS = {
   onSecondary: "#ffffff",
   // The soft brand tint a card or icon chip uses instead of `primary + '15'`.
   primaryBg: "#eef2ff",
+  // Categorical chart palette (shadcn-style chart-1..5). Chart, CircularChart
+  // and Rings cycle through it by default and read it live from the theme.
+  chart1: "#2563eb",
+  chart2: "#10b981",
+  chart3: "#f59e0b",
+  chart4: "#8b5cf6",
+  chart5: "#ef4444",
   // Glass is a translucent surface meant to sit over content with
   // `backdropFilter`. It is a token and not an `rgba()` in the app for the same
   // reason as every other color: the theme has to be able to move it, and the
@@ -140,6 +148,12 @@ export const palettes = {
     onSecondary: "#ffffff",
     // The soft neutral tint a card or icon chip uses instead of `primary + '15'`.
     primaryBg: "#f4f4f5",
+    // Categorical chart palette (shadcn-style chart-1..5).
+    chart1: "#2563eb",
+    chart2: "#10b981",
+    chart3: "#f59e0b",
+    chart4: "#8b5cf6",
+    chart5: "#ef4444",
     glass: "rgba(255, 255, 255, 0.78)",
     glassBorder: "rgba(9, 9, 11, 0.10)",
     textSecondary: "#52525b",
@@ -219,6 +233,12 @@ export const palettes = {
     // (4.6:1 on #71717A) while it still reads as ink on the surface.
     onSecondary: "#ffffff",
     primaryBg: "#27272a",
+    // Categorical chart palette (shadcn-style chart-1..5), lifted for dark.
+    chart1: "#60a5fa",
+    chart2: "#34d399",
+    chart3: "#fbbf24",
+    chart4: "#a78bfa",
+    chart5: "#f87171",
     // A dark pane with a light rim, at the same alpha as the light token.
     glass: "rgba(24, 24, 27, 0.72)",
     glassBorder: "rgba(250, 250, 250, 0.12)",
@@ -276,8 +296,8 @@ const notifyThemeChange = () => {
   [...themeSubscribers].forEach((cb) => {
     try {
       cb(colors);
-    } catch (e) {
-      console.warn("Theme subscriber error:", e);
+    } catch (error) {
+      reportFailure(error, { phase: "theme", widgetName: "Theme", event: "theme" });
     }
   });
 };
@@ -603,11 +623,14 @@ const ensureSplash = () => {
   img.height = 112;
   img.style.borderRadius = "24px";
   img.style.position = "relative";
-  img.src = "./src/assets/icon-512.png";
+  img.src = "./src/assets/icon-512-splash.png";
   img.onerror = () => {
     if (!img.dataset.fbk) {
       img.dataset.fbk = "1";
-      img.src = "./src/assets/icon-192.png";
+      img.src = "./src/assets/icon-192-splash.png";
+    } else if (!img.dataset.fbk2) {
+      img.dataset.fbk2 = "1";
+      img.src = "./src/assets/icon-512.png";
     } else {
       img.remove();
     }

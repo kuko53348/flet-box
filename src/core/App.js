@@ -8,7 +8,7 @@
  * new `<div id="root">` is created and appended to `document.body` — the body
  * itself is never cleared so that host scripts and markup are preserved.
  *
- * The root is reset on every call (via `innerHTML = ""`), making this function
+ * The root is reset on every call (via `replaceChildren()`), making this function
  * suitable for simple, single-widget apps that do not need the full lifecycle
  * management provided by `runApp`.
  *
@@ -17,6 +17,8 @@
  *   stretched to fill the root container.
  * @returns {HTMLElement} The root container element.
  */
+import { applyViewportHeight } from "./viewport.js";
+
 export const App = (widget) => {
   let root = document.getElementById("root");
   if (!root) {
@@ -26,12 +28,12 @@ export const App = (widget) => {
     root.id = "root";
     document.body.appendChild(root);
   }
-  root.innerHTML = "";
+  root.replaceChildren();
   root.style.margin = "0";
   root.style.padding = "0";
 
   root.style.width = "100%";
-  root.style.minHeight = "100vh";
+  applyViewportHeight(root);
 
   if (widget && widget.nodeType === 1) {
     widget.style.width = "100%";

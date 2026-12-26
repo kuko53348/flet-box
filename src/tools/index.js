@@ -3,18 +3,22 @@ export { animation } from "./animation.js";
 export { shuffle, reverse, sort, unique, chunk } from "./array.js";
 export { border } from "./border.js";
 export { clipboard } from "./clipboard.js";
-export { share, speak, stopSpeaking, getLocation, notify } from "./web.js";
+export { share, speak, stopSpeaking, getLocation, hotkey } from "./web.js";
+export { notify, onNotificationAction } from "./notifications.js";
+export { onKeyboard, useKeys } from "./keyboard.js";
 export { vision } from "./vision.js";
+export { scanImage } from "./barcode.js";
 export { color } from "./color.js";
 export { parseCSV, toCSV } from "./csv.js";
 export { createI18n } from "./i18n.js";
 export { observeIntersection } from "./intersection.js";
 export { callPlugin, normalizePluginHandle } from "./native.js";
+export { statusBar } from "./statusBar.js";
 export { getSafeAreaInsets } from "./insets.js";
 export { formatCode, isFormatted } from "./jsFormat.js";
 export { parseFletBoxModule, printFletBoxModule } from "./fletboxModule.js";
 export { trackDrag } from "./gesture.js";
-export { downloadFile, readFileAsText } from "./file.js";
+export { downloadFile, readFileAsText, saveFile, listSavedFiles, readSavedFile } from "./file.js";
 export { useFirstRun } from "./firstRun.js";
 export {
   BREAKPOINTS,
@@ -136,6 +140,7 @@ export {
 export { transform } from "./transform.js";
 export { transition } from "./transition.js";
 export { useState, useWatchState, getState } from "./useState.js";
+export { computed, clearComputed } from "./computed.js";
 export { uuid, shortId, numericId, timestampId } from "./uuid.js";
 export { dict, emptyDict, fromJSON, fromEntries, Dict } from "./dict.js";
 export { ref } from "./ref.js";

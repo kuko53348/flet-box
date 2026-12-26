@@ -1,6 +1,6 @@
 # Chart
 
-Chart draws bar, line, area or candlestick data onto a canvas, with optional labels, grid and value annotations. Numeric arrays drive bar/line/area while OHLC objects drive candle charts.
+Chart draws bar, line, area, step, scatter or candlestick data onto a canvas, with optional labels, grid, legend, value annotations and point callbacks. Numeric arrays drive the numeric types while OHLC objects drive candle charts.
 
 ## When to use it
 
@@ -23,7 +23,7 @@ const totals = Chart({
 
 | Prop | Type | Description |
 | --- | --- | --- |
-| `type` | `'bar' \| 'line' \| 'area' \| 'candle'` | Kind or mode of the widget. |
+| `type` | `'bar' \| 'line' \| 'area' \| 'candle' \| 'scatter' \| 'step'` | Kind or mode of the widget. |
 | `data` | `number[] \| Array<{ open: number; high: number; low: number; close: number }>` | Array of values or `{ label, value }` slices. |
 | `series` | `ChartSeries[]` | The `series` value for the widget. |
 | `labels` | `string[]` | Axis or slice labels for the chart. |
@@ -34,6 +34,7 @@ const totals = Chart({
 | `candleWidth` | `number` | Width of each candlestick. |
 | `candleSpacing` | `number` | The `candleSpacing` value for the widget. |
 | `barColor` | `Color` | Color used for the bar. |
+| `barRadius` | `number` | Corner radius of each bar (0 for square bars). |
 | `lineColor` | `Color` | Color used for the line. |
 | `areaColor` | `Color` | Color used for the area. |
 | `smooth` | `boolean` | Draws a smoothed line instead of straight segments. |
@@ -50,6 +51,13 @@ const totals = Chart({
 | `showTooltip` | `boolean` | Controls whether the tooltip is shown. |
 | `animated` | `boolean` | The `animated` value for the widget. |
 | `borderRadius` | `number` | Rounds the corners of the widget. |
+| `showLegend` | `boolean` | Controls whether the legend is shown. |
+| `emptyText` | `string \| null` | Message painted when the chart has no data; null paints nothing. |
+| `showPoints` | `boolean` | Draws the dots on line/scatter/radar points. |
+| `label` | `string \| null` | Label or caption shown near the control. |
+| `onPointClick` | `(point: ChartPoint) => void` | Called with the clicked point ({ index, value, label, seriesIndex, seriesLabel, x, y, text }). |
+| `onPointHover` | `(point: ChartPoint \| null) => void` | Called with the hovered point when it changes; null when the pointer leaves. |
+| `defaultColors` | `Color[]` | The `defaultColors` value for the widget. |
 
 ### Common props
 
@@ -342,6 +350,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -447,12 +462,15 @@ const trend = Chart({
 
 ## Tips
 
-- Match data to type: pass numbers for bar/line/area and open/high/low/close objects for candle.
+- Match data to type: pass numbers for bar/line/area/scatter/step and open/high/low/close objects for candle.
 - Provide labels so the x-axis is meaningful to readers.
 - Set an explicit height to reserve space and avoid layout shift while the chart initializes.
+- Named series get a legend automatically (showLegend: false hides it); series without a color cycle through defaultColors (or the theme palette).
+- onPointHover and onPointClick receive { index, value, label, seriesIndex, seriesLabel, x, y, text } for custom overlays or drill-downs; emptyText replaces the blank canvas when there is no data.
 
 ## Accessibility
 
+- Pass label to give the chart an accessible name; without one it is aria-hidden like the other chart widgets.
 - Add a text summary or table of the values near the chart since canvas content is not readable by screen readers.
 - Use sufficient contrast between data, axis and background colors.
 

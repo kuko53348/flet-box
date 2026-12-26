@@ -48,6 +48,14 @@
       "scanMedia({ type: 'audio', sort: 'title' }),"
     ]
   },
+  "FletBox widgets scanImage": {
+    "prefix": "scanImage",
+    "description": "Make a FletBox widgets scanImage widget",
+    "body": [
+      "const result = await scanImage(file, { formats: ['qr_code'], onScan: (value, format) => console.log(format, value) });",
+      "console.log(result.ok, result.value);"
+    ]
+  },
   "FletBox widgets filterMedia": {
     "prefix": "filterMedia",
     "description": "Make a FletBox widgets filterMedia widget",
@@ -307,6 +315,32 @@
     "description": "Make a FletBox widgets useAtLeast widget",
     "body": [
       "const wide = useAtLeast(\"md\");"
+    ]
+  },
+  "FletBox widgets onKeyboard": {
+    "prefix": "onKeyboard",
+    "description": "Make a FletBox widgets onKeyboard widget",
+    "body": [
+      "const stop = onKeyboard((e) => console.log(e.type, e.label));",
+      "stop();"
+    ]
+  },
+  "FletBox widgets useKeys": {
+    "prefix": "useKeys",
+    "description": "Make a FletBox widgets useKeys widget",
+    "body": [
+      "const keys = useKeys();",
+      "const stop = keys.onChange((e) => console.log(e.type, e.key));",
+      "if (keys.isDown(\"Arrow Left\")) console.log(\"moving left\");",
+      "stop();"
+    ]
+  },
+  "FletBox widgets hotkey": {
+    "prefix": "hotkey",
+    "description": "Make a FletBox widgets hotkey widget",
+    "body": [
+      "const stop = hotkey(\"Ctrl+K\", (event) => { event.preventDefault(); console.log(\"palette\"); });",
+      "stop();"
     ]
   },
   "FletBox widgets device.isMobile": {
@@ -1037,6 +1071,31 @@
       "downloadFile(\"notes.csv\", \"a,b\", { type: \"text/csv\" })"
     ]
   },
+  "FletBox widgets saveFile": {
+    "prefix": "saveFile",
+    "description": "Make a FletBox widgets saveFile widget",
+    "body": [
+      "const saved = await saveFile(\"notes.txt\", \"hola mundo\", { type: \"text/plain\" });",
+      "console.log(saved.method, saved.uri);"
+    ]
+  },
+  "FletBox widgets listSavedFiles": {
+    "prefix": "listSavedFiles",
+    "description": "Make a FletBox widgets listSavedFiles widget",
+    "body": [
+      "const files = listSavedFiles();",
+      "console.log(files.map((f) => f.name));"
+    ]
+  },
+  "FletBox widgets readSavedFile": {
+    "prefix": "readSavedFile",
+    "description": "Make a FletBox widgets readSavedFile widget",
+    "body": [
+      "const saved = await saveFile(\"notes.txt\", \"hola\");",
+      "const bytes = await readSavedFile(saved.name);",
+      "console.log(bytes.length);"
+    ]
+  },
   "FletBox widgets trackDrag": {
     "prefix": "trackDrag",
     "description": "Make a FletBox widgets trackDrag widget",
@@ -1063,6 +1122,14 @@
     "description": "Make a FletBox widgets observeIntersection widget",
     "body": [
       "const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));"
+    ]
+  },
+  "FletBox widgets statusBar": {
+    "prefix": "statusBar",
+    "description": "Make a FletBox widgets statusBar widget",
+    "body": [
+      "const answer = await statusBar({ style: \"light\", overlay: true, background: \"#0b1020\" });",
+      "console.log(answer.ok, answer.applied);"
     ]
   },
   "FletBox widgets createI18n": {
@@ -7285,6 +7352,13 @@
       "Container({ child: Text({ text: \"Hello\" }) })"
     ]
   },
+  "FletBox widgets TextSpan.basic": {
+    "prefix": "TextSpan.basic",
+    "description": "Make a FletBox widgets TextSpan.basic widget",
+    "body": [
+      "TextSpan({ text: \"Hello\", color: colors.primary })"
+    ]
+  },
   "FletBox widgets Waveform.basic": {
     "prefix": "Waveform.basic",
     "description": "Make a FletBox widgets Waveform.basic widget",
@@ -7637,6 +7711,62 @@
       "})"
     ]
   },
+  "FletBox widgets HoverCard.basic": {
+    "prefix": "HoverCard.basic",
+    "description": "Make a FletBox widgets HoverCard.basic widget",
+    "body": [
+      "HoverCard({ child: Button({ text: \"Details\" }), content: Text({ text: \"Rich preview\" }) })"
+    ]
+  },
+  "FletBox widgets HoverCard.delayed": {
+    "prefix": "HoverCard.delayed",
+    "description": "Make a FletBox widgets HoverCard.delayed widget",
+    "body": [
+      "HoverCard({ child: Icon({ name: \"info\", size: 18 }), content: Text({ text: \"Opens on hover or focus\" }), openDelay: 250, closeDelay: 150 })"
+    ]
+  },
+  "FletBox widgets Spinner.basic": {
+    "prefix": "Spinner.basic",
+    "description": "Make a FletBox widgets Spinner.basic widget",
+    "body": [
+      "Spinner({ label: \"Loading\" })"
+    ]
+  },
+  "FletBox widgets Spinner.small": {
+    "prefix": "Spinner.small",
+    "description": "Make a FletBox widgets Spinner.small widget",
+    "body": [
+      "Spinner({ size: 20, thickness: 2.5, speed: 700, label: \"Saving\" })"
+    ]
+  },
+  "FletBox widgets Toggle.basic": {
+    "prefix": "Toggle.basic",
+    "description": "Make a FletBox widgets Toggle.basic widget",
+    "body": [
+      "Toggle({ text: \"Bold\", iconLeft: \"format_bold\" })"
+    ]
+  },
+  "FletBox widgets Toggle.outline": {
+    "prefix": "Toggle.outline",
+    "description": "Make a FletBox widgets Toggle.outline widget",
+    "body": [
+      "Toggle({ text: \"Italic\", iconLeft: \"format_italic\", variant: \"outline\", onChange: (pressed) => console.log(\"italic\", pressed) })"
+    ]
+  },
+  "FletBox widgets Kbd.basic": {
+    "prefix": "Kbd.basic",
+    "description": "Make a FletBox widgets Kbd.basic widget",
+    "body": [
+      "Kbd({ text: \"Ctrl + K\" })"
+    ]
+  },
+  "FletBox widgets Kbd.combo": {
+    "prefix": "Kbd.combo",
+    "description": "Make a FletBox widgets Kbd.combo widget",
+    "body": [
+      "Kbd({ keys: [\"Ctrl\", \"Shift\", \"P\"] })"
+    ]
+  },
   "FletBox widgets Button.basic": {
     "prefix": "Button.basic",
     "description": "Make a FletBox widgets Button.basic widget",
@@ -7680,6 +7810,27 @@
     "description": "Make a FletBox widgets Button.link widget",
     "body": [
       "Button({ text: \"Read the docs\", variant: \"text\", iconRight: \"open_in_new\", href: \"https://example.com/docs\", target: \"_blank\" })"
+    ]
+  },
+  "FletBox widgets Button.tonal": {
+    "prefix": "Button.tonal",
+    "description": "Make a FletBox widgets Button.tonal widget",
+    "body": [
+      "Button({ text: \"Tonal\", variant: \"tonal\", icon: \"tune\", onPress: () => console.log(\"tonal\") })"
+    ]
+  },
+  "FletBox widgets Button.destructive": {
+    "prefix": "Button.destructive",
+    "description": "Make a FletBox widgets Button.destructive widget",
+    "body": [
+      "Button({ text: \"Delete\", variant: \"destructive\", iconLeft: \"delete\", onPress: () => console.log(\"delete\") })"
+    ]
+  },
+  "FletBox widgets Button.ghost": {
+    "prefix": "Button.ghost",
+    "description": "Make a FletBox widgets Button.ghost widget",
+    "body": [
+      "Button({ text: \"Ghost\", variant: \"ghost\", iconLeft: \"visibility\", onPress: () => console.log(\"ghost\") })"
     ]
   },
   "FletBox widgets Icon.basic": {
@@ -8870,6 +9021,20 @@
       "})"
     ]
   },
+  "FletBox widgets Menu.customTrigger": {
+    "prefix": "Menu.customTrigger",
+    "description": "Make a FletBox widgets Menu.customTrigger widget",
+    "body": [
+      "Menu({",
+      "    label: \"Row actions\",",
+      "    trigger: Button({ text: \"Actions\", variant: \"tonal\", icon: \"tune\" }),",
+      "    items: [",
+      "        { text: \"Rename\", icon: \"edit\", onPress: () => console.log(\"rename\") },",
+      "        { text: \"Delete\", icon: \"delete\", danger: true, onPress: () => console.log(\"delete\") }",
+      "    ]",
+      "})"
+    ]
+  },
   "FletBox widgets Menu.basic": {
     "prefix": "Menu.basic",
     "description": "Make a FletBox widgets Menu.basic widget",
@@ -9575,6 +9740,34 @@
       "ButtonGroup({ items: [{ value: \"day\", label: \"Day\" }, { value: \"week\", label: \"Week\" }], value: \"week\" })"
     ]
   },
+  "FletBox widgets ButtonGroup.multiple": {
+    "prefix": "ButtonGroup.multiple",
+    "description": "Make a FletBox widgets ButtonGroup.multiple widget",
+    "body": [
+      "ButtonGroup({ multiple: true, value: [\"bold\"], items: [{ value: \"bold\", label: \"Bold\" }, { value: \"italic\", label: \"Italic\" }], onChange: (values) => console.log(values) })"
+    ]
+  },
+  "FletBox widgets ButtonGroup.selectedIcon": {
+    "prefix": "ButtonGroup.selectedIcon",
+    "description": "Make a FletBox widgets ButtonGroup.selectedIcon widget",
+    "body": [
+      "ButtonGroup({ value: \"mid\", showSelectedIcon: true, items: [{ value: \"a\", label: \"A\", icon: \"edit\" }, { value: \"mid\", label: \"Mid\", icon: \"edit\", selectedIcon: \"check\" }, { value: \"c\", label: \"C\", icon: \"star\" }] })"
+    ]
+  },
+  "FletBox widgets ImplicitAnimation.opacityScale": {
+    "prefix": "ImplicitAnimation.opacityScale",
+    "description": "Make a FletBox widgets ImplicitAnimation.opacityScale widget",
+    "body": [
+      "Container({ opacity: 0.2, scale: \"1\", animateOpacity: { duration: 260, curve: \"easeOut\" }, animateScale: { duration: 260, curve: \"easeOut\" }, child: Text({ text: \"Implicit\" }) })"
+    ]
+  },
+  "FletBox widgets ImplicitAnimation.motion": {
+    "prefix": "ImplicitAnimation.motion",
+    "description": "Make a FletBox widgets ImplicitAnimation.motion widget",
+    "body": [
+      "Container({ rotate: \"0rad\", offset: [0, 0], left: 0, top: 0, width: 100, height: 100, animateRotation: 400, animateOffset: 400, animatePosition: 400, animateSize: 400 })"
+    ]
+  },
   "FletBox widgets JoinedGroup.basic": {
     "prefix": "JoinedGroup.basic",
     "description": "Make a FletBox widgets JoinedGroup.basic widget",
@@ -9694,6 +9887,37 @@
     "description": "Make a FletBox widgets Chart.basic widget",
     "body": [
       "Chart({ type: \"line\", data: [10, 20, 30] })"
+    ]
+  },
+  "FletBox widgets Chart.scatter": {
+    "prefix": "Chart.scatter",
+    "description": "Make a FletBox widgets Chart.scatter widget",
+    "body": [
+      "Chart({ type: \"scatter\", data: [4, 9, 6, 12, 8], labels: [\"Ene\", \"Feb\", \"Mar\", \"Abr\", \"May\"], onPointClick: (point) => console.log(point.label, point.value) })"
+    ]
+  },
+  "FletBox widgets Chart.step": {
+    "prefix": "Chart.step",
+    "description": "Make a FletBox widgets Chart.step widget",
+    "body": [
+      "Chart({ type: \"step\", data: [4, 9, 6, 12, 8], labels: [\"Ene\", \"Feb\", \"Mar\", \"Abr\", \"May\"], smooth: false })"
+    ]
+  },
+  "FletBox widgets Chart.series": {
+    "prefix": "Chart.series",
+    "description": "Make a FletBox widgets Chart.series widget",
+    "body": [
+      "const series = Chart({",
+      "    type: \"line\",",
+      "    labels: [\"Mon\", \"Tue\", \"Wed\"],",
+      "    series: [",
+      "        { data: [10, 20, 30], label: \"Placed\" },",
+      "        { data: [5, 8, 12], type: \"bar\", label: \"Delivered\" }",
+      "    ],",
+      "    showLegend: true,",
+      "    onPointHover: (point) => console.log(point?.seriesLabel, point?.value),",
+      "    emptyText: \"No data yet\"",
+      "});"
     ]
   },
   "FletBox widgets Chart.normal": {
@@ -9980,6 +10204,50 @@
       "Lottie({ src: \"animation.json\", width: 200, height: 200, loop: true, autoplay: true })"
     ]
   },
+  "FletBox widgets KeyboardListener.basic": {
+    "prefix": "KeyboardListener.basic",
+    "description": "Make a FletBox widgets KeyboardListener.basic widget",
+    "body": [
+      "KeyboardListener({ onKeyDown: (e) => console.log(e.label), content: Text({ text: \"Press an arrow key\" }) })"
+    ]
+  },
+  "FletBox widgets KeyboardListener.autofocus": {
+    "prefix": "KeyboardListener.autofocus",
+    "description": "Make a FletBox widgets KeyboardListener.autofocus widget",
+    "body": [
+      "const listener = KeyboardListener({ autofocus: true, onKeyDown: (e) => console.log(e.label), content: Text({ text: \"Use the arrow keys\" }) });",
+      "listener.focus();"
+    ]
+  },
+  "FletBox widgets KeyboardListener.held": {
+    "prefix": "KeyboardListener.held",
+    "description": "Make a FletBox widgets KeyboardListener.held widget",
+    "body": [
+      "const held = new Set();",
+      "const listener = KeyboardListener({ onKeyDown: (e) => held.add(e.label), onKeyUp: (e) => held.delete(e.label), content: Text({ text: \"Hold a key\" }) });"
+    ]
+  },
+  "FletBox widgets KeyboardListener.repeat": {
+    "prefix": "KeyboardListener.repeat",
+    "description": "Make a FletBox widgets KeyboardListener.repeat widget",
+    "body": [
+      "const listener = KeyboardListener({ autofocus: true, onKeyDown: (e) => console.log(\"press\", e.key), onKeyRepeat: (e) => console.log(\"repeat\", e.label), onKeyUp: (e) => console.log(\"up\", e.code), content: Text({ text: \"Hold Space\" }) });"
+    ]
+  },
+  "FletBox widgets GestureDetector.basic": {
+    "prefix": "GestureDetector.basic",
+    "description": "Make a FletBox widgets GestureDetector.basic widget",
+    "body": [
+      "GestureDetector({ child: Text({ text: \"Drag me\" }), onPan: (d) => console.log(d.dx, d.dy), onSwipe: (d) => console.log(d.direction) })"
+    ]
+  },
+  "FletBox widgets IconButton.basic": {
+    "prefix": "IconButton.basic",
+    "description": "Make a FletBox widgets IconButton.basic widget",
+    "body": [
+      "IconButton({ icon: \"save\", label: \"Save\", onPress: () => console.log(\"saved\") })"
+    ]
+  },
   "FletBox widgets InteractiveViewer.basic": {
     "prefix": "InteractiveViewer.basic",
     "description": "Make a FletBox widgets InteractiveViewer.basic widget",
@@ -9992,6 +10260,15 @@
     "description": "Make a FletBox widgets BarcodeScanner.basic widget",
     "body": [
       "BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })"
+    ]
+  },
+  "FletBox widgets BarcodeScanner.scanImage": {
+    "prefix": "BarcodeScanner.scanImage",
+    "description": "Make a FletBox widgets BarcodeScanner.scanImage widget",
+    "body": [
+      "const scanner = BarcodeScanner({ onScan: (value, format) => console.log(value, format) });",
+      "const result = await scanner.scanImage(file);",
+      "console.log(result.value);"
     ]
   },
   "FletBox widgets Camera.basic": {
@@ -10116,6 +10393,14 @@
     "body": [
       "const switcher = AnimatedSwitcher({ duration: 260, content: Text({ text: \"Cargando\u2026\" }) });",
       "switcher.switchTo(Text({ text: \"Listo\" }));"
+    ]
+  },
+  "FletBox widgets AnimatedSwitcher.transition": {
+    "prefix": "AnimatedSwitcher.transition",
+    "description": "Make a FletBox widgets AnimatedSwitcher.transition widget",
+    "body": [
+      "const switcher = AnimatedSwitcher({ content: Text({ text: \"A\" }), transition: \"scale\", duration: 200, reverseDuration: 320, switchOutCurve: \"easeIn\", switchInCurve: \"easeOut\" });",
+      "switcher.switchTo(Text({ text: \"B\" }));"
     ]
   },
   "FletBox widgets AnimatedSwitcher.full": {
@@ -10815,6 +11100,13 @@
       "CircularBar({ value: 75 })"
     ]
   },
+  "FletBox widgets CircularBar.indeterminate": {
+    "prefix": "CircularBar.indeterminate",
+    "description": "Make a FletBox widgets CircularBar.indeterminate widget",
+    "body": [
+      "CircularBar({ indeterminate: true, size: 24, label: \"Loading\" })"
+    ]
+  },
   "FletBox widgets CircularBar.normal": {
     "prefix": "CircularBar.normal",
     "description": "Make a FletBox widgets CircularBar.normal widget",
@@ -11258,6 +11550,13 @@
       "CircularChart({ data: [{ value: 60 }, { value: 40 }] })"
     ]
   },
+  "FletBox widgets CircularChart.legend": {
+    "prefix": "CircularChart.legend",
+    "description": "Make a FletBox widgets CircularChart.legend widget",
+    "body": [
+      "CircularChart({ data: [{ label: \"Direct\", value: 60 }, { label: \"Search\", value: 40 }], showLegend: true, maxSize: 320 })"
+    ]
+  },
   "FletBox widgets CircularChart.normal": {
     "prefix": "CircularChart.normal",
     "description": "Make a FletBox widgets CircularChart.normal widget",
@@ -11341,6 +11640,13 @@
       "Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] })"
     ]
   },
+  "FletBox widgets Sparkline.showLast": {
+    "prefix": "Sparkline.showLast",
+    "description": "Make a FletBox widgets Sparkline.showLast widget",
+    "body": [
+      "Sparkline({ data: [4, 7, 5, 9, 6, 11, 8], width: \"100%\", height: 40, showLast: true, smooth: true })"
+    ]
+  },
   "FletBox widgets Sparkline.normal": {
     "prefix": "Sparkline.normal",
     "description": "Make a FletBox widgets Sparkline.normal widget",
@@ -11402,6 +11708,13 @@
     "description": "Make a FletBox widgets Gauge.basic widget",
     "body": [
       "Gauge({ value: 62 })"
+    ]
+  },
+  "FletBox widgets Gauge.minMax": {
+    "prefix": "Gauge.minMax",
+    "description": "Make a FletBox widgets Gauge.minMax widget",
+    "body": [
+      "Gauge({ value: 72, min: 0, max: 100, showMinMax: true, suffix: \"%\", label: \"Load\" })"
     ]
   },
   "FletBox widgets Gauge.normal": {
@@ -11466,6 +11779,13 @@
     "description": "Make a FletBox widgets RadarChart.basic widget",
     "body": [
       "RadarChart({ data: [{ label: \"Dise\u00f1o\", value: 82 }, { label: \"C\u00f3digo\", value: 64 }, { label: \"Datos\", value: 71 }] })"
+    ]
+  },
+  "FletBox widgets RadarChart.style": {
+    "prefix": "RadarChart.style",
+    "description": "Make a FletBox widgets RadarChart.style widget",
+    "body": [
+      "RadarChart({ data: [{ label: \"Dise\u00f1o\", value: 82 }, { label: \"C\u00f3digo\", value: 64 }, { label: \"Datos\", value: 71 }], fillColor: colors.primaryBg, fillOpacity: 0.5, strokeWidth: 3, showPoints: true })"
     ]
   },
   "FletBox widgets RadarChart.normal": {
@@ -11533,6 +11853,13 @@
     "description": "Make a FletBox widgets Heatmap.basic widget",
     "body": [
       "Heatmap({ data: { \"2026-06-15\": 4, \"2026-06-16\": 1 } })"
+    ]
+  },
+  "FletBox widgets Heatmap.select": {
+    "prefix": "Heatmap.select",
+    "description": "Make a FletBox widgets Heatmap.select widget",
+    "body": [
+      "Heatmap({ data: { \"2026-06-15\": 4, \"2026-06-16\": 1 }, onSelect: (day) => console.log(day.date, day.value) })"
     ]
   },
   "FletBox widgets Heatmap.normal": {
@@ -12165,11 +12492,17 @@
     "prefix": "createModule.state",
     "description": "Make a FletBox modules widgets createModule.state widget",
     "body": [
-      "import { useState, useWatchState, createStore, debounce, throttle, onAfterRender, Column, Text, Button } from 'flet-box';",
+      "import { useState, useWatchState, computed, clearComputed, createStore, debounce, throttle, onAfterRender, Column, Text, Button } from 'flet-box';",
       "",
       "// useState() saves the key in RamStore, so it survives re-renders.",
       "const [count, setCount, onCount] = useState('counter', 0);",
       "const label = Text({ text: '0' });",
+      "",
+      "// computed() derives a value from state and patches only the widgets bound to it.",
+      "const doubled = computed('counter-doubled', () => count.valueOf() * 2);",
+      "const doubleLabel = Text({ text: doubled });",
+      "// clearComputed() releases its subscriptions when the feature is torn down.",
+      "clearComputed('counter-doubled');",
       "",
       "// Pasando el widget y el nombre del prop, el label se actualiza solo.",
       "useState('counter', 0, label, 'text');",
@@ -12201,12 +12534,21 @@
     "prefix": "createModule.router",
     "description": "Make a FletBox modules widgets createModule.router widget",
     "body": [
-      "import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe } from 'flet-box';",
+      "import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe, lazyRoute, setDocumentMeta, Text } from 'flet-box';",
+      "",
+      "const ReportsScreen = () => Text({ text: 'Reportes' });",
       "",
       "const routes = {",
       "    '/': HomeScreen,",
-      "    '/users/:id': UserScreen",
+      "    '/users/:id': UserScreen,",
+      "    // La ruta lazy carga su modulo recien al visitarla y lo cachea.",
+      "    '/reports': lazyRoute(() => Promise.resolve({ default: ReportsScreen }), {",
+      "        meta: { title: 'Reportes', description: 'Informe mensual' }",
+      "    })",
       "};",
+      "",
+      "// El titulo, idioma y tags sociales de la pagina actual; sin campo vuelve al inicio.",
+      "setDocumentMeta({ title: 'Reportes', lang: 'es-CL', locale: 'es-CL' });",
       "",
       "// `base` fija el prefijo de despliegue cuando la app se sirve desde un subpath.",
       "initRouter(routes, window.location.pathname, { base: '/my-app' });",
@@ -12479,7 +12821,7 @@
     "prefix": "createModule.web",
     "description": "Make a FletBox modules widgets createModule.web widget",
     "body": [
-      "import { share, speak, stopSpeaking, getLocation, notify } from 'flet-box';",
+      "import { share, speak, stopSpeaking, getLocation, notify, onNotificationAction } from 'flet-box';",
       "",
       "export const sendInvite = () => share({",
       "    title: 'FletBox',",
@@ -12490,6 +12832,21 @@
       "export const announce = (message, lang = 'en-US') => speak(message, { rate: 1, lang });",
       "export const hush = () => stopSpeaking();",
       "export const ping = (message) => notify('FletBox', { body: message });",
+      "",
+      "// Actions and payload: native LocalNotifications on Capacitor, an in-app action",
+      "// banner on the web, because the browser Notification API has no action buttons.",
+      "const stopActions = onNotificationAction((event) => console.log(event.actionId, event.payload));",
+      "export const remindTask = () => notify('Review pull request #42', {",
+      "    id: 2,",
+      "    body: 'Due today. Mark it done from here.',",
+      "    payload: 'task:42',",
+      "    actions: [",
+      "        { id: 'snooze', title: 'Snooze' },",
+      "        { id: 'done', title: 'Mark done' }",
+      "    ],",
+      "    channel: { id: 'tasks', name: 'Tasks', importance: 4 },",
+      "    onAction: (event) => console.log('action', event.actionId, event.payload)",
+      "});",
       "",
       "export const whereAmI = async () => {",
       "    const position = await getLocation({ enableHighAccuracy: true, timeout: 8000 });",
@@ -12667,6 +13024,24 @@
       "});"
     ]
   },
+  "FletBox modules widgets createModule.designTokens": {
+    "prefix": "createModule.designTokens",
+    "description": "Make a FletBox modules widgets createModule.designTokens widget",
+    "body": [
+      "import { SPACING_SCALE, RADIUS_SCALE, TYPE_SCALE, TAP_MINIMUM, PILL, LABEL_TEXT, SHADOW_LEVELS, Dict } from 'flet-box';",
+      "",
+      "// The same design scales `flet-box check-ui` enforces: use them instead of",
+      "// inventing a number, and the screen stays on the scale by construction.",
+      "const allowedSpacing = SPACING_SCALE.has(16);",
+      "const allowedRadius = RADIUS_SCALE.has(16);",
+      "const allowedType = TYPE_SCALE.has(14);",
+      "const tapFloor = TAP_MINIMUM;",
+      "const pill = PILL;",
+      "const labelFloor = LABEL_TEXT;",
+      "const raised = SHADOW_LEVELS[2];",
+      "const typed = new Dict({ allowedSpacing, allowedRadius, allowedType, tapFloor, pill, labelFloor, raised });"
+    ]
+  },
   "FletBox modules widgets createModule.dataTools": {
     "prefix": "createModule.dataTools",
     "description": "Make a FletBox modules widgets createModule.dataTools widget",
@@ -12691,6 +13066,51 @@
       "",
       "const square = memo((n) => n * n);",
       "export const expensive = () => square(12);"
+    ]
+  },
+  "FletBox modules widgets createModule.security": {
+    "prefix": "createModule.security",
+    "description": "Make a FletBox modules widgets createModule.security widget",
+    "body": [
+      "import { isDangerousUrl, sanitizeHtml, setSafeHtml, setHtml, clearElement, toTrustedHtml, TRUSTED_TYPES_POLICY, DEFAULT_CSP, recommendedCsp, serializeCsp, cspMetaTag } from 'flet-box';",
+      "",
+      "// The one HTML sink: framework-built markup goes through setHtml, untrusted",
+      "// markup goes through sanitizeHtml / setSafeHtml first.",
+      "const host = document.createElement('div');",
+      "setHtml(host, '<b>Trusted</b>');",
+      "const clean = sanitizeHtml('<img src=\"x\" onerror=\"alert(1)\"><i>ok</i>');",
+      "setSafeHtml(host, clean);",
+      "clearElement(host);",
+      "",
+      "// URL policy, Trusted Types policy name and CSP helper.",
+      "const safeLink = !isDangerousUrl('https://example.com');",
+      "const trusted = toTrustedHtml('<u>text</u>');",
+      "const policy = recommendedCsp({ trustedTypes: true, nonce: 'abc123' });",
+      "const header = serializeCsp(policy);",
+      "const meta = cspMetaTag(policy);",
+      "console.log(TRUSTED_TYPES_POLICY, DEFAULT_CSP['default-src'], safeLink, trusted, header, meta);"
+    ]
+  },
+  "FletBox modules widgets createModule.devtools": {
+    "prefix": "createModule.devtools",
+    "description": "Make a FletBox modules widgets createModule.devtools widget",
+    "body": [
+      "import { createInspector, INSPECTOR_SCHEMA, getDiagnostics, diagnosticsJson, downloadDiagnostics, copyDiagnostics, DIAGNOSTICS_SCHEMA } from 'flet-box';",
+      "",
+      "// Dev only: the inspector is inert until explicitly enabled.",
+      "const inspector = createInspector({ enabled: true });",
+      "const snapshot = inspector.snapshot();",
+      "console.log(INSPECTOR_SCHEMA, snapshot.counts, snapshot.tree.map((n) => n.name));",
+      "inspector.open();",
+      "// Search the tree, click a row, then use Refresh / Copy JSON / Close.",
+      "inspector.close();",
+      "",
+      "// Production-safe report: no app state, no stacks, secrets redacted.",
+      "const report = getDiagnostics();",
+      "console.log(DIAGNOSTICS_SCHEMA, report.health, report.errors.count);",
+      "console.log(diagnosticsJson().length);",
+      "downloadDiagnostics();",
+      "copyDiagnostics();"
     ]
   }
 }

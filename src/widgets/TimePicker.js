@@ -144,7 +144,7 @@ export const TimePicker = (props = {}) => {
   const open = () => {
     if (disabled || isOpen) return;
     isOpen = true;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     const { h, m } = parseTime(current || "00:00");
 
     const hourItems = is12
@@ -221,7 +221,7 @@ export const TimePicker = (props = {}) => {
   const close = () => {
     if (!isOpen) return;
     isOpen = false;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     panel.style.display = "none";
     if (nativeInput) nativeInput.setAttribute("aria-expanded", "false");
     if (releasePanelFocus) {

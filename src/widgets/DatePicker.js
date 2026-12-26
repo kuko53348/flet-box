@@ -112,6 +112,12 @@ export const DatePicker = (props = {}) => {
     zIndex: 20,
     display: "none",
     padding: 8,
+    maxWidth: "100%",
+    // The calendar is tall; cap it to the viewport and scroll inside instead
+    // of running off the screen when opened near the bottom.
+    maxHeight: "calc(100vh - 2rem)",
+    overflowY: "auto",
+    overflowX: "hidden",
     backgroundColor: colors.surface,
     borderWidth: 1,
     borderStyle: "solid",
@@ -135,7 +141,7 @@ export const DatePicker = (props = {}) => {
   const open = () => {
     if (disabled || isOpen) return;
     isOpen = true;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     calendar = Calendar({
       value: current || null,
       locale,
@@ -160,7 +166,7 @@ export const DatePicker = (props = {}) => {
   const close = () => {
     if (!isOpen) return;
     isOpen = false;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     calendar = null;
     panel.style.display = "none";
     if (nativeInput) nativeInput.setAttribute("aria-expanded", "false");

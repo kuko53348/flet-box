@@ -51,16 +51,29 @@ export const ButtonGroup = (props = {}) => {
     textSize,
     label = "Button group",
     disabled = false,
+    // ToggleGroup's multi-select mode: value becomes string[] and aria-pressed
+    // replaces the single-select radio semantics.
+    multiple = false,
     ...rest
   } = props;
 
   let choices = items;
   let changeHandler = onChange;
-  let current = value ?? items[0]?.value ?? null;
+  let isMultiple = Boolean(multiple);
+  let current = isMultiple
+    ? Array.isArray(value)
+      ? [...value]
+      : value !== undefined && value !== null && value !== ""
+        ? [value]
+        : []
+    : value ?? items[0]?.value ?? null;
+  const selectedOf = (itemValue) =>
+    isMultiple ? current.includes(itemValue) : itemValue === current;
   let isJoined = joined;
   let btnSize = size;
   let labelSize = textSize;
   let off = disabled;
+  let showSelectedIcon = props.showSelectedIcon === true;
 
   const radiusFor = (index) => {
     if (!isJoined || choices.length === 1) return OUTER_RADIUS;
@@ -80,16 +93,17 @@ export const ButtonGroup = (props = {}) => {
     // inside it (see the key handler below). The stop sits on the selected
     // segment, or the first enabled one when nothing is selected.
     const tabbableIndex = (() => {
-      const selectedIdx = choices.findIndex((it) => it.value === current && !off && it.disabled !== true);
+      const selectedIdx = choices.findIndex((it) => selectedOf(it.value) && !off && it.disabled !== true);
       if (selectedIdx >= 0) return selectedIdx;
       return choices.findIndex((it) => !off && it.disabled !== true);
     })();
     btnRefs = [];
+    group.setAttribute("role", isMultiple ? "group" : "radiogroup");
     choices.forEach((item, index) => {
-      const selected = item.value === current;
+      const selected = selectedOf(item.value);
       const button = Button({
         text: item.label || "",
-        icon: item.icon,
+        icon: selected && showSelectedIcon && item.selectedIcon ? item.selectedIcon : item.icon,
         variant: selected ? "filled" : "outlined",
         width: "100%",
         height: btnSize,
@@ -97,13 +111,23 @@ export const ButtonGroup = (props = {}) => {
         ...(labelSize !== undefined && item.label ? { fontSize: labelSize, padding: [4, 4] } : {}),
         borderRadius: radiusFor(index),
         ...(selected ? { bgColor: colors.primary, color: colors.onPrimary } : { color: colors.textSecondary }),
-        role: "radio",
-        "aria-checked": String(selected),
+        ...(isMultiple
+          ? { "aria-pressed": String(selected) }
+          : { role: "radio", "aria-checked": String(selected) }),
         "aria-label": item.ariaLabel || item.label || item.value,
         disabled: off || item.disabled === true,
         tabIndex: index === tabbableIndex ? 0 : -1,
         onPress: () => {
           if (off || item.disabled === true) return;
+          if (isMultiple) {
+            current = current.includes(item.value)
+              ? current.filter((entry) => entry !== item.value)
+              : [...current, item.value];
+            rebuild();
+            btnRefs[index]?.focus?. ();
+            if (typeof changeHandler === "function") changeHandler([...current], item);
+            return;
+          }
           const changed = current !== item.value;
           current = item.value;
           rebuild();
@@ -144,17 +168,23 @@ export const ButtonGroup = (props = {}) => {
     const enabled = choices.map((it, i) => (it.disabled === true ? -1 : i)).filter((i) => i >= 0);
     if (!enabled.length) return;
     const focusedIdx = btnRefs.indexOf(document.activeElement);
-    const from = focusedIdx >= 0 ? focusedIdx : enabled.indexOf(choices.findIndex((it) => it.value === current));
+    const selectedIdx = choices.findIndex((it) => selectedOf(it.value));
+    const from = focusedIdx >= 0 ? focusedIdx : selectedIdx >= 0 ? selectedIdx : enabled[0];
     let targetPos;
     if (event.key === "Home") targetPos = 0;
     else if (event.key === "End") targetPos = enabled.length - 1;
     else {
       const dir = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
-      const curPos = enabled.indexOf(from >= 0 ? from : enabled[0]);
+      const curPos = enabled.indexOf(from);
       targetPos = (curPos + dir + enabled.length) % enabled.length;
     }
     const target = enabled[targetPos];
     event.preventDefault();
+    if (isMultiple) {
+      // Multi-select: arrows move focus only; the press toggles the value.
+      btnRefs[target]?.focus?. ();
+      return;
+    }
     const changed = current !== choices[target].value;
     current = choices[target].value;
     rebuild();
@@ -166,17 +196,53 @@ export const ButtonGroup = (props = {}) => {
 
   // The selection can be read and moved from outside without pretending a
   // press happened: setValue never calls onChange.
-  group.getValue = () => current;
+  group.getValue = () => (isMultiple ? [...current] : current);
   group.setValue = (next) => {
-    if (next === current) return;
-    current = next;
+    if (isMultiple) {
+      const normalized = Array.isArray(next)
+        ? [...next]
+        : next !== undefined && next !== null && next !== ""
+          ? [next]
+          : [];
+      if (
+        normalized.length === current.length &&
+        normalized.every((entry, index) => entry === current[index])
+      ) {
+        return;
+      }
+      current = normalized;
+    } else {
+      if (next === current) return;
+      current = next;
+    }
     rebuild();
   };
 
-  composeUpdate(group, ["items", "value", "joined", "size", "textSize", "disabled", "label", "onChange"], (next) => {
+  composeUpdate(group, ["items", "value", "multiple", "joined", "size", "textSize", "disabled", "label", "onChange", "showSelectedIcon"], (next) => {
     if (next.onChange !== undefined) changeHandler = next.onChange;
+    if (next.showSelectedIcon !== undefined) showSelectedIcon = Boolean(next.showSelectedIcon);
     if (next.label !== undefined) group.setAttribute("aria-label", next.label);
-    if (next.value !== undefined) current = next.value;
+    if (next.multiple !== undefined) {
+      isMultiple = Boolean(next.multiple);
+      if (isMultiple) {
+        current = Array.isArray(current)
+          ? [...current]
+          : current !== undefined && current !== null && current !== ""
+            ? [current]
+            : [];
+      } else {
+        current = Array.isArray(current) ? current[0] ?? null : current;
+      }
+    }
+    if (next.value !== undefined) {
+      current = isMultiple
+        ? Array.isArray(next.value)
+          ? [...next.value]
+          : next.value !== undefined && next.value !== null && next.value !== ""
+            ? [next.value]
+            : []
+        : next.value;
+    }
     if (next.items !== undefined) choices = next.items;
     if (next.joined !== undefined) isJoined = next.joined;
     if (next.size !== undefined) btnSize = next.size;
@@ -185,10 +251,12 @@ export const ButtonGroup = (props = {}) => {
     if (
       next.items !== undefined ||
       next.value !== undefined ||
+      next.multiple !== undefined ||
       next.joined !== undefined ||
       next.size !== undefined ||
       next.textSize !== undefined ||
-      next.disabled !== undefined
+      next.disabled !== undefined ||
+      next.showSelectedIcon !== undefined
     ) {
       rebuild();
     }

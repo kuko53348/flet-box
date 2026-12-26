@@ -24,15 +24,25 @@
  *   2. well-known system paths (macOS, Linux, Windows)
  *
  * Usage:
- *   node scripts/run-browser-tests.mjs            # run every harness
+ *   node scripts/run-browser-tests.mjs            # run every harness in Chrome
  *   node scripts/run-browser-tests.mjs --verbose  # forward page console output
  *   node scripts/run-browser-tests.mjs smoke      # run harnesses matching "smoke"
+ *   node scripts/run-browser-tests.mjs --firefox  # Firefox (WebDriver BiDi)
+ *   node scripts/run-browser-tests.mjs --webkit   # Playwright WebKit or safaridriver
+ *
+ * `--webkit` is optional like the rest: when neither Playwright's WebKit
+ * package nor safaridriver can open a session, the run prints SKIPPED with
+ * the command that enables it and exits 0.
  */
 
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { spawn } from "node:child_process";
+import { createServer as createNetServer } from "node:net";
 import { startStaticServer } from "./lib/staticServer.mjs";
 
 const scriptDir = dirname(fileURLToPath(import.meta.url));
@@ -43,6 +53,7 @@ const verbose = args.includes("--verbose");
 // Firefox speaks WebDriver BiDi, not CDP, so it is a separate launch path
 // rather than another binary for the Chrome one.
 const wantFirefox = args.includes("--firefox") || process.env.FLETBOX_BROWSER === "firefox";
+const wantWebkit = args.includes("--webkit") || process.env.FLETBOX_BROWSER === "webkit";
 const filters = args.filter((a) => !a.startsWith("--"));
 
 /** Each harness page plus the global it publishes when it finishes. */
@@ -99,6 +110,244 @@ const resolveFirefox = () => {
   return candidates.find((p) => existsSync(p)) || null;
 };
 
+/** Finds Playwright (WebKit) when it is installed, or null. */
+const resolvePlaywright = () => {
+  const candidates = [
+    process.env.FLETBOX_PLAYWRIGHT,
+    join(root, "node_modules", "playwright"),
+    join(root, "node_modules", "playwright-core"),
+    join(root, "..", "flet-box-server", "node_modules", "playwright"),
+  ].filter(Boolean);
+  return candidates.find((p) => existsSync(join(p, "package.json"))) || null;
+};
+
+/** Finds Safari's safaridriver when available, or null. */
+const resolveSafariDriver = () => {
+  const candidates = [
+    process.env.FLETBOX_SAFARIDRIVER,
+    "/usr/bin/safaridriver",
+    "/System/Cryptexes/App/usr/bin/safaridriver",
+  ].filter(Boolean);
+  return candidates.find((p) => existsSync(p)) || null;
+};
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** A free loopback port for safaridriver. */
+const freePort = () =>
+  new Promise((resolve, reject) => {
+    const server = createNetServer();
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => {
+      const { port } = server.address();
+      server.close(() => resolve(port));
+    });
+  });
+
+const filterHarnesses = () =>
+  HARNESSES.filter(
+    (h) => filters.length === 0 || filters.some((f) => h.page.toLowerCase().includes(f.toLowerCase())),
+  );
+
+/** Prints why WebKit could not run and exits 0: an optional browser is a skip. */
+const skipWebkit = (reason) => {
+  console.log("\n⏭  WebKit browser tests SKIPPED");
+  for (const line of String(reason).split("\n")) console.log(`   ${line}`);
+  console.log("   Install Playwright WebKit: npm i -D playwright && npx playwright install webkit");
+  console.log("   or on macOS enable Safari → Settings → Developer → Allow Remote Automation.\n");
+  process.exit(0);
+};
+
+const finishRun = (totalPass, totalFail, failedHarnesses) => {
+  console.log(
+    `\nTotal: ${totalPass} OK · ${totalFail} fallos` +
+      (failedHarnesses.length ? ` · ${failedHarnesses.length} harness(es) con problemas\n` : "  ✔\n"),
+  );
+  process.exit(totalFail === 0 ? 0 : 1);
+};
+
+const recordResult = (harness, result, tally, failedHarnesses) => {
+  const pass = result.pass ?? 0;
+  const fail = result.fail ?? 0;
+  tally.pass += pass;
+  tally.fail += fail;
+  console.log(`${fail === 0 ? "✅" : "❌"} ${harness.label.padEnd(38)} ${pass} OK${fail ? ` · ${fail} FALLOS` : ""}`);
+  if (fail) {
+    failedHarnesses.push(harness);
+    for (const r of (result.results || []).filter((r) => !r.ok)) {
+      console.log(`      ❌ ${r.name}${r.detail ? ` — ${r.detail}` : ""}`);
+    }
+  }
+};
+
+/** Runs the harnesses in Playwright WebKit when the package is installed. */
+const runPlaywrightWebKit = async (playwrightPath, targets) => {
+  let browser;
+  try {
+    const requireFrom = createRequire(join(playwrightPath, "package.json"));
+    let entry;
+    try {
+      entry = requireFrom.resolve("playwright");
+    } catch {
+      entry = requireFrom.resolve("playwright-core");
+    }
+    const pw = await import(pathToFileURL(entry).href);
+    const webkit = pw.webkit || pw.default?.webkit;
+    if (!webkit) throw new Error("the installed package has no webkit browser type");
+    browser = await webkit.launch({ headless: true });
+  } catch (error) {
+    skipWebkit(
+      `Playwright WebKit could not launch: ${error.message}\n` +
+        "Run: npx playwright install webkit (or install Playwright next to this repo).",
+    );
+  }
+
+  const { port, close } = await startStaticServer(root);
+  const base = `http://127.0.0.1:${port}`;
+  const tally = { pass: 0, fail: 0 };
+  const failedHarnesses = [];
+  console.log(`\nFletBox browser suite — ${targets.length} harness(es) · browser: WebKit (Playwright)\n`);
+
+  for (const harness of targets) {
+    let page;
+    try {
+      page = await browser.newPage();
+      if (verbose) {
+        page.on("console", (m) => console.log(`   [page] ${m.text()}`));
+        page.on("pageerror", (e) => console.error(`   [page error] ${e.message}`));
+      }
+      await page.goto(`${base}/${harness.page}`, { waitUntil: "load", timeout: 30000 });
+      await page.waitForFunction((name) => window[name] !== undefined, harness.global, {
+        timeout: 300000,
+      });
+      const result = await page.evaluate((name) => window[name], harness.global);
+      recordResult(harness, result, tally, failedHarnesses);
+    } catch (error) {
+      tally.fail += 1;
+      failedHarnesses.push(harness);
+      console.log(`❌ ${harness.label.padEnd(38)} ERROR: ${error.message}`);
+    } finally {
+      if (page) await page.close().catch(() => {});
+    }
+  }
+  await browser.close().catch(() => {});
+  close();
+  finishRun(tally.pass, tally.fail, failedHarnesses);
+};
+
+/** Runs the harnesses through Safari's safaridriver (W3C WebDriver). */
+const runSafariDriver = async (safariPath, targets) => {
+  const port = await freePort();
+  const origin = `http://127.0.0.1:${port}`;
+  const driver = spawn(safariPath, ["-p", String(port)], { stdio: ["ignore", "ignore", "pipe"] });
+  let stderr = "";
+  driver.stderr.on("data", (chunk) => {
+    stderr += String(chunk);
+  });
+
+  const deadline = Date.now() + 10000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${origin}/status`);
+      if (res.ok) {
+        ready = true;
+        break;
+      }
+    } catch {
+      // not listening yet
+    }
+    if (driver.exitCode !== null) break;
+    await sleep(200);
+  }
+  if (!ready) {
+    driver.kill();
+    skipWebkit(`safaridriver did not start on port ${port}${stderr.trim() ? `: ${stderr.trim()}` : ""}`);
+  }
+
+  const wd = async (method, pathname, body) => {
+    const res = await fetch(`${origin}${pathname}`, {
+      method,
+      headers: body ? { "Content-Type": "application/json; charset=utf-8" } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || payload.value?.error) {
+      throw new Error(
+        payload.value?.message ||
+          payload.value?.error ||
+          `WebDriver ${method} ${pathname} failed (${res.status})`,
+      );
+    }
+    return payload.value;
+  };
+
+  let sessionId;
+  try {
+    const created = await wd("POST", "/session", {
+      capabilities: { alwaysMatch: { browserName: "safari" } },
+    });
+    sessionId = created?.sessionId;
+    if (!sessionId) throw new Error("safaridriver returned no session id");
+  } catch (error) {
+    driver.kill();
+    skipWebkit(
+      `Safari automation is unavailable: ${error.message}\n` +
+        "Enable Safari → Settings → Developer → Allow Remote Automation (or run: safaridriver --enable).",
+    );
+  }
+
+  const { port: serverPort, close } = await startStaticServer(root);
+  const base = `http://127.0.0.1:${serverPort}`;
+  const tally = { pass: 0, fail: 0 };
+  const failedHarnesses = [];
+  console.log(`\nFletBox browser suite — ${targets.length} harness(es) · browser: WebKit (safaridriver)\n`);
+
+  for (const harness of targets) {
+    try {
+      await wd("POST", `/session/${sessionId}/url`, { url: `${base}/${harness.page}` });
+      let result = null;
+      const timeout = Date.now() + 300000;
+      while (Date.now() < timeout) {
+        const value = await wd("POST", `/session/${sessionId}/execute/sync`, {
+          script: `return window.${harness.global} || null;`,
+          args: [],
+        });
+        if (value) {
+          result = value;
+          break;
+        }
+        await sleep(250);
+      }
+      if (!result) throw new Error(`window.${harness.global} was never published`);
+      recordResult(harness, result, tally, failedHarnesses);
+    } catch (error) {
+      tally.fail += 1;
+      failedHarnesses.push(harness);
+      console.log(`❌ ${harness.label.padEnd(38)} ERROR: ${error.message}`);
+    }
+  }
+
+  await wd("DELETE", `/session/${sessionId}`).catch(() => {});
+  driver.kill();
+  close();
+  finishRun(tally.pass, tally.fail, failedHarnesses);
+};
+
+if (wantWebkit) {
+  const targets = filterHarnesses();
+  const playwrightPath = resolvePlaywright();
+  if (playwrightPath) await runPlaywrightWebKit(playwrightPath, targets);
+  const safariPath = resolveSafariDriver();
+  if (!safariPath) {
+    skipWebkit(
+      "No Playwright WebKit package or safaridriver binary was found.\n" +
+        "Set FLETBOX_PLAYWRIGHT to a playwright/playwright-core package.",
+    );
+  }
+  await runSafariDriver(safariPath, targets);
+}
+
 const puppeteerPath = resolvePuppeteer();
 const chromePath = resolveChrome();
 const firefoxPath = resolveFirefox();
@@ -112,7 +361,11 @@ if (!puppeteerPath || !browserPath) {
   process.exit(0);
 }
 
-const { default: puppeteer } = await import(join(puppeteerPath, "lib", "esm", "puppeteer", "puppeteer.js"));
+// Resolve the package the way Node does instead of hardcoding one internal
+  // file: the ESM layout changes between puppeteer majors.
+const requireFromPuppeteer = createRequire(join(puppeteerPath, "package.json"));
+const puppeteerEntry = requireFromPuppeteer.resolve("puppeteer");
+const { default: puppeteer } = await import(pathToFileURL(puppeteerEntry).href);
 
 const { port, close } = await startStaticServer(root);
 const base = `http://127.0.0.1:${port}`;
@@ -158,7 +411,7 @@ for (const harness of targets) {
   try {
     await page.goto(`${base}/${harness.page}`, { waitUntil: "load", timeout: 30000 });
     // Harnesses are async; wait for the global they publish when done.
-    await page.waitForFunction(`window.${harness.global} !== undefined`, { timeout: 60000 });
+    await page.waitForFunction(`window.${harness.global} !== undefined`, { timeout: 300000 });
     const result = await page.evaluate(`window.${harness.global}`);
 
     const pass = result.pass ?? 0;

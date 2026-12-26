@@ -51,6 +51,63 @@ let structuralKeys = new Set();
 /** The keys collected by the pass currently running, or `null` between passes. */
 let passKeys = null;
 
+/**
+ * The active derived-value dependency collector, or `null`.
+ *
+ * While a derived value evaluates, every state reactive or live value it reads
+ * reports itself here so the derived can subscribe to exactly what it consumed.
+ * A read inside this collector is not a structural component read: the derived
+ * owns it.
+ */
+let activeTracker = null;
+
+/**
+ * Runs `fn` with a fresh dependency tracker and returns its result. Nested
+ * evaluations stack: an outer derived that reads another derived subscribes to
+ * that derived as one live dependency, not to its internal state keys.
+ *
+ * @param {(dep: { key?: string, live?: Function }) => void} tracker
+ * @param {() => *} fn
+ * @returns {*}
+ */
+export const withDependencyTracking = (tracker, fn) => {
+  const previous = activeTracker;
+  activeTracker = typeof tracker === "function" ? tracker : null;
+  try {
+    return fn();
+  } finally {
+    activeTracker = previous;
+  }
+};
+
+/**
+ * The app's structural render callback, installed by `setGlobalRender`.
+ * A live value outside the state store (i18n, derived values) needs the same
+ * structural path: read inside a computation, it asks the app to re-render.
+ */
+let structuralRefresh = null;
+
+/**
+ * Installs or clears the app render used when a structural live value changes.
+ *
+ * @param {Function|null} fn
+ * @returns {void}
+ */
+export const setStructuralRefresh = (fn) => {
+  structuralRefresh = typeof fn === "function" ? fn : null;
+};
+
+/**
+ * Requests an app render when `key` was read structurally in the last pass.
+ *
+ * @param {string} key
+ * @returns {void}
+ */
+export const requestStructuralRefresh = (key) => {
+  if (!key || !structuralRefresh) return;
+  if (structuralKeys.has(key)) structuralRefresh();
+};
+
 /** Marks the start of a component-render pass. */
 export const beginRenderPass = () => {
   if (renderPassDepth === 0) passKeys = new Set();
@@ -140,7 +197,8 @@ export const resolveReactive = (val) => {
 export const createReactiveValue = (read, key) => {
   const live = () => {
     const value = read();
-    if (!resolving && passKeys) passKeys.add(key);
+    if (activeTracker) activeTracker({ key });
+    else if (!resolving && passKeys) passKeys.add(key);
     return value;
   };
   live._isReactive = true;
@@ -161,12 +219,56 @@ export const createReactiveValue = (read, key) => {
   return live;
 };
 
+/**
+ * Builds a live reactive value backed by an arbitrary subscription rather than
+ * a RamStore key. The widget factory binds it through `_subscribe` and patches
+ * only the props that carry it; a read performed by a component with the value
+ * coerced to text (`\${i18n.live("hi")}`) is marked structural so the app
+ * re-renders on change instead.
+ *
+ * @param {() => *} read - Reads the current value.
+ * @param {(listener: Function) => () => void} subscribe - Registers a change listener and returns its unsubscribe.
+ * @param {string} [key] - Structural-read key (distinct per live source).
+ * @returns {Function} The live reactive value.
+ */
+export const createLiveValue = (read, subscribe, key) => {
+  const live = () => {
+    const value = read();
+    if (activeTracker) activeTracker({ live, key });
+    else if (!resolving && passKeys && key) passKeys.add(key);
+    return value;
+  };
+  live._isReactive = true;
+  live._liveKey = key;
+  live._subscribe = (listener) => {
+    if (typeof listener !== "function" || typeof subscribe !== "function") {
+      return () => {};
+    }
+    return subscribe(listener);
+  };
+  live.valueOf = () => live();
+  live.toString = () => String(live());
+  Object.defineProperty(live, "_value", {
+    get: () => live(),
+    configurable: true,
+  });
+  Object.defineProperty(live, "value", {
+    get: () => live(),
+    configurable: true,
+  });
+  return live;
+};
+
 export default {
   isReactive,
   reactiveKeyOf,
   resolveReactive,
   createReactiveValue,
+  createLiveValue,
   isStructuralRead,
   beginRenderPass,
   endRenderPass,
+  setStructuralRefresh,
+  requestStructuralRefresh,
+  withDependencyTracking,
 };

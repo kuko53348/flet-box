@@ -37,6 +37,7 @@ import { injectStyle } from "../utils/styleInjector.js";
  * @property {number} [maxLength] - Maximum number of characters allowed.
  * @property {boolean} [required=false] - Marks the field as required; validation fails on empty values.
  * @property {string} [customPattern] - RegExp string used when validation is "custom".
+ * @property {string|RegExp|Function} [inputFilter] - Live filter on every keystroke: a regex the whole value must match, or a function returning the filtered string, true to accept or false/null to reject.
  * @property {Function} [onValidated] - Called with (isValid, message) after every validation run.
  * @property {boolean} [showValidationMessage=true] - Whether to display the inline validation message below the input.
  * @property {boolean} [showValidationIcon=true] - Whether to show the ✓/✗ icon inside the input.
@@ -45,6 +46,8 @@ import { injectStyle } from "../utils/styleInjector.js";
  * @property {*} [prefix] - Widget rendered inside the field, before the native input.
  * @property {*} [suffix] - Widget rendered inside the field, after the native input.
  * @property {Function} [onSelectionChange] - Called with `{ start, end, value }` whenever the selection can change.
+ * @property {string} [selectionColor] - Background of the selected text; defaults to the live theme's primary token (null keeps the browser default).
+ * @property {string} [selectionTextColor] - Ink of the selected text; defaults to the live theme's onPrimary token.
  * @property {Function} [onInput] - Called with (value, event) on every keystroke.
  * @property {Function} [onChange] - Called with (value, event) after filtering/validation.
  * @property {Function} [onFocus] - Called when the input receives focus.
@@ -53,6 +56,44 @@ import { injectStyle } from "../utils/styleInjector.js";
 
 /** Suffix for generated field ids, so two Inputs never share one. */
 let inputIdSeed = 0;
+
+// The selection highlight defaults to the live theme's primary plate and its
+// readable ink. Both are CSS variables applyPalette writes on :root, so an
+// accent or theme change moves the highlight without rebuilding every input.
+const DEFAULT_SELECTION_COLOR = "var(--color-primary)";
+const DEFAULT_SELECTION_INK = "var(--color-onPrimary)";
+const SELECTION_RULE =
+  "[data-fb-selection]::selection { background-color: var(--fb-selection-color, var(--color-primary, #18181b)); color: var(--fb-selection-ink, var(--color-onPrimary, #ffffff)); }";
+
+const applySelectionHighlight = (input, selectionColor, selectionTextColor) => {
+  if (!input) return;
+  if (selectionColor === null) {
+    input.removeAttribute("data-fb-selection");
+    input.style.removeProperty("--fb-selection-color");
+    input.style.removeProperty("--fb-selection-ink");
+    return;
+  }
+  injectStyle("fletbox-input-selection", SELECTION_RULE);
+  input.setAttribute("data-fb-selection", "");
+  input.style.setProperty(
+    "--fb-selection-color",
+    selectionColor === undefined ? DEFAULT_SELECTION_COLOR : selectionColor,
+  );
+  input.style.setProperty(
+    "--fb-selection-ink",
+    selectionTextColor === undefined || selectionTextColor === null
+      ? DEFAULT_SELECTION_INK
+      : selectionTextColor,
+  );
+};
+
+/** Maps the public `align` values to the native CSS text-align. */
+const ALIGN_TO_TEXT_ALIGN = (align) => {
+  const value = String(align ?? "left").toLowerCase();
+  if (value === "start") return "left";
+  if (value === "end") return "right";
+  return ["left", "center", "right", "justify"].includes(value) ? value : "left";
+};
 
 /**
  * A fully-featured text input widget with built-in validation, icons, and theme support.
@@ -106,6 +147,7 @@ export const Input = (props = {}) => {
     passwordToggle = false,
 
     validation = "none",
+    inputFilter,
     maxLength,
     required = false,
     customPattern,
@@ -129,6 +171,7 @@ export const Input = (props = {}) => {
     autocorrect,
     enableSuggestions,
     selectionColor,
+    selectionTextColor,
 
     onInput,
     onChange,
@@ -270,6 +313,34 @@ export const Input = (props = {}) => {
       }
     }
     return { valid, message };
+  };
+
+  /**
+   * Applies the caller's live inputFilter: a regex the whole candidate value
+   * must match (rejecting the edit otherwise), or a function that returns the
+   * filtered string, true/undefined to accept, or false/null to reject.
+   *
+   * @param {string} candidate
+   * @returns {string|null} the accepted value, or null when the edit is rejected.
+   */
+  const applyInputFilter = (candidate) => {
+    if (inputFilter === undefined || inputFilter === null || inputFilter === "") return candidate;
+    try {
+      if (typeof inputFilter === "function") {
+        const result = inputFilter(candidate);
+        if (result === false || result === null) return null;
+        if (typeof result === "string") return result;
+        return candidate;
+      }
+      const source = inputFilter instanceof RegExp ? inputFilter.source : String(inputFilter);
+      const flags =
+        inputFilter instanceof RegExp ? inputFilter.flags.replace(/[gy]/g, "") : "";
+      const pattern = new RegExp(`^(?:${source})$`, flags);
+      return pattern.test(candidate) ? candidate : null;
+    } catch (error) {
+      // A broken pattern never blocks typing.
+      return candidate;
+    }
   };
 
   /**
@@ -450,6 +521,13 @@ export const Input = (props = {}) => {
 
   const handleInput = (val, event) => {
     let filtered = filterValue(val);
+    const accepted = applyInputFilter(filtered);
+    if (accepted === null) {
+      // The edit is rejected: put the field back to its previous value.
+      setNativeValue(currentValue);
+      return;
+    }
+    filtered = accepted;
     if (maxLength) filtered = filtered.slice(0, maxLength);
 
     currentValue = filtered;
@@ -517,7 +595,7 @@ export const Input = (props = {}) => {
   // node. Own the key and update the label element instead.
   composeUpdate(
     container,
-    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable"],
+    ["label", "value", "disabled", "readonly", "readOnly", "error", "placeholder", "type", "helper", "showCounter", "maxLength", "inputFilter", "prefix", "suffix", "onSelectionChange", "autocorrect", "enableSuggestions", "selectionColor", "selectionTextColor", "onTapOutside", "dense", "contentPadding", "autofocus", "selectable", "align"],
     (props) => {
       if (props.label !== undefined) {
         renderLabel(props.label ? String(props.label) + (required ? " *" : "") : "");
@@ -581,6 +659,10 @@ export const Input = (props = {}) => {
         updateValidationUI(isValid);
         delete container._originalProps.maxLength;
       }
+      if (props.inputFilter !== undefined) {
+        inputFilter = props.inputFilter;
+        delete container._originalProps.inputFilter;
+      }
       if (props.prefix !== undefined) {
         prefix = props.prefix;
         fillSlot(prefixSlot, prefix);
@@ -626,23 +708,24 @@ export const Input = (props = {}) => {
         if (inputElement) inputElement.style.userSelect = selectable ? "text" : "none";
         delete container._originalProps.selectable;
       }
+      if (props.align !== undefined) {
+        // The public `align` is the text alignment of the value inside the
+        // native field, not a flex alignment of the wrapper. Before this,
+        // declaring it in the types changed nothing on the page.
+        if (inputElement) inputElement.style.textAlign = ALIGN_TO_TEXT_ALIGN(props.align);
+        delete container._originalProps.align;
+      }
       if (props.autofocus !== undefined) {
         autofocus = props.autofocus;
         if (autofocus && inputElement) inputElement.focus();
         delete container._originalProps.autofocus;
       }
-      if (props.selectionColor !== undefined) {
-        selectionColor = props.selectionColor;
-        if (inputElement) {
-          if (selectionColor === null || selectionColor === undefined) {
-            inputElement.removeAttribute("data-fb-selection");
-            inputElement.style.removeProperty("--fb-selection-color");
-          } else {
-            inputElement.setAttribute("data-fb-selection", "");
-            inputElement.style.setProperty("--fb-selection-color", selectionColor);
-          }
-        }
+      if (props.selectionColor !== undefined || props.selectionTextColor !== undefined) {
+        if (props.selectionColor !== undefined) selectionColor = props.selectionColor;
+        if (props.selectionTextColor !== undefined) selectionTextColor = props.selectionTextColor;
+        applySelectionHighlight(inputElement, selectionColor, selectionTextColor);
         delete container._originalProps.selectionColor;
+        delete container._originalProps.selectionTextColor;
       }
     },
   );
@@ -743,16 +826,10 @@ export const Input = (props = {}) => {
   if (enableSuggestions !== undefined) {
     inputElement.spellcheck = Boolean(enableSuggestions);
   }
-  if (selectionColor !== undefined && selectionColor !== null) {
-    // ::selection is a pseudo-element, not an inline declaration: one shared rule
-    // reads the custom property each field sets for itself.
-    injectStyle(
-      "fletbox-input-selection",
-      "[data-fb-selection]::selection { background-color: var(--fb-selection-color); }",
-    );
-    inputElement.setAttribute("data-fb-selection", "");
-    inputElement.style.setProperty("--fb-selection-color", selectionColor);
-  }
+  // ::selection is a pseudo-element, not an inline declaration: one shared rule
+  // reads the custom properties each field sets for itself. The default follows
+  // the live theme tokens (primary / onPrimary); null opts out to the browser's.
+  applySelectionHighlight(inputElement, selectionColor, selectionTextColor);
   inputElement.type = type;
   for (const [name, value] of Object.entries(fieldAttributes)) {
     if (value === null || value === false) continue;
@@ -1083,6 +1160,13 @@ export const Input = (props = {}) => {
 
   // Direct reference to the native <input> for advanced use cases
   container._input = inputElement;
+
+  // `composeUpdate` reacts to updates, but the factory does not replay every
+  // prop through it on first render. Apply `align` here so the initial value
+  // is aligned too, not just the ones that arrive via `update()`.
+  if (props.align !== undefined) {
+    inputElement.style.textAlign = ALIGN_TO_TEXT_ALIGN(props.align);
+  }
 
   // A tap outside is a document-level fact: listen only while mounted, and
   // read the handler live so an update can replace or remove it.

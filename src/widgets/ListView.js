@@ -9,6 +9,7 @@ import { toREM, getBaseFontSize } from "../utils/units.js";
 import { watchResize } from "../utils/resizeWatcher.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { releaseGridLayout, retainGridLayout } from "../utils/gridLayout.js";
+import { isBreakpointValue, pick, onBreakpointChange } from "../tools/breakpoints.js";
 
 /**
  * @typedef {Object} ListViewProps
@@ -65,9 +66,14 @@ import { releaseGridLayout, retainGridLayout } from "../utils/gridLayout.js";
  * `repeat(auto-fill, minmax(160px, 1fr))` and friends stay available for a
  * responsive track list instead of a fixed count.
  */
-const gridTemplateFor = (columns) => {
+const gridTemplateFor = (columns, adaptive = true) => {
   if (typeof columns === "string" && columns.trim()) return columns;
-  const count = Math.max(1, Math.floor(Number(columns) || 1));
+  const resolved = isBreakpointValue(columns)
+    ? adaptive
+      ? pick(columns, 2)
+      : 2
+    : columns;
+  const count = Math.max(1, Math.floor(Number(resolved) || 1));
   return "repeat(" + count + ", minmax(0, 1fr))";
 };
 
@@ -110,6 +116,7 @@ const renderGrid = (gridSpec = {}, widgetName = "GridView") => {
     ...rest
   } = gridSpec;
 
+  const adaptiveOn = gridSpec.adaptive !== false;
   const state = {
     columns: columns ?? crossAxisCount ?? 2,
     gap: gapProp ?? spacing ?? (widgetName === "GridView" ? 8 : 0),
@@ -145,7 +152,7 @@ const renderGrid = (gridSpec = {}, widgetName = "GridView") => {
     width,
     height,
     boxSizing,
-    gridTemplateColumns: gridTemplateFor(state.columns),
+    gridTemplateColumns: gridTemplateFor(state.columns, adaptiveOn),
     gap: state.gap,
     ...(initialRowHeight != null ? { gridAutoRows: initialRowHeight } : {}),
     ...rest,
@@ -154,7 +161,19 @@ const renderGrid = (gridSpec = {}, widgetName = "GridView") => {
   retainGridLayout();
   grid.setAttribute("data-fb-grid", "");
   applyAspect();
-  if (typeof grid.onUnmount === "function") grid.onUnmount(releaseGridLayout);
+  // A breakpoint map on `columns` must follow the window, not stay at the
+  // width the widget was built at.
+  const syncGridColumns = () => {
+    const next = gridTemplateFor(state.columns, adaptiveOn);
+    if (grid.style.gridTemplateColumns !== next) grid.style.gridTemplateColumns = next;
+  };
+  const stopGridBreakpoints = adaptiveOn ? onBreakpointChange(syncGridColumns) : null;
+  if (typeof grid.onUnmount === "function") {
+    grid.onUnmount(() => {
+      if (stopGridBreakpoints) stopGridBreakpoints();
+      releaseGridLayout();
+    });
+  }
 
   const rebuildCells = () => {
     grid.replaceChildren(...buildCells());
@@ -190,7 +209,7 @@ const renderGrid = (gridSpec = {}, widgetName = "GridView") => {
       cellsChanged = true;
     }
 
-    grid.style.gridTemplateColumns = gridTemplateFor(state.columns);
+    grid.style.gridTemplateColumns = gridTemplateFor(state.columns, adaptiveOn);
     grid.style.gap = typeof state.gap === "number" ? toREM(state.gap) : state.gap;
     const rowHeight = rowHeightValue();
     grid.style.gridAutoRows =
@@ -365,7 +384,17 @@ export const ListView = (props = {}, options = {}) => {
   // Grid mode (wrapItems) lays the virtual rows out in `cols` columns; the
   // list is one column. Both modes share the same row window and wrappers.
   let isGridMode = Boolean(wrapItems);
-  let cols = isGridMode ? Math.max(1, Math.floor(Number(crossAxisCount)) || 1) : 1;
+  const adaptiveOn = props.adaptive !== false;
+  const resolvedCols = () => {
+    if (!isGridMode) return 1;
+    const raw = isBreakpointValue(crossAxisCount)
+      ? adaptiveOn
+        ? pick(crossAxisCount, 2)
+        : 2
+      : crossAxisCount;
+    return Math.max(1, Math.floor(Number(raw)) || 1);
+  };
+  let cols = resolvedCols();
   let _refreshing = false;
   let itemCache = new Map(); // index → rendered element, capped to avoid unbounded growth
   let visibleStart = 0,
@@ -549,7 +578,7 @@ export const ListView = (props = {}, options = {}) => {
     }
 
     // Replace visible content in one operation
-    visibleContainer.innerHTML = "";
+    visibleContainer.replaceChildren();
     visibleContainer.appendChild(fragment);
   };
 
@@ -835,10 +864,8 @@ export const ListView = (props = {}, options = {}) => {
       }
       if (next.wrapItems !== undefined || next.crossAxisCount !== undefined) {
         if (next.wrapItems !== undefined) isGridMode = Boolean(next.wrapItems);
-        if (next.crossAxisCount !== undefined) {
-          crossAxisCount = Math.max(1, Math.floor(Number(next.crossAxisCount)) || 1);
-        }
-        cols = isGridMode ? crossAxisCount : 1;
+        if (next.crossAxisCount !== undefined) crossAxisCount = next.crossAxisCount;
+        cols = resolvedCols();
         layoutChanged = true;
       }
       if (next.showsScrollIndicator !== undefined) {
@@ -910,6 +937,20 @@ export const ListView = (props = {}, options = {}) => {
   // Unwatch of the shared ResizeObserver.
   let stopWatchingResize = null;
 
+  // A breakpoint map on crossAxisCount follows the window for the virtual
+  // grid too: recompute cols and repaint when the step changes.
+  const stopListBreakpoints = adaptiveOn
+    ? onBreakpointChange(() => {
+        const nextCols = resolvedCols();
+        if (nextCols === cols) return;
+        cols = nextCols;
+        itemCache.clear();
+        visibleStart = -1;
+        visibleEnd = -1;
+        if (!disposed) renderVisibleItems();
+      })
+    : null;
+
   element.onMount(() => {
     renderHeader();
     renderFooter();
@@ -922,6 +963,14 @@ export const ListView = (props = {}, options = {}) => {
       if (disposed) return;
       updateInnerHeight(); // Recalculate total height now that header/footer are in the DOM
       renderVisibleItems(); // Render the initially visible rows
+      // The first frame can run before the scroll container has its final size
+      // (the app may mount the list in the same frame it appends it). The
+      // window then computes 0/0 and the early return hides the initial range;
+      // render once more after layout so the hook sees the real viewport.
+      requestAnimationFrame(() => {
+        if (disposed) return;
+        renderVisibleItems();
+      });
     });
 
     renderEmpty();
@@ -942,6 +991,7 @@ export const ListView = (props = {}, options = {}) => {
 
   element.onUnmount(() => {
     disposed = true;
+    if (stopListBreakpoints) stopListBreakpoints();
     if (scrollRaf) cancelAnimationFrame(scrollRaf);
     if (mountRaf) cancelAnimationFrame(mountRaf);
     if (stopWatchingResize) stopWatchingResize();

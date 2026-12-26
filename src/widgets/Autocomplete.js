@@ -55,7 +55,7 @@ export const Autocomplete = (props = {}) => {
     maxSuggestions = 8,
     placeholder,
     label,
-    ariaLabel = "Buscar",
+    ariaLabel = "Search",
     disabled = false,
     iconLeft = "search",
     clearable = true,
@@ -86,7 +86,7 @@ export const Autocomplete = (props = {}) => {
 
   const field = Input({
     value,
-    placeholder: placeholder ?? "Buscar",
+    placeholder: placeholder ?? "Search",
     label,
     disabled,
     iconLeft,
@@ -155,7 +155,7 @@ export const Autocomplete = (props = {}) => {
   };
 
   const render = () => {
-    list.innerHTML = "";
+    list.replaceChildren();
     matches.forEach((option, index) => {
       const row = WidgetFactory({
         tag: "div",

@@ -285,16 +285,19 @@ WIDGET_DOCS = {
 });''',
     },
     "Chart": {
-        "summary": "Chart draws bar, line, area or candlestick data onto a canvas, with optional labels, grid and value annotations. "
-                   "Numeric arrays drive bar/line/area while OHLC objects drive candle charts.",
+        "summary": "Chart draws bar, line, area, step, scatter or candlestick data onto a canvas, with optional labels, grid, legend, value annotations and point callbacks. "
+                   "Numeric arrays drive the numeric types while OHLC objects drive candle charts.",
         "when": "Use it to visualize trends and comparisons inline without pulling in a charting library.",
         "related": ["CircularChart", "CircularBar", "Card"],
         "tips": [
-            "Match data to type: pass numbers for bar/line/area and open/high/low/close objects for candle.",
+            "Match data to type: pass numbers for bar/line/area/scatter/step and open/high/low/close objects for candle.",
             "Provide labels so the x-axis is meaningful to readers.",
             "Set an explicit height to reserve space and avoid layout shift while the chart initializes.",
+            "Named series get a legend automatically (showLegend: false hides it); series without a color cycle through defaultColors (or the theme palette).",
+            "onPointHover and onPointClick receive { index, value, label, seriesIndex, seriesLabel, x, y, text } for custom overlays or drill-downs; emptyText replaces the blank canvas when there is no data.",
         ],
         "accessibility": [
+            "Pass label to give the chart an accessible name; without one it is aria-hidden like the other chart widgets.",
             "Add a text summary or table of the values near the chart since canvas content is not readable by screen readers.",
             "Use sufficient contrast between data, axis and background colors.",
         ],

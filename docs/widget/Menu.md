@@ -27,6 +27,7 @@ const actions = Menu({
 | Prop | Type | Description |
 | --- | --- | --- |
 | `items` | `MenuItem[]` | The actions, as `{ text, icon?, items?, trailingIcon?, onPress?, disabled?, danger?, closeOnClick?, semanticLabel?, focusOnHover? }` records. `items` nests a group, `danger: true` writes the row in `colors.dangerStrong`, `closeOnClick: false` keeps the menu open after the action, and `focusOnHover` moves the focus with the pointer. |
+| `trigger` | `Widget \| (() => Widget)` | A widget (or factory) used as the trigger instead of the default kebab/word button. |
 | `triggerText` | `string` | Words shown on the trigger instead of the icon. |
 | `openSubmenusOnHover` | `boolean` | Open a nested group when the pointer enters it. |
 | `submenuMode` | `'inline' \| 'floating'` | inline grows the panel; floating opens a panel beside the row. |
@@ -331,6 +332,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -437,6 +445,7 @@ const menu = Menu({
 - Keep the items to the actions of the row it belongs to. A menu that copies the whole app navigation is a drawer with extra steps.
 - Mark a destructive item with danger: true; the ink becomes colors.dangerStrong, the token that is readable as words.
 - The trigger is an icon-only control, so label is not optional in practice: it is the name a screen reader reads before opening the menu.
+- Pass trigger to replace the kebab button with your own widget (a FilledTonal Button, an icon, a chip): it gets aria-haspopup/aria-expanded, the ArrowDown/ArrowUp handling and the click/keyboard toggle.
 
 ## Accessibility
 
@@ -464,4 +473,4 @@ const menu = Menu({
 - **Next:** [ContextMenu](ContextMenu.md)
 - **Index:** [Widget index](README.md) · [Start here](START_HERE.md)
 
-You are reading **Chapter 4 · Feedback and overlays** (7 of 15).
+You are reading **Chapter 4 · Feedback and overlays** (7 of 17).

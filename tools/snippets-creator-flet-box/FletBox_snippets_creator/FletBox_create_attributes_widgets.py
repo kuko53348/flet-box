@@ -14,6 +14,7 @@ attrs_all_placeholders_complete = {
     'chunk': 'chunk([1, 2, 3, 4, 5], 2),',
     # ---------- MEDIA ----------
     'scanMedia': "scanMedia({ type: 'audio', sort: 'title' }),",
+    'scanImage': "const result = await scanImage(file, { formats: ['qr_code'], onScan: (value, format) => console.log(format, value) });\nconsole.log(result.ok, result.value);",
     'filterMedia': "filterMedia(tracks, { query: 'queen', minDuration: 30 }),",
 
     # ---------- BORDER ----------
@@ -68,6 +69,11 @@ attrs_all_placeholders_complete = {
     # ---------- RESPONSIVE ----------
     'useBreakpoint': 'const size = useBreakpoint();',
     'useAtLeast': 'const wide = useAtLeast("md");',
+
+    # ---------- KEYBOARD ----------
+    'onKeyboard': 'const stop = onKeyboard((e) => console.log(e.type, e.label));\nstop();',
+    'useKeys': 'const keys = useKeys();\nconst stop = keys.onChange((e) => console.log(e.type, e.key));\nif (keys.isDown("Arrow Left")) console.log("moving left");\nstop();',
+    'hotkey': 'const stop = hotkey("Ctrl+K", (event) => { event.preventDefault(); console.log("palette"); });\nstop();',
 
     # ---------- DEVICE ----------
     'device.isMobile': 'device.isMobile()',
@@ -204,10 +210,14 @@ attrs_all_placeholders_complete = {
     'useFirstRun': 'if (useFirstRun("tour")) console.log("show the tour");',
     'readFileAsText': 'const text = await readFileAsText(file);',
     'downloadFile': 'downloadFile("notes.csv", "a,b", { type: "text/csv" })',
+    'saveFile': 'const saved = await saveFile("notes.txt", "hola mundo", { type: "text/plain" });\nconsole.log(saved.method, saved.uri);',
+    'listSavedFiles': 'const files = listSavedFiles();\nconsole.log(files.map((f) => f.name));',
+    'readSavedFile': 'const saved = await saveFile("notes.txt", "hola");\nconst bytes = await readSavedFile(saved.name);\nconsole.log(bytes.length);',
     'trackDrag': 'const stop = trackDrag(handle, { axis: "y", onEnd: (info) => console.log(info.velocity) });',
     'callPlugin': 'const answer = await callPlugin(Capacitor.Plugins.Share, "share", { title: "x" });',
     'normalizePluginHandle': 'const off = normalizePluginHandle(handle);',
     'observeIntersection': 'const stop = observeIntersection(node, (entry) => console.log(entry.isIntersecting));',
+    'statusBar': 'const answer = await statusBar({ style: "light", overlay: true, background: "#0b1020" });\nconsole.log(answer.ok, answer.applied);',
     'createI18n': 'const i18n = createI18n({ es: { hello: "Hola" }, en: { hello: "Hello" } }, { locale: "es" });\ni18n.t("hello")',
     'toCSV': 'toCSV([["a", "b"], [1, 2]])',
     'startOf': 'startOf(new Date(), "month")',

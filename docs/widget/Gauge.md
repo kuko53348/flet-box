@@ -28,6 +28,7 @@ const usage = Gauge({ value: 62 });
 | `color` | `Color` | Foreground color, usually the text or icon color. |
 | `trackColor` | `Color` | Color of the slider track. |
 | `showValue` | `boolean` | Shows the numeric value next to the indicator. |
+| `showMinMax` | `boolean` | Prints the scale ends at the open ends of the arc. |
 | `suffix` | `string` | Widget rendered inside the field, after the native input. |
 | `label` | `string \| null` | Label or caption shown near the control. |
 
@@ -322,6 +323,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -421,6 +429,7 @@ const storage = Gauge({
 
 - value is clamped to min..max, so an out-of-range number never draws past the arc.
 - suffix appends to the printed value: use "%" for a percentage and "" for a raw count.
+- showMinMax prints the scale ends at the open ends of the arc, useful when min/max are not 0..100.
 - The arc animates through a CSS transition, so update({ value }) moves it smoothly.
 
 ## Accessibility

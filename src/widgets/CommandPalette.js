@@ -11,6 +11,7 @@ import { trapFocus } from "../utils/focusScope.js";
 import { Input } from "./Input.js";
 import { Icon } from "./Icon.js";
 import { Text } from "./Text.js";
+import { Kbd } from "./Kbd.js";
 
 /** One command as `{ label, onPress, ... }`: a bare string runs nothing. */
 const normalize = (command) => {
@@ -35,8 +36,8 @@ const normalize = (command) => {
  * @param {Array<string|{ label: string, icon?: string, shortcut?: string, keywords?: string, disabled?: boolean, onPress?: (command: Object) => void }>} [props.commands=[]]
  * @param {(command: Object) => void} [props.onSelect] - Called after a command runs (or when one without onPress is chosen).
  * @param {() => void} [props.onClose]
- * @param {string} [props.placeholder="Buscar un comando…"]
- * @param {string} [props.emptyText="Sin resultados"]
+ * @param {string} [props.placeholder="Search a command…"]
+ * @param {string} [props.emptyText="No results"]
  * @param {string} [props.ariaLabel="Comandos"] - Accessible name of the listbox.
  * @param {number} [props.maxResults=10]
  * @returns {HTMLElement} The root, with `open()`, `close()`, `isOpen()` and `getValue()`.
@@ -46,8 +47,8 @@ export const CommandPalette = (props = {}) => {
     commands = [],
     onSelect,
     onClose,
-    placeholder = "Buscar un comando…",
-    emptyText = "Sin resultados",
+    placeholder = "Search a command…",
+    emptyText = "No results",
     ariaLabel = "Comandos",
     maxResults = 10,
     ...rest
@@ -155,7 +156,7 @@ export const CommandPalette = (props = {}) => {
   };
 
   const render = () => {
-    list.innerHTML = "";
+    list.replaceChildren();
     rows = matches.map((command, index) => {
       const row = WidgetFactory({
         tag: "div",
@@ -185,7 +186,7 @@ export const CommandPalette = (props = {}) => {
       label.style.flex = "1";
       row.appendChild(label);
       if (command.shortcut) {
-        const key = Text({ text: command.shortcut, size: 12, color: colors.textSecondary });
+        const key = Kbd({ text: String(command.shortcut) });
         key.setAttribute("data-ink", "muted");
         row.appendChild(key);
       }

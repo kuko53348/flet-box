@@ -33,3 +33,13 @@ export { initHMR, getHMR } from "./hmr-client.js";
 
 // PWA utilities
 export { installPWA, updatePWA, removePWA, isPWAInstalled } from "./pwa.js";
+
+// Dev-only runtime inspector (explicit opt-in) and production diagnostics.
+export { createInspector, INSPECTOR_SCHEMA } from "./inspector.js";
+export {
+  getDiagnostics,
+  diagnosticsJson,
+  downloadDiagnostics,
+  copyDiagnostics,
+  DIAGNOSTICS_SCHEMA,
+} from "./diagnostics.js";

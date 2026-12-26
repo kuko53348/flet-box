@@ -239,3 +239,4 @@ left out of the metric; a run after `Fixed` counts again.
 | 2026-12-16T22:22:22.569Z | flet-box | ✓ | — | — |
 | 2026-12-16T22:24:23.768Z | flet-box | ✓ | — | — |
 | 2026-12-16T22:57:09.694Z | flet-box | ✓ | — | — |
+| 2026-12-23T00:36:21.087Z | flet-box | ✗ | lint, format, tests | NO_FINAL_NL, FORMAT_NEEDED, TEST_SUITE_FAILED |

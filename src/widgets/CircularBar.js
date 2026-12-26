@@ -26,6 +26,9 @@ export const CircularBar = (props = {}) => {
     lineCap = "round",
     animate = true,
     animationDuration = 1000,
+    // A ring with no meaningful value (a sync/scan spinner) keeps the same
+    // canvas and ARIA contract but rotates an arc instead of sweeping a value.
+    indeterminate = false,
     onComplete,
     ref,
     ...rest
@@ -78,6 +81,8 @@ export const CircularBar = (props = {}) => {
   let animationId = null;
   let currentValue = 0;
   let startTime = null;
+  let indeterminateMode = Boolean(indeterminate);
+  let indeterminateStart = null;
   // Unwatch of the shared ResizeObserver, when this ring watches its box.
   let stopWatchingResize = null;
   let container = null;
@@ -220,7 +225,7 @@ export const CircularBar = (props = {}) => {
   };
 
   const drawText = () => {
-    if (showValue) {
+    if (showValue && !indeterminateMode) {
       ctx.font = `${valueSize}px system-ui, sans-serif`;
       ctx.fillStyle = valueColor;
       ctx.textAlign = "center";
@@ -296,9 +301,52 @@ export const CircularBar = (props = {}) => {
     }
   };
 
+  const drawIndeterminateFrame = (timestamp) => {
+    if (!ctx || !canvas) return;
+    if (indeterminateStart === null) indeterminateStart = timestamp;
+    const elapsed = timestamp - indeterminateStart;
+    const duration = Number(animationDuration) > 0 ? Number(animationDuration) : 1000;
+    const rotation = (elapsed / duration) * Math.PI * 2;
+    ctx.clearRect(0, 0, currentWidth, currentWidth);
+    drawBackground();
+    // A short arc with a round cap; the gap is what reads as a spinner. The
+    // arc travels a full turn per animationDuration, so the motion is driven
+    // by the same clock/style the determinate ring uses.
+    const segment = 1.15;
+    ctx.beginPath();
+    ctx.arc(
+      getCenter(),
+      getCenter(),
+      getRadius(),
+      -Math.PI / 2 + rotation,
+      -Math.PI / 2 + rotation + segment,
+    );
+    ctx.strokeStyle = getGradient();
+    ctx.lineWidth = strokeWidth;
+    ctx.lineCap = lineCap;
+    if (glow) {
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = glowColor || color;
+    } else {
+      ctx.shadowBlur = shadowBlur;
+      ctx.shadowColor = shadowColor;
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    drawText();
+    if (animate) animationId = requestAnimationFrame(drawIndeterminateFrame);
+    else animationId = null;
+  };
+
   const startAnimation = () => {
     if (animationId) cancelAnimationFrame(animationId);
     if (!ctx || !canvas) return;
+    if (indeterminateMode) {
+      indeterminateStart = null;
+      if (animate) animationId = requestAnimationFrame(drawIndeterminateFrame);
+      else drawIndeterminateFrame(performance.now());
+      return;
+    }
     if (animate) {
       startTime = null;
       currentValue = 0;
@@ -347,7 +395,8 @@ export const CircularBar = (props = {}) => {
       "aria-valuemin": "0",
       "aria-valuemax": String(ariaMax),
       "aria-valuenow": String(ariaNow),
-      ...(label ? { "aria-label": label } : null),
+      ...(indeterminateMode ? { "aria-busy": "true" } : {}),
+      ...(label ? { "aria-label": label } : { "aria-label": "Circular bar" }),
       display: isFixedSize ? "inline-block" : "block",
       // Through toREM like every other box: a bare px size ignored the
       // reader's base font while the ring text around it scaled.
@@ -395,7 +444,15 @@ export const CircularBar = (props = {}) => {
 
   // `value`/`max` are this widget's own state: letting them reach the factory
   // root set junk attributes while the ring kept drawing the old numbers.
-  composeUpdate(container, ["value", "max", "label", "color", "strokeWidth", "size"], (next) => {
+  composeUpdate(
+    container,
+    ["value", "max", "label", "color", "strokeWidth", "size", "indeterminate"],
+    (next) => {
+    if (next.indeterminate !== undefined) {
+      indeterminateMode = Boolean(next.indeterminate);
+      container.setAttribute("aria-busy", indeterminateMode ? "true" : "false");
+      startAnimation();
+    }
     if (next.color !== undefined) {
       color = next.color;
       drawStatic();
@@ -411,7 +468,7 @@ export const CircularBar = (props = {}) => {
     }
     if (next.label !== undefined) {
       if (next.label) container.setAttribute("aria-label", String(next.label));
-      else container.removeAttribute("aria-label");
+      else container.setAttribute("aria-label", "Circular bar");
     }
     if (next.value !== undefined || next.max !== undefined) {
       container.updateValue(

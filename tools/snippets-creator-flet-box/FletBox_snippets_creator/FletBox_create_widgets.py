@@ -1,6 +1,7 @@
 only_controls = {
 
 'Container.basic': 'Container({ child: Text({ text: "Hello" }) })',
+'TextSpan.basic': 'TextSpan({ text: "Hello", color: colors.primary })',
 'Waveform.basic': 'Waveform({ peaks: [0.2, 0.6, 0.9, 0.4], progress: 0.5 })',
 'Container.normal': '''Container({
     padding: padding(16),
@@ -245,6 +246,14 @@ Column({
     className: "headline"
 })''',
 
+'HoverCard.basic': 'HoverCard({ child: Button({ text: "Details" }), content: Text({ text: "Rich preview" }) })',
+'HoverCard.delayed': 'HoverCard({ child: Icon({ name: "info", size: 18 }), content: Text({ text: "Opens on hover or focus" }), openDelay: 250, closeDelay: 150 })',
+'Spinner.basic': 'Spinner({ label: "Loading" })',
+'Spinner.small': 'Spinner({ size: 20, thickness: 2.5, speed: 700, label: "Saving" })',
+'Toggle.basic': 'Toggle({ text: "Bold", iconLeft: "format_bold" })',
+'Toggle.outline': 'Toggle({ text: "Italic", iconLeft: "format_italic", variant: "outline", onChange: (pressed) => console.log("italic", pressed) })',
+'Kbd.basic': 'Kbd({ text: "Ctrl + K" })',
+'Kbd.combo': 'Kbd({ keys: ["Ctrl", "Shift", "P"] })',
 'Button.basic': 'Button({ text: "Click" })',
 'Button.normal': 'Button({ text: "Submit", variant: "filled", onPress: () => console.log("submit"), onTap: () => console.log("tap"), onLongPress: () => console.log("hold"), longPressDelay: 500 })',
 'Button.full': '''Button({
@@ -266,6 +275,9 @@ Column({
     id: "download-btn"
 })''',
 'Button.link': 'Button({ text: "Read the docs", variant: "text", iconRight: "open_in_new", href: "https://example.com/docs", target: "_blank" })',
+'Button.tonal': 'Button({ text: "Tonal", variant: "tonal", icon: "tune", onPress: () => console.log("tonal") })',
+'Button.destructive': 'Button({ text: "Delete", variant: "destructive", iconLeft: "delete", onPress: () => console.log("delete") })',
+'Button.ghost': 'Button({ text: "Ghost", variant: "ghost", iconLeft: "visibility", onPress: () => console.log("ghost") })',
 
 'Icon.basic': 'Icon({ name: "star" })',
 'Icon.normal': 'Icon({ name: "favorite", size: 32, color: colors.danger })',
@@ -693,6 +705,14 @@ Column({
     disabled: false
 })''',
 
+'Menu.customTrigger': '''Menu({
+    label: "Row actions",
+    trigger: Button({ text: "Actions", variant: "tonal", icon: "tune" }),
+    items: [
+        { text: "Rename", icon: "edit", onPress: () => console.log("rename") },
+        { text: "Delete", icon: "delete", danger: true, onPress: () => console.log("delete") }
+    ]
+})''',
 'Menu.basic': '''Menu({
     items: [
         { text: "Rename", icon: "edit", onPress: () => console.log("rename") },
@@ -1012,6 +1032,10 @@ GridView({
 'BlurContainer.basic': 'BlurContainer({ bgBlur: 8, bgImage: "/hero.jpg", borderRadius: 16, child: Text({ text: "Sharp over a blurred photo" }) })',
 'BlurContainer.frosted': 'BlurContainer({ backdropBlur: 12, borderRadius: 16, child: Text({ text: "Frosted glass, no image needed" }) })',
 'ButtonGroup.basic': 'ButtonGroup({ items: [{ value: "day", label: "Day" }, { value: "week", label: "Week" }], value: "week" })',
+'ButtonGroup.multiple': 'ButtonGroup({ multiple: true, value: ["bold"], items: [{ value: "bold", label: "Bold" }, { value: "italic", label: "Italic" }], onChange: (values) => console.log(values) })',
+'ButtonGroup.selectedIcon': 'ButtonGroup({ value: "mid", showSelectedIcon: true, items: [{ value: "a", label: "A", icon: "edit" }, { value: "mid", label: "Mid", icon: "edit", selectedIcon: "check" }, { value: "c", label: "C", icon: "star" }] })',
+'ImplicitAnimation.opacityScale': 'Container({ opacity: 0.2, scale: "1", animateOpacity: { duration: 260, curve: "easeOut" }, animateScale: { duration: 260, curve: "easeOut" }, child: Text({ text: "Implicit" }) })',
+'ImplicitAnimation.motion': 'Container({ rotate: "0rad", offset: [0, 0], left: 0, top: 0, width: 100, height: 100, animateRotation: 400, animateOffset: 400, animatePosition: 400, animateSize: 400 })',
 'JoinedGroup.basic': '''JoinedGroup({
     joined: true,
     grow: false,
@@ -1069,6 +1093,19 @@ DataTable({
 })''',
 
 'Chart.basic': 'Chart({ type: "line", data: [10, 20, 30] })',
+'Chart.scatter': 'Chart({ type: "scatter", data: [4, 9, 6, 12, 8], labels: ["Ene", "Feb", "Mar", "Abr", "May"], onPointClick: (point) => console.log(point.label, point.value) })',
+'Chart.step': 'Chart({ type: "step", data: [4, 9, 6, 12, 8], labels: ["Ene", "Feb", "Mar", "Abr", "May"], smooth: false })',
+'Chart.series': '''const series = Chart({
+    type: "line",
+    labels: ["Mon", "Tue", "Wed"],
+    series: [
+        { data: [10, 20, 30], label: "Placed" },
+        { data: [5, 8, 12], type: "bar", label: "Delivered" }
+    ],
+    showLegend: true,
+    onPointHover: (point) => console.log(point?.seriesLabel, point?.value),
+    emptyText: "No data yet"
+});''',
 'Chart.normal': 'Chart({ type: "bar", data: sales, labels: ["Jan", "Feb", "Mar"], barColor: colors.primary })',
 'Chart.full': '''Chart({
     type: "area",
@@ -1238,8 +1275,15 @@ map.setFollowUser(true);''',
 
 'Audio.basic': 'Audio({ src: "song.mp3" })',
 'Lottie.basic': 'Lottie({ src: "animation.json", width: 200, height: 200, loop: true, autoplay: true })',
+'KeyboardListener.basic': 'KeyboardListener({ onKeyDown: (e) => console.log(e.label), content: Text({ text: "Press an arrow key" }) })',
+'KeyboardListener.autofocus': 'const listener = KeyboardListener({ autofocus: true, onKeyDown: (e) => console.log(e.label), content: Text({ text: "Use the arrow keys" }) });\nlistener.focus();',
+'KeyboardListener.held': 'const held = new Set();\nconst listener = KeyboardListener({ onKeyDown: (e) => held.add(e.label), onKeyUp: (e) => held.delete(e.label), content: Text({ text: "Hold a key" }) });',
+'KeyboardListener.repeat': 'const listener = KeyboardListener({ autofocus: true, onKeyDown: (e) => console.log("press", e.key), onKeyRepeat: (e) => console.log("repeat", e.label), onKeyUp: (e) => console.log("up", e.code), content: Text({ text: "Hold Space" }) });',
+'GestureDetector.basic': 'GestureDetector({ child: Text({ text: "Drag me" }), onPan: (d) => console.log(d.dx, d.dy), onSwipe: (d) => console.log(d.direction) })',
+'IconButton.basic': 'IconButton({ icon: "save", label: "Save", onPress: () => console.log("saved") })',
 'InteractiveViewer.basic': 'InteractiveViewer({ child: Image({ src: "photo.jpg" }), height: 320 })',
 'BarcodeScanner.basic': 'BarcodeScanner({ onScan: (value, format) => console.log(value, format), height: 240 })',
+'BarcodeScanner.scanImage': 'const scanner = BarcodeScanner({ onScan: (value, format) => console.log(value, format) });\nconst result = await scanner.scanImage(file);\nconsole.log(result.value);',
 'Camera.basic': 'Camera({ height: 320, mirrored: false })',
 'AccordionGroup.basic': 'AccordionGroup({ panels: [{ title: "One", children: Text({ text: "1" }) }, { title: "Two", children: Text({ text: "2" }) }] })',
 'MenuBar.basic': 'MenuBar({ menus: [{ label: "File", items: [{ text: "Open" }] }, { label: "Edit", items: [{ text: "Copy" }] }] })\n\n// One menu can take words too:\nMenu({ label: "Actions", triggerText: "Actions", items: [{ text: "Open" }] })',
@@ -1290,6 +1334,7 @@ map.setFollowUser(true);''',
 'AnimatedBox.basic': 'AnimatedBox({ animations: [{ effect: "scale", from: 1, to: 1.2 }], child: Text({ text: "Animate" }) })',
 'AnimatedSwitcher.basic': 'AnimatedSwitcher({ content: Text({ text: "3 resultados" }) })',
 'AnimatedSwitcher.normal': 'const switcher = AnimatedSwitcher({ duration: 260, content: Text({ text: "Cargando…" }) });\nswitcher.switchTo(Text({ text: "Listo" }));',
+'AnimatedSwitcher.transition': 'const switcher = AnimatedSwitcher({ content: Text({ text: "A" }), transition: "scale", duration: 200, reverseDuration: 320, switchOutCurve: "easeIn", switchInCurve: "easeOut" });\nswitcher.switchTo(Text({ text: "B" }));',
 'AnimatedSwitcher.full': 'const panel = AnimatedSwitcher({ content: Card({ padding: 16, child: Text({ text: "Día" }) }) });\nconst pick = (name) => panel.switchTo(Card({ padding: 16, child: Text({ text: name }) }));',
 'Marquee.basic': 'Marquee({ child: Text({ text: "Envío gratis a partir de 30 €" }) })',
 'Marquee.normal': 'Marquee({ child: Text({ text: "Song name — Artist" }), speed: 40 })',
@@ -1607,6 +1652,7 @@ map.setFollowUser(true);''',
 })''',
 
 'CircularBar.basic': 'CircularBar({ value: 75 })',
+'CircularBar.indeterminate': 'CircularBar({ indeterminate: true, size: 24, label: "Loading" })',
 'CircularBar.normal': 'CircularBar({ value: 85, size: 120, strokeWidth: 10, color: colors.primary, showValue: true })',
 'CircularBar.full': '''CircularBar({
     value: 68,
@@ -1811,6 +1857,7 @@ console.log("code block");
 })''',
 
 'CircularChart.basic': 'CircularChart({ data: [{ value: 60 }, { value: 40 }] })',
+'CircularChart.legend': 'CircularChart({ data: [{ label: "Direct", value: 60 }, { label: "Search", value: 40 }], showLegend: true, maxSize: 320 })',
 'CircularChart.normal': 'CircularChart({ data: [{ value: 50, label: "Used" }, { value: 50, label: "Free" }], size: 200, strokeWidth: 24, showLabels: true, animate: true })',
 'CircularChart.full': '''CircularChart({
     data: [
@@ -1860,6 +1907,7 @@ console.log("code block");
 })''',
 
 'Sparkline.basic': 'Sparkline({ data: [4, 7, 5, 9, 6, 11, 8] })',
+'Sparkline.showLast': 'Sparkline({ data: [4, 7, 5, 9, 6, 11, 8], width: "100%", height: 40, showLast: true, smooth: true })',
 'Sparkline.normal': 'Sparkline({ data: [12, 18, 15, 22, 19, 27], width: 160, height: 40, color: colors.primary, fillColor: colors.primaryBg, smooth: true })',
 'Sparkline.full': '''Sparkline({
     data: [120, 132, 128, 150, 143, 171, 165, 180],
@@ -1889,6 +1937,7 @@ console.log("code block");
 })''',
 
 'Gauge.basic': 'Gauge({ value: 62 })',
+'Gauge.minMax': 'Gauge({ value: 72, min: 0, max: 100, showMinMax: true, suffix: "%", label: "Load" })',
 'Gauge.normal': 'Gauge({ value: 78, size: 140, thickness: 12, color: colors.primary, suffix: "%", label: "Health" })',
 'Gauge.full': '''Gauge({
     value: 46,
@@ -1919,6 +1968,7 @@ console.log("code block");
 })''',
 
 'RadarChart.basic': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }] })',
+'RadarChart.style': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }], fillColor: colors.primaryBg, fillOpacity: 0.5, strokeWidth: 3, showPoints: true })',
 'RadarChart.normal': 'RadarChart({ data: [{ label: "Diseño", value: 82 }, { label: "Código", value: 64 }, { label: "Datos", value: 71 }, { label: "Texto", value: 90 }], max: 100, size: 240 })',
 'RadarChart.full': '''RadarChart({
     data: [
@@ -1952,6 +2002,7 @@ console.log("code block");
 })''',
 
 'Heatmap.basic': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-16": 1 } })',
+'Heatmap.select': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-16": 1 }, onSelect: (day) => console.log(day.date, day.value) })',
 'Heatmap.normal': 'Heatmap({ data: { "2026-06-15": 4, "2026-06-17": 7 }, color: colors.successStrong, weeks: 12 })',
 'Heatmap.full': '''Heatmap({
     data: { "2026-06-15": 4, "2026-06-17": 7, "2026-06-20": 2 },

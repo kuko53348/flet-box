@@ -12,6 +12,15 @@ import { toREM } from "../utils/units.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
+// One offscreen context for label measuring instead of a new canvas per paint.
+let measureContext = null;
+const getMeasureContext = () => {
+  if (measureContext) return measureContext;
+  if (typeof document === "undefined") return null;
+  measureContext = document.createElement("canvas").getContext("2d");
+  return measureContext;
+};
+
 /**
  * A radar chart.
  *
@@ -22,6 +31,10 @@ const SVG_NS = "http://www.w3.org/2000/svg";
  * @param {number} [props.levels=4] - Concentric grid rings.
  * @param {import('../index.d.ts').Color} [props.color] - Polygon stroke.
  * @param {import('../index.d.ts').Color} [props.trackColor] - Grid and axis ink.
+ * @param {import('../index.d.ts').Color|null} [props.fillColor=null] - Polygon fill; defaults to color.
+ * @param {number} [props.fillOpacity=0.18] - Polygon fill alpha, 0..1.
+ * @param {number} [props.strokeWidth=2] - Polygon stroke width in framework units.
+ * @param {boolean} [props.showPoints=true] - Draw the vertex dots.
  * @param {boolean} [props.showLabels=true] - Axis labels around the chart.
  * @param {number} [props.labelSize=12] - Axis label size in framework units.
  * @param {string|null} [props.label=null] - Accessible name; without one the chart is decorative.
@@ -35,6 +48,10 @@ export const RadarChart = (props = {}) => {
     levels,
     color = colors.primary,
     trackColor = colors.border,
+    fillColor = null,
+    fillOpacity = 0.18,
+    strokeWidth = 2,
+    showPoints = true,
     showLabels = true,
     labelSize,
     label: labelProp = null,
@@ -49,6 +66,14 @@ export const RadarChart = (props = {}) => {
     max,
     color,
     trackColor,
+    fillColor,
+    fillOpacity: Number.isFinite(Number(fillOpacity))
+      ? Math.max(0, Math.min(1, Number(fillOpacity)))
+      : 0.18,
+    strokeWidth: Number.isFinite(Number(strokeWidth)) && Number(strokeWidth) > 0
+      ? Number(strokeWidth)
+      : 2,
+    showPoints: Boolean(showPoints),
     showLabels: Boolean(showLabels),
     levels: levels ?? 4,
     labelSize: labelSize ?? 12,
@@ -58,7 +83,9 @@ export const RadarChart = (props = {}) => {
     tag: "div",
     widgetName: "RadarChart",
     width: toREM(size),
-    height: toREM(size),
+    height: "auto",
+    aspectRatio: "1 / 1",
+    maxWidth: "100%",
     flexShrink: 0,
     ...rest,
   });
@@ -125,20 +152,22 @@ export const RadarChart = (props = {}) => {
     if (items.length) {
       nodes.push(mk("polygon", {
         points: pointsAttr((d) => Math.min(1, Math.max(0, Number(d.value) / ceiling))),
-        fill: current.color,
-        "fill-opacity": 0.18,
+        fill: current.fillColor || current.color,
+        "fill-opacity": current.fillOpacity,
         stroke: current.color,
-        "stroke-width": 2,
+        "stroke-width": current.strokeWidth,
         "stroke-linejoin": "round",
       }));
-      items.forEach((d, i) => {
-        const p = point(i, Math.min(1, Math.max(0, Number(d.value) / ceiling)));
-        nodes.push(mk("circle", {
-          cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 3,
-          fill: d.color || current.color,
-          stroke: colors.surface, "stroke-width": 1.5,
-        }));
-      });
+      if (current.showPoints) {
+        items.forEach((d, i) => {
+          const p = point(i, Math.min(1, Math.max(0, Number(d.value) / ceiling)));
+          nodes.push(mk("circle", {
+            cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: 3,
+            fill: d.color || current.color,
+            stroke: colors.surface, "stroke-width": 1.5,
+          }));
+        });
+      }
     }
     // Axis labels.
     const labelEls = [];
@@ -164,7 +193,7 @@ export const RadarChart = (props = {}) => {
     // Measured on an offscreen canvas, not the SVG itself: at construction
     // the svg may not be in the document yet and reports zero widths.
     if (labelEls.length) {
-      const mctx = document.createElement("canvas").getContext("2d");
+      const mctx = getMeasureContext();
       if (mctx) {
         mctx.font = `${labelPx}px sans-serif`;
         for (const t of labelEls) {
@@ -191,18 +220,21 @@ export const RadarChart = (props = {}) => {
   };
   paint();
 
-  composeUpdate(root, ["data", "max", "color", "trackColor", "showLabels", "label", "levels", "labelSize", "size"], (next) => {
+  composeUpdate(root, ["data", "max", "color", "trackColor", "fillColor", "fillOpacity", "strokeWidth", "showPoints", "showLabels", "label", "levels", "labelSize", "size"], (next) => {
     if (next.data !== undefined) current.data = Array.isArray(next.data) ? next.data.filter((d) => d && typeof d === "object" && Number.isFinite(Number(d.value))) : [];
     if (next.max !== undefined) current.max = next.max;
     if (next.color !== undefined) current.color = next.color;
     if (next.trackColor !== undefined) current.trackColor = next.trackColor;
+    if (next.fillColor !== undefined) current.fillColor = next.fillColor;
+    if (next.fillOpacity !== undefined) current.fillOpacity = Math.max(0, Math.min(1, Number(next.fillOpacity) || 0));
+    if (next.strokeWidth !== undefined) current.strokeWidth = Number(next.strokeWidth) > 0 ? Number(next.strokeWidth) : 2;
+    if (next.showPoints !== undefined) current.showPoints = Boolean(next.showPoints);
     if (next.showLabels !== undefined) current.showLabels = Boolean(next.showLabels);
     if (next.levels !== undefined) current.levels = next.levels;
     if (next.labelSize !== undefined) current.labelSize = next.labelSize;
     if (next.size !== undefined) {
       size = saneSize(next.size);
       root.style.width = toREM(size);
-      root.style.height = toREM(size);
       svg.setAttribute("viewBox", `0 0 ${size} ${size}`);
     }
     if (next.label !== undefined) label = next.label;

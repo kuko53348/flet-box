@@ -78,6 +78,16 @@ export {
 } from "./visualEffects.js";
 export { default as stackPosition } from "./stackPosition.js";
 export { toREM, setBaseFontSize, toPX, getBaseFontSize } from "./units.js";
+export { setDocumentMeta } from "./documentMeta.js";
+export { isDangerousUrl } from "../helpers/url.js";
+export { sanitizeHtml, setSafeHtml } from "./sanitize.js";
+export { setHtml, clearElement, toTrustedHtml, TRUSTED_TYPES_POLICY } from "./trustedTypes.js";
+export {
+  DEFAULT_CSP,
+  recommendedCsp,
+  serializeCsp,
+  cspMetaTag,
+} from "./csp.js";
 export { addNavigation } from "./navigation.js";
 export { stopWebRefresh } from "./stopWebRefresh.js";
 export { TextInputValidator } from "./TextInputValidator.js";

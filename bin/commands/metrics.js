@@ -58,6 +58,7 @@ export const OWNERS = {
   FORMAT_NEEDED: "skills/fletbox-rules/SKILL.md R8 — run the format gate (flet-box format --write)",
   SYNTAX_ERROR: "the parser itself — the finding carries the line, the column and the hint",
   TEST_SUITE_FAILED: "the project's own suite — run it alone, its failing line names the rule",
+  NO_FINAL_NL: "skills/fletbox-rules/SKILL.md R8 — run the format gate (flet-box format --write)",
   TYPE_ERROR: "skills/fletbox-rules/SKILL.md R2 — the declaration is the contract",
 };
 

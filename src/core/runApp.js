@@ -279,7 +279,16 @@ export const runApp = (
    * Tears down the previous container (if any) before creating the new one so
    * that every re-render starts from a clean state.
    */
-  const renderApp = () => {
+  /**
+   * Builds the app tree and puts it on the root.
+   *
+   * @param {{ forceRebuild?: boolean }} [options] - `forceRebuild` skips the
+   *   reconcile fast path (used by theme changes: widgets bake token colors
+   *   into their own internals, so adopting the old DOM keeps stale colors).
+   * @returns {void}
+   */
+  const renderApp = (options = {}) => {
+    const forceRebuild = Boolean(options && options.forceRebuild);
     // A state write queued before destroy must not paint a tree the app already
     // tore down: the global render callback is cleared too, but the debounce
     // can still fire once after it.
@@ -354,7 +363,7 @@ export const runApp = (
       margin: 0,
       padding: 0,
       width: "100vw", // ← 100% of the viewport
-      minHeight: "100vh", // ← 100% of the viewport
+      minHeight: (typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh")) ? "100dvh" : "100vh", // ← 100% of the viewport
       display: "flex",
       flexDirection: "column",
       backgroundColor: colors.background,
@@ -369,6 +378,7 @@ export const runApp = (
     // Same shape: adopt the new values into the tree on screen instead of
     // throwing it away (focus, scroll and widget state survive).
     if (
+      !forceRebuild &&
       currentMainContainer &&
       keptScreens().length === 0 &&
       reconcileTree(currentMainContainer, mainContainer)
@@ -423,7 +433,7 @@ export const runApp = (
   root.style.margin = "0";
   root.style.padding = "0";
   root.style.width = "100vw"; // ← 100% of the viewport
-  root.style.minHeight = "100vh"; // ← 100% of the viewport
+  root.style.minHeight = (typeof CSS !== "undefined" && CSS.supports && CSS.supports("height", "100dvh")) ? "100dvh" : "100vh"; // ← 100% of the viewport
   root.style.display = "flex";
   root.style.flexDirection = "column";
   root.style.backgroundColor = colors.background;
@@ -439,7 +449,7 @@ export const runApp = (
   // Out of the tree before its cleanup runs, back into the next one.
   detachKeptScreens();
   Array.from(root.children).forEach((child) => teardownTree(child));
-  root.innerHTML = "";
+  root.replaceChildren();
 
   // 🔥 INITIALIZE ROUTER if routes are provided
   if (routes) {
@@ -455,7 +465,10 @@ export const runApp = (
   unsubscribeTheme = subscribeTheme(() => {
     root.style.backgroundColor = colors.background;
     root.style.color = colors.text;
-    renderApp();
+    // Theme changes repaint every widget, including the ones that captured a
+    // token color in their own closure (Input, Spinner, charts): the
+    // reconcile fast path would keep the old palette in those internals.
+    renderApp({ forceRebuild: true });
   });
 
   // Teardown handle — lets callers unmount the app cleanly.
@@ -650,7 +663,7 @@ export const createApp = (routes, options = {}) => {
       initRouter(routes);
       const root = document.getElementById(rootId);
       if (root && fallback) {
-        root.innerHTML = "";
+        root.replaceChildren();
         const fallbackEl =
           typeof fallback === "function" ? fallback() : fallback;
         if (fallbackEl instanceof HTMLElement) root.appendChild(fallbackEl);
@@ -666,7 +679,7 @@ export const createApp = (routes, options = {}) => {
         unwatchSystemTheme = null;
       }
       const root = document.getElementById(rootId);
-      if (root) root.innerHTML = "";
+      if (root) root.replaceChildren();
     },
   };
 };

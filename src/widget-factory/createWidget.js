@@ -31,14 +31,24 @@ import { ensureErrorReporter } from "../services/errorReporter.js";
  *   Defaults to `'div'` when the value is not a string.
  * @returns {HTMLElement} The newly created DOM element with `_events` initialised.
  */
-export const createWidget = (tag) => {
+// One module flag for the document-level setup that every widget needs but
+// only the first one has to do. ensureFieldFont stays outside: it re-checks
+// the iOS attribute on every mount on purpose.
+let engineCoreReady = false;
+const ensureEngineCore = () => {
+  if (engineCoreReady) return;
+  engineCoreReady = true;
   ensureFocusRing();
-  ensureFieldFont();
   // The reduced-motion rule has to exist before the first transition runs, and
   // a transition never calls markMotionLoop (only CSS animations do).
   ensureMotionStyles();
   installErrorBoundary();
   ensureErrorReporter();
+};
+
+export const createWidget = (tag) => {
+  ensureEngineCore();
+  ensureFieldFont();
 
   // Validateste that tag is a string; fall back to 'div' when it is not.
   let finalTag = tag;

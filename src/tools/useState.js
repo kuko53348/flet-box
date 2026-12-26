@@ -3,6 +3,7 @@ import { saveRam, getRam, subscribeRam, hasRam } from "../services/RamStore.js";
 import {
   createReactiveValue,
   isStructuralRead,
+  setStructuralRefresh,
 } from "../widget-factory/reactiveValue.js";
 
 // Store callbacks for each state key
@@ -25,6 +26,9 @@ let renderPending = false;
  */
 export const setGlobalRender = (renderFn) => {
   globalRender = renderFn;
+  // Live values outside the state store (i18n, derived) use the same structural
+  // rebuild path as a key read inside a component computation.
+  setStructuralRefresh(renderFn ? triggerRender : null);
 };
 
 /**
@@ -87,7 +91,10 @@ const ensureRamDispatcher = () => {
           propNames.forEach((propName) => {
             changed[propName] = newValue;
           });
-          widget.update(changed);
+          // A state patch carries the resolved value, which looks like a plain
+          // prop to bindReactiveProps: keep the key's binding alive or the
+          // widget stops receiving surgical updates after the first change.
+          widget.update(changed, { keepBindings: propNames });
         });
       }
     }
@@ -123,6 +130,23 @@ const releaseBinding = (key, widget, propName) => {
   }
   const bound = widget._reactiveBindings;
   if (bound && bound.get(propName) === key) bound.delete(propName);
+};
+
+/**
+ * Releases whatever state key `propName` is currently bound to on `widget`.
+ *
+ * The public contract is one binding per prop: when a widget is updated so a
+ * prop carries a plain value again, the old key must stop patching it.
+ * Idempotent and a no-op for an unbound prop.
+ *
+ * @param {Object} widget
+ * @param {string} propName
+ * @returns {void}
+ */
+export const releaseWidgetBinding = (widget, propName) => {
+  if (!widget || !widget._reactiveBindings) return;
+  const key = widget._reactiveBindings.get(propName);
+  if (key !== undefined) releaseBinding(key, widget, propName);
 };
 
 /**
@@ -180,19 +204,26 @@ export const registerWidget = (key, widget, propName) => {
       // `_originalProps` keeps the widget specials that read it raw happy.
       if (widget._originalProps) widget._originalProps[propName] = currentValue;
     } else {
-      widget.update({ [propName]: currentValue });
+      widget.update({ [propName]: currentValue }, { keepBindings: new Set([propName]) });
     }
   }
 
-  // Release the binding through `onUnmount`, which the framework fires on BOTH
-  // teardown paths. Patching `_cleanup` (the previous approach) leaked: the
-  // lifecycle observer never calls `_cleanup`, so a widget removed without a full
-  // app rebuild stayed registered forever and kept receiving updates.
-  const release = () => releaseBinding(key, widget, propName);
-
-  // The factory installs lifecycle hooks before it binds reactive props, so a
-  // widget reaching this point always owns `onUnmount`.
-  widget.onUnmount(release);
+  // Release every binding through ONE onUnmount callback, which the framework
+  // fires on BOTH teardown paths. Patching `_cleanup` (the previous approach)
+  // leaked: the lifecycle observer never calls `_cleanup`, so a widget removed
+  // without a full app rebuild stayed registered forever and kept receiving
+  // updates. One callback per widget (not one per binding/rebinding) keeps
+  // repeated reactive updates from stacking unmount closures.
+  if (!widget._reactiveUnmountInstalled) {
+    widget._reactiveUnmountInstalled = true;
+    widget.onUnmount(() => {
+      const bound = widget._reactiveBindings;
+      if (!bound) return;
+      for (const [propName, keyName] of [...bound.entries()]) {
+        releaseBinding(keyName, widget, propName);
+      }
+    });
+  }
 };
 
 /**

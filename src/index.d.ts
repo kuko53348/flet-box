@@ -450,6 +450,20 @@ declare module 'flet-box' {
     animate?: number | string;
     /** Curve for `animate`: a framework easing name (`easeOut`) or any CSS timing function. */
     animateCurve?: string;
+    /** Animate changes to `opacity` from the current value (Flet `animate_opacity`). */
+    animateOpacity?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `scale` from the current transform (Flet `animate_scale`). */
+    animateScale?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `rotate` from the current angle (Flet `animate_rotation`). */
+    animateRotation?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `offset` from the current translation (Flet `animate_offset`). */
+    animateOffset?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `left`/`top` from the current position (Flet `animate_position`). */
+    animatePosition?: number | { duration?: number; curve?: string } | null;
+    /** Animate changes to `width`/`height` from the current size (Flet `animate_size`). */
+    animateSize?: number | { duration?: number; curve?: string } | null;
+    /** Called with the widget's box size whenever a ResizeObserver reports a change (e.g. `onResize: ({ width, height }) => ...`). */
+    onResize?: (size: { width: number; height: number }) => void;
     ref?: (widget: Widget) => void;
     disableTransform?: boolean;
     /** Enables the press shrink feedback. Disabled by default. */
@@ -563,6 +577,16 @@ declare module 'flet-box' {
     callback: (newValue: T, oldValue: T) => void
   ): () => void;
 
+  /**
+   * A keyed derived value with automatic dependency tracking. It reads state
+   * reactives or other live values, recomputes when one changes, and notifies
+   * bound widgets only when its result changes (Object.is). Pass it into a
+   * prop for a surgical update, or coerce it in a template for one app render.
+   */
+  export function computed<T>(key: string, compute: () => T): T;
+  /** Drops one computed value, or every one when the key is omitted. */
+  export function clearComputed(key?: string): void;
+
   export interface Store<S extends Record<string, any> = Record<string, any>> {
     /** The whole current state (a copy of the live object). */
     get(): S;
@@ -610,6 +634,14 @@ declare module 'flet-box' {
     widgetName: string | null;
     event: string | null;
     source: string | null;
+    /** Recent interactions/navigation that led to the failure. */
+    breadcrumbs?: Array<{
+      at: string;
+      action: string;
+      widgetName: string | null;
+      event: string | null;
+      detail: string | null;
+    }>;
     url: string;
     userAgent: string;
   }
@@ -848,7 +880,8 @@ declare module 'flet-box' {
     itemSize?: number;
     gap?: number;
     wrapItems?: boolean;
-    crossAxisCount?: number;
+    /** Columns per row in grid mode (virtual or CSS grid); a breakpoint map follows the window. */
+    crossAxisCount?: Adaptive<number>;
     /**
      * Grid mode only: virtualize the rows inside the scroll viewport, keeping
      * only the visible rows (plus `bufferSize`) in the DOM. Needs a fixed
@@ -882,11 +915,12 @@ declare module 'flet-box' {
   export interface GridViewProps extends CommonProps {
     /**
      * Number of columns, or a full `grid-template-columns` value such as
-     * `repeat(auto-fill, minmax(160px, 1fr))`. Defaults to 2.
+     * `repeat(auto-fill, minmax(160px, 1fr))`. Defaults to 2; a breakpoint
+     * map (`{ xs: 1, md: 3 }`) follows the window.
      */
-    columns?: number | string;
+    columns?: Adaptive<number | string>;
     /** @deprecated Alias of `columns` kept from the ListView-backed implementation. */
-    crossAxisCount?: number;
+    crossAxisCount?: Adaptive<number>;
     /** Gutter between cells, in framework units. `gap` (from CommonProps) wins when both are given. Defaults to 8. */
     spacing?: number;
     /**
@@ -934,10 +968,22 @@ declare module 'flet-box' {
   // =========================================================================
   // Widgets básicos
   // =========================================================================
+  export interface TextSpanProps extends CommonProps {
+    text?: string;
+    bold?: boolean;
+    italic?: boolean;
+    color?: Color;
+    size?: number;
+    weight?: 'normal' | 'bold' | 'bolder' | 'lighter' | '100' | '200' | '300' | '400' | '500' | '600' | '700' | '800' | '900' | number;
+    underline?: boolean;
+    strikethrough?: boolean;
+  }
   export interface TextProps extends CommonProps {
     text?: string;
     value?: string;
     children?: string;
+    /** Rich text: replaces the plain content with these inline spans (each keeps its own styles). */
+    spans?: Array<TextSpanProps>;
     size?: number;
     color?: Color;
     // CSS `font-weight`: the two keywords, the numeric scale as a number or as
@@ -962,6 +1008,7 @@ declare module 'flet-box' {
     onPress?: (event?: Event) => void;
   }
   export function Text(props: TextProps): FletWidget;
+  export function TextSpan(props: TextSpanProps): FletWidget;
 
   export interface ButtonProps extends CommonProps {
     // `size` here is the button preset (height + font), not the global CSS
@@ -969,12 +1016,12 @@ declare module 'flet-box' {
     // owns `rows`. `fontSize` is still the raw style when one is needed.
     text?: string;
     onPress?: () => void;
-    variant?: 'filled' | 'outlined' | 'text';
+    variant?: Adaptive<'filled' | 'tonal' | 'outlined' | 'text' | 'ghost' | 'destructive'>;
     bgColor?: Color;
     gradient?: string;
     color?: Color;
     textColor?: Color;
-    size?: 'small' | 'medium' | 'large';
+    size?: Adaptive<'small' | 'medium' | 'large'>;
     fullWidth?: boolean;
     borderRadius?: number | string;
     elevation?: number;
@@ -994,6 +1041,79 @@ declare module 'flet-box' {
     rel?: string;
   }
   export function Button(props: ButtonProps): FletWidget;
+
+  export interface IconButtonProps extends CommonProps {
+    /** Icon name (material icon or the app's icon set). */
+    icon?: string;
+    /** Accessible name; preferred when present. */
+    label?: string;
+    /** Accessible name, overrides `label`. */
+    ariaLabel?: string;
+    /** Square target in framework units; the icon is 55% of it. Defaults to 40. */
+    size?: number | string;
+    /** Icon and foreground color; defaults to the theme text color. */
+    color?: Color;
+    /** Icon color, overriding `color`. */
+    iconColor?: Color;
+    /** Disables the control and removes it from the tab order. */
+    disabled?: boolean;
+    /** Called on click/Enter/Space. */
+    onPress?: (event?: Event) => void;
+  }
+  export function IconButton(props: IconButtonProps): FletWidget;
+
+  export interface SpinnerProps extends CommonProps {
+    /** Diameter in framework units. Defaults to 16. */
+    size?: number;
+    color?: Color;
+    /** Stroke width in SVG units (0-10). Defaults to 2. */
+    thickness?: number;
+    /** Milliseconds per full turn. Defaults to 800. */
+    speed?: number;
+    /** Accessible name; without one the spinner is aria-hidden. */
+    label?: string | null;
+  }
+  /** A compact indeterminate loading ring. */
+  export function Spinner(props?: SpinnerProps): FletWidget;
+
+  export interface ToggleProps extends Omit<CommonProps, 'onPress'> {
+    /** Visible label. */
+    text?: string;
+    /** Material icon name (alias of iconLeft). */
+    icon?: string;
+    iconLeft?: string;
+    iconRight?: string;
+    /** Current pressed state. */
+    pressed?: boolean;
+    /** Called after a press flips the state. */
+    onChange?: (pressed: boolean) => void;
+    /** Alias of onChange (shadcn name). */
+    onPressedChange?: (pressed: boolean) => void;
+    /** Unpressed look: quiet text or outlined. */
+    variant?: 'default' | 'outline';
+    size?: 'small' | 'medium' | 'large';
+    disabled?: boolean;
+    /** Accessible name when there is no visible text. */
+    label?: string;
+    /** Extra callback for every successful press. */
+    onPress?: () => void;
+    /** Alias of onPress. */
+    onTap?: () => void;
+  }
+  /** A two-state button (shadcn Toggle). */
+  export function Toggle(props?: ToggleProps): FletWidget & {
+    isPressed(): boolean;
+    setPressed(pressed: boolean): void;
+  };
+
+  export interface KbdProps extends CommonProps {
+    /** Label of one keycap, e.g. "Ctrl + K" or "⌘K". */
+    text?: string;
+    /** Keys of a combination, rendered as separate keycaps joined by "+". */
+    keys?: string[];
+  }
+  /** A keyboard keycap (semantic <kbd>) for shortcut hints. */
+  export function Kbd(props?: KbdProps): FletWidget;
 
   export interface IconProps extends CommonProps {
     // `icon` is the runtime alias the widget reads first (`icon || name`), so
@@ -1194,6 +1314,112 @@ declare module 'flet-box' {
   }
   export function SwipeToDismiss(props?: SwipeToDismissProps): FletWidget;
 
+  export interface PanDetails {
+    dx: number;
+    dy: number;
+    deltaX: number;
+    deltaY: number;
+    distance: number;
+    velocityX: number;
+    velocityY: number;
+    velocity: number;
+    pointerId: number;
+  }
+  export interface SwipeDetails {
+    direction: "left" | "right" | "up" | "down";
+    dx: number;
+    dy: number;
+    distance: number;
+    velocityX: number;
+    velocityY: number;
+  }
+  export interface PanEndDetails {
+    dx: number;
+    dy: number;
+    distance: number;
+    cancelled: boolean;
+    velocityX: number;
+    velocityY: number;
+  }
+  export interface ScaleDetails {
+    scale: number;
+    focalX: number;
+    focalY: number;
+  }
+  export interface RotateDetails {
+    rotation: number;
+    focalX: number;
+    focalY: number;
+  }
+  export interface ScaleEndDetails {
+    scale: number;
+    cancelled: boolean;
+  }
+  export interface RotateEndDetails {
+    rotation: number;
+    cancelled: boolean;
+  }
+  export interface GestureDetectorProps extends CommonProps {
+    /** Content to wrap. */
+    child?: Widget;
+    /** Alias for `child`. */
+    children?: Widget | Widget[];
+    /** Called on every move with the travel and velocity. */
+    onPan?: (details: PanDetails) => void;
+    /** Called on release when the travel reaches `swipeThreshold`. */
+    onSwipe?: (details: SwipeDetails) => void;
+    /** Called on release or cancel with the travel. */
+    onPanEnd?: (details: PanEndDetails) => void;
+    /** Called on a two-finger pinch with the scale and focal point. */
+    onScale?: (details: ScaleDetails) => void;
+    /** Called on a two-finger rotate with the angle and focal point. */
+    onRotate?: (details: RotateDetails) => void;
+    /** Called when a pinch ends. */
+    onScaleEnd?: (details: ScaleEndDetails) => void;
+    /** Called when a rotate ends. */
+    onRotateEnd?: (details: RotateEndDetails) => void;
+    /** Ignores pointers. */
+    disabled?: boolean;
+    /** Travel in pixels that commits a swipe. Defaults to 24. */
+    swipeThreshold?: number;
+  }
+  export function GestureDetector(props?: GestureDetectorProps): FletWidget;
+
+  /** One normalized keyboard event, from a DOM key event with its Flet key label. */
+  export interface KeyEvent {
+    /** \`down\` for a press or repeat, \`up\` for a release. */
+    type: 'down' | 'up';
+    /** The DOM KeyboardEvent.key: \`ArrowLeft\`, \`a\`, \` \`. */
+    key: string;
+    /** The Flet key label: \`Arrow Left\`, \`A\`, \` \`, \`Numpad 7\`. */
+    label: string;
+    /** The DOM KeyboardEvent.code: \`ArrowLeft\`, \`KeyA\`, \`Space\`. */
+    code: string;
+    shift: boolean;
+    ctrl: boolean;
+    alt: boolean;
+    meta: boolean;
+    repeat: boolean;
+    target: EventTarget | null;
+    event: KeyboardEvent | null;
+  }
+  export interface KeyboardListenerProps extends Omit<CommonProps, 'onKeyDown' | 'onKeyUp'> {
+    /** Content shown inside the focusable listener. */
+    content?: Widget | Widget[];
+    /** Alias for \`content\`. */
+    child?: Widget | Widget[];
+    /** Focus the listener as soon as it mounts (false by default). */
+    autofocus?: boolean;
+    /** Called on a key press; a repeat reports through onKeyRepeat instead. */
+    onKeyDown?: (event: KeyEvent) => void;
+    /** Called once for each repeat while a key is held. */
+    onKeyRepeat?: (event: KeyEvent) => void;
+    /** Called when the key is released. */
+    onKeyUp?: (event: KeyEvent) => void;
+  }
+  /** A focusable wrapper that reports key down, repeat and key up events. */
+  export function KeyboardListener(props?: KeyboardListenerProps): FletWidget;
+
   export interface ContextMenuItem {
     label: string;
     icon?: string;
@@ -1212,6 +1438,28 @@ declare module 'flet-box' {
   export function ContextMenu(props?: ContextMenuProps): FletWidget & {
     open(x: number, y: number): void;
     close(): void;
+  };
+
+  export interface HoverCardProps extends CommonProps {
+    /** The trigger element. */
+    child?: Widget;
+    /** What the panel shows (a widget or a string). */
+    content?: Widget | string | null;
+    placement?: 'top' | 'bottom' | 'left' | 'right';
+    width?: number | string;
+    /** Milliseconds of hover/focus before opening. Defaults to 180. */
+    openDelay?: number;
+    /** Milliseconds after leaving before closing. Defaults to 120. */
+    closeDelay?: number;
+    /** Start open. */
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+  }
+  /** A rich preview that opens on hover/focus and closes on leave/Escape. */
+  export function HoverCard(props?: HoverCardProps): FletWidget & {
+    open(): void;
+    close(): void;
+    isOpen(): boolean;
   };
 
   export interface PopoverProps extends CommonProps {
@@ -1291,8 +1539,16 @@ declare module 'flet-box' {
   export interface AnimatedSwitcherProps extends CommonProps {
     /** What is shown; `update({ content })` crossfades to the new one. */
     content?: Widget;
-    /** Total fade time in milliseconds (half out, half in). */
+    /** Total outgoing time in milliseconds (half is the outgoing sweep). */
     duration?: number;
+    /** Transition style: "fade" (default), "scale" or "rotation" (Flet `AnimatedSwitcherTransition` names are accepted). */
+    transition?: "fade" | "scale" | "rotation" | string;
+    /** Total incoming time in milliseconds; defaults to `duration`. */
+    reverseDuration?: number;
+    /** Easing of the incoming half; defaults to "easeOut". */
+    switchInCurve?: string;
+    /** Easing of the outgoing half; defaults to "easeIn". */
+    switchOutCurve?: string;
   }
   export function AnimatedSwitcher(props?: AnimatedSwitcherProps): FletWidget & {
     switchTo(next: Widget): Promise<void>;
@@ -1758,6 +2014,13 @@ declare module 'flet-box' {
     fullWidth?: boolean;
     borderRadius?: number;
     validation?: 'none' | 'letters' | 'numbers' | 'email' | 'alphanumeric' | 'safe' | 'custom';
+    /**
+     * Live filter on every keystroke. A string/RegExp requires the whole
+     * candidate value to match (the edit is rejected otherwise); a function
+     * returns the filtered string, true/undefined to accept, or false/null to
+     * reject.
+     */
+    inputFilter?: string | RegExp | ((value: string) => string | boolean | null | undefined);
     maxLength?: number;
     /** Native `autocomplete` attribute (`"off"` by default; pass `"on"`, `"email"`, … for autofill). */
     autocomplete?: string;
@@ -1765,8 +2028,10 @@ declare module 'flet-box' {
     autocorrect?: boolean;
     /** Whether the platform offers spelling suggestions (`spellcheck`). */
     enableSuggestions?: boolean;
-    /** Background of the selected text (a `::selection` rule scoped to the field). */
+    /** Background of the selected text (a `::selection` rule scoped to the field). Defaults to the theme's primary token. */
     selectionColor?: Color;
+    /** Ink of the selected text. Defaults to the theme's onPrimary token. */
+    selectionTextColor?: Color;
     /** Fired with the event when a pointer goes down outside the field. */
     onTapOutside?: (event: Event) => void;
     /** Compact field: less vertical padding (an explicit `contentPadding` wins). */
@@ -1866,6 +2131,8 @@ declare module 'flet-box' {
     itemHeight?: number;
     /** Rows shown; the middle one is the value. */
     visible?: number;
+    /** Wrap the wheel at both ends instead of clamping. */
+    looping?: boolean;
     width?: number;
     ariaLabel?: string;
   }
@@ -2397,10 +2664,16 @@ declare module 'flet-box' {
      * One navigation at a time when the app passes BOTH `leftNavBar` and
      * `bottomBar`: the sidebar from `navBreakpoint` up, the bottom bar below
      * it, re-evaluated whenever the viewport crosses a step. `false` keeps both.
+     * On narrow screens a `leftNavBar` (including a `CollapsibleSideBar`) is also
+     * the drawer source: with a `bottomBar` the app bar gets a hamburger menu;
+     * without one a hamburger FAB opens the drawer.
      * @default true
      */
     adaptiveNav?: boolean;
-    /** Breakpoint where the sidebar replaces the bottom bar. @default "lg" */
+    /**
+     * Breakpoint where the sidebar replaces the bottom bar and the left
+     * navigation becomes a drawer below it. @default "md"
+     */
     navBreakpoint?: "xs" | "sm" | "md" | "lg" | "xl";
     /** Lock the mobile layout (drawer, no right nav) while testing. */
     forceMobile?: boolean;
@@ -2708,6 +2981,16 @@ declare module 'flet-box' {
     subscribe(callback: Function): () => void;
     clear(): void;
   };
+  /**
+   * Wraps a dynamic-import loader as a route entry. The loader runs only when
+   * the route is first visited; the default export (or resolved value) is
+   * cached for later visits. Route config fields such as `transition`,
+   * `keepAlive` and per-route shell visibility pass through `options`.
+   */
+  export function lazyRoute(
+    loader: () => Promise<any> | any,
+    options?: Record<string, any>
+  ): { lazy: () => Promise<any> | any; [key: string]: any };
   /** Register or replace a route at runtime; returns an unregister function. */
   export function registerRoute(path: string, component: any): () => void;
   /** Remove a route at runtime; true when one was actually removed. */
@@ -3071,20 +3354,39 @@ declare module 'flet-box' {
     setLoading(loading: boolean): void;
   };
 
+  /** One hovered or clicked point of a Chart. */
+  export interface ChartPoint {
+    /** Index of the point in its series (or in data). */
+    index: number;
+    value: number;
+    label: string | null;
+    /** Index of the series, or -1 for the single-series shorthand. */
+    seriesIndex: number;
+    seriesLabel: string | null;
+    x: number;
+    y: number;
+    /** The text the tooltip shows. */
+    text: string;
+  }
   export interface ChartSeries {
     data: number[];
     color?: Color;
     /** Overrides the chart's own type for this series. */
-    type?: 'bar' | 'line' | 'area';
+    type?: 'bar' | 'line' | 'area' | 'scatter' | 'step';
     /** Legend label; the legend is drawn only for named series. */
     label?: string;
     smooth?: boolean;
+    /** Stroke width in framework units. Defaults to 2. */
+    lineWidth?: number;
+    /** Dashed stroke segments, e.g. [6, 4]; null/omitted is a solid stroke. */
+    lineDash?: number[] | null;
     areaColor?: Color;
     areaGradient?: boolean;
     areaGradientColors?: [string, string] | null;
   }
   export interface ChartProps extends Omit<CommonProps, 'padding'> {
-    type?: 'bar' | 'line' | 'area' | 'candle';
+    /** bar/line/area/candle/scatter/step; inferred from the data shape when omitted. */
+    type?: 'bar' | 'line' | 'area' | 'candle' | 'scatter' | 'step';
     data: number[] | Array<{ open: number; high: number; low: number; close: number }>;
     /**
      * Several series drawn on one shared scale, each with its own color, type
@@ -3099,6 +3401,8 @@ declare module 'flet-box' {
     candleWidth?: number;
     candleSpacing?: number;
     barColor?: Color;
+    /** Top corner radius of each bar (0 for square bars). Defaults to 4. */
+    barRadius?: number;
     lineColor?: Color;
     areaColor?: Color;
     smooth?: boolean;
@@ -3117,6 +3421,20 @@ declare module 'flet-box' {
     /** Draw-in animation on mount and data changes (off with reduced motion). */
     animated?: boolean;
     borderRadius?: number;
+    /** Draw the legend of named series. Defaults to true. */
+    showLegend?: boolean;
+    /** Message painted when there is no data; null paints nothing. Defaults to "No data". */
+    emptyText?: string | null;
+    /** Draw the dots on line/area/step series (scatter always draws them). Defaults to true. */
+    showPoints?: boolean;
+    /** Accessible name; without one the chart is decorative (`aria-hidden`). */
+    label?: string | null;
+    /** Called when a point/bar is clicked. */
+    onPointClick?: (point: ChartPoint) => void;
+    /** Called when the hovered point changes; null when the pointer leaves. */
+    onPointHover?: (point: ChartPoint | null) => void;
+    /** Palette for unnamed/uncolored series (the default is the theme's chart palette). */
+    defaultColors?: Color[];
   }
   export function Chart(props: ChartProps): FletWidget & {
     updateData(newData: any[], newLabels?: string[]): void;
@@ -3452,6 +3770,8 @@ declare module 'flet-box' {
 
   export interface MenuProps extends CommonProps {
     items: MenuItem[];
+    /** A widget (or factory) to use as the trigger instead of the kebab button; it is given the menu ARIA and keyboard handling. */
+    trigger?: Widget | (() => Widget);
     /** Words shown on the trigger instead of the icon. */
     triggerText?: string;
     /** Open a nested group when the pointer enters it. Default `true`; set `false` on touch. */
@@ -3697,14 +4017,23 @@ declare module 'flet-box' {
     value: string;
     label?: string;
     icon?: string;
+    selectedIcon?: string;
     ariaLabel?: string;
     disabled?: boolean;
   }
   export interface ButtonGroupProps extends CommonProps {
     items?: ButtonGroupItem[];
-    value?: string;
-    onChange?: (value: string, item: ButtonGroupItem) => void;
+    /**
+     * Selected value. In single mode a string; with `multiple: true` a string
+     * or array of strings (the shadcn ToggleGroup type="multiple").
+     */
+    value?: string | string[];
+    /** Multiple mode: each press toggles membership and onChange receives the array. */
+    multiple?: boolean;
+    /** Called after a press: (value, item) in single mode, (values[], item) in multiple mode. */
+    onChange?: (value: string | string[], item: ButtonGroupItem) => void;
     joined?: boolean;
+    showSelectedIcon?: boolean;
     size?: number;
     textSize?: number;
     label?: string;
@@ -3763,6 +4092,12 @@ declare module 'flet-box' {
     shimmerColor?: Color;
     pulseDuration?: string;
     waveDuration?: string;
+    /** Content rendered inside the sheen box instead of a bare shape. */
+    child?: unknown;
+    /** Alias for `child`. */
+    content?: unknown;
+    /** Sweep direction: 'ltr' | 'rtl' | 'ttb' | 'btt'. */
+    direction?: 'ltr' | 'rtl' | 'ttb' | 'btt';
   }
   export function Skeleton(props: SkeletonProps): FletWidget;
 
@@ -3902,8 +4237,44 @@ declare module 'flet-box' {
     getTransform(): { scale: number; x: number; y: number };
   };
 
+  /** One code found in a still image by scanImage() or BarcodeScanner.scanImage(). */
+  export interface BarcodeCode {
+    /** The decoded value. */
+    value: string;
+    /** Platform format name (`qr_code`, `ean_13`…). */
+    format: string;
+    /** Where it sits in the image, when the platform detector reports it. */
+    boundingBox: { x: number; y: number; width: number; height: number } | null;
+    /** The four corner points, when the platform detector reports them. */
+    cornerPoints: Array<{ x: number; y: number }> | null;
+  }
+  /** What scanImage() reads from a still image. */
+  export interface ScanImageOptions {
+    /** Platform format names, e.g. ["qr_code", "ean_13"]. */
+    formats?: string[];
+    /** Called once per code found, with the same code object as result.codes[i]. */
+    onScan?: (value: string, format: string, code: BarcodeCode) => void;
+    /** An explicit detector ({ detect }), instead of building one from window.BarcodeDetector. */
+    detector?: { detect(source: any): Promise<any> };
+  }
+  /** The result of scanning a still image. */
+  export interface ScanImageResult {
+    /** True when at least one code was found. */
+    ok: boolean;
+    /** `detector` (platform BarcodeDetector), `qr` (built-in QR fallback) or `none`. */
+    method: 'detector' | 'qr' | 'none';
+    /** Every code found, in the order the platform or decoder reported them. */
+    codes: BarcodeCode[];
+    /** The first code's value, or null. */
+    value: string | null;
+    /** The first code's format, or null. */
+    format: string | null;
+  }
+  /** Scans barcodes/QR codes out of a still image (File/Blob, URL, Image, canvas, ImageBitmap, ImageData). */
+  export function scanImage(source: File | Blob | string | HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData, options?: ScanImageOptions): Promise<ScanImageResult>;
+
   export interface BarcodeScannerProps extends CommonProps {
-    /** Called with (value, format) for each code the camera reads. */
+    /** Called with (value, format) for each code the camera reads, or the photo scanned with scanImage(). */
     onScan?: (value: string, format: string) => void;
     /** Barcode formats to detect, as the platform names them. */
     formats?: string[];
@@ -3921,6 +4292,8 @@ declare module 'flet-box' {
     start(): Promise<boolean>;
     stop(): void;
     isScanning(): boolean;
+    /** Scans a still image with the scanner's formats and reports through its onScan too. */
+    scanImage(source: File | Blob | string | HTMLImageElement | HTMLCanvasElement | ImageBitmap | ImageData, options?: ScanImageOptions): Promise<ScanImageResult>;
   };
 
   export interface CameraProps extends CommonProps {
@@ -3978,6 +4351,7 @@ declare module 'flet-box' {
     lineCap?: 'butt' | 'round' | 'square';
     animate?: boolean;
     animationDuration?: number;
+    indeterminate?: boolean;
     onComplete?: () => void;
     ref?: (canvas: HTMLCanvasElement) => void;
     // New props
@@ -4015,6 +4389,10 @@ declare module 'flet-box' {
   export interface CircularChartProps extends Omit<CommonProps, 'onClick' | 'ref'> {
     data?: CircularChartSlice[];
     size?: number;
+    /** Fluid mode only: maximum diameter in framework units (default 320) and centered. */
+    maxSize?: number;
+    /** Slice list (dot + label · share) under the chart. Defaults to false. */
+    showLegend?: boolean;
     strokeWidth?: number;
     innerRadius?: number;
     rounded?: boolean;
@@ -4052,8 +4430,8 @@ declare module 'flet-box' {
   export interface SparklineProps extends CommonProps {
     /** The series, oldest first. Non-finite entries are dropped. */
     data?: number[];
-    width?: number;
-    height?: number;
+    width?: number | string;
+    height?: number | string;
     color?: Color;
     /** Paints the area under the line. */
     fillColor?: Color | null;
@@ -4064,6 +4442,8 @@ declare module 'flet-box' {
     min?: number;
     /** Scale ceiling; defaults to the series maximum. */
     max?: number;
+    /** Draws a dot on the latest point. */
+    showLast?: boolean;
     /** Accessible name. Without one the chart is decorative (`aria-hidden`). */
     label?: string | null;
   }
@@ -4143,6 +4523,8 @@ declare module 'flet-box' {
     color?: Color;
     trackColor?: Color;
     showValue?: boolean;
+    /** Prints the scale ends at the open ends of the arc. */
+    showMinMax?: boolean;
     /** Appended to the printed value, for example `"%"`. */
     suffix?: string;
     /** Small caption under the value. */
@@ -4212,6 +4594,14 @@ declare module 'flet-box' {
     color?: Color;
     /** Grid and axis ink. */
     trackColor?: Color;
+    /** Polygon fill; defaults to `color`. */
+    fillColor?: Color | null;
+    /** Polygon fill alpha, 0..1. Defaults to 0.18. */
+    fillOpacity?: number;
+    /** Polygon stroke width in framework units. Defaults to 2. */
+    strokeWidth?: number;
+    /** Draw the vertex dots. Defaults to true. */
+    showPoints?: boolean;
     /** Axis labels around the chart. */
     showLabels?: boolean;
     /** Axis label size in framework units. */
@@ -4263,6 +4653,8 @@ declare module 'flet-box' {
     showMonthLabels?: boolean;
     /** "Menos … Más" scale under the grid. */
     showLegend?: boolean;
+    /** Called with `{ date, value }` when a day cell is clicked. */
+    onSelect?: (day: { date: string; value: number }) => void;
     /** Accessible name. Without one the chart is decorative. */
     label?: string | null;
   }
@@ -4664,6 +5056,45 @@ declare module 'flet-box' {
   export function stopSpeaking(): void;
   /** Reads the device position; resolves `null` when unsupported or refused. */
   export function getLocation(options?: LocationOptions): Promise<LocationPosition | null>;
+  /** What statusBar() may set; the Flet SystemOverlayStyle names are accepted as aliases. */
+  export interface StatusBarOptions {
+    /** Status bar icon/content brightness: "light" for light icons on a dark bar, "dark" for dark icons on a light bar, "default". */
+    style?: 'light' | 'dark' | 'default' | string;
+    /** Flet-shaped alias for style (SystemOverlayStyle.status_bar_icon_brightness). */
+    statusBarIconBrightness?: 'light' | 'dark' | 'default' | string;
+    /** Alias for style. */
+    iconBrightness?: 'light' | 'dark' | 'default' | string;
+    /** Status bar background color (Android), e.g. "#0b1020". */
+    background?: string;
+    /** Alias for background. */
+    backgroundColor?: string;
+    /** Flet-shaped alias for background (SystemOverlayStyle.status_bar_color). */
+    statusBarColor?: string;
+    /** Let the webview draw behind the status bar (Android). */
+    overlay?: boolean;
+    /** Alias for overlay. */
+    overlaysWebView?: boolean;
+    /** StatusBar animation, forwarded to setAnimation when the plugin has it. */
+    animation?: string;
+  }
+  /** What statusBar() applied (or why it could not). */
+  export interface StatusBarResult {
+    /** True when the Capacitor StatusBar plugin was present and no call threw. */
+    ok: boolean;
+    /** False on the web, where there is no status bar to theme. */
+    supported: boolean;
+    /** "capacitor" when the plugin answered, "web" otherwise. */
+    method: 'capacitor' | 'web';
+    /** The option names that reached the plugin, in call order (overlay, background, style, animation). */
+    applied: string[];
+    /** Requested option names the plugin has no method for. */
+    unsupported: string[];
+    /** One message per plugin call that threw. */
+    errors: string[];
+  }
+  /** Applies the mobile status bar style/overlay/background through Capacitor StatusBar; a no-op on the web. */
+  export function statusBar(options?: StatusBarOptions): Promise<StatusBarResult>;
+
   /** The on-device vision seam: the app loads the runtime, FletBox drives it. */
   export const vision: {
     available(): boolean;
@@ -4677,11 +5108,90 @@ declare module 'flet-box' {
     ): () => void;
     stop(video: HTMLVideoElement): void;
   };
-  /** Shows a platform notification; resolves `false` when unsupported or refused. */
-  export function notify(
-    title: string,
-    options?: { body?: string; icon?: string; tag?: string; silent?: boolean },
-  ): Promise<boolean>;
+  /** One action button of a notification. */
+  export interface NotificationAction {
+    id: string;
+    title: string;
+    destructive?: boolean;
+  }
+  /** The event delivered when a notification action is pressed or the notification is tapped. */
+  export interface NotificationActionEvent {
+    /** The action id pressed, `"tap"` when the notification itself was tapped, `"dismiss"` if dismissed. */
+    actionId: string;
+    /** The notification id (numeric, hashed from a non-numeric id or tag). */
+    id: number;
+    title: string | null;
+    body: string | null;
+    /** The payload passed to notify(), echoed back. */
+    payload: any;
+    /** `native` (Capacitor LocalNotifications), `web` (browser Notification tap) or `web-fallback` (in-app banner). */
+    source: 'native' | 'web' | 'web-fallback';
+    /** The raw platform event, when there is one. */
+    raw: any;
+  }
+  /** Options for notify(). */
+  export interface NotifyOptions {
+    /** Notification id (numeric; a non-numeric string or tag is hashed). Defaults to the next auto id. */
+    id?: number | string;
+    body?: string;
+    icon?: string;
+    tag?: string;
+    silent?: boolean;
+    requireInteraction?: boolean;
+    /** Echoed back in the action event (Flet's payload). */
+    payload?: any;
+    /** Extra data passed to the browser Notification (also used as payload when payload is absent). */
+    data?: any;
+    /** Buttons shown on the notification (native) or in the in-app fallback (web). */
+    actions?: Array<NotificationAction | string>;
+    /** Android channel id, or its description to create it ({ id, name, importance, ... }). */
+    channel?: string | { id: string; name?: string; description?: string; importance?: number; visibility?: number; sound?: string; vibration?: boolean };
+    /** Called for this notification's actions and taps. */
+    onAction?: (event: NotificationActionEvent) => void;
+  }
+  /**
+   * Shows a notification with optional actions/payload; resolves `false` when unsupported or refused.
+   * Uses Capacitor LocalNotifications when present, the browser Notification for title+body,
+   * and an in-app action banner when actions are requested on the web.
+   */
+  export function notify(title: string, options?: NotifyOptions): Promise<boolean>;
+  /** Subscribes to every notification action/tap; returns the unsubscribe function. */
+  export function onNotificationAction(callback: (event: NotificationActionEvent) => void): () => void;
+  /** Options for `onKeyboard`. */
+  export interface OnKeyboardOptions {
+    /** Which events to deliver: both (default), only `down` or only `up`. */
+    type?: 'all' | 'down' | 'up';
+    /** Cancel the browser default for events this listener sees (off by default). */
+    preventDefault?: boolean;
+    /** Stop the event before later listeners see it (off by default). */
+    stopPropagation?: boolean;
+    /** Use the capture phase (true by default). */
+    capture?: boolean;
+    /** Event target; defaults to `document`. */
+    target?: EventTarget;
+  }
+  /** Subscribes to page-level key down and key up events; returns the unsubscribe. */
+  export function onKeyboard(handler: (event: KeyEvent) => void, options?: OnKeyboardOptions): () => void;
+  /** The shared held-key state for the page. */
+  export interface KeyStateHandle {
+    /** Whether a key is held, matched by DOM key, DOM code or Flet label. */
+    isDown(query: string): boolean;
+    /** Whether any of the queries is held. */
+    anyDown(...queries: string[]): boolean;
+    /** The DOM key of every held key. */
+    held(): string[];
+    /** Releases every held key (notifies as key up). */
+    clear(): void;
+    /** Subscribes to down/up transitions; returns the unsubscribe. */
+    onChange(callback: (event: KeyEvent) => void): () => void;
+  }
+  /** Tracks held keys with one shared page-level listener, cleared on window blur. */
+  export function useKeys(): KeyStateHandle;
+  /** Registers a global keyboard shortcut; returns the function that removes it. */
+  export function hotkey(
+    spec: string | { key: string; ctrl?: boolean; alt?: boolean; shift?: boolean; meta?: boolean },
+    callback: (event: KeyboardEvent) => void,
+  ): () => void;
 
   /** One media entry: from the device library, or from files handed to the web scan. */
   export interface MediaItem {
@@ -4793,6 +5303,41 @@ declare module 'flet-box' {
   export function downloadFile(name: string, content: string | Blob | ArrayBuffer | Uint8Array, options?: { type?: string }): boolean;
   /** Reads a picked File as text; rejects when there is no file. */
   export function readFileAsText(file: File | Blob): Promise<string>;
+  /** One file saved during this session, as indexed for listSavedFiles(). */
+  export interface SavedFile {
+    name: string;
+    /** Native path (the file name) or the picker's name; null for a download. */
+    path: string | null;
+    /** Capacitor Directory value ("DOCUMENTS" by default); null for a download. */
+    directory: string | null;
+    /** Native URI returned by the Filesystem plugin, when it gave one. */
+    uri: string | null;
+    size: number;
+    type: string;
+    method: 'native' | 'picker' | 'download' | 'none';
+    savedAt: number;
+  }
+  /** What saveFile() reports: where the file went and whether it worked. */
+  export interface SaveFileResult extends SavedFile {
+    ok: boolean;
+    error?: unknown;
+  }
+  export interface SaveFileOptions {
+    /** MIME type when content is not a Blob. Defaults to text/plain;charset=utf-8. */
+    type?: string;
+    /** Use the Capacitor Filesystem plugin when present (true by default). */
+    native?: boolean;
+    /** Capacitor Directory value for the native write ("DOCUMENTS" by default). */
+    directory?: string;
+    /** Offer showSaveFilePicker() on the web before falling back to download (false by default). */
+    picker?: boolean;
+  }
+  /** Saves a generated file natively, through the picker, or as a browser download. */
+  export function saveFile(name: string, content: string | Blob | ArrayBuffer | Uint8Array, options?: SaveFileOptions): Promise<SaveFileResult>;
+  /** Lists the files this session saved through saveFile() (native/picker paths only). */
+  export function listSavedFiles(): SavedFile[];
+  /** Reads back a file saved through saveFile(); rejects when the name is not in the sandbox. */
+  export function readSavedFile(name: string): Promise<Uint8Array>;
   /** Tracks a pointer drag on one axis; the end carries distance, velocity and direction. */
   export function trackDrag(element: HTMLElement, options?: {
     axis?: "x" | "y";
@@ -4806,6 +5351,10 @@ declare module 'flet-box' {
     getLocale(): string;
     setLocale(next: string): void;
     setMessages(next: Record<string, Record<string, any>>): void;
+    /** Subscribes to locale or dictionary changes; returns the unsubscribe. */
+    subscribe(listener: (locale: string) => void): () => void;
+    /** A reactive translation prop that repaints its widget when the locale changes. */
+    live(key: string, params?: Record<string, any>): string;
   };
   export function buildQuery(params?: Record<string, any>): string;
   export function useBreakpoint(): "xs" | "sm" | "md" | "lg" | "xl";
@@ -4867,6 +5416,23 @@ declare module 'flet-box' {
     }) => void): () => void;
     /** Asks for the motion permission a gesture-gated platform needs. */
     requestMotionPermission(): Promise<boolean>;
+    /** Which sensor APIs this platform exposes (API availability, not hardware presence). */
+    sensors(): {
+      accelerometer: boolean;
+      gyroscope: boolean;
+      magnetometer: boolean;
+      barometer: boolean;
+      ambientLight: boolean;
+      gravity: boolean;
+      linearAcceleration: boolean;
+      absoluteOrientation: boolean;
+      relativeOrientation: boolean;
+      battery: boolean;
+    };
+    /** Subscribes to the platform magnetometer (Generic Sensor API) when exposed; returns the unsubscribe. */
+    onMagnetometerChange(callback: (reading: { x: number; y: number; z: number }) => void): () => void;
+    /** Subscribes to the platform barometer (Generic Sensor API) when exposed; returns the unsubscribe. */
+    onBarometerChange(callback: (reading: { pressure: number }) => void): () => void;
     /** Reads the battery state; resolves null when the platform has no Battery Status API. */
     battery(): Promise<{ level: number; charging: boolean; chargingTime: number; dischargingTime: number } | null>;
     /** The reader's language, direction and time zone. */
@@ -5219,6 +5785,20 @@ declare module 'flet-box' {
   export function padding(value: number | string | { all?: number; horizontal?: number; vertical?: number; top?: number; right?: number; bottom?: number; left?: number }): string;
   export function gradient(type: 'linear' | 'circle' | 'conic', colors: string[], angle?: number): string;
   export function shadow(x: number, y: number, blur: number, spread: number, color: string): string;
+  /** The 8-based spacing rhythm the design gate accepts, in framework units. */
+  export const SPACING_SCALE: Set<number>;
+  /** Corner radii the design gate accepts; `PILL` is the pill value. */
+  export const RADIUS_SCALE: Set<number>;
+  /** Type sizes the design gate accepts. */
+  export const TYPE_SCALE: Set<number>;
+  /** Fitts floor: the smallest pressable box a finger reliably hits (40). */
+  export const TAP_MINIMUM: number;
+  /** A radius that clamps to half the box: a pill. */
+  export const PILL: number;
+  /** The reading size a control's own label may not fall under (14). */
+  export const LABEL_TEXT: number;
+  /** Elevation presets 0–5 as CSS box-shadow strings. */
+  export const SHADOW_LEVELS: Record<number, string>;
   /**
    * Fluent color instance returned by `color()`. The chained methods mutate this
    * very instance and return it, which is why their type is `this` and not a
@@ -5280,8 +5860,28 @@ declare module 'flet-box' {
   }): string;
   export function animation(name: string | { name: string; duration?: number; timing?: string; delay?: number; iteration?: number | string; direction?: string; fillMode?: string }, duration?: number, timing?: string, iteration?: string): string;
 
-  export function dict(obj?: any): any;
-  export function emptyDict(): any;
+  /** The dictionary class returned by dict(): Python-like key access over a null-prototype store. */
+  export class Dict {
+    constructor(obj?: any);
+    get(key: string, defaultValue?: any): any;
+    set(key: string, value: any): this;
+    has(key: string): boolean;
+    keys(): string[];
+    values(): any[];
+    items(): Array<[string, any]>;
+    clear(): this;
+    copy(): Dict;
+    update(other?: any): this;
+    toObject(): Record<string, any>;
+    toJSON(): Record<string, any>;
+    getNested(path: string, defaultValue?: any): any;
+    setNested(path: string, value: any): this;
+    forEach(callback: (value: any, key: string) => void): void;
+    map(callback: (value: any, key: string) => any): any[];
+    filter(callback: (value: any, key: string) => boolean): Dict;
+  }
+  export function dict(obj?: any): Dict;
+  export function emptyDict(): Dict;
   export function fromJSON(jsonStr: string): any;
   export function fromEntries(entries: [string, any][]): any;
 
@@ -5363,6 +5963,79 @@ declare module 'flet-box' {
   export function toPX(value: number | string): string | undefined;
   export function getBaseFontSize(): number;
 
+  /**
+   * Page metadata a route can declare in its `meta` object. The build writes
+   * the same fields statically into prerendered route pages.
+   */
+  export interface DocumentMeta {
+    /** Document title; also fills og:title and twitter:title. */
+    title?: string;
+    /** Meta description; also fills og:description and twitter:description. */
+    description?: string;
+    /** `<html lang>` value, such as "es-CL". */
+    lang?: string;
+    /** Open Graph locale such as "es_CL" (normalised from "es-CL"). */
+    locale?: string;
+    /** Canonical URL; also fills og:url and twitter:url. */
+    canonical?: string;
+    /** Social image URL; fills og:image and twitter:image. */
+    image?: string;
+  }
+  /**
+   * Updates the current page's title, lang, description and social/canonical
+   * tags at runtime. Any field omitted returns to the value the document had
+   * before the first call, so a route without meta never inherits the previous
+   * screen's title.
+   */
+  export function setDocumentMeta(meta?: DocumentMeta): DocumentMeta;
+
+  /**
+   * True when a URL uses an executable scheme (javascript:, vbscript:, or a
+   * non-image data: URL). Whitespace and control characters are stripped
+   * before the scheme is read.
+   */
+  export function isDangerousUrl(value: unknown): boolean;
+  /**
+   * Sanitizes raw HTML: strips active elements, inline event handlers,
+   * srcdoc and executable URLs (neutralised to "#"), keeping benign markup
+   * and data:image URLs. Use a dedicated sanitizer for rich untrusted HTML.
+   */
+  export function sanitizeHtml(html: unknown): string;
+  /** Sanitizes untrusted HTML and writes it through the framework HTML sink. */
+  export function setSafeHtml(element: Element, html: unknown): string;
+  /**
+   * The framework's single HTML sink. Wraps the string in the "fletbox"
+   * Trusted Types policy when the browser enforces Trusted Types.
+   */
+  export function setHtml(element: Element, html: unknown): void;
+  /** Empties an element without using the innerHTML sink. */
+  export function clearElement(element: Element): void;
+  /** Wraps a framework-built HTML string in the "fletbox" Trusted Types policy. */
+  export function toTrustedHtml(html: unknown): string | { toString(): string };
+  /** The Trusted Types policy name a CSP should allow: "fletbox". */
+  export const TRUSTED_TYPES_POLICY: string;
+
+  /** Baseline Content Security Policy directives for a client-rendered app. */
+  export const DEFAULT_CSP: Readonly<Record<string, readonly string[]>>;
+  export interface CspOptions {
+    /** Directives that replace the default value. */
+    directives?: Record<string, string | string[]>;
+    /** Sources appended to existing directives without duplicates. */
+    extra?: Record<string, string | string[]>;
+    /** Adds 'nonce-…' to script-src and style-src. */
+    nonce?: string;
+    /** Adds require-trusted-types-for 'script' and trusted-types fletbox. */
+    trustedTypes?: boolean;
+    /** Optional report-uri endpoint(s). */
+    reportUri?: string | string[];
+  }
+  /** Builds a CSP directive map from DEFAULT_CSP plus caller changes. */
+  export function recommendedCsp(options?: CspOptions): Record<string, string[]>;
+  /** Serializes a directive map, or passes through a policy string. */
+  export function serializeCsp(policy: Record<string, string | string[]> | string): string;
+  /** Renders the policy as an escaped meta http-equiv tag. */
+  export function cspMetaTag(policy: Record<string, string | string[]> | string): string;
+
   export function capitalize(str: string): string;
   export function capitalizeWords(str: string): string;
   export function lowerCase(str: string): string;
@@ -5402,4 +6075,145 @@ declare module 'flet-box' {
   export const highlightColors: Record<string, string>;
   export function tokenize(code: string): Array<{ type: string; value: string }>;
   export function generateHighlightedHtml(code: string, palette?: Record<string, string>): string;
+
+  // =========================================================================
+  // Devtools: runtime inspector (dev-only, opt-in) and diagnostics
+  // =========================================================================
+  export interface InspectorNode {
+    id: string;
+    name: string;
+    tag: string;
+    depth: number;
+    parentId: string | null;
+    path: string[];
+    size: { width: number; height: number };
+    visible: boolean;
+    text: string;
+    props: Record<string, any>;
+    children?: InspectorNode[];
+  }
+
+  export interface InspectorSnapshot {
+    schema: string;
+    enabled: boolean;
+    generatedAt: string;
+    root: { id: string; name: string; tag: string; size: { width: number; height: number } } | null;
+    counts: { nodes: number; visible: number; byName: Record<string, number> };
+    tree: InspectorNode[];
+    truncated: boolean;
+  }
+
+  export interface InspectorOptions {
+    /** The mounted root; defaults to #root. */
+    root?: HTMLElement;
+    /** Explicit opt-in. The default is false, so production stays inert. */
+    enabled?: boolean;
+  }
+
+  export interface InspectorApi {
+    schema: string;
+    readonly open: boolean;
+    isEnabled(): boolean;
+    snapshot(options?: { includeProps?: boolean; includeText?: boolean; maxNodes?: number }): InspectorSnapshot;
+    inspect(target: string | Element): InspectorNode | { ok: false; error: string; target: string };
+    search(query: string): InspectorNode[];
+    errors(): Array<Record<string, any>>;
+    clearErrors(): { ok: boolean };
+    renderCount(): number;
+    renders(): { count: number; lastAt: number | null; history: number[] };
+    open(): { ok: boolean; open?: boolean; reason?: string; panel?: HTMLElement };
+    close(): { ok: boolean; open: boolean };
+    toggle(): { ok: boolean; open?: boolean; reason?: string };
+    mount(): { ok: boolean; panel?: HTMLElement; reason?: string };
+    unmount(): { ok: boolean; open: boolean };
+    copyJson(): Promise<{ ok: boolean; method?: string; error?: string }>;
+    exportJson(): string;
+    dispose(): void;
+    readonly panel: HTMLElement | null;
+    readonly root: HTMLElement | null;
+  }
+
+  export interface DiagnosticsErrorEntry {
+    id: number;
+    when: string;
+    name: string;
+    message: string;
+    phase: string | null;
+    widgetName: string | null;
+    event: string | null;
+    source: string | null;
+    stack?: string;
+    url?: string;
+    userAgent?: string;
+    breadcrumbs?: Array<Record<string, any>>;
+  }
+
+  export interface DiagnosticsReport {
+    schema: string;
+    ok: boolean;
+    generatedAt: string;
+    framework: { name: string; version: string };
+    runtime: {
+      platform: string;
+      secureContext: boolean;
+      standalone: boolean;
+      language: string;
+      timezone: string;
+      viewport: { width: number; height: number; dpr: number };
+    };
+    capabilities: Record<string, boolean>;
+    performance: {
+      navigation: {
+        startTime: number;
+        duration: number;
+        type: string | null;
+        redirectCount: number;
+        domContentLoaded: number;
+        load: number;
+      } | null;
+      paint: Array<{ name: string; startTime: number }>;
+      longTasks: { count: number; totalDuration: number; entries: Array<{ startTime: number; duration: number }> };
+    } | null;
+    errors: {
+      count: number;
+      first: DiagnosticsErrorEntry | null;
+      last: DiagnosticsErrorEntry | null;
+      recent: DiagnosticsErrorEntry[];
+      health: string;
+    };
+    health: string;
+    warnings: string[];
+    reason?: string;
+  }
+
+  export interface DiagnosticsOptions {
+    /** Include stack/url/user agent/breadcrumbs. Default false. */
+    includeContext?: boolean;
+    /** Redact bearer tokens and key/value secrets. Default true. */
+    redact?: boolean;
+    /** Include the performance section. Default true. */
+    includePerformance?: boolean;
+  }
+
+  export interface DiagnosticsTransportResult {
+    ok: boolean;
+    method?: string;
+    filename?: string;
+    bytes?: number;
+    error?: string;
+    reason?: string;
+  }
+
+  export const INSPECTOR_SCHEMA: string;
+  export const DIAGNOSTICS_SCHEMA: string;
+  export function createInspector(options?: InspectorOptions): InspectorApi;
+  export function getDiagnostics(options?: DiagnosticsOptions): DiagnosticsReport;
+  export function diagnosticsJson(options?: DiagnosticsOptions, space?: number): string;
+  export function downloadDiagnostics(
+    options?: DiagnosticsOptions,
+    filename?: string,
+  ): DiagnosticsTransportResult;
+  export function copyDiagnostics(
+    options?: DiagnosticsOptions,
+  ): Promise<DiagnosticsTransportResult>;
 }

@@ -36,7 +36,7 @@ const normalize = (item) => {
  * @param {Array<string|{ value: any, label?: string, disabled?: boolean }>} [props.items=[]]
  * @param {string[]} [props.value=[]] - Chosen values.
  * @param {(values: string[]) => void} [props.onChange] - Called with the whole list after a toggle.
- * @param {string} [props.placeholder="Selecciona…"]
+ * @param {string} [props.placeholder="Select…"]
  * @param {string} [props.label]
  * @param {string} [props.ariaLabel] - Accessible name when there is no label.
  * @param {number} [props.maxSelected] - Ceiling: further options are ignored.
@@ -49,7 +49,7 @@ export const MultiSelect = (props = {}) => {
     items = [],
     value = [],
     onChange,
-    placeholder = "Selecciona…",
+    placeholder = "Select…",
     label,
     ariaLabel,
     maxSelected,
@@ -165,7 +165,7 @@ export const MultiSelect = (props = {}) => {
   };
 
   const paintChips = () => {
-    chipsRow.innerHTML = "";
+    chipsRow.replaceChildren();
     for (const option of choices) {
       if (!current.has(option.value)) continue;
       chipsRow.appendChild(
@@ -205,7 +205,7 @@ export const MultiSelect = (props = {}) => {
   };
 
   const renderOptions = () => {
-    panel.innerHTML = "";
+    panel.replaceChildren();
     optionEls = choices.map((option, index) => {
       const labelText = Text({ text: option.label, size: 16, color: colors.text });
       labelText.setAttribute("data-label", "1");
@@ -266,7 +266,7 @@ export const MultiSelect = (props = {}) => {
     if (!isOpen) return;
     isOpen = false;
     active = -1;
-    panel.innerHTML = "";
+    panel.replaceChildren();
     optionEls = [];
     panel.style.display = "none";
     field.setAttribute("aria-expanded", "false");

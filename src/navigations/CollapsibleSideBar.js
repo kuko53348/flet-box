@@ -152,6 +152,30 @@ export const CollapsibleSideBar = ({
     // it (and its focus) out of the tab order while collapsed. Content that
     // stays visible (an icon rail) stays reachable too.
     contentWrapper.inert = !visible;
+
+    // A NavigationRail used as content compacts itself while the sidebar is a
+    // rail (icons only, footer hidden) and comes back when expanded, so its
+    // own header/footer never clip at 70px.
+    const navigationRail = contentWrapper.querySelector("[data-fb-navigation-rail]");
+    if (navigationRail && typeof navigationRail.update === "function") {
+      if (isRail) {
+        if (navigationRail._fbCollapsiblePrevExtended === undefined) {
+          navigationRail._fbCollapsiblePrevExtended =
+            navigationRail.getAttribute("data-fb-extended") === "true";
+        }
+        if (navigationRail._fbCollapsiblePrevExtended) {
+          navigationRail.update({ extended: false });
+        }
+      } else {
+        if (navigationRail._fbCollapsiblePrevExtended === true) {
+          navigationRail.update({ extended: true });
+        }
+        navigationRail._fbCollapsiblePrevExtended = undefined;
+      }
+      const railFooter = navigationRail.querySelector("[data-fb-rail-footer]");
+      if (railFooter) railFooter.style.display = isRail ? "none" : "";
+    }
+
     paintRail(level);
   };
 

@@ -27,6 +27,8 @@ const chart = CircularChart({
 | --- | --- | --- |
 | `data` | `CircularChartSlice[]` | Array of values or `{ label, value }` slices. |
 | `size` | `number` | Overall size preset or pixel value, depending on the widget. |
+| `maxSize` | `number` | Fluid mode only: maximum diameter in framework units (default 320), centered in its column. |
+| `showLegend` | `boolean` | Renders the slice list (dot + label · share) under the chart. Defaults to false. |
 | `strokeWidth` | `number` | Thickness of the circular stroke. |
 | `innerRadius` | `number` | Radius of the empty center of a donut. |
 | `rounded` | `boolean` | The `rounded` value for the widget. |
@@ -346,6 +348,13 @@ Every widget also accepts these shared props — see [common props](COMMON_PROPS
 | `css` | `Record<string, string \| number>` | The `css` value for the widget. |
 | `animate` | `number \| string` | The `animate` value for the widget. |
 | `animateCurve` | `string` | The `animateCurve` value for the widget. |
+| `animateOpacity` | `number \| { duration?: number; curve?: string } \| null` | Opacity of the animate. |
+| `animateScale` | `number \| { duration?: number; curve?: string } \| null` | The `animateScale` value for the widget. |
+| `animateRotation` | `number \| { duration?: number; curve?: string } \| null` | The `animateRotation` value for the widget. |
+| `animateOffset` | `number \| { duration?: number; curve?: string } \| null` | Offset for the animate. |
+| `animatePosition` | `number \| { duration?: number; curve?: string } \| null` | Position of the animate. |
+| `animateSize` | `number \| { duration?: number; curve?: string } \| null` | Size of the animate. |
+| `onResize` | `(size: { width: number; height: number }) => void` | Event handler for the `onResize` event. |
 | `ref` | `(widget: Widget) => void` | Callback that receives the underlying DOM node. |
 | `disableTransform` | `boolean` | Disables hover and transform feedback on an interactive widget. |
 | `pressEffect` | `boolean` | Enables the press shrink feedback. Off by default; set true to scale the widget while it is pressed. |
@@ -458,6 +467,8 @@ const chart = CircularChart({
 - Each slice is { value, label, color }; omit color to take colors from defaultColors in order.
 - Set innerRadius for a donut, or widen strokeWidth relative to size to make a ring.
 - semiCircle: "top" renders a half gauge and adjusts the canvas aspect to match.
+- Fluid charts (no size) fill their column up to maxSize (320 by default) and stay centered, so the same chart fits a 320px phone and a desktop card.
+- showLegend: true renders the slice list (dot + label · share) under the chart and updates with data.
 
 ## Accessibility
 

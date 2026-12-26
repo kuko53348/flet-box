@@ -329,6 +329,59 @@ Keep the service worker in the same scheme: derive its prefix from
 the precache and the offline navigation fallback miss every file under a
 subpath.
 
+## Lazy routes
+
+A lazy route is declared with `lazyRoute(loader, options?)`. The loader is
+called only the first time the route is visited; its resolved default export
+(or value) is cached, so revisiting the route does not load the module again:
+
+```javascript
+import { lazyRoute } from "flet-box";
+
+const routes = {
+  "/": HomeScreen,
+  "/reports": lazyRoute(() => import("./screens/Reports.js"), {
+    transition: "fade",
+    keepAlive: true,
+  }),
+};
+```
+
+While the module is loading, the scaffold paints an accessible loading status
+(`role="status"`) and keeps the shell chrome on the new route. If the loader
+rejects, the failure is recorded in the error journal and the body shows an
+alert with the reason; navigating again retries. If the user leaves before the
+load resolves, the late result is discarded instead of overwriting the route
+they are on. A nested layout wraps a lazy child with its usual layout chain.
+
+In an OTA bundle the loader becomes part of the same single `www/` build:
+esbuild inlines the dynamic import when code splitting is off, so lazy routes
+reduce startup work and parse cost without changing the bundle layout. Use
+`flet-box/widgets`, `flet-box/tools`, `flet-box/navigations` and the other
+subpath entries when only one layer of the framework is needed.
+
+## Route metadata
+
+A route config can carry `meta` (`title`, `description`, `lang`, `locale`,
+`canonical`, `image`). When the route is current, the shell applies it with
+`setDocumentMeta()`, and a route without it restores the boot baseline so the
+previous screen's title never leaks into the next page. The same helper is
+available directly outside the router:
+
+```javascript
+import { setDocumentMeta } from "flet-box";
+
+setDocumentMeta({
+  title: "Pricing",
+  description: "Plans and pricing",
+  lang: "es-CL",
+  locale: "es_CL",
+});
+```
+
+Static metadata in the shell and per-route prerendered pages for crawlers are
+covered in [SEO and prerendered public routes](seo.md).
+
 ## Unknown routes
 
 If the initial URL is not found, the router redirects to the first configured route. You can also define a `*` or `/404` route for navigation attempts that do not exist.

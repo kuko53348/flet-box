@@ -7,6 +7,7 @@ import { WidgetFactory } from "../widget-factory/index.js";
 import { colors } from "../utils/themes.js";
 import { toREM } from "../utils/units.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
+import { TextSpan } from "./TextSpan.js";
 
 const styleMap = {
   bold: "strong",
@@ -132,6 +133,11 @@ export const Text = (props = {}) => {
   });
 
   const baseElement = element;
+  const hasSpans = Array.isArray(props.spans) && props.spans.length > 0;
+  if (hasSpans) {
+    baseElement.textContent = "";
+    for (const span of props.spans) baseElement.appendChild(TextSpan(span));
+  }
   // The iOS/Android long-press callout ("Copy / Share / Search") follows the
   // same press as userSelect:none above; suppress it on the text itself.
   // Applied directly as well as via cssStyles: the prop pipeline drops the
@@ -142,7 +148,7 @@ export const Text = (props = {}) => {
   baseElement.style.userSelect = props.userSelect ?? "none";
   const orderedStyles = [...safeStyles].reverse();
   if (italicOn && !safeStyles.includes("italic")) orderedStyles.unshift("italic");
-  for (const style of orderedStyles) {
+  if (!hasSpans) for (const style of orderedStyles) {
     const tag = styleMap[style];
     if (tag && style !== "underline" && style !== "strikethrough") {
       const wrapper = WidgetFactory({
@@ -189,9 +195,19 @@ export const Text = (props = {}) => {
     element,
     [
       "text", "value", "children", "size", "fontSize", "color", "weight", "backgroundColor",
-      "align", "verticalAlign", "styles", "italic", "type",
+      "align", "verticalAlign", "styles", "italic", "type", "spans",
     ],
     (next) => {
+      // Rich text: replace the plain text with the span list when it changes.
+      if ("spans" in next) {
+        baseElement.textContent = "";
+        if (Array.isArray(next.spans)) {
+          for (const span of next.spans) baseElement.appendChild(TextSpan(span));
+        } else if (next.spans != null) {
+          baseElement.textContent = String(next.spans);
+        }
+        if (baseElement._originalProps) baseElement._originalProps.spans = next.spans;
+      }
       // Presence, not ?? chaining: update({text: null}) clears the text
       // instead of falling through to the construction value.
       if ("text" in next || "value" in next || "children" in next) {

@@ -249,11 +249,17 @@ export const MyGallery = ({ items = generateImages(), onPress }) => {
     # exports for real, so `npm test` fails if the API changes.
     # =========================================================================
 
-    'createModule.state': '''import { useState, useWatchState, createStore, debounce, throttle, onAfterRender, Column, Text, Button } from 'flet-box';
+    'createModule.state': '''import { useState, useWatchState, computed, clearComputed, createStore, debounce, throttle, onAfterRender, Column, Text, Button } from 'flet-box';
 
 // useState() saves the key in RamStore, so it survives re-renders.
 const [count, setCount, onCount] = useState('counter', 0);
 const label = Text({ text: '0' });
+
+// computed() derives a value from state and patches only the widgets bound to it.
+const doubled = computed('counter-doubled', () => count.valueOf() * 2);
+const doubleLabel = Text({ text: doubled });
+// clearComputed() releases its subscriptions when the feature is torn down.
+clearComputed('counter-doubled');
 
 // Pasando el widget y el nombre del prop, el label se actualiza solo.
 useState('counter', 0, label, 'text');
@@ -280,12 +286,21 @@ export const Counter = () => Column({
     children: [label, Button({ text: '+1', onPress: () => setCount(count + 1) })]
 });''',
 
-    'createModule.router': '''import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe } from 'flet-box';
+    'createModule.router': '''import { initRouter, createRouter, shellNav, AppShell, goTo, goBack, canGoBack, buildUrl, useParams, useQueryParams, useRouteState, beforeEach, getCurrentPath, getBasePath, subscribe, lazyRoute, setDocumentMeta, Text } from 'flet-box';
+
+const ReportsScreen = () => Text({ text: 'Reportes' });
 
 const routes = {
     '/': HomeScreen,
-    '/users/:id': UserScreen
+    '/users/:id': UserScreen,
+    // La ruta lazy carga su modulo recien al visitarla y lo cachea.
+    '/reports': lazyRoute(() => Promise.resolve({ default: ReportsScreen }), {
+        meta: { title: 'Reportes', description: 'Informe mensual' }
+    })
 };
+
+// El titulo, idioma y tags sociales de la pagina actual; sin campo vuelve al inicio.
+setDocumentMeta({ title: 'Reportes', lang: 'es-CL', locale: 'es-CL' });
 
 // `base` fija el prefijo de despliegue cuando la app se sirve desde un subpath.
 initRouter(routes, window.location.pathname, { base: '/my-app' });
@@ -517,7 +532,7 @@ const stop = vision.watch(camera.getVideo(), {
 
 // Later:
 stop();''',
-    'createModule.web': '''import { share, speak, stopSpeaking, getLocation, notify } from 'flet-box';
+    'createModule.web': '''import { share, speak, stopSpeaking, getLocation, notify, onNotificationAction } from 'flet-box';
 
 export const sendInvite = () => share({
     title: 'FletBox',
@@ -528,6 +543,21 @@ export const sendInvite = () => share({
 export const announce = (message, lang = 'en-US') => speak(message, { rate: 1, lang });
 export const hush = () => stopSpeaking();
 export const ping = (message) => notify('FletBox', { body: message });
+
+// Actions and payload: native LocalNotifications on Capacitor, an in-app action
+// banner on the web, because the browser Notification API has no action buttons.
+const stopActions = onNotificationAction((event) => console.log(event.actionId, event.payload));
+export const remindTask = () => notify('Review pull request #42', {
+    id: 2,
+    body: 'Due today. Mark it done from here.',
+    payload: 'task:42',
+    actions: [
+        { id: 'snooze', title: 'Snooze' },
+        { id: 'done', title: 'Mark done' }
+    ],
+    channel: { id: 'tasks', name: 'Tasks', importance: 4 },
+    onAction: (event) => console.log('action', event.actionId, event.payload)
+});
 
 export const whereAmI = async () => {
     const position = await getLocation({ enableHighAccuracy: true, timeout: 8000 });
@@ -667,6 +697,18 @@ export const AdRow = () => Column({
     children: [Text({ text: 'Sponsored' }), WebUnit(), Banner()]
 });''',
 
+    'createModule.designTokens': '''import { SPACING_SCALE, RADIUS_SCALE, TYPE_SCALE, TAP_MINIMUM, PILL, LABEL_TEXT, SHADOW_LEVELS, Dict } from 'flet-box';
+
+// The same design scales `flet-box check-ui` enforces: use them instead of
+// inventing a number, and the screen stays on the scale by construction.
+const allowedSpacing = SPACING_SCALE.has(16);
+const allowedRadius = RADIUS_SCALE.has(16);
+const allowedType = TYPE_SCALE.has(14);
+const tapFloor = TAP_MINIMUM;
+const pill = PILL;
+const labelFloor = LABEL_TEXT;
+const raised = SHADOW_LEVELS[2];
+const typed = new Dict({ allowedSpacing, allowedRadius, allowedType, tapFloor, pill, labelFloor, raised });''',
     'createModule.dataTools': '''import { createList, mapList, dict, unique, chunk, sort, shuffle, memo, random } from 'flet-box';
 
 export const users = createList({
@@ -687,4 +729,38 @@ export const index = dict({ total: users.length, active: users.filter((u) => u.a
 
 const square = memo((n) => n * n);
 export const expensive = () => square(12);''',
+    'createModule.security': '''import { isDangerousUrl, sanitizeHtml, setSafeHtml, setHtml, clearElement, toTrustedHtml, TRUSTED_TYPES_POLICY, DEFAULT_CSP, recommendedCsp, serializeCsp, cspMetaTag } from 'flet-box';
+
+// The one HTML sink: framework-built markup goes through setHtml, untrusted
+// markup goes through sanitizeHtml / setSafeHtml first.
+const host = document.createElement('div');
+setHtml(host, '<b>Trusted</b>');
+const clean = sanitizeHtml('<img src="x" onerror="alert(1)"><i>ok</i>');
+setSafeHtml(host, clean);
+clearElement(host);
+
+// URL policy, Trusted Types policy name and CSP helper.
+const safeLink = !isDangerousUrl('https://example.com');
+const trusted = toTrustedHtml('<u>text</u>');
+const policy = recommendedCsp({ trustedTypes: true, nonce: 'abc123' });
+const header = serializeCsp(policy);
+const meta = cspMetaTag(policy);
+console.log(TRUSTED_TYPES_POLICY, DEFAULT_CSP['default-src'], safeLink, trusted, header, meta);''',
+
+    'createModule.devtools': '''import { createInspector, INSPECTOR_SCHEMA, getDiagnostics, diagnosticsJson, downloadDiagnostics, copyDiagnostics, DIAGNOSTICS_SCHEMA } from 'flet-box';
+
+// Dev only: the inspector is inert until explicitly enabled.
+const inspector = createInspector({ enabled: true });
+const snapshot = inspector.snapshot();
+console.log(INSPECTOR_SCHEMA, snapshot.counts, snapshot.tree.map((n) => n.name));
+inspector.open();
+// Search the tree, click a row, then use Refresh / Copy JSON / Close.
+inspector.close();
+
+// Production-safe report: no app state, no stacks, secrets redacted.
+const report = getDiagnostics();
+console.log(DIAGNOSTICS_SCHEMA, report.health, report.errors.count);
+console.log(diagnosticsJson().length);
+downloadDiagnostics();
+copyDiagnostics();''',
 }

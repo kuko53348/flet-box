@@ -45,7 +45,11 @@ import { startStaticServer } from "./lib/staticServer.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 const baselinePath = path.join(root, "scripts", "visual-baseline.json");
-const GALLERY = "/tests/visual.html";
+const PAGES = {
+  gallery: "/tests/visual.html",
+  surfaces: "/tests/visual-surfaces.html",
+};
+const PAGE_NAMES = Object.keys(PAGES);
 
 /** How far a height may drift before it is a regression, in CSS pixels. */
 const HEIGHT_TOLERANCE = 2;
@@ -354,15 +358,18 @@ try {
   );
 
   const measured = {};
-  for (const theme of THEMES) {
-    measured[theme] = await readFingerprint(
-      devtools,
-      sessionId,
-      `http://127.0.0.1:${port}${GALLERY}?theme=${theme}`,
-      pageErrors,
-    );
-    const count = Object.keys(measured[theme].items).length;
-    console.log(`  ${theme}: ${count} widgets measured`);
+  for (const pageName of PAGE_NAMES) {
+    measured[pageName] = {};
+    for (const theme of THEMES) {
+      measured[pageName][theme] = await readFingerprint(
+        devtools,
+        sessionId,
+        `http://127.0.0.1:${port}${PAGES[pageName]}?theme=${theme}`,
+        pageErrors,
+      );
+      const count = Object.keys(measured[pageName][theme].items).length;
+      console.log(`  ${pageName} ${theme}: ${count} widgets measured`);
+    }
   }
 
   if (listAll) {
@@ -370,10 +377,24 @@ try {
   }
 
   if (writeBaseline) {
-    const next = {};
-    for (const theme of THEMES) next[theme] = measured[theme].items;
+    const next = {
+      light: measured.gallery.light.items,
+      dark: measured.gallery.dark.items,
+      surfaces: {
+        light: measured.surfaces.light.items,
+        dark: measured.surfaces.dark.items,
+      },
+    };
     writeFileSync(baselinePath, JSON.stringify(next, null, 2) + "\n", "utf8");
-    const total = Object.values(next).reduce((n, items) => n + Object.keys(items).length, 0);
+    const total = PAGE_NAMES.reduce(
+      (n, pageName) =>
+        n +
+        THEMES.reduce(
+          (m, theme) => m + Object.keys(measured[pageName][theme].items).length,
+          0,
+        ),
+      0,
+    );
     console.log(`\nvisual-baseline.json escrito: ${total} widgets en ${THEMES.length} temas.`);
     process.exit(0);
   }
@@ -390,33 +411,47 @@ try {
     ? JSON.parse(readFileSync(baselinePath, "utf8"))
     : {};
 
-  await check("the gallery looks the same as the baseline", () => {
+  const differencesFor = (pageName, expectedThemes) => {
     const differences = [];
     for (const theme of THEMES) {
-      const current = measured[theme].items;
-      const expected = baseline[theme] || {};
+      const current = measured[pageName][theme].items;
+      const expected = expectedThemes?.[theme] || {};
       for (const name of Object.keys(current)) {
         for (const line of diffWidget(current[name], expected[name])) {
-          differences.push(`${theme}/${name} ${line}`);
+          differences.push(`${pageName}/${theme}/${name} ${line}`);
         }
       }
       for (const name of Object.keys(expected)) {
-        if (!current[name]) differences.push(`${theme}/${name} the widget is missing`);
+        if (!current[name]) differences.push(`${pageName}/${theme}/${name} the widget is missing`);
       }
     }
+    return differences;
+  };
+
+  const assertNoDifferences = (label, differences) => {
     if (!differences.length) return;
     const lines = [
-      `${differences.length} visual difference(s):`,
+      `${label}: ${differences.length} visual difference(s):`,
       ...differences.slice(0, 40).map((d) => `  · ${d}`),
       "  if the change is intended: node scripts/check-visual.mjs --write-baseline",
     ];
     throw new Error(lines.join("\n"));
+  };
+
+  await check("the gallery looks the same as the baseline", () => {
+    assertNoDifferences("gallery", differencesFor("gallery", baseline));
   });
 
-  await check("both themes were measured", () => {
-    for (const theme of THEMES) {
-      const count = Object.keys(measured[theme].items).length;
-      if (!count) throw new Error(`the ${theme} theme measured nothing`);
+  await check("the extra surfaces look the same as the baseline", () => {
+    assertNoDifferences("surfaces", differencesFor("surfaces", baseline.surfaces));
+  });
+
+  await check("both themes were measured on both pages", () => {
+    for (const pageName of PAGE_NAMES) {
+      for (const theme of THEMES) {
+        const count = Object.keys(measured[pageName][theme].items).length;
+        if (!count) throw new Error(`${pageName}/${theme} measured nothing`);
+      }
     }
   });
 

@@ -236,6 +236,19 @@ The AAB is the usual format for Google Play. Release artifacts must be signed wi
 
 Minification reduces the web payload inside the native application. It does not replace Android or iOS signing, secure storage, transport security, or native permission review.
 
+## Package exports and tree shaking
+
+The package exposes its main entry and explicit subpath entries —
+`flet-box/widgets`, `flet-box/tools`, `flet-box/navigations`,
+`flet-box/widget-factory`, `flet-box/utils`, `flet-box/animations`,
+`flet-box/services` and `flet-box/core` — so a consumer can import only the
+layer it uses. `package.json` also declares an explicit `sideEffects` list
+for the modules with import-time effects (theme bootstrap, preferences, the
+PWA install listener, dimensions, drawer route sync and the prop registry).
+Bundlers can therefore tree-shake unused exports without guessing, while
+still keeping the framework's boot side effects. `node scripts/check-package-exports.mjs`
+is the gate that keeps every subpath target and effect entry real.
+
 ## Production checklist
 
 - Run `npm run build` from a clean state.

@@ -10,9 +10,11 @@ import { getPropDefinition, PROP_MAP } from "./translateProps.js";
 import { warnDeprecatedProps } from "./deprecations.js";
 import { isBreakpointValue, onBreakpointChange } from "../tools/breakpoints.js";
 import { stackPosition } from "./stackPosition.js";
+import { watchResize } from "../utils/resizeWatcher.js";
+import { guardHandler } from "../utils/errorBoundary.js";
 import { addChildren, takePropChildren } from "./addChildren.js";
 import { isReactive, reactiveKeyOf, resolveReactive } from "./reactiveValue.js";
-import { registerWidget } from "../tools/useState.js";
+import { registerWidget, releaseWidgetBinding } from "../tools/useState.js";
 import {
   FAILURE_ATTR,
   clearFailure,
@@ -20,6 +22,7 @@ import {
   renderFailure,
   reportFailure,
 } from "../utils/errorBoundary.js";
+import { applyImplicitAnimations } from "../animations/implicit.js";
 
 /**
  * Style props whose paint depends on another prop (the bgBlur special moves
@@ -147,9 +150,15 @@ const watchResponsiveProps = (widget) => {
   const props = widget._originalProps || {};
   const adaptiveOn = props.adaptive !== false;
   // Any routed prop can carry a breakpoint map, not only styles.
-  const responsive =
-    adaptiveOn &&
-    Object.keys(props).some((key) => key !== "adaptive" && isBreakpointValue(props[key]));
+  let responsive = false;
+  if (adaptiveOn) {
+    for (const key in props) {
+      if (key !== "adaptive" && isBreakpointValue(props[key])) {
+        responsive = true;
+        break;
+      }
+    }
+  }
   if (responsive && !widget._fbResponsiveStop) {
     widget._fbResponsiveStop = onBreakpointChange(() => widget.update({}));
     if (!widget._fbResponsiveUnmount) {
@@ -168,10 +177,97 @@ const watchResponsiveProps = (widget) => {
   }
 };
 
-const bindReactiveProps = (widget, props) => {
-  for (const [prop, value] of Object.entries(props || {})) {
+const watchElementResize = (widget, props) => {
+  const callback = props && typeof props.onResize === "function" ? props.onResize : null;
+  if (callback) {
+    widget._fbResizeCallback = guardHandler(callback, {
+      widgetName: widget._widgetName,
+      event: "resize",
+    });
+    if (!widget._fbResizeStop) {
+      widget._fbResizeStop = watchResize(widget, (entry) => {
+        const box = entry && entry.contentRect;
+        if (!box || !widget._fbResizeCallback) return;
+        widget._fbResizeCallback({ width: box.width, height: box.height });
+      });
+      widget.onUnmount(() => {
+        if (widget._fbResizeStop) {
+          widget._fbResizeStop();
+          widget._fbResizeStop = null;
+        }
+        widget._fbResizeCallback = null;
+      });
+    }
+  } else if (widget._fbResizeStop) {
+    widget._fbResizeStop();
+    widget._fbResizeStop = null;
+    widget._fbResizeCallback = null;
+  }
+};
+
+/**
+ * Releases the generic live subscription of one prop (i18n live values and
+ * other `_subscribe` reactives). Idempotent.
+ *
+ * @param {HTMLElement} widget
+ * @param {string} prop
+ * @returns {void}
+ */
+const releaseLiveBinding = (widget, prop) => {
+  const stops = widget._fbLiveStops;
+  if (!stops) return;
+  const entry = stops.get(prop);
+  if (!entry) return;
+  try {
+    entry.stop();
+  } catch {
+    // A listener that already detached is fine; the binding is leaving.
+  }
+  stops.delete(prop);
+};
+
+const bindReactiveProps = (widget, props, keepBindings = null) => {
+  if (!props) return;
+  for (const prop in props) {
+    if (!Object.prototype.hasOwnProperty.call(props, prop)) continue;
+    const value = props[prop];
     const key = reactiveKeyOf(value);
-    if (key) registerWidget(key, widget, prop);
+    if (key) {
+      releaseLiveBinding(widget, prop);
+      registerWidget(key, widget, prop);
+      continue;
+    }
+    // A generic live value (an i18n translation, a derived value) carries its
+    // own subscription: the widget patches just that prop when it notifies.
+    if (isReactive(value) && typeof value._subscribe === "function") {
+      releaseWidgetBinding(widget, prop);
+      const stops = widget._fbLiveStops || (widget._fbLiveStops = new Map());
+      const existing = stops.get(prop);
+      if (existing && existing.value === value) continue;
+      if (existing) releaseLiveBinding(widget, prop);
+      const stop = value._subscribe(() => {
+        if (widget._updateDepth) return;
+        widget.update(
+          { [prop]: resolveReactive(value) },
+          { keepBindings: new Set([prop]) },
+        );
+      });
+      stops.set(prop, { value, stop });
+      if (!widget._fbLiveUnmount) {
+        widget._fbLiveUnmount = true;
+        widget.onUnmount(() => {
+          for (const name of [...stops.keys()]) releaseLiveBinding(widget, name);
+        });
+      }
+      continue;
+    }
+    // A state-driven update arrives as the resolved plain value; it is not the
+    // app saying "stop being reactive", so keep that key's binding alive.
+    if (keepBindings && keepBindings.has(prop)) continue;
+    // A prop that stopped being reactive (updated to a plain value) must
+    // release its old key, or that key keeps patching the widget later.
+    releaseWidgetBinding(widget, prop);
+    releaseLiveBinding(widget, prop);
   }
 };
 
@@ -296,6 +392,7 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
     widget._appliedProps = { ...finalProps };
     bindReactiveProps(widget, finalProps);
     stackPosition(widget, finalProps);
+    watchElementResize(widget, finalProps);
 
     if (finalProps.child !== undefined) {
       addChildren(widget, finalProps.child);
@@ -329,9 +426,11 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
    * the constructor).
    *
    * @param {Object} [newProps={}] - Partial or full prop set to apply.
+   * @param {Object} [options] - Internal: `keepBindings` (a Set of props) for a
+   *   resolved value pushed by a reactive binding, so the binding survives.
    * @returns {HTMLElement} The widget itself (for chaining).
    */
-  widget.update = (newProps = {}) => {
+  widget.update = (newProps = {}, options = null) => {
     if (updateDepth >= MAX_UPDATE_DEPTH) {
       console.warn("⚠️ [WidgetFactory] Max update depth reached, skipping");
       return widget;
@@ -392,9 +491,9 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       // explicit null removes the prop (styles/attributes cleared below);
       // child/children keep their own path.
       const merged = { ...widget._originalProps };
-      for (const key of Object.keys(normalized)) delete merged[key];
+      for (const key of incomingKeys) delete merged[key];
       const removedKeys = [];
-      for (const key of Object.keys(normalized)) {
+      for (const key of incomingKeys) {
         if (normalized[key] === null && key !== "child" && key !== "children") {
           removedKeys.push(key);
         } else {
@@ -402,6 +501,10 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
         }
       }
       widget._originalProps = merged;
+      // Implicit animateOpacity/animateScale: start before the new
+      // styles land, then the normal apply writes the target and the rAF
+      // loop takes over with the interpolation.
+      applyImplicitAnimations(widget, widget._appliedProps, merged);
 
       // Fast path: a patch made only of plain style props owns nothing else,
       // so processing just those keys is the same paint without rewriting
@@ -428,8 +531,13 @@ export function WidgetFactory(tag, customProps = {}, childrenArg) {
       for (const key of removedKeys) delete widget._appliedProps[key];
       // Only the incoming keys can introduce a new binding; the ones present at
       // construction were registered then.
-      bindReactiveProps(widget, normalized);
+      bindReactiveProps(
+        widget,
+        normalized,
+        options && options.keepBindings instanceof Set ? options.keepBindings : null,
+      );
       stackPosition(widget, merged);
+      watchElementResize(widget, merged);
 
       if (hasChild || hasChildren) {
         // The old content comes out first, but it is kept: if attaching the new
