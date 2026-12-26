@@ -103,6 +103,12 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - CLI: `flet-box transpile main.py --from flet-py` (auto-detected for `.py`).
   - Evidence: red first (`ERR_MODULE_NOT_FOUND` in `scripts/check-flet-source-contract.mjs`) → green; emitted code passes `flet-box check-api`; guard wired into `npm test`.
 
+### Batch 418 — Kotlin/SwiftUI source adapters + APK extraction flow
+- [x] Static Kotlin/Compose adapter: `bin/utils/parseKotlinSource.mjs` (`--from kotlin-compose`, `.kt/.kts`) → IR FletBox vía `toIr(..., "kotlin")`; handlers/lambdas/bindings como `NOTE: TODO`. Guard `scripts/check-kotlin-source-contract.mjs` (rojo primero) verde; salida pasa `check-api`.
+- [x] Static SwiftUI adapter: `bin/utils/parseSwiftSource.mjs` (`--from swiftui`, `.swift`) → IR FletBox vía `toIr(..., "swift")`; handlers/bindings `$x` como `NOTE: TODO`. Guard `scripts/check-swift-source-contract.mjs` (rojo primero) verde; salida pasa `check-api`.
+- [x] APK/binario (alcance aceptado: extracción externa + UI declarativa): guard ejecutable `scripts/check-apk-extraction-contract.mjs` con fixture IR extraída + CLI transpile + `check-api`; lo no mapeado queda como TODO explícito.
+  - Evidence: guards rojo primero (ERR_MODULE_NOT_FOUND) → verdes; `npm test` EXIT 0 (stash limpio); browser `1549 OK · 0 fallos`.
+
 ### Batch 417 — Flutter/Dart source adapter
 - [x] Static Flutter/Dart source adapter: `bin/utils/parseFlutterSource.mjs` parses `Widget(...)` constructors (child/children, literals, Text, InputDecoration hint, named handlers) into the FletBox IR via `toIr(..., "flutter")`; Dart handlers/unsupported expressions become `NOTE: TODO`.
   - CLI: `flet-box transpile screen.dart --from flutter-dart` (auto-detected for `.dart`).
