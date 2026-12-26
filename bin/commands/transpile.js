@@ -12,14 +12,15 @@
 import fs from "node:fs";
 import { transpileUi } from "../utils/transpileFletBox.mjs";
 import { parseFletSource } from "../utils/parseFletSource.mjs";
+import { parseReactSource } from "../utils/parseReactSource.mjs";
 import { c } from "../utils/colors.js";
 
 const USAGE = [
-  "Usage: flet-box transpile <file.json | file.py>",
+  "Usage: flet-box transpile <file.json | file.py | file.jsx>",
   "",
   "Options:",
   "  --out <file.js>   Write the transpiled code to a file instead of stdout",
-  "  --from <origin>   Source origin: flet | flet-py | flutter | react | kotlin | swift",
+  "  --from <origin>   Source origin: flet | flet-py | react-jsx | flutter | react | kotlin | swift",
   "  --map <file.json> Extra widget mapping entries for that origin",
   "  --help            This page",
 ].join("\n");
@@ -44,8 +45,9 @@ export const transpile = async (args = []) => {
     return { exitCode: 1 };
   }
   const pythonSource = from === "flet-py" || (input.endsWith(".py") && (!from || from === "flet"));
+  const reactSource = from === "react-jsx" || /\.(jsx|tsx)$/.test(input);
   let definition;
-  if (pythonSource) {
+  if (pythonSource || reactSource) {
     try {
       definition = fs.readFileSync(input, "utf8");
     } catch (error) {
@@ -73,6 +75,10 @@ export const transpile = async (args = []) => {
   try {
     if (pythonSource) {
       const parsed = parseFletSource(definition);
+      code = transpileUi(parsed.ir, { map: extraMap });
+      for (const note of parsed.notes) console.error(c("yellow", "NOTE: " + note));
+    } else if (reactSource) {
+      const parsed = parseReactSource(definition);
       code = transpileUi(parsed.ir, { map: extraMap });
       for (const note of parsed.notes) console.error(c("yellow", "NOTE: " + note));
     } else {

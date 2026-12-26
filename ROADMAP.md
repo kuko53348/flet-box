@@ -103,4 +103,9 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - CLI: `flet-box transpile main.py --from flet-py` (auto-detected for `.py`).
   - Evidence: red first (`ERR_MODULE_NOT_FOUND` in `scripts/check-flet-source-contract.mjs`) → green; emitted code passes `flet-box check-api`; guard wired into `npm test`.
 
+### Batch 416 — React/JSX source adapter
+- [x] Static React/JSX source adapter: `bin/utils/parseReactSource.mjs` parses a JSX subset (tags, string/literal props, text children, fragments, named handlers) into the FletBox IR via `toIr(..., "react")`; JS handlers/unsupported expressions become `NOTE: TODO`, never invented JS.
+  - CLI: `flet-box transpile App.jsx --from react-jsx` (auto-detected for `.jsx/.tsx`).
+  - Evidence: red first (`ERR_MODULE_NOT_FOUND` in `scripts/check-react-source-contract.mjs`) → green; emitted code passes `flet-box check-api`; guard wired into `npm test`.
+
 Status legend: [ ] pending · [~] in progress · [x] done (guard + suite evidence in commit).

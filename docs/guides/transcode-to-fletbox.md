@@ -2,7 +2,8 @@
 
 Status: **implementado para árboles JSON declarativos de cinco orígenes**
 (Flet, Flutter, React/React Native, Kotlin/Compose, Swift/SwiftUI) **y para
-código fuente real de Flet/Python** (`--from flet-py`).
+código fuente real de Flet/Python** (`--from flet-py`) **y React/JSX estático**
+(`--from react-jsx`, `.jsx/.tsx`).
 
 El camino tiene dos piezas y ninguna inventa API:
 
@@ -55,6 +56,27 @@ Los manejadores Python (`on_click=...`) y las expresiones no soportadas se
 imprimen en stderr como `NOTE: TODO: ...` y nunca se inventan como JS.
 El código emitido se verifica con `flet-box check-api`.
 
+## Código fuente real de React/JSX (subconjunto estático)
+
+`bin/utils/parseReactSource.mjs` lee JSX estático (sin Babel): etiquetas,
+props string/literal, hijos de texto, fragmentos y handlers nombrados.
+
+```bash
+flet-box transpile App.jsx --from react-jsx --out src/app.js
+# o por extensión .jsx/.tsx
+flet-box transpile App.jsx
+```
+
+```jsx
+<View className="screen">
+  <Text>Hola</Text>
+  <Button title="Guardar" onPress={save} />
+</View>
+```
+
+Produce `Container({ class: "screen", children: [ Text({ text: "Hola" }), Button({ text: "Guardar", onPress: null }) ] });`.
+Los handlers JS y expresiones no literales se reportan como `NOTE: TODO`.
+
 ## Formato de entrada
 
 Todos los orígenes usan la misma forma JSON; cambian los nombres de widgets
@@ -84,9 +106,9 @@ Column({ gap: 8, children: [ Text({ text: "Hola" }) ] });
 
 - Esto **no decompila APKs ni lee código fuente arbitrario** de cualquier
   lenguaje. Un APK es bytecode + recursos; recuperar la UI semántica y la
-  lógica requiere decompilación externa y decisiones humanas. El único
-  adaptador de texto fuente hoy es Flet/Python (árbol de widgets declarativo;
-  lógica y handlers quedan como TODO).
+  lógica requiere decompilación externa y decisiones humanas. Los adaptadores
+  de texto fuente hoy son Flet/Python y React/JSX estático (árbol declarativo;
+  handlers/lógica/expresiones dinámicas quedan como TODO).
 - Los adaptadores cubren el árbol de UI declarativo. Estado, navegación,
   datos y plugins nativos se portan a mano y se verifican con
   `flet-box check-api` / `npm run verify`.
@@ -98,6 +120,7 @@ Column({ gap: 8, children: [ Text({ text: "Hola" }) ] });
 ```bash
 node scripts/check-transcode-contract.mjs
 node scripts/check-flet-source-contract.mjs
+node scripts/check-react-source-contract.mjs
 node scripts/check-transpile-contract.mjs
 ```
 
