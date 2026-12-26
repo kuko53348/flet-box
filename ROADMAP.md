@@ -98,4 +98,9 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - Evidence: red first (`ERR_MODULE_NOT_FOUND` in `scripts/check-transcode-contract.mjs`) → green (5 origins, mapped props, unmapped widget/prop rejection, CLI `--from flet`); contract wired into `npm test`.
   - Scope: declarative JSON UI trees only. APK bytecode / arbitrary source language automatic transcoding remains out of scope by design (documented in the plan and guide).
 
+### Batch 415 — Flet/Python source adapter
+- [x] Real source-text adapter: `bin/utils/parseFletSource.mjs` parses `ft.<Widget>(...)` and `page.add(...)` from `.py` files into the FletBox IR, reusing `toIr(..., "flet")` for registry validation; `on_*` handlers and opaque Python expressions become named `NOTE: TODO:` findings, never invented JS.
+  - CLI: `flet-box transpile main.py --from flet-py` (auto-detected for `.py`).
+  - Evidence: red first (`ERR_MODULE_NOT_FOUND` in `scripts/check-flet-source-contract.mjs`) → green; emitted code passes `flet-box check-api`; guard wired into `npm test`.
+
 Status legend: [ ] pending · [~] in progress · [x] done (guard + suite evidence in commit).

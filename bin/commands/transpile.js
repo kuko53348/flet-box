@@ -1,23 +1,25 @@
 /**
  * @file bin/commands/transpile.js
- * @description flet-box transpile <file.json> — transpiles a declarative
- * JSON UI definition into FletBox API calls.
+ * @description flet-box transpile <file.json | file.py> — transpiles a
+ * declarative JSON UI definition or a Flet/Python source file into FletBox
+ * API calls.
  *
- * The transpiler itself lives in bin/utils/transpileFletBox.mjs; this
- * command only reads a JSON file and prints (or writes) the FletBox code.
- * Unknown widgets and props are errors, not guesses.
+ * The transpiler lives in bin/utils/transpileFletBox.mjs; the Python source
+ * adapter lives in bin/utils/parseFletSource.mjs. Unknown widgets and props
+ * are errors, not guesses.
  */
 
 import fs from "node:fs";
 import { transpileUi } from "../utils/transpileFletBox.mjs";
+import { parseFletSource } from "../utils/parseFletSource.mjs";
 import { c } from "../utils/colors.js";
 
 const USAGE = [
-  "Usage: flet-box transpile <file.json>",
+  "Usage: flet-box transpile <file.json | file.py>",
   "",
   "Options:",
   "  --out <file.js>   Write the transpiled code to a file instead of stdout",
-  "  --from <origin>   Source origin: flet | flutter | react | kotlin | swift",
+  "  --from <origin>   Source origin: flet | flet-py | flutter | react | kotlin | swift",
   "  --map <file.json> Extra widget mapping entries for that origin",
   "  --help            This page",
 ].join("\n");
@@ -41,12 +43,22 @@ export const transpile = async (args = []) => {
     console.log(c("gray", USAGE));
     return { exitCode: 1 };
   }
+  const pythonSource = from === "flet-py" || (input.endsWith(".py") && (!from || from === "flet"));
   let definition;
-  try {
-    definition = JSON.parse(fs.readFileSync(input, "utf8"));
-  } catch (error) {
-    console.error(c("red", "ERROR: Cannot read " + input + ": " + error.message));
-    return { exitCode: 1 };
+  if (pythonSource) {
+    try {
+      definition = fs.readFileSync(input, "utf8");
+    } catch (error) {
+      console.error(c("red", "ERROR: Cannot read " + input + ": " + error.message));
+      return { exitCode: 1 };
+    }
+  } else {
+    try {
+      definition = JSON.parse(fs.readFileSync(input, "utf8"));
+    } catch (error) {
+      console.error(c("red", "ERROR: Cannot read " + input + ": " + error.message));
+      return { exitCode: 1 };
+    }
   }
   let extraMap = undefined;
   if (mapFile) {
@@ -59,7 +71,13 @@ export const transpile = async (args = []) => {
   }
   let code;
   try {
-    code = transpileUi(definition, { from, map: extraMap });
+    if (pythonSource) {
+      const parsed = parseFletSource(definition);
+      code = transpileUi(parsed.ir, { map: extraMap });
+      for (const note of parsed.notes) console.error(c("yellow", "NOTE: " + note));
+    } else {
+      code = transpileUi(definition, { from, map: extraMap });
+    }
   } catch (error) {
     console.error(c("red", "ERROR: " + error.message));
     return { exitCode: 1 };

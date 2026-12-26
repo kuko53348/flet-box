@@ -96,12 +96,13 @@ hace la emisión validada.
 
 ## 4) Siguientes pasos construibles
 
-1. Definir esquema IR v1 (JSON Schema) y ejemplos por origen.
-2. Añadir `--schema`/`--validate` al transpiler y normalizar aliases.
-3. Crear tabla de mapeo Flet→FletBox (primer adaptador, menor riesgo).
-4. Crear tabla de mapeo Flutter/React → IR.
-5. Comando `flet-box transpile --from flet <input>` que genere IR + código.
-6. Guard: cada mapeo emitido pasa `check-api`.
+1. [x] Definir IR v1 y tablas de mapeo Flet/Flutter/React/Kotlin/Swift → IR.
+2. [x] CLI `flet-box transpile --from <origen>` + `--map` con validación.
+3. [x] Primer adaptador de texto fuente real: Flet/Python (`--from flet-py`).
+4. [ ] Adaptador de texto fuente para React/JSX (parsear JSX estático → IR).
+5. [ ] Adaptador de texto fuente para Flutter/Dart y SwiftUI/Kotlin Compose.
+6. [ ] Guard: cada salida emitida pasa `flet-box check-api` (ya probado en
+   Flet/Python; extender a los demás adaptadores).
 
 ## Evidencia (estado actual)
 

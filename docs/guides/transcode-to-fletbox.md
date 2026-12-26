@@ -1,7 +1,8 @@
 # Transcodificar UIs a FletBox
 
 Status: **implementado para árboles JSON declarativos de cinco orígenes**
-(Flet, Flutter, React/React Native, Kotlin/Compose, Swift/SwiftUI).
+(Flet, Flutter, React/React Native, Kotlin/Compose, Swift/SwiftUI) **y para
+código fuente real de Flet/Python** (`--from flet-py`).
 
 El camino tiene dos piezas y ninguna inventa API:
 
@@ -29,6 +30,30 @@ flet-box transpile swift-screen.json --from swift
 # Mapeos adicionales del origen (JSON con entradas { "WidgetOrigen": { "type": "...", "props": { ... } } })
 flet-box transpile screen.json --from flutter --map mis-mapeos.json
 ```
+
+## Código fuente real de Flet/Python
+
+`bin/utils/parseFletSource.mjs` lee un archivo `.py` con llamadas
+`ft.<Widget>(...)` y `page.add(...)` (sin ejecutar Python) y lo convierte a
+la IR antes de validarlo y emitirlo:
+
+```bash
+flet-box transpile main.py --from flet-py --out src/main.js
+# o simplemente, por extensión .py:
+flet-box transpile main.py
+```
+
+```python
+import flet as ft
+
+def main(page: ft.Page):
+    page.add(ft.Column([ft.Text("Hola", size=20)], spacing=8))
+```
+
+Produce `Column({ gap: 8, children: [ Text({ text: "Hola", size: 20 }) ] });`.
+Los manejadores Python (`on_click=...`) y las expresiones no soportadas se
+imprimen en stderr como `NOTE: TODO: ...` y nunca se inventan como JS.
+El código emitido se verifica con `flet-box check-api`.
 
 ## Formato de entrada
 
@@ -59,7 +84,9 @@ Column({ gap: 8, children: [ Text({ text: "Hola" }) ] });
 
 - Esto **no decompila APKs ni lee código fuente arbitrario** de cualquier
   lenguaje. Un APK es bytecode + recursos; recuperar la UI semántica y la
-  lógica requiere decompilación externa y decisiones humanas.
+  lógica requiere decompilación externa y decisiones humanas. El único
+  adaptador de texto fuente hoy es Flet/Python (árbol de widgets declarativo;
+  lógica y handlers quedan como TODO).
 - Los adaptadores cubren el árbol de UI declarativo. Estado, navegación,
   datos y plugins nativos se portan a mano y se verifican con
   `flet-box check-api` / `npm run verify`.
@@ -70,6 +97,7 @@ Column({ gap: 8, children: [ Text({ text: "Hola" }) ] });
 
 ```bash
 node scripts/check-transcode-contract.mjs
+node scripts/check-flet-source-contract.mjs
 node scripts/check-transpile-contract.mjs
 ```
 
