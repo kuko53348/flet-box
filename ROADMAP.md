@@ -92,4 +92,10 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - Evidence: red first (missing module) → `node scripts/check-transpile-contract.mjs` green; valid fixture emits the expected import + calls; unknown widget/prop rejected; the contract also exercises the CLI.
   - Scope: only the declarative JSON subset (`{ root: { type, props, children } }`). Arbitrary source languages are out of scope (see `docs/plans/transpile-to-fletbox.md`).
 
+### Batch 414 — Team plan + origin adapters
+- [x] Team playbook (RAG + skills + work items + gates) and staged transcode plan (`docs/plans/team-transcode-to-fletbox.md`), guide `docs/guides/transcode-to-fletbox.md`.
+  - [x] Origin adapters (`bin/utils/transcodeMap.mjs`) for Flet / Flutter / React / Kotlin / Swift → FletBox IR; `transpileUi(definition, { from, map })` and CLI `--from` / `--map`.
+  - Evidence: red first (`ERR_MODULE_NOT_FOUND` in `scripts/check-transcode-contract.mjs`) → green (5 origins, mapped props, unmapped widget/prop rejection, CLI `--from flet`); contract wired into `npm test`.
+  - Scope: declarative JSON UI trees only. APK bytecode / arbitrary source language automatic transcoding remains out of scope by design (documented in the plan and guide).
+
 Status legend: [ ] pending · [~] in progress · [x] done (guard + suite evidence in commit).

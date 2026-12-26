@@ -17,6 +17,8 @@ const USAGE = [
   "",
   "Options:",
   "  --out <file.js>   Write the transpiled code to a file instead of stdout",
+  "  --from <origin>   Source origin: flet | flutter | react | kotlin | swift",
+  "  --map <file.json> Extra widget mapping entries for that origin",
   "  --help            This page",
 ].join("\n");
 
@@ -25,9 +27,15 @@ export const transpile = async (args = []) => {
     console.log(USAGE);
     return { exitCode: 0 };
   }
-  const outIndex = args.indexOf("--out");
-  const out = outIndex >= 0 ? args[outIndex + 1] : null;
-  const input = args.find((a) => a && !a.startsWith("--") && a !== out);
+  const flagValue = (name) => {
+    const i = args.indexOf(name);
+    return i >= 0 ? args[i + 1] : null;
+  };
+  const out = flagValue("--out");
+  const from = flagValue("--from");
+  const mapFile = flagValue("--map");
+  const values = [out, from, mapFile].filter(Boolean);
+  const input = args.find((a) => a && !a.startsWith("--") && !values.includes(a));
   if (!input) {
     console.error(c("red", "ERROR: Transpile file required"));
     console.log(c("gray", USAGE));
@@ -40,9 +48,18 @@ export const transpile = async (args = []) => {
     console.error(c("red", "ERROR: Cannot read " + input + ": " + error.message));
     return { exitCode: 1 };
   }
+  let extraMap = undefined;
+  if (mapFile) {
+    try {
+      extraMap = JSON.parse(fs.readFileSync(mapFile, "utf8"));
+    } catch (error) {
+      console.error(c("red", "ERROR: Cannot read mapping " + mapFile + ": " + error.message));
+      return { exitCode: 1 };
+    }
+  }
   let code;
   try {
-    code = transpileUi(definition);
+    code = transpileUi(definition, { from, map: extraMap });
   } catch (error) {
     console.error(c("red", "ERROR: " + error.message));
     return { exitCode: 1 };

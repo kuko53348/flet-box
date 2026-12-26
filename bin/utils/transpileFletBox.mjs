@@ -18,6 +18,7 @@
  */
 import * as widgetModules from "../../src/widgets/index.js";
 import { getWidgetSchema } from "../../src/widget-factory/schema.js";
+import { toIr } from "./transcodeMap.mjs";
 
 const WIDGET_NAMES = new Set(Object.keys(widgetModules));
 
@@ -74,8 +75,10 @@ const collectUsed = (node, used) => {
   for (const child of childrenOf(node)) collectUsed(child, used);
 };
 
-export const transpileUi = (definition) => {
-  let root = definition && definition.root ? definition.root : definition;
+export const transpileUi = (definition, options = {}) => {
+  const { from, map } = options;
+  const ir = from ? toIr(definition, from, map) : definition;
+  let root = ir && ir.root ? ir.root : ir;
   if (!root || typeof root !== "object") fail("definition must contain a root widget");
   validateNode(root);
   const used = [];

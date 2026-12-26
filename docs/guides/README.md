@@ -41,6 +41,7 @@ This directory is the **conceptual index** of FletBox: how to build apps, set up
 - **[SEO and prerendered public routes](seo.md)** — static shell metadata, per-route prerender, sitemap, locale and deep-link fallback.
 - **[Security and escaping](security.md)** — the escaping surfaces, sanitizer contract, Trusted Types sink and CSP helper.
 - **[Devtools and diagnostics](devtools.md)** — the opt-in runtime inspector, the safe production report, redaction, and the gates that keep it honest.
+- **[Transcode UIs to FletBox](transcode-to-fletbox.md)** — declarative JSON adapters for Flet, Flutter, React, Kotlin and Swift, the IR, CLI usage and honest limits.
 - **[Minify and protect a FletBox build](minification-and-protection.md)** — smaller production bundles and code protection.
 - **[Build FletBox for mobile and other platforms](mobile-and-platforms.md)** — package the same frontend for web, PWA, Android (Capacitor), and iOS.
 - **[Compatibility and support](compatibility.md)** — what FletBox ships in, and the platform matrix.
