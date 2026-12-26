@@ -517,9 +517,6 @@ export const createInspector = (options = {}) => {
 
   const api = {
     schema: INSPECTOR_SCHEMA,
-    get open() {
-      return isOpen;
-    },
     isEnabled: () => enabled,
     snapshot,
     inspect,

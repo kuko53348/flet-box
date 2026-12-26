@@ -378,6 +378,8 @@ export const createProject = async(projectName, rawArgs = []) => {
     "icon-192-maskable.png",
     "icon-512.png",
     "icon-512-maskable.png",
+    "icon-512-splash.png",
+    "icon-192-splash.png",
   ]) {
     const source = path.join(sourceAssetsDir, icon);
     if (!fs.existsSync(source)) {
@@ -390,6 +392,12 @@ export const createProject = async(projectName, rawArgs = []) => {
     throw new Error(`Required Capacitor logo is missing: ${sourceLogo}`);
   }
   copyFile(sourceLogo, path.join(projectPath, "assets/logo.png"));
+
+  const sourceSplashLogo = path.join(sourceAssetsDir, "splash-logo.png");
+  if (!fs.existsSync(sourceSplashLogo)) {
+    throw new Error(`Required Capacitor splash logo is missing: ${sourceSplashLogo}`);
+  }
+  copyFile(sourceSplashLogo, path.join(projectPath, "assets/splash-logo.png"));
 
   // Generate screens and components according to the chosen template.
   // Every template starts from the same three routes: a welcome Root, a Home

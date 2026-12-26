@@ -107,7 +107,6 @@ export const indexHtml = (appName = "FletBox App", options = {}) => {
         body { margin: 0; padding: 0; font-family: 'Roboto', system-ui, sans-serif}
         /* The splash follows the reader's colour scheme before any script runs. */
         #fletbox-splash { background: ${SHELL_BRAND}; }
-        @media (prefers-color-scheme: light) { #fletbox-splash { background: #ffffff; } }
     </style>
     <script type="importmap">
         {
@@ -122,7 +121,7 @@ export const indexHtml = (appName = "FletBox App", options = {}) => {
          behind the icon; without the file the layer removes itself. -->
     <div id="fletbox-splash" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;overflow:hidden">
         <img src="./src/assets/splash-bg.webp" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0.05;filter:blur(28px) saturate(1.3);transform:scale(1.2);pointer-events:none" onerror="this.remove()">
-        <img src="./src/assets/icon-512.png" alt="" width="112" height="112" style="position:relative;border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192.png'}else{this.remove()}">
+        <img src="./src/assets/icon-512-splash.png" alt="" width="112" height="112" style="position:relative;border-radius:24px" onerror="if(!this.dataset.fbk){this.dataset.fbk='1';this.src='./src/assets/icon-192-splash.png'}else if(!this.dataset.fbk2){this.dataset.fbk2='1';this.src='./src/assets/icon-512.png'}else{this.remove()}">
     </div>
     <div id="root"></div>
     <script>
@@ -3602,9 +3601,10 @@ import sharp from "sharp";
 const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const androidRes = path.join(projectRoot, "android", "app", "src", "main", "res");
 const logoPath = path.join(projectRoot, "assets", "logo.png");
+const splashLogoPath = path.join(projectRoot, "assets", "splash-logo.png");
 const backgroundPath = path.join(androidRes, "values", "ic_launcher_background.xml");
 
-for (const requiredPath of [logoPath, backgroundPath]) {
+for (const requiredPath of [logoPath, splashLogoPath, backgroundPath]) {
   try {
     await readFile(requiredPath);
   } catch {
@@ -3615,6 +3615,7 @@ for (const requiredPath of [logoPath, backgroundPath]) {
 }
 
 const logo = await readFile(logoPath);
+const splashLogo = await readFile(splashLogoPath);
 const densities = [
   ["mdpi", 48],
   ["hdpi", 72],
@@ -3671,7 +3672,7 @@ const ICON_SCALE = 0.3;
 const BORDER_RADIUS_DP = 24;
 
 const roundedIcon = async(size, radius) => {
-  const tile = await sharp(logo)
+  const tile = await sharp(splashLogo)
     .resize(size, size, { fit: "contain" })
     .flatten({ background })
     .png()
@@ -3727,6 +3728,7 @@ const splashSet = path.join(nativeAppDir, "Assets.xcassets", "Splash.imageset");
 const infoPlistPath = path.join(nativeAppDir, "Info.plist");
 const launchScreenPath = path.join(nativeAppDir, "Base.lproj", "LaunchScreen.storyboard");
 const logoPath = path.join(projectRoot, "assets", "logo.png");
+const splashLogoPath = path.join(projectRoot, "assets", "splash-logo.png");
 
 // Brand background, the same value as theme-color in index.html and manifest.json.
 const background = { r: ${SHELL_BRAND_RGB.r}, g: ${SHELL_BRAND_RGB.g}, b: ${SHELL_BRAND_RGB.b} };
@@ -3742,11 +3744,12 @@ const requireExists = async(target) => {
   }
 };
 
-for (const target of [logoPath, appIconSet, splashSet, infoPlistPath, launchScreenPath]) {
+for (const target of [logoPath, splashLogoPath, appIconSet, splashSet, infoPlistPath, launchScreenPath]) {
   await requireExists(target);
 }
 
 const logo = await readFile(logoPath);
+const splashLogo = await readFile(splashLogoPath);
 const logoMetadata = await sharp(logo).metadata();
 if ((logoMetadata.width ?? 0) < 512 || (logoMetadata.height ?? 0) < 512) {
   throw new Error(
@@ -3810,7 +3813,7 @@ for (const slot of splashSlots) {
     Math.round(iconSize * BORDER_RADIUS_RATIO),
     Math.floor(iconSize / 2),
   );
-  const tile = await sharp(logo)
+  const tile = await sharp(splashLogo)
     .resize(iconSize, iconSize, { fit: "contain" })
     .flatten({ background })
     .png()

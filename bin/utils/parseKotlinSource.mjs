@@ -75,21 +75,24 @@ const parseValue = (raw,notes,parent)=>{
   return null;
 };
 
+const dedupe = (notes) => [...new Set(notes)];
 export const parseKotlinSource = (source)=>{
   if(typeof source!=="string") fail("Kotlin source must be a string");
-  const notes=[];
+  let best = null;
   for(let i=0;i<source.length;i++){
     if(!/[A-Z]/.test(source[i])) continue;
-    const m=/^[A-Z][A-Za-z0-9_]*\s*[({]/.exec(source.slice(i));
+    const m=/^[A-Z][A-Za-z0-9_]*\s*[\(\{]/.exec(source.slice(i));
     if(!m) continue;
+    const notes=[];
     try {
       const r=parseWidget(source,i,notes);
       if(r&&r.node){
-        const ir = toIr({root: r.node}, "kotlin");
-        return {ir, notes};
+        const score = (r.end - i) + ((r.node.children||[]).length * 10);
+        if(!best || score > best.score) best = {notes, score, ir: toIr({root: r.node}, "kotlin")};
       }
     } catch {}
   }
+  if(best) return {ir: best.ir, notes: dedupe(best.notes)};
   fail("no Kotlin widget calls found in source");
 };
 export default parseKotlinSource;

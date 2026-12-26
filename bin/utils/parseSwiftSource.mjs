@@ -31,8 +31,10 @@ const parseWidget=(s,i,notes)=>{
       const lit=literalValue(part);
       if(firstPos && lit.ok && (typeof lit.value==="string"||typeof lit.value==="number")){
         if(name==="Text") node.props.text = String(lit.value);
-        else if(name==="Button"||name==="Label") node.props.title = String(lit.value);
+        else if(name==="Button"||name==="Label"||name==="NavigationLink") node.props.title = String(lit.value);
         else if(name==="TextField"||name==="SecureField"||name==="TextEditor") node.props.placeholder = String(lit.value);
+        else if(name==="Image") node.props.name = String(lit.value);
+        else if(name==="Toggle") node.props.label = String(lit.value);
         else addChildExpr(part);
       } else addChildExpr(part);
       firstPos=false; continue;
@@ -55,15 +57,30 @@ const parseWidget=(s,i,notes)=>{
 
 const parseValue=(raw,notes,parent)=>{ const t=raw.trim(); if(!t) return null; const lit=literalValue(t); if(lit.ok) return {__lit:lit.value}; const wm=/^[A-Z][A-Za-z0-9_]*\s*[({]/.exec(t); if(wm){ const w=parseWidget(t,0,notes); if(w) return {__node:w.node}; } return null; };
 
+const dedupe=(notes)=>[...new Set(notes)];
 export const parseSwiftSource=(source)=>{
   if(typeof source!=="string") fail("Swift source must be a string");
-  const notes=[];
-  for(let i=0;i<source.length;i++){
-    if(!/[A-Z]/.test(source[i])) continue;
-    const m=/^[A-Z][A-Za-z0-9_]*\s*[({]/.exec(source.slice(i));
-    if(!m) continue;
-    try { const r=parseWidget(source,i,notes); if(r&&r.node){ const ir=toIr({root:r.node},"swift"); return {ir,notes}; } } catch {}
-  }
+  const bodyIdx = source.search(/vars+bodys*:[sS]*?{s*/);
+  const startAt = bodyIdx >= 0 ? (source.indexOf("{", bodyIdx) + 1) : 0;
+  let best = null;
+  const scan = (from, to) => {
+    for(let i=from;i<to;i++){
+      if(!/[A-Z]/.test(source[i])) continue;
+      const m=/^[A-Z][A-Za-z0-9_]*s*[({]/.exec(source.slice(i));
+      if(!m) continue;
+      const notes=[];
+      try {
+        const r=parseWidget(source,i,notes);
+        if(r&&r.node){
+          const score = (r.end - i) + ((r.node.children||[]).length * 10);
+          if(!best || score > best.score) best = {notes, score, ir: toIr({root:r.node},"swift")};
+        }
+      } catch {}
+    }
+  };
+  scan(startAt, source.length);
+  if(!best) scan(0, source.length);
+  if(best) return {ir: best.ir, notes: dedupe(best.notes)};
   fail("no SwiftUI widget calls found in source");
 };
 export default parseSwiftSource;

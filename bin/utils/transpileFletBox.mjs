@@ -21,6 +21,18 @@ import { getWidgetSchema } from "../../src/widget-factory/schema.js";
 import { toIr } from "./transcodeMap.mjs";
 
 const WIDGET_NAMES = new Set(Object.keys(widgetModules));
+const IR_ALIASES = { ScrollView: "Column" };
+const resolveWidgetType = (type) => {
+  if (typeof type !== "string" || !type) return null;
+  if (WIDGET_NAMES.has(type)) return type;
+  const aliased = IR_ALIASES[type];
+  if (aliased && WIDGET_NAMES.has(aliased)) return aliased;
+  const schema = getWidgetSchema(type);
+  // getWidgetSchema() returns a generic fallback for unknown names; accept only
+  // names that have widget-scoped props (a real registered widget).
+  if (Array.isArray(schema?.props) && schema.props.some((p) => p.widgetScoped)) return type;
+  return null;
+};
 
 const fail = (message) => {
   throw new Error(message);
@@ -34,10 +46,11 @@ const childrenOf = (node) => {
 
 const validateNode = (node) => {
   if (!node || typeof node !== "object") fail("widget node must be an object");
-  const type = node.type;
-  if (typeof type !== "string" || !WIDGET_NAMES.has(type)) {
-    fail("unknown widget: " + String(type));
+  const type = resolveWidgetType(node.type);
+  if (!type) {
+    fail("unknown widget: " + String(node.type));
   }
+  if (type !== node.type) node.type = type;
   const schema = getWidgetSchema(type);
   const allowed = new Set(schema.props.map((p) => p.name));
   allowed.add("child");

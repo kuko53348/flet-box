@@ -623,11 +623,14 @@ const ensureSplash = () => {
   img.height = 112;
   img.style.borderRadius = "24px";
   img.style.position = "relative";
-  img.src = "./src/assets/icon-512.png";
+  img.src = "./src/assets/icon-512-splash.png";
   img.onerror = () => {
     if (!img.dataset.fbk) {
       img.dataset.fbk = "1";
-      img.src = "./src/assets/icon-192.png";
+      img.src = "./src/assets/icon-192-splash.png";
+    } else if (!img.dataset.fbk2) {
+      img.dataset.fbk2 = "1";
+      img.src = "./src/assets/icon-512.png";
     } else {
       img.remove();
     }
