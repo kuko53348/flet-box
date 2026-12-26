@@ -139,7 +139,7 @@ ${cmd("prune-assets [dir]", "Delete images the app never references (dry run unl
 ${cmd("   └─ alias", "prune")}
 ${cmd("transpile <file.json | file.py>", "Transpile a declarative JSON UI or Flet/Python source into FletBox API calls")}
 ${cmd("   └─ --out <file.js>", "write the transpiled code to a file instead of stdout")}
-${cmd("   └─ --from <origin>", "flet | flet-py (.py) | react-jsx (.jsx/.tsx) | flutter | react | kotlin | swift")}
+${cmd("   └─ --from <origin>", "flet | flet-py (.py) | react-jsx (.jsx/.tsx) | flutter-dart (.dart) | flutter | react | kotlin | swift")}
 ${cmd("   └─ --map <file.json>", "extra widget mapping entries for that origin")}
 ${cmd("build android", "Build Android debug APK")}
 ${cmd("build android --release", "Build unsigned release APK/AAB to sign yourself")}

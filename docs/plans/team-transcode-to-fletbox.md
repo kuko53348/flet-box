@@ -100,8 +100,8 @@ hace la emisión validada.
 2. [x] CLI `flet-box transpile --from <origen>` + `--map` con validación.
 3. [x] Primer adaptador de texto fuente real: Flet/Python (`--from flet-py`).
 4. [x] Adaptador de texto fuente para React/JSX estático (`--from react-jsx`).
-5. [ ] Adaptador de texto fuente para Flutter/Dart y SwiftUI/Kotlin Compose.
-6. [~] Guard: cada salida emitida pasa `flet-box check-api` (probado en Flet/Python y React/JSX; extender a los demás).
+5. [~] Adaptador de texto fuente para Flutter/Dart (`flutter-dart`) hecho; SwiftUI/Kotlin Compose pendientes (o por IR JSON/extracción externa).
+6. [~] Guard: cada salida emitida pasa `flet-box check-api` (probado en Flet/Python, React/JSX y Flutter/Dart).
 
 ## Evidencia (estado actual)
 

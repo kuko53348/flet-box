@@ -103,6 +103,11 @@ Each batch follows the same loop: guard red first → implement → run the gate
   - CLI: `flet-box transpile main.py --from flet-py` (auto-detected for `.py`).
   - Evidence: red first (`ERR_MODULE_NOT_FOUND` in `scripts/check-flet-source-contract.mjs`) → green; emitted code passes `flet-box check-api`; guard wired into `npm test`.
 
+### Batch 417 — Flutter/Dart source adapter
+- [x] Static Flutter/Dart source adapter: `bin/utils/parseFlutterSource.mjs` parses `Widget(...)` constructors (child/children, literals, Text, InputDecoration hint, named handlers) into the FletBox IR via `toIr(..., "flutter")`; Dart handlers/unsupported expressions become `NOTE: TODO`.
+  - CLI: `flet-box transpile screen.dart --from flutter-dart` (auto-detected for `.dart`).
+  - Evidence: red first (`ERR_MODULE_NOT_FOUND`) → green; emitted code passes `flet-box check-api`; guard wired into `npm test`.
+
 ### Batch 416 — React/JSX source adapter
 - [x] Static React/JSX source adapter: `bin/utils/parseReactSource.mjs` parses a JSX subset (tags, string/literal props, text children, fragments, named handlers) into the FletBox IR via `toIr(..., "react")`; JS handlers/unsupported expressions become `NOTE: TODO`, never invented JS.
   - CLI: `flet-box transpile App.jsx --from react-jsx` (auto-detected for `.jsx/.tsx`).

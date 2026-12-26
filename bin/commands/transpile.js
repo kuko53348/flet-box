@@ -13,14 +13,15 @@ import fs from "node:fs";
 import { transpileUi } from "../utils/transpileFletBox.mjs";
 import { parseFletSource } from "../utils/parseFletSource.mjs";
 import { parseReactSource } from "../utils/parseReactSource.mjs";
+import { parseFlutterSource } from "../utils/parseFlutterSource.mjs";
 import { c } from "../utils/colors.js";
 
 const USAGE = [
-  "Usage: flet-box transpile <file.json | file.py | file.jsx>",
+  "Usage: flet-box transpile <file.json | file.py | file.jsx | file.dart>",
   "",
   "Options:",
   "  --out <file.js>   Write the transpiled code to a file instead of stdout",
-  "  --from <origin>   Source origin: flet | flet-py | react-jsx | flutter | react | kotlin | swift",
+  "  --from <origin>   Source origin: flet | flet-py | react-jsx | flutter-dart | flutter | react | kotlin | swift",
   "  --map <file.json> Extra widget mapping entries for that origin",
   "  --help            This page",
 ].join("\n");
@@ -46,8 +47,9 @@ export const transpile = async (args = []) => {
   }
   const pythonSource = from === "flet-py" || (input.endsWith(".py") && (!from || from === "flet"));
   const reactSource = from === "react-jsx" || /\.(jsx|tsx)$/.test(input);
+  const flutterSource = from === "flutter-dart" || input.endsWith(".dart");
   let definition;
-  if (pythonSource || reactSource) {
+  if (pythonSource || reactSource || flutterSource) {
     try {
       definition = fs.readFileSync(input, "utf8");
     } catch (error) {
@@ -79,6 +81,10 @@ export const transpile = async (args = []) => {
       for (const note of parsed.notes) console.error(c("yellow", "NOTE: " + note));
     } else if (reactSource) {
       const parsed = parseReactSource(definition);
+      code = transpileUi(parsed.ir, { map: extraMap });
+      for (const note of parsed.notes) console.error(c("yellow", "NOTE: " + note));
+    } else if (flutterSource) {
+      const parsed = parseFlutterSource(definition);
       code = transpileUi(parsed.ir, { map: extraMap });
       for (const note of parsed.notes) console.error(c("yellow", "NOTE: " + note));
     } else {

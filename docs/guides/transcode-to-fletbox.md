@@ -1,9 +1,9 @@
 # Transcodificar UIs a FletBox
 
 Status: **implementado para árboles JSON declarativos de cinco orígenes**
-(Flet, Flutter, React/React Native, Kotlin/Compose, Swift/SwiftUI) **y para
-código fuente real de Flet/Python** (`--from flet-py`) **y React/JSX estático**
-(`--from react-jsx`, `.jsx/.tsx`).
+(Flet, Flutter, React/React Native, Kotlin/Compose, Swift/SwiftUI) y para
+código fuente real: **Flet/Python** (`--from flet-py`, `.py`), **React/JSX**
+(`--from react-jsx`, `.jsx/.tsx`) y **Flutter/Dart** (`--from flutter-dart`, `.dart`).
 
 El camino tiene dos piezas y ninguna inventa API:
 
@@ -77,6 +77,16 @@ flet-box transpile App.jsx
 Produce `Container({ class: "screen", children: [ Text({ text: "Hola" }), Button({ text: "Guardar", onPress: null }) ] });`.
 Los handlers JS y expresiones no literales se reportan como `NOTE: TODO`.
 
+## Código fuente real de Flutter/Dart (subconjunto estático)
+
+`bin/utils/parseFlutterSource.mjs` lee constructores `Widget(...)` de Dart
+(sin analizador): `child`/`children`, literales, `Text('x')`,
+`InputDecoration(hintText: ...)` → `placeholder`, handlers como TODO.
+
+```bash
+flet-box transpile screen.dart --from flutter-dart --out src/screen.js
+```
+
 ## Formato de entrada
 
 Todos los orígenes usan la misma forma JSON; cambian los nombres de widgets
@@ -107,8 +117,9 @@ Column({ gap: 8, children: [ Text({ text: "Hola" }) ] });
 - Esto **no decompila APKs ni lee código fuente arbitrario** de cualquier
   lenguaje. Un APK es bytecode + recursos; recuperar la UI semántica y la
   lógica requiere decompilación externa y decisiones humanas. Los adaptadores
-  de texto fuente hoy son Flet/Python y React/JSX estático (árbol declarativo;
-  handlers/lógica/expresiones dinámicas quedan como TODO).
+  de texto fuente hoy son Flet/Python, React/JSX estático y Flutter/Dart
+  (árbol declarativo; handlers/lógica/expresiones dinámicas quedan como TODO).
+  Kotlin/SwiftUI: por ahora vía IR JSON (o extracción externa → IR).
 - Los adaptadores cubren el árbol de UI declarativo. Estado, navegación,
   datos y plugins nativos se portan a mano y se verifican con
   `flet-box check-api` / `npm run verify`.
@@ -121,6 +132,7 @@ Column({ gap: 8, children: [ Text({ text: "Hola" }) ] });
 node scripts/check-transcode-contract.mjs
 node scripts/check-flet-source-contract.mjs
 node scripts/check-react-source-contract.mjs
+node scripts/check-flutter-source-contract.mjs
 node scripts/check-transpile-contract.mjs
 ```
 
