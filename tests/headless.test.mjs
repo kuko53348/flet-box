@@ -1441,12 +1441,23 @@ check(
 );
 check(reconcileTree(W.Row({}), W.Column({})) === false, "different widgets were reconciled");
 check(reconcileTree(Text({ text: "a" }), Text({ text: "b" })) === true, "a same-shape text was not reusable");
-// Adopting a node whose prop is a live binding would register it inside
-// update() and lose the reactive handle, so those nodes are refused.
-const [reconcileLive] = useState("reconcile-live", "x");
+// Adopting a node whose prop is a live binding keeps the binding: update()
+// paints the current value and re-registers the key, so later changes still
+// reach the widget (refusing these nodes replaced the whole DOM each render).
+const [reconcileLive, setReconcileLive] = useState("reconcile-live", "x");
+const liveTarget = Text({ text: "old" });
 check(
-  reconcileTree(Text({ text: "old" }), Text({ text: reconcileLive })) === false,
-  "a reactive prop was adopted",
+  reconcileTree(liveTarget, Text({ text: reconcileLive })) === true,
+  "a reactive prop was refused",
+);
+check(
+  liveTarget.textContent.includes("x"),
+  "the reactive value was not painted: " + liveTarget.textContent,
+);
+setReconcileLive("y");
+check(
+  liveTarget.textContent.includes("y"),
+  "the adopted binding did not hear the change: " + liveTarget.textContent,
 );
 
 // §9: an update of one plain style prop processes that prop, not the whole

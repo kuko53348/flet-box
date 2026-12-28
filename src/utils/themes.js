@@ -62,8 +62,8 @@ const DEFAULT_COLORS = {
   // `backdropFilter`. It is a token and not an `rgba()` in the app for the same
   // reason as every other color: the theme has to be able to move it, and the
   // app's clean-UI gate rejects a hand-written literal (`RAW_COLOR`).
-  glass: "rgba(255, 255, 255, 0.66)",
-  glassBorder: "rgba(255, 255, 255, 0.75)",
+  glass: "rgba(255, 255, 255, 0.4)",
+  glassBorder: "rgba(255, 255, 255, 0.5)",
   border: "#e2e8f0",
   // The ring around whatever the keyboard is on. It is a token for the same
   // reason the rim is one: the theme has to be able to move it. It answers to
@@ -240,8 +240,8 @@ export const palettes = {
     chart4: "#a78bfa",
     chart5: "#f87171",
     // A dark pane with a light rim, at the same alpha as the light token.
-    glass: "rgba(24, 24, 27, 0.72)",
-    glassBorder: "rgba(250, 250, 250, 0.12)",
+    glass: "rgba(24, 24, 27, 0.4)",
+    glassBorder: "rgba(250, 250, 250, 0.08)",
     textSecondary: "#a1a1aa",
     textDisabled: "#52525b",
     border: "#27272a",

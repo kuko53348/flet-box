@@ -12766,9 +12766,9 @@ async function run() {
   });
 
   // ------------------------------------------------- audit batch 66 (2026-12)
-  await t("Scaffold: a route's transition shapes the body entrance", async() => {
-    // The body always slid up: a route could not choose its own gesture (a
-    // lateral push for a detail screen, no motion for a tab).
+  await t("Scaffold: body entrance is opt-in per route", async() => {
+    // A default entrance faded every fresh body from opacity 0, which reads as
+    // a reload flicker on each navigation. A route now asks for motion.
     const screenA = () => W.Container({ id: "screen-a", child: W.Text({ text: "A" }) });
     const screenB = () => W.Container({ id: "screen-b", child: W.Text({ text: "B" }) });
     const screenC = () => W.Container({ id: "screen-c", child: W.Text({ text: "C" }) });
@@ -12776,16 +12776,13 @@ async function run() {
       routes: {
         "/": { body: screenA },
         "/b": { body: screenB, transition: "slideLeft" },
-        // A fresh body: the /b entrance may still be running when /c is
-        // checked, and the assertion is about /c's own transition, not a
-        // leftover transform from the previous screen.
         "/c": { body: screenC, transition: false },
       },
     });
     mount(shell);
     await wait(150);
     const first = shell.querySelector("#screen-a");
-    ok(first && first.style.transform.includes("translateY"), `default entrance "${first?.style.transform}"`);
+    ok(first && first.style.transform === "", `default route animated: "${first?.style.transform}"`);
 
     goTo("/b");
     await wait(150);
@@ -12797,6 +12794,46 @@ async function run() {
     const third = shell.querySelector("#screen-c");
     ok(third && third.style.transform === "", `transition false still moved: "${third?.style.transform}"`);
     shell.remove();
+  });
+
+  await t("reconcile: a tree with reactive props is adopted instead of rebuilt", async() => {
+    // One bound prop used to refuse reuse for the whole tree, so any structural
+    // render (resize, bp) tore down the shell and replayed every entrance.
+    const root = document.createElement("div");
+    root.id = "reconcile-reactive-root";
+    document.body.appendChild(root);
+    let setN = null;
+    let bump = null;
+    let renders = 0;
+    let textEl = null;
+    const App = () => {
+      renders++;
+      const [n, setNState] = useState("reconcileReactiveN", 0);
+      const [tick, setTick] = useState("reconcileReactiveTick", 0);
+      setN = setNState;
+      bump = setTick;
+      return W.Column({
+        gradient: n,
+        children: [
+          W.Text({ text: n, ref: (el) => { if (!textEl) textEl = el; } }),
+          W.Text({ text: "tick=" + tick.valueOf() }),
+        ],
+      });
+    };
+    const handle = runApp(App, "reconcile-reactive-root");
+    await wait(80);
+    ok(textEl !== null && textEl.textContent.includes("0"), `initial text "${textEl?.textContent}"`);
+    bump(1);
+    await wait(150);
+    ok(renders >= 2, `structural render did not run (${renders})`);
+    ok(root.contains(textEl), "reactive prop forced a rebuild instead of adoption");
+    ok(root.textContent.includes("tick=1"), `structural text missing: "${root.textContent}"`);
+    setN(5);
+    await wait(150);
+    ok(root.contains(textEl), "the bound Text was replaced after its key changed");
+    ok(textEl.textContent.includes("5"), `binding lost after adoption: "${textEl.textContent}"`);
+    handle?.destroy?.();
+    root.remove();
   });
 
   // ------------------------------------------------- audit batch 67 (2026-12)

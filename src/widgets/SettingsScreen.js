@@ -4,6 +4,7 @@
  * background), language, and About with both repositories plus a button that
  * demonstrates the error report. Everything is a prop so an app can trim it.
  */
+import { Accordion } from "./Accordion.js";
 import { Column } from "./Column.js";
 import { Row } from "./Row.js";
 import { Text } from "./Text.js";
@@ -217,6 +218,9 @@ export const SettingsScreen = (props = {}) => {
     width: "100%",
     maxWidth: 640,
     alignSelf: "center",
+    flex: 1,
+    minHeight: 0,
+    overflow: "auto",
     paddingBottom: 32,
     widgetName: "SettingsScreen",
   });
@@ -252,42 +256,30 @@ export const SettingsScreen = (props = {}) => {
     themeModal.open();
   });
 
-  // Language: one row with the current value, the list in a modal (same
-  // shape as the theme panel).
-  let languageModal = null;
-  const languageRow = row(
-    "translate",
-    "Language",
-    languages.find((item) => item.id === language)?.label || language || "",
-    null,
-    () => {
-      if (!languageModal) {
-        languageModal = Modal({
-          title: "Language",
-          ariaLabel: "Language",
-          content: Column({
-            width: "100%",
-            gap: 4,
-            children: languages.map((item) =>
-              row("translate", item.label, null, item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null, () => {
-                onLanguage?. (item.id);
-                languageModal?.close();
-              }),
-            ),
-          }),
-          actions: [Button({ text: "Done", onPress: () => languageModal?.close() })],
-          width: "92vw",
-          maxWidth: 520,
-          padding: 16,
-          borderRadius: 16,
-          closeOnOverlayClick: true,
-          closeOnEsc: true,
-          showCloseButton: true,
-        });
-      }
-      languageModal.open();
-    },
-  );
+  // Language: one accordion panel, not a modal. The list is inline and the
+  // page scrolls around it.
+  const languageAccordion = languages.length
+    ? Accordion({
+        title: "Language",
+        children: Column({
+          width: "100%",
+          gap: 0,
+          children: languages.map((item) =>
+            row(
+              "translate",
+              item.label,
+              null,
+              item.id === language ? Icon({ name: "check", size: 20, color: colors.primary }) : null,
+              () => onLanguage?.(item.id)
+            )
+          ),
+        }),
+        variant: "outlined",
+        borderRadius: 12,
+        contentPadding: 8,
+        expanded: false
+      })
+    : null;
 
   const iconRow = row("interests", "Icons", iconPacks.find((pack) => pack.id === iconPack)?.label || iconPack, null, () => {
     choiceSheet("Icons", iconPacks, getUiPref("icons"), (id) => {
@@ -298,8 +290,8 @@ export const SettingsScreen = (props = {}) => {
   });
 
   // The web navbar / drawer theme: one attribute read by the sidebar shell.
-  const navRow = row("dock_to_right", "Collapsible bar", navStyles.find((item) => item.id === navStyle)?.label || navStyle, null, () => {
-    choiceSheet("Collapsible bar", navStyles, getUiPref("nav"), (id) => {
+  const navRow = row("dock_to_right", "Adaptive bar", navStyles.find((item) => item.id === navStyle)?.label || navStyle, null, () => {
+    choiceSheet("Adaptive bar", navStyles, getUiPref("nav"), (id) => {
       setUiPref("nav", id);
       onNavStyle?. (id);
       setRowValue(navRow, navStyles.find((item) => item.id === id)?.label || id);
@@ -336,8 +328,8 @@ export const SettingsScreen = (props = {}) => {
     });
   });
 
-  const barRow = row("tune", "bottomBar", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
-    choiceSheet("bottomBar", barThemes, getUiPref("bartheme"), (id) => {
+  const barRow = row("tune", "Bottom bar", barThemes.find((item) => item.id === barTheme)?.label || barTheme, null, () => {
+    choiceSheet("Bottom bar", barThemes, getUiPref("bartheme"), (id) => {
       setUiPref("bartheme", id);
       onBarTheme?. (id);
       setRowValue(barRow, barThemes.find((item) => item.id === id)?.label || id);
@@ -562,7 +554,7 @@ export const SettingsScreen = (props = {}) => {
       railRow,
       showAppBarTheme ? appBarRow : null,
       backgroundRow,
-      languages.length ? languageRow : null,
+      languages.length ? languageAccordion : null,
       ...batterySection,
     ].filter(Boolean) });
   };

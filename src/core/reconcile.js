@@ -13,11 +13,12 @@
  * The first pass only validates; nothing is written until the whole tree is
  * known to be reusable, because a half-applied adoption cannot be undone.
  *
- * A node carrying a live binding is refused: adopting it calls update() with a
- * reactive prop, and the binder's nested-update branch overwrites the handle
- * with its current value, so the binding would never hear the next change.
+ * A node carrying a reactive prop is reused like any other: adopting it hands
+ * the live value to update(), which paints the current value and registers (or
+ * keeps) the binding to that key. Refusing those nodes made every app with one
+ * bound prop replace its whole DOM on each re-render, so the shell and the
+ * screen blinked instead of updating in place.
  */
-import { isReactive } from "../widget-factory/reactiveValue.js";
 import { isPropChild } from "../widget-factory/addChildren.js";
 
 /** The children the app handed to a widget through props, in order. */
@@ -42,11 +43,6 @@ export const canReuseTree = (current, next) => {
   if (current.getAttribute("data-key") !== next.getAttribute("data-key")) return false;
   if (typeof current.update !== "function" && current.outerHTML !== next.outerHTML) {
     return false;
-  }
-  if (next._originalProps) {
-    for (const value of Object.values(next._originalProps)) {
-      if (isReactive(value)) return false;
-    }
   }
   const currentKids = propChildren(current);
   const nextKids = propChildren(next);

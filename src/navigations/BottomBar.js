@@ -160,6 +160,7 @@ export const BottomBar = (props = {}) => {
     marginLeft: container.style.marginLeft,
     marginRight: container.style.marginRight,
     marginBottom: container.style.marginBottom,
+    width: container.style.width,
   };
   const paintBarTheme = () => {
     barTheme = themeFromProps || getUiPref("bartheme");
@@ -178,7 +179,8 @@ export const BottomBar = (props = {}) => {
       container.style.border = `1px solid ${colors.info}`;
       container.style.boxShadow = `0 0 18px color-mix(in srgb, ${colors.info} 35%, transparent)`;
     } else if (barTheme === "floating") {
-      container.style.backgroundColor = `color-mix(in srgb, ${colors.surface} 94%, transparent)`;
+      container.style.backgroundColor = `color-mix(in srgb, ${colors.surface} 72%, transparent)`;
+      container.style.backdropFilter = "blur(16px)";
       container.style.borderRadius = toREM(999);
       container.style.marginLeft = toREM(12);
       container.style.marginRight = toREM(12);
@@ -193,6 +195,16 @@ export const BottomBar = (props = {}) => {
       if (!container.style.marginRight) container.style.marginRight = toREM(8);
       if (!container.style.marginBottom) container.style.marginBottom = toREM(12);
     }
+    // The theme can add margins after the initial width was calculated. Recompute
+    // the width from the final inline margins, otherwise a floating bar overflows
+    // the viewport and its pill is pushed off-centre.
+    const marginPx = (value) => {
+      const amount = parseFloat(value || "0");
+      return String(value || "0").includes("rem") ? amount * 16 : amount;
+    };
+    const finalLeft = marginPx(container.style.marginLeft);
+    const finalRight = marginPx(container.style.marginRight);
+    container.style.width = `calc(100% - ${finalLeft}px - ${finalRight}px)`;
   };
   paintBarTheme();
 
@@ -364,9 +376,9 @@ export const BottomBar = (props = {}) => {
       if (isSelected) { activeIndex = idx; foundSelected = true; }
     });
 
-    // A route no tab owns highlights nothing: keeping the previous tab's
-    // `aria-current` (and plate) announced a page the reader had left.
-    if (!foundSelected) activeIndex = -1;
+    // A route no tab owns keeps the last tab instead of leaving the plate
+    // off-screen at -1; on a cold load that falls back to the first tab.
+    if (!foundSelected) activeIndex = previousIndex >= 0 ? previousIndex : 0;
 
     markActive(activeIndex);
     movePill(activeIndex);

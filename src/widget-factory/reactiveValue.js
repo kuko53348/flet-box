@@ -125,6 +125,33 @@ export const endRenderPass = () => {
 };
 
 /**
+ * Runs `fn` as a component build and folds the reads it performs into the
+ * structural-key set. A route screen built by Scaffold on navigation runs
+ * outside the app render pass, so without this its own conditional reads
+ * (`currency` choosing a different list of rows) never registered and the
+ * screen could not re-render when that state changed.
+ *
+ * Inside an app render pass this is a plain call: the reads already belong to
+ * the pass that is rebuilding the whole tree.
+ *
+ * @template T
+ * @param {() => T} fn
+ * @returns {T}
+ */
+export const runComponentBuild = (fn) => {
+  if (passKeys) return fn();
+  passKeys = new Set();
+  renderPassDepth++;
+  try {
+    return fn();
+  } finally {
+    renderPassDepth--;
+    for (const key of passKeys) structuralKeys.add(key);
+    passKeys = null;
+  }
+};
+
+/**
  * True when the last render pass consumed `key` structurally, so a change to it
  * needs an app render on top of the surgical prop patch.
  *

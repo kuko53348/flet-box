@@ -3,7 +3,8 @@ import http from "http";
 import fs from "fs";
 import path from "path";
 import readline from "readline";
-import { WebSocketServer, WebSocket } from "ws";
+let WebSocketServer, WebSocket;
+import("ws").then(mod => { WebSocketServer = mod.WebSocketServer; WebSocket = mod.WebSocket; }).catch(() => console.warn("ws not available"));
 import chokidar from "chokidar";
 import { c, banner, rainbow, dot, typewriter } from "../utils/colors.js";
 import { spinner } from "../utils/spinner.js";
@@ -338,7 +339,7 @@ export const runDevServer = async(options = {}) => {
   server.on("error", onServerError);
 
   // WebSocket para HMR
-  if (hotReload) {
+  if (hotReload && WebSocketServer) {
     const wss = new WebSocketServer({ server });
 
     // A browser tab that vanishes mid-flight (a tunnel closing an idle socket is

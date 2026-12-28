@@ -10,6 +10,8 @@ import { Icon } from "./Icon.js";
 import { TextInputValidator } from "../utils/TextInputValidator.js";
 import { composeUpdate } from "../utils/composeUpdate.js";
 import { injectStyle } from "../utils/styleInjector.js";
+import { isReactive, reactiveKeyOf, resolveReactive } from "../widget-factory/reactiveValue.js";
+import { registerWidget } from "../tools/useState.js";
 
 /**
  * @typedef {Object} InputProps
@@ -202,6 +204,17 @@ export const Input = (props = {}) => {
   // The common-prop spelling wins into the same state: `readOnly` is what
   // CommonProps promises, `readonly` is this widget's own name for it.
   readonly = Boolean(readonly || readOnlyProp);
+
+  // A reactive `value` (a useState hook passed straight in) is resolved here,
+  // like Dropdown does for its own keys. Left raw, the first String() the field
+  // performs inside the component build coerces the live hook, marks the key
+  // structural and turns every keystroke into a full app re-render. The key is
+  // bound after composeUpdate so a state change patches the native field.
+  let valueKey = null;
+  if (isReactive(value)) {
+    valueKey = reactiveKeyOf(value);
+    value = resolveReactive(value);
+  }
 
   // ========== INTERNAL STATE ==========
   let currentValue = value;
@@ -729,6 +742,10 @@ export const Input = (props = {}) => {
       }
     },
   );
+
+  // Bind after composing: registerWidget pushes the current store value through
+  // the composed update, and releases the subscription on unmount by itself.
+  if (valueKey) registerWidget(valueKey, container, "value");
 
   // Direct assignment (`input.value = "x"`) follows the same path:
   // `value` is a reactive prop, but it is never shadowed by makeReactive

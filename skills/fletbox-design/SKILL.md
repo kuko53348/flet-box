@@ -1036,3 +1036,93 @@ filled.
 Then run the loop in 24. Part II never overrides a rule from Part I: the atlas is
 the menu, the rules are the contract, and the checker has the last word on
 legality and the user has it on whether the screen is understood (23).
+
+## 38 House style: dark fintech dashboard
+
+The app shape this project wants for money, exchange, rates and counters:
+near-black dashboard, one indigo-violet hero, crisp white type. This section
+is the starting kit, not a replacement for rules 01-37 — the checks still
+decide what ships.
+
+**Tokens first, in `src/database/themes.js`, in both palettes.**
+- Dark ramp: page `#0a0a0d`, card/surface `#16161c`, border
+  `rgba(255,255,255,0.08)`, divider `rgba(255,255,255,0.06)`,
+  ink `#ffffff`, muted `#8e8e99`.
+- Brand stays an indigo accent (`#5b5ff2`; dark-mode lighter if needed),
+  never a nearly-white primary. Feedback tokens only for status; for red
+  words use `colors.dangerStrong`.
+- Hero tokens so no screen writes a gradient by hand: `heroFrom`,
+  `heroTo`, `onHero`, `onHeroSoft`, `heroChip`, `heroShadow`.
+- UI tokens: `chipBg`, `successSoft`, `navActiveBg`, `navActiveIcon`,
+  `navInactive`, `coinOrange/Green/Blue`, `glass`, `glassBorder`.
+- Dark is the default when no `fletbox-theme` is stored; light must still
+  read (same keys, pastel backgrounds).
+
+**Screen skeleton (dashboard / converter).**
+1. Header row: avatar plate, greeting + title, notification icon plate.
+2. Hero gradient card: label + eye icon, the **one** big number (40-48,
+   weight 700), a soft caption line, and 3-5 circular quick actions inside
+   the card (48 box, 999 radius, `heroChip` fill, icon `onHero`).
+3. Segmented pills / pair chips: active pill is inverted (white plate, dark
+   ink on dark), inactive chips are muted. Selector changes the data.
+4. Primary task cards: Send / Receive split cards with a 40-48 coin badge,
+   currency dropdown, amount input; the result mirrors in the hero.
+5. Secondary row: 2-column rate cards with source label, the number, and the
+   BCC segment / toque footnote.
+6. Recent activity list, then room, never beyond one scroll of hierarchy.
+
+**Chrome.**
+- Custom dark `BottomNav` as a rounded container (`borderRadius: 24`,
+  card fill, 1px border, padding 8) with a white active square
+  (`borderRadius: 16`, 48 box) and muted inactive icons; the framework's
+  bottom bar themes (`solid/glass/neon/floating/bounce/spotlight/neon-wave`)
+  restyle this container rather than a separate bar.
+- Sidebar: `CollapsibleSideBar` in surface colour with pill rows
+  (`borderRadius: 999`), active row `surface2` + primary label; adaptive
+  shell chooses sidebar vs bottom bar on breakpoint, one at a time.
+- App bar optional: when mounted, keep it light or absent on the landing
+  and respect the `appbar` theme preference.
+
+**Doodle background.**
+- A tileable SVG data-URI pattern in the app's `src/database/doodles.js`, exported as a `doodleBackground` token in both themes' palettes (banks,
+  banknotes, balance scales, coins, wallet, exchange arrows), separate
+  low-opacity versions for light and dark themes. Keep the SVG ASCII-only
+  because data URIs are base64 encoded; draw symbols as SVG entities.
+- Apply on every screen root:
+  `Container({ bgColor: colors.background, gradient: backgroundGradient(),
+  bgImage: doodleBackground, bgRepeat: 'repeat',
+  bgSize: '380px auto', bgBlur: 3, flex: 1, child: ... })`.
+  `bgBlur` puts the pattern on its own blurred layer behind the content,
+  so text contrast stays intact. Keep the doodle faint (0.06-0.14 alpha).
+
+**Ajustes (Settings) in the same house style.**
+- Own screen, not raw `SettingsScreen`: section caps in muted 12-14 text,
+  each group a card (`borderRadius: 20`, card fill, border), rows with a
+  40 icon plate, title + subtitle, trailing chevron or switch.
+- Keep the framework chrome rows wired, never removed: **Icons**, **Bottom
+  bar**, **Adaptive bar**, **App bar**, plus pin/rail. Store them in one
+  `uiAppearance` object (same shape as `fletbox-ui`) and mirror to
+  `document.body.dataset` so CSS and framework widgets agree; each option
+  must visibly change something.
+- Theme / background / language choose live: Theme through
+  `getTheme/setTheme/isSystemTheme/useSystemTheme`, background gradient
+  reactive, language through `LANGUAGES` mapped to
+  `{ label, value }` for `Dropdown`.
+- Use one reusable `BottomSheet` picker for every selector and update the
+  row's subtitle when the pick lands; never leave a row showing stale text.
+- About lives in a card: app name, version, repo links, community and
+  license; destructive or reset actions go last.
+
+**Money data and wiring.**
+- Rates come from one module (`src/core/rates.js`): official BCC through a
+  same-origin proxy when present, direct API fallback, then international
+  reference; cache with a TTL and expose status/updated time.
+- Normalise every source to **value of one unit in USD** before converting:
+  `converted = amount * fromValue / toValue`, `rate = fromValue / toValue`.
+  Never mix "units per USD" with "CUP per unit" in one formula.
+- Show the source and segment used (BCC I/II/III, toque, internacional),
+  format money with two decimals and a short caption under the hero number.
+
+**Done when:** no dead control or dead preference, one accent, hero number
+is the largest type, bottom nav and settings agree with the saved prefs,
+and `npm run verify` is green (0 errors, UI gate included).

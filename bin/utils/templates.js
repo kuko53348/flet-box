@@ -136,104 +136,218 @@ export const indexHtml = (appName = "FletBox App", options = {}) => {
 </html>`;
 };
 
-export const rootScreenJs = () => `// screens/RootScreen.js
-// The welcome screen. It is also a reference implementation of the app's own
-// design contract: colors only from the tokens, spacing/radius/type only from
-// the scale, one filled action per screen. The gate that enforces it is
-// 'npm run ui'.
-import { Container, Column, Text, Button, Icon, colors, goTo } from 'flet-box';
+export const rootScreenJs = () => `// screens/RootScreen.js - welcome stage of the starter demo
+import {
+    Button,
+    Column,
+    Container,
+    Icon,
+    Row,
+    Text,
+    colors,
+    goTo
+} from 'flet-box';
+import { backgroundGradient } from '../database/backgrounds.js';
+import { APP_NAME, APP_VERSION } from '../core/appInfo.js';
 
-export const RootScreen = () => {
-    return Container({
-        flex: 1,
-        justifyContent: 'center',
-        alignItems: 'center',
-        padding: 24,
-        backgroundColor: colors.background,
-        child: Column({
-            gap: 24,
+const HERO_GRADIENT = 'linear-gradient(135deg, ' + colors.heroFrom + ' 0%, ' + colors.heroTo + ' 100%)';
+
+const IntroRow = ({ icon, title, body }) => Row({
+    gap: 12,
+    alignItems: 'center',
+    children: [
+        Container({
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            bgColor: colors.chipBg,
             alignItems: 'center',
+            justifyContent: 'center',
+            child: Icon({ name: icon, size: 20, color: colors.primary })
+        }),
+        Column({
+            flex: 1,
+            gap: 4,
             children: [
-                Container({
-                    width: 96,
-                    height: 96,
-                    borderRadius: 16,
-                    backgroundColor: colors.primaryBg,
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    child: Icon({ name: 'rocket_launch', size: 48, color: colors.primary })
-                }),
-                Column({
-                    gap: 8,
-                    alignItems: 'center',
+                Text({ text: title, size: 14, weight: 600, color: colors.text, align: 'left' }),
+                Text({ text: body, size: 12, color: colors.textSecondary, align: 'left' })
+            ]
+        })
+    ]
+});
+
+export const RootScreen = () => Container({
+    flex: 1,
+    bgColor: colors.background,
+    gradient: backgroundGradient(),
+    bgImage: colors.doodleBackground,
+    bgRepeat: 'repeat',
+    bgSize: '380px auto',
+    bgBlur: 3,
+    child: Column({
+        flex: 1,
+        overflow: 'auto',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 16,
+        gap: 16,
+        children: [
+            Container({
+                width: '100%',
+                maxWidth: 480,
+                child: Column({
+                    width: '100%',
+                    gap: 16,
                     children: [
-                        Text({ text: 'Welcome to FletBox', size: 32, weight: 'bold', color: colors.text }),
-                        // A lead is a sentence, not a paragraph: at desktop width this
-                        // line would sit on 120 characters and no eye can track it.
+                        // Brand row
+                        Row({
+                            justify: 'space-between',
+                            alignItems: 'center',
+                            children: [
+                                Row({
+                                    gap: 12,
+                                    alignItems: 'center',
+                                    children: [
+                                        Container({
+                                            width: 40,
+                                            height: 40,
+                                            borderRadius: 12,
+                                            gradient: HERO_GRADIENT,
+                                            shadow: '0 8px 20px ' + colors.heroShadow,
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            child: Icon({ name: 'rocket_launch', size: 22, color: colors.onHero })
+                                        }),
+                                        Text({ text: APP_NAME, size: 18, weight: 700, color: colors.text })
+                                    ]
+                                }),
+                                Text({ text: 'v' + APP_VERSION, size: 12, color: colors.textSecondary })
+                            ]
+                        }),
+
+                        // Welcome
+                        Column({
+                            width: '100%',
+                            gap: 12,
+                            children: [
+                                Text({
+                                    text: 'Welcome to ' + APP_NAME,
+                                    size: 32,
+                                    weight: 700,
+                                    color: colors.text,
+                                    align: 'left'
+                                }),
+                                Text({
+                                    text: 'A zero-dependency, vanilla-JS UI framework. Every screen is one function call that returns an element: no JSX, no build step and fully offline.',
+                                    size: 16,
+                                    color: colors.textSecondary,
+                                    align: 'left'
+                                })
+                            ]
+                        }),
+
+                        // Hero stat card
+                        Container({
+                            width: '100%',
+                            padding: 16,
+                            borderRadius: 24,
+                            gradient: HERO_GRADIENT,
+                            shadow: '0 12px 32px ' + colors.heroShadow,
+                            child: Column({
+                                gap: 8,
+                                children: [
+                                    Text({ text: 'Runtime dependencies', size: 12, weight: 500, color: colors.onHeroSoft }),
+                                    Text({ text: '0', size: 48, weight: 700, color: colors.onHero }),
+                                    Text({
+                                        text: 'pure ESM · adaptive scaffold · one props object per widget',
+                                        size: 12,
+                                        color: colors.onHeroSoft
+                                    })
+                                ]
+                            })
+                        }),
+
+                        // What this starter includes
+                        Container({
+                            width: '100%',
+                            padding: 16,
+                            borderRadius: 20,
+                            bgColor: colors.card,
+                            border: '1px solid ' + colors.border,
+                            child: Column({
+                                gap: 12,
+                                children: [
+                                    Text({
+                                        text: 'What you get',
+                                        size: 14,
+                                        weight: 600,
+                                        color: colors.text,
+                                        align: 'left'
+                                    }),
+                                    IntroRow({
+                                        icon: 'devices',
+                                        title: 'Adaptive shell',
+                                        body: 'Bottom bar and drawer on a phone, sidebar on a desktop, chosen on breakpoints.'
+                                    }),
+                                    IntroRow({
+                                        icon: 'palette',
+                                        title: 'One design system',
+                                        body: 'Dark near-black tokens, an indigo hero and a subtle doodle texture.'
+                                    }),
+                                    IntroRow({
+                                        icon: 'tune',
+                                        title: 'Modern Settings',
+                                        body: 'Theme, background, icons, bars, language and About, each one wired live.'
+                                    })
+                                ]
+                            })
+                        }),
+
+                        // Entry action
+                        Button({
+                            text: 'Explore the framework',
+                            icon: 'arrow_forward',
+                            gradient: HERO_GRADIENT,
+                            color: colors.onHero,
+                            fullWidth: true,
+                            height: 48,
+                            borderRadius: 16,
+                            onPress: () => goTo('/home')
+                        }),
+
                         Text({
-                            text: 'A screen, in plain JavaScript.',
-                            size: 16,
+                            text: 'Change the demo under src/screens. It is yours.',
+                            size: 12,
                             color: colors.textSecondary,
                             align: 'center'
                         })
                     ]
-                }),
-                Column({
-                    gap: 12,
-                    alignItems: 'stretch',
-                    maxWidth: 280,
-                    children: [
-                        // A filled Button defaults to colors.surface, not to the brand:
-                        // the primary action has to name the fill it wants.
-                        Button({
-                            text: 'Explore the framework',
-                            iconRight: 'arrow_forward',
-                            bgColor: colors.primary,
-                            color: colors.onPrimary,
-                            fullWidth: true,
-                            onPress: () => goTo('/home')
-                        }),
-                        // One accent per screen: everything that is not the ask is quiet.
-                        Button({
-                            text: 'Settings',
-                            variant: 'text',
-                            color: colors.text,
-                            fullWidth: true,
-                            onPress: () => goTo('/ajustes')
-                        })
-                    ]
                 })
-            ]
-        })
-    });
-};
+            })
+        ]
+    })
+});
 
 export default RootScreen;
 `;
 
-export const homeScreenJs = () => `// screens/HomeScreen.js
-// The screen that describes the framework and the design system it ships with.
-// Every number on this page is a member of the framework's own scale, so the
-// page documents the system it uses: change one to an off-scale value and
-// 'npm run ui' reports it.
-import { Container, Column, Row, Text, Icon, Chip, colors } from 'flet-box';
+export const homeScreenJs = () => `// screens/HomeScreen.js - dashboard demo in the starter's dark fintech style
+// Every number here belongs to the framework scale (4/8/12/16/24/32/40/48/64
+// and the type steps), and every color is a theme token, so changing themes or
+// tokens repaints the whole page. The gate that enforces it is 'npm run ui'.
+import {
+    Button,
+    Column,
+    Container,
+    Icon,
+    Row,
+    Text,
+    colors,
+    goTo
+} from 'flet-box';
+import { backgroundGradient } from '../database/backgrounds.js';
 
-// A wallpaper behind this page is one layer away: src/components/Backdrop.js
-// paints any image at 5% with blur - Stack({ flex: 1, children: [page, Backdrop({ image })] }).
-
-// ========== GOOGLE ADMOB (optional — disabled by default) ==========
-// AdMob shows native ads in Android/iOS builds. To enable it:
-//   1. Install the Capacitor plugin:
-//        npm install @capacitor-community/admob
-//   2. Add your real AdMob App ID to the native projects (see the README
-//      "Ads (AdSense & AdMob)" section for the Android/iOS manifest keys),
-//      then run: npm run android:sync && npm run ios:sync
-//   3. Uncomment the AdMob import and the <AdMob .../> widget below.
-// While developing, keep isTesting: true so you serve Google's sample ads
-// (never click your own live ads — AdMob can ban the account).
-//
-// import { AdMob } from 'flet-box';
-// =====================================================================
+const HERO_GRADIENT = 'linear-gradient(135deg, ' + colors.heroFrom + ' 0%, ' + colors.heroTo + ' 100%)';
 
 const SPACING_STEPS = [4, 8, 12, 16, 24, 32, 48, 64];
 
@@ -245,8 +359,6 @@ const TYPE_STEPS = [
     { size: 32, label: 'Display' }
 ];
 
-// Three roles, and each one says when it is allowed on the page. A fourth would
-// be decoration looking for a reason.
 const COLOR_ROLES = [
     { token: 'primary', text: 'Brand', note: 'the one action this screen asks for' },
     { token: 'successStrong', text: 'Feedback', note: 'status, never ornament' },
@@ -255,163 +367,302 @@ const COLOR_ROLES = [
 
 // The framework in four facts, written the way the engine actually works.
 const FRAMEWORK_FEATURES = [
-    { icon: 'code', text: 'Widgets are calls', note: 'One function call returns a real element — no JSX and no build step.' },
+    { icon: 'code', text: 'Widgets are calls', note: 'One function call returns a real element: no JSX and no build step.' },
     { icon: 'tune', text: 'Props are the API', note: 'One flat props object; the engine routes every key it knows.' },
-    { icon: 'devices', text: 'Adaptive by default', note: 'Breakpoints resolve on their own: bottom bar on a phone, sidebar on a desktop.' },
+    { icon: 'devices', text: 'Adaptive by default', note: 'Bottom bar on a phone, sidebar on a desktop, chosen on breakpoints.' },
     { icon: 'bolt', text: 'Zero runtime dependencies', note: 'ESM only and fully offline: state, routing, theming and motion ship together.' }
 ];
+
+const QUICK_ACTIONS = [
+    { icon: 'info', label: 'About', route: '/about' },
+    { icon: 'person', label: 'Profile', route: '/profile' },
+    { icon: 'tune', label: 'Settings', route: '/ajustes' },
+    { icon: 'palette', label: 'Theme', route: '/ajustes' }
+];
+
+const QuickAction = ({ icon, label, onPress }) => Column({
+    width: 'auto',
+    gap: 8,
+    alignItems: 'center',
+    children: [
+        Container({
+            width: 48,
+            height: 48,
+            borderRadius: 999,
+            bgColor: colors.heroChip,
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            onPress,
+            child: Icon({ name: icon, size: 22, color: colors.onHero })
+        }),
+        Text({ text: label, size: 12, weight: 500, color: colors.onHeroSoft })
+    ]
+});
+
+const FeatureRow = ({ icon, title, note }) => Row({
+    gap: 12,
+    alignItems: 'center',
+    children: [
+        Container({
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            bgColor: colors.chipBg,
+            alignItems: 'center',
+            justifyContent: 'center',
+            child: Icon({ name: icon, size: 20, color: colors.primary })
+        }),
+        Column({
+            flex: 1,
+            gap: 4,
+            children: [
+                Text({ text: title, size: 14, weight: 600, color: colors.text, align: 'left' }),
+                Text({ text: note, size: 12, color: colors.textSecondary, align: 'left' })
+            ]
+        })
+    ]
+});
+
+const SectionCard = ({ title, children }) => Column({
+    width: '100%',
+    gap: 8,
+    children: [
+        Text({ text: title, size: 14, weight: 600, color: colors.textSecondary, align: 'left' }),
+        Container({
+            width: '100%',
+            padding: 16,
+            borderRadius: 20,
+            bgColor: colors.card,
+            border: '1px solid ' + colors.border,
+            child: Column({ width: '100%', gap: 12, children })
+        })
+    ]
+});
 
 export const HomeScreen = () => {
     return Container({
         flex: 1,
-        padding: 24,
-        overflow: 'auto',
-        backgroundColor: colors.background,
+        bgColor: colors.background,
+        gradient: backgroundGradient(),
+        bgImage: colors.doodleBackground,
+        bgRepeat: 'repeat',
+        bgSize: '380px auto',
+        bgBlur: 3,
         child: Column({
-            gap: 24,
-            // A reading column, not a full-width one: at 1400px a line of body
-            // text becomes unreadable, so the measure is capped and centred.
-            maxWidth: 640,
-            margin: '0 auto',
+            flex: 1,
+            minHeight: 0,
+            overflow: 'auto',
+            alignItems: 'center',
+            padding: 16,
             children: [
-                Column({
-                    gap: 8,
-                    children: [
-                        Text({ text: 'What is FletBox?', size: 32, weight: 'bold', color: colors.text }),
-                        Text({
-                            text: 'A zero-dependency, vanilla-JS UI framework. Every screen is a function call that returns an element: the engine turns props into styles, events, routing and layout.',
-                            size: 16,
-                            color: colors.textSecondary
-                        })
-                    ]
-                }),
-                Column({
-                    gap: 12,
-                    children: [
-                        Text({ text: 'Four things the framework does', size: 18, weight: 'bold', color: colors.text }),
-                        Column({
-                            gap: 12,
-                            children: FRAMEWORK_FEATURES.map((feature) =>
-                                Row({
-                                    gap: 12,
-                                    alignItems: 'center',
+                Container({
+                    width: '100%',
+                    maxWidth: 640,
+                    paddingBottom: 24,
+                    child: Column({
+                        width: '100%',
+                        gap: 16,
+                        children: [
+                            // Header: avatar plate, title and notifications
+                            Row({
+                                justify: 'space-between',
+                                alignItems: 'center',
+                                children: [
+                                    Row({
+                                        gap: 12,
+                                        alignItems: 'center',
+                                        children: [
+                                            Container({
+                                                width: 48,
+                                                height: 48,
+                                                borderRadius: 999,
+                                                gradient: HERO_GRADIENT,
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                child: Icon({ name: 'rocket_launch', size: 22, color: colors.onHero })
+                                            }),
+                                            Column({
+                                                gap: 4,
+                                                children: [
+                                                    Text({ text: 'FletBox demo', size: 24, weight: 700, color: colors.text, align: 'left' }),
+                                                    Text({
+                                                        text: 'A zero-dependency, vanilla-JS UI framework.',
+                                                        size: 12,
+                                                        color: colors.textSecondary,
+                                                        align: 'left'
+                                                    })
+                                                ]
+                                            })
+                                        ]
+                                    }),
+                                    Container({
+                                        width: 48,
+                                        height: 48,
+                                        borderRadius: 999,
+                                        bgColor: colors.card,
+                                        border: '1px solid ' + colors.border,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                        onPress: () => goTo('/about'),
+                                        child: Icon({ name: 'notifications', size: 22, color: colors.text })
+                                    })
+                                ]
+                            }),
+
+                            // Hero card: the number and the quick actions
+                            Container({
+                                width: '100%',
+                                padding: 16,
+                                borderRadius: 24,
+                                gradient: HERO_GRADIENT,
+                                shadow: '0 12px 32px ' + colors.heroShadow,
+                                child: Column({
+                                    gap: 16,
                                     children: [
-                                        Icon({ name: feature.icon, size: 24, color: colors.primary }),
-                                        Column({
-                                            gap: 4,
-                                            flex: 1,
+                                        Row({
+                                            justify: 'space-between',
+                                            alignItems: 'center',
                                             children: [
-                                                Text({ text: feature.text, size: 16, weight: 'bold', color: colors.text }),
-                                                Text({ text: feature.note, size: 14, color: colors.textSecondary })
+                                                Text({ text: 'UI framework', size: 12, weight: 500, color: colors.onHeroSoft }),
+                                                Icon({ name: 'visibility', size: 20, color: colors.onHeroSoft })
                                             ]
+                                        }),
+                                        Column({
+                                            gap: 8,
+                                            children: [
+                                                Text({ text: 'FletBox', size: 40, weight: 700, color: colors.onHero, align: 'left' }),
+                                                Text({
+                                                    text: 'Widgets are calls. Props are the API. One engine turns both into a real element.',
+                                                    size: 14,
+                                                    color: colors.onHeroSoft,
+                                                    align: 'left'
+                                                })
+                                            ]
+                                        }),
+                                        Row({
+                                            justify: 'space-between',
+                                            alignItems: 'center',
+                                            children: QUICK_ACTIONS.map((action) =>
+                                                QuickAction({
+                                                    icon: action.icon,
+                                                    label: action.label,
+                                                    onPress: () => goTo(action.route)
+                                                })
+                                            )
                                         })
                                     ]
                                 })
-                            )
-                        })
-                    ]
-                }),
-                Column({
-                    gap: 12,
-                    children: [
-                        Text({ text: 'Spacing', size: 18, weight: 'bold', color: colors.text }),
-                        Row({
-                            gap: 12,
-                            alignItems: 'end',
-                            // Eight squares plus their labels need ~300 units. Without
-                            // wrapping they overflow a narrow column — a sidebar on a
-                            // small window, or this same screen beside a desktop nav.
-                            wrap: true,
-                            children: SPACING_STEPS.map((step) =>
-                                Column({
-                                    // Column is a 100%-wide block by default — the
-                                    // right answer for a page, the wrong one for eight
-                                    // cells in a row, where it makes them share the
-                                    // width out and the squares drift apart.
-                                    width: 'auto',
-                                    gap: 8,
-                                    alignItems: 'center',
-                                    children: [
-                                        Container({
-                                            width: step,
-                                            height: step,
-                                            borderRadius: 4,
-                                            backgroundColor: colors.primaryBg,
-                                            border: '1px solid ' + colors.border
-                                        }),
-                                        Text({ text: String(step), size: 12, color: colors.textSecondary })
-                                    ]
-                                })
-                            )
-                        }),
-                        Text({
-                            text: 'These are framework units, not pixels: raise the browser font size and every square, gap and corner grows with the text.',
-                            size: 14,
-                            color: colors.textSecondary
-                        })
-                    ]
-                }),
-                Column({
-                    gap: 12,
-                    children: [
-                        Text({ text: 'Type', size: 18, weight: 'bold', color: colors.text }),
-                        Column({
-                            gap: 8,
-                            children: TYPE_STEPS.map((step) =>
-                                Row({
-                                    gap: 12,
-                                    alignItems: 'center',
-                                    children: [
-                                        Text({ text: step.label, size: step.size, weight: 'bold', color: colors.text }),
-                                        Text({ text: String(step.size), size: 12, color: colors.textSecondary })
-                                    ]
-                                })
-                            )
-                        })
-                    ]
-                }),
-                Column({
-                    gap: 12,
-                    children: [
-                        Text({ text: 'Color roles', size: 18, weight: 'bold', color: colors.text }),
-                        Column({
-                            gap: 8,
-                            children: COLOR_ROLES.map((role) =>
-                                Row({
-                                    gap: 12,
-                                    alignItems: 'center',
-                                    padding: 12,
-                                    borderRadius: 12,
-                                    backgroundColor: colors.surface,
-                                    children: [
-                                        Icon({ name: 'palette', size: 24, color: colors[role.token] }),
-                                        Column({
-                                            gap: 4,
-                                            flex: 1,
-                                            children: [
-                                                Text({ text: role.text, size: 16, weight: 'bold', color: colors.text }),
-                                                Text({ text: role.note, size: 14, color: colors.textSecondary })
-                                            ]
-                                        }),
-                                        // The token name is the lesson; a Chip is how a
-                                        // framework value gets shown without becoming a
-                                        // colour of its own.
-                                        Chip({ label: role.token, variant: 'outlined', color: colors.textSecondary, size: 12 })
-                                    ]
-                                })
-                            )
-                        })
-                    ]
-                })
+                            }),
 
-                // ===== ADMOB BANNER (optional — uncomment to enable) =====
-                // Uses Google's sample unit id while isTesting is true.
-                // Replace adId with your own banner unit id before going live.
-                // AdMob({
-                //     position: 'bottom',
-                //     isTesting: true,
-                //     // adId: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
-                // })
+                            // Framework features
+                            SectionCard({
+                                title: 'What the framework does',
+                                children: FRAMEWORK_FEATURES.map((feature) =>
+                                    FeatureRow({ icon: feature.icon, title: feature.text, note: feature.note })
+                                )
+                            }),
+
+                            // Spacing scale
+                            SectionCard({
+                                title: 'Spacing scale',
+                                children: [
+                                    Row({
+                                        gap: 12,
+                                        alignItems: 'end',
+                                        wrap: true,
+                                        children: SPACING_STEPS.map((step) =>
+                                            Column({
+                                                width: 'auto',
+                                                gap: 8,
+                                                alignItems: 'center',
+                                                children: [
+                                                    Container({
+                                                        width: step,
+                                                        height: step,
+                                                        borderRadius: 4,
+                                                        bgColor: colors.primaryBg,
+                                                        border: '1px solid ' + colors.border
+                                                    }),
+                                                    Text({ text: String(step), size: 12, color: colors.textSecondary })
+                                                ]
+                                            })
+                                        )
+                                    }),
+                                    Text({
+                                        text: 'Framework units, not pixels: raise the browser font size and every square, gap and corner grows with the text.',
+                                        size: 12,
+                                        color: colors.textSecondary,
+                                        align: 'left'
+                                    })
+                                ]
+                            }),
+
+                            // Type scale
+                            SectionCard({
+                                title: 'Type scale',
+                                children: TYPE_STEPS.map((step) =>
+                                    Row({
+                                        gap: 12,
+                                        alignItems: 'center',
+                                        children: [
+                                            Text({ text: step.label, size: step.size, weight: 700, color: colors.text, align: 'left' }),
+                                            Text({ text: String(step.size), size: 12, color: colors.textSecondary })
+                                        ]
+                                    })
+                                )
+                            }),
+
+                            // Color roles
+                            SectionCard({
+                                title: 'Color roles',
+                                children: COLOR_ROLES.map((role) =>
+                                    Row({
+                                        gap: 12,
+                                        alignItems: 'center',
+                                        padding: 12,
+                                        borderRadius: 12,
+                                        bgColor: colors.chipBg,
+                                        children: [
+                                            Icon({ name: 'palette', size: 20, color: colors[role.token] }),
+                                            Column({
+                                                flex: 1,
+                                                gap: 4,
+                                                children: [
+                                                    Text({ text: role.text, size: 14, weight: 600, color: colors.text, align: 'left' }),
+                                                    Text({ text: role.note, size: 12, color: colors.textSecondary, align: 'left' })
+                                                ]
+                                            }),
+                                            Text({ text: role.token, size: 12, color: colors.textSecondary })
+                                        ]
+                                    })
+                                )
+                            }),
+
+                            // Entry action
+                            Button({
+                                text: 'Open Settings',
+                                icon: 'tune',
+                                gradient: HERO_GRADIENT,
+                                color: colors.onHero,
+                                fullWidth: true,
+                                height: 48,
+                                borderRadius: 16,
+                                onPress: () => goTo('/ajustes')
+                            }),
+
+                            // ===== ADMOB BANNER (optional - uncomment to enable) =====
+                            // Uses Google's sample unit id while isTesting is true.
+                            // Replace adId with your own banner unit id before going live.
+                            // AdMob({
+                            //     position: 'bottom',
+                            //     isTesting: true,
+                            //     // adId: 'ca-app-pub-XXXXXXXXXXXXXXXX/XXXXXXXXXX',
+                            // })
+                        ]
+                    })
+                })
             ]
         })
     });
@@ -449,6 +700,7 @@ import {
     getBaseFontSize,
     listAccents
 } from 'flet-box';
+import { backgroundGradient } from '../database/backgrounds.js';
 
 // Key-based RAM keeps a value across re-renders and hot reloads; localStorage is
 // what keeps a choice across sessions. A preferences screen that writes neither
@@ -501,7 +753,12 @@ export const AboutScreen = () => {
         flex: 1,
         padding: 24,
         overflow: 'auto',
-        backgroundColor: colors.background,
+        bgColor: colors.background,
+        gradient: backgroundGradient(),
+        bgImage: colors.doodleBackground,
+        bgRepeat: 'repeat',
+        bgSize: '380px auto',
+        bgBlur: 3,
         child: Column({
             gap: 24,
             maxWidth: 480,
@@ -704,26 +961,157 @@ export const DrawerMenu = () => {
 export default DrawerMenu;
 `;
 
+export const doodlesJs = () => `// database/doodles.js - doodle backgrounds per theme (banks, money, scales...)
+// Patron repetible de trazos finos (banco, billete, balanza, monedas, cartera
+// y flechas de cambio) en SVG embebido como data URI. Se pinta muy tenue
+// detras del contenido, asi el fondo tiene acabado sin competir con el texto.
+// Se usa btoa(): solo caracteres ASCII dentro del SVG (entidades para simbolos).
+
+const svgToDataUri = (svg) => \`data:image/svg+xml;base64,\${btoa(svg)}\`;
+
+const buildDoodleSvg = ({ line, gold, green, o, oGold, oGreen, oText }) => \`
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480">
+  <!-- Banco -->
+  <g fill="none" stroke="\${line}" stroke-opacity="\${o}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 76 L112 44 L170 76 Z"/>
+    <path d="M54 84 H170"/>
+    <rect x="68" y="94" width="12" height="50" rx="3"/>
+    <rect x="94" y="94" width="12" height="50" rx="3"/>
+    <rect x="118" y="94" width="12" height="50" rx="3"/>
+    <rect x="144" y="94" width="12" height="50" rx="3"/>
+    <path d="M48 154 H176"/>
+    <path d="M42 168 H182"/>
+    <circle cx="112" cy="63" r="5"/>
+  </g>
+
+  <!-- Billete -->
+  <g fill="none" stroke="\${green}" stroke-opacity="\${oGreen}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="176" y="64" width="92" height="56" rx="9"/>
+    <circle cx="222" cy="92" r="14"/>
+    <circle cx="222" cy="92" r="4.5"/>
+    <circle cx="190" cy="78" r="3.5"/>
+    <circle cx="254" cy="78" r="3.5"/>
+    <circle cx="190" cy="106" r="3.5"/>
+    <circle cx="254" cy="106" r="3.5"/>
+  </g>
+
+  <!-- Balanza -->
+  <g fill="none" stroke="\${gold}" stroke-opacity="\${oGold}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M376 70 V176"/>
+    <path d="M348 182 H404"/>
+    <path d="M366 182 L376 166 L386 182"/>
+    <circle cx="376" cy="62" r="6"/>
+    <path d="M306 92 H446"/>
+    <path d="M306 92 V116"/>
+    <path d="M446 92 V116"/>
+    <path d="M282 118 H330"/>
+    <path d="M284 118 C288 136 298 144 306 144 C314 144 324 136 328 118"/>
+    <path d="M422 118 H470"/>
+    <path d="M424 118 C428 136 438 144 446 144 C454 144 464 136 468 118"/>
+  </g>
+
+  <!-- Flechas de cambio -->
+  <g fill="none" stroke="\${line}" stroke-opacity="\${o}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M196 228 H272"/>
+    <path d="M258 216 L274 228 L258 240"/>
+    <path d="M284 254 H208"/>
+    <path d="M222 242 L206 254 L222 266"/>
+  </g>
+
+  <!-- Moneda con euro -->
+  <g fill="none" stroke="\${green}" stroke-opacity="\${oGreen}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="116" cy="248" r="26"/>
+    <circle cx="116" cy="248" r="19" stroke-dasharray="4 5"/>
+  </g>
+  <text x="116" y="256" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="\${green}" fill-opacity="\${oText}">&#8364;</text>
+
+  <!-- Moneda con dolar -->
+  <g fill="none" stroke="\${gold}" stroke-opacity="\${oGold}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="372" cy="248" r="26"/>
+    <circle cx="372" cy="248" r="19" stroke-dasharray="4 5"/>
+  </g>
+  <text x="372" y="256" text-anchor="middle" font-family="Arial, sans-serif" font-size="22" font-weight="700" fill="\${gold}" fill-opacity="\${oText}">$</text>
+
+  <!-- Cartera -->
+  <g fill="none" stroke="\${line}" stroke-opacity="\${o}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="72" y="306" width="104" height="62" rx="12"/>
+    <path d="M148 324 H178 A8 8 0 0 1 186 332 V346 A8 8 0 0 1 178 354 H148 Z"/>
+    <circle cx="171" cy="339" r="3.5"/>
+    <path d="M72 324 H112"/>
+  </g>
+
+  <!-- Mini billete -->
+  <g fill="none" stroke="\${green}" stroke-opacity="\${oGreen}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="214" y="308" width="76" height="40" rx="7"/>
+    <circle cx="252" cy="328" r="9"/>
+  </g>
+
+  <!-- Pila de monedas -->
+  <g fill="none" stroke="\${gold}" stroke-opacity="\${oGold}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="402" cy="314" rx="46" ry="14"/>
+    <ellipse cx="402" cy="332" rx="46" ry="14"/>
+    <ellipse cx="402" cy="350" rx="46" ry="14"/>
+    <ellipse cx="402" cy="368" rx="46" ry="14"/>
+    <ellipse cx="402" cy="314" rx="22" ry="6"/>
+  </g>
+
+  <!-- Detalles sueltos -->
+  <g fill="none" stroke="\${line}" stroke-opacity="\${o}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="48" cy="396" r="8"/>
+    <circle cx="208" cy="408" r="6"/>
+    <path d="M300 416 V432 M292 424 H308"/>
+    <path d="M448 208 V224 M440 216 H456"/>
+  </g>
+</svg>
+\`;
+
+const lightDoodleSvg = buildDoodleSvg({
+  line: '#1e3a8a',
+  gold: '#b45309',
+  green: '#047857',
+  o: '0.07',
+  oGold: '0.07',
+  oGreen: '0.06',
+  oText: '0.12'
+});
+
+const darkDoodleSvg = buildDoodleSvg({
+  line: '#9aa0ff',
+  gold: '#fbbf24',
+  green: '#34d399',
+  o: '0.12',
+  oGold: '0.10',
+  oGreen: '0.09',
+  oText: '0.20'
+});
+
+export const doodleBackgroundLight = svgToDataUri(lightDoodleSvg);
+export const doodleBackgroundDark = svgToDataUri(darkDoodleSvg);
+`;
+
 export const themesJs = () => `// database/themes.js
-// The one place an app changes its colors.
+// The design tokens of this starter: dark fintech dashboard by default with a
+// readable light mode. Every screen reads colors.* from here, so changing a
+// value restyles the whole app at once.
 //
 // Every widget reads its colors from the framework's tokens (colors.text,
 // colors.primary, colors.border...), so a value changed here changes buttons,
 // text, inputs, dialogs and every surface at once - no screen has to be
 // touched. Theme choice itself is handled by the framework and follows the
 // saved or system setting.
-import { palettes, registerPalette, getData, saveData, getTheme, applyPalette } from 'flet-box';
+import { palettes, registerPalette, getData, saveData, getTheme, applyPalette, setTheme } from 'flet-box';
+import { doodleBackgroundLight, doodleBackgroundDark } from './doodles.js';
 
 // Color theme: one entry per token, starting at the framework's own value.
 // Replace a value with a color to change it, or delete a line to keep the
 // framework's. Any other token of the palette can be added the same way: this
 // object is merged over palettes.light / dark.
 const themed = (base) => ({
-  // Brand: buttons, active tab, links, focus ring
-  primary: base.primary,
-  onPrimary: base.onPrimary,
-  secondary: base.secondary,
-  onSecondary: base.onSecondary,
+  // Brand: the indigo of the app, worn by buttons, the active tab and links
+  primary: '#4f52e8',
+  onPrimary: '#ffffff',
+  secondary: '#6d5bf5',
+  onSecondary: '#ffffff',
   // Text
   text: base.text,
   textSecondary: base.textSecondary,
@@ -747,6 +1135,111 @@ export const colorTheme = {
   light: themed(palettes.light),
   dark: themed(palettes.dark),
 };
+
+// Dark: the near-black dashboard of the design reference. Brand stays indigo
+// (never a nearly-white primary) so buttons and active states read like the
+// mock; ink on it stays white.
+colorTheme.dark.primary = '#5b5ff2';
+colorTheme.dark.onPrimary = '#ffffff';
+colorTheme.dark.secondary = '#8b7cf8';
+colorTheme.dark.onSecondary = '#ffffff';
+colorTheme.dark.background = '#0a0a0d';
+colorTheme.dark.surface = '#16161c';
+colorTheme.dark.card = '#16161c';
+colorTheme.dark.border = 'rgba(255, 255, 255, 0.08)';
+colorTheme.dark.divider = 'rgba(255, 255, 255, 0.06)';
+colorTheme.dark.text = '#ffffff';
+colorTheme.dark.textSecondary = '#8e8e99';
+colorTheme.dark.textDisabled = '#55555f';
+colorTheme.dark.focusRing = '#7c80ff';
+
+// Welcome stage (RootScreen): it sits on its own photo with a dark overlay in
+// both modes, so its palette is the same in light and dark. Tokens live here
+// so no screen types a colour by hand and check-ui can measure them.
+export const landingColors = {
+  landingBg: '#090c0f',
+  landingInk: '#0e0f0c',
+  landingInkSoft: '#454745',
+  landingCard: '#ffffff',
+  landingOnDark: '#f7f7f2',
+  landingOnDarkSoft: '#cececf',
+  landingOnDarkMuted: '#9d9e9f',
+  landingLime: '#9fe870',
+  landingDeepGreen: '#163300',
+  landingTile: '#f2fbe9',
+  landingMint: '#e2f6d5',
+  landingChip: '#d2e6c4'
+};
+
+// Both registered palettes carry the landing tokens, so colors.landing* is
+// defined whichever mode is on screen.
+Object.assign(colorTheme.light, landingColors);
+Object.assign(colorTheme.dark, landingColors);
+
+// Frosted glass that follows the theme: white mist in light mode, dark mist
+// in dark mode, over a soft brand-tinted backdrop. The screens paint their
+// root with \`glass\` + backdropFilter and the cards with \`glassCard\`.
+const glassTokens = {
+  light: {
+    glass: 'rgba(255, 255, 255, 0.72)',
+    glassBorder: 'rgba(15, 23, 42, 0.10)',
+    glassCard: 'rgba(255, 255, 255, 0.82)',
+    fieldBg: 'rgba(15, 23, 42, 0.05)',
+    appBackdrop: 'linear-gradient(160deg, #eef2ff 0%, #f8fafc 52%, #ede9fe 100%)'
+  },
+  dark: {
+    glass: 'rgba(13, 16, 26, 0.62)',
+    glassBorder: 'rgba(255, 255, 255, 0.12)',
+    glassCard: 'rgba(255, 255, 255, 0.06)',
+    fieldBg: 'rgba(255, 255, 255, 0.08)',
+    appBackdrop: 'linear-gradient(160deg, #0b1026 0%, #090c14 55%, #1a1033 100%)'
+  }
+};
+Object.assign(colorTheme.light, glassTokens.light);
+Object.assign(colorTheme.dark, glassTokens.dark);
+
+// Hero card (result / total): the blue-to-violet plate of the concept, with
+// white ink in both modes. Shared so no screen writes a gradient by hand.
+export const heroColors = {
+  heroFrom: '#4b55e8',
+  heroTo: '#6e5cf6',
+  onHero: '#ffffff',
+  onHeroSoft: 'rgba(255, 255, 255, 0.86)',
+  heroChip: 'rgba(255, 255, 255, 0.16)',
+  heroShadow: 'rgba(79, 82, 232, 0.35)'
+};
+// Extra tokens used by the dashboard UI: chips, nav indicator, coin badges.
+const uiColors = {
+  chipBg: 'rgba(255, 255, 255, 0.06)',
+  successSoft: 'rgba(52, 211, 153, 0.16)',
+  navActiveBg: '#ffffff',
+  navActiveIcon: '#0a0a0d',
+  navInactive: '#8e8e99',
+  coinOrange: '#f7931a',
+  coinGreen: '#2ecc71',
+  coinBlue: '#627eea'
+};
+Object.assign(colorTheme.dark, heroColors, uiColors, { surface2: '#1f1f28' });
+Object.assign(colorTheme.light, heroColors, uiColors, {
+  chipBg: 'rgba(15, 23, 42, 0.05)',
+  successSoft: 'rgba(16, 185, 129, 0.12)',
+  navActiveBg: '#4f52e8',
+  navActiveIcon: '#ffffff',
+  navInactive: '#71717a',
+  surface2: '#ececf2'
+});
+
+// Doodle backgrounds (banks, money, wallets) per theme.
+// Screens apply these as bgImage behind a blurred layer in both modes.
+colorTheme.light.doodleBackground = doodleBackgroundLight;
+colorTheme.dark.doodleBackground = doodleBackgroundDark;
+
+// Doodle opacity per mode: lighter on light, bolder on dark so it shows through glass.
+colorTheme.light.doodleOpacity = '0.18';
+colorTheme.dark.doodleOpacity = '0.30';
+
+// Keep the dark page on the reference near-black.
+colorTheme.dark.background = '#0a0a0d';
 
 export const lightColors = { ...palettes.light, ...colorTheme.light };
 export const darkColors = { ...palettes.dark, ...colorTheme.dark };
@@ -857,7 +1350,18 @@ const savedOverrides = readOverrides();
 for (const mode of ['light', 'dark']) {
   registerPalette(mode, { ...BASE[mode], ...(savedOverrides[mode] || {}) });
 }
+
+// The starter opens in the dark dashboard look until the reader picks otherwise
+// in Settings -> Theme.
+if (typeof window !== 'undefined') {
+  try {
+    if (!localStorage.getItem('fletbox-theme')) setTheme('dark');
+  } catch {
+    // Storage unavailable: the app still runs with the framework default.
+  }
+}
 `;
+
 export const runSh = () => `#!/bin/bash
 PORT=8000
 BIND="localhost"
@@ -4702,6 +5206,7 @@ MIT
 // Additional screen for adaptive template
 export const profileScreenJs = () => `// screens/ProfileScreen.js
 import { Container, Column, Row, Text, Icon, Divider, colors, Storage, goTo } from 'flet-box';
+import { backgroundGradient } from '../database/backgrounds.js';
 
 // Two words, from whatever the reader typed on the Preferences screen.
 const initials = (name) =>
@@ -4709,6 +5214,9 @@ const initials = (name) =>
 
 const linkRow = (icon, label, note, route) => Container({
     padding: 16,
+    bgColor: colors.card,
+    border: '1px solid ' + colors.border,
+    borderRadius: 16,
     cursor: 'pointer',
     child: Row({
         gap: 12,
@@ -4736,7 +5244,12 @@ export const ProfileScreen = () => {
     return Container({
         flex: 1,
         padding: 24,
-        backgroundColor: colors.background,
+        bgColor: colors.background,
+        gradient: backgroundGradient(),
+        bgImage: colors.doodleBackground,
+        bgRepeat: 'repeat',
+        bgSize: '380px auto',
+        bgBlur: 3,
         child: Column({
             gap: 24,
             alignItems: 'stretch',
@@ -4779,11 +5292,11 @@ export const ProfileScreen = () => {
                 }),
                 Divider(),
                 Column({
-                    gap: 4,
+                    gap: 8,
                     alignItems: 'stretch',
                     children: [
-                        linkRow('tune', 'Preferences', 'name, region, theme and text size', '/ajustes'),
-                        linkRow('palette', 'FletBox', 'what the framework is and the system it ships', '/home')
+                        linkRow('tune', 'Settings', 'theme, background, language and bars', '/ajustes'),
+                        linkRow('home', 'FletBox demo', 'framework overview and design system', '/home')
                     ]
                 })
             ]
@@ -4794,9 +5307,6 @@ export const ProfileScreen = () => {
 export default ProfileScreen;
 `;
 
-// Screens index for easier imports. AboutScreen is skipped by blank (it has no
-// About screen) and ProfileScreen only exists in the adaptive template, so each
-// is re-exported only when that screen file was actually written.
 export const screensIndexJs = (template) => {
     const about = template === "blank" ? "" : "export { AboutScreen } from './AboutScreen.js';\n";
     const profile = template === "adaptive" ? "export { ProfileScreen } from './ProfileScreen.js';\n" : "";
@@ -4917,37 +5427,122 @@ export const AppBarComponent = (props) => {
 export default AppBarComponent;
 `;
 
-export const bottomNavJs = () => `// components/layouts/BottomNav.js
-import { BottomBar, colors, goTo, getCurrentPath } from 'flet-box';
+export const bottomNavJs = () => `// components/layouts/BottomNav.js - rounded bottom bar in the demo's dark style
+import { Container, Icon, Row, colors, getCurrentPath, goTo, openDrawer } from 'flet-box';
 import { t } from '../../core/i18n.js';
+import { uiAppearance } from '../../core/uiPrefs.js';
 
 // Scaffold re-runs this on every route change, which is why the current path is
-// read here rather than passed in by the app.
+// read here rather than passed in by the app. An item can be a destination or
+// a "Menu" action that opens the drawer.
 export const BottomNav = ({ items = [] } = {}) => {
     const defaultItems = [
-        { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'FletBox', route: '/home' },
+        { icon: 'home', label: t('home'), route: '/home' },
+        { icon: 'info', label: t('about'), route: '/about' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
-    const navItems = items.length ? items : defaultItems;
-    // BottomBar selects a tab by index, not by route.
-    const currentIndex = Math.max(0, navItems.findIndex((item) => item.route === getCurrentPath()));
-    return BottomBar({
-        items: navItems,
-        currentIndex,
-        onTabChange: (index) => goTo(navItems[index].route),
-        backgroundColor: colors.surface,
-        selectedColor: colors.primary
+    const navItems = items.length
+        ? items.map((item) =>
+              item.action === 'drawer' ? { ...item, route: null, onPress: () => openDrawer() } : item
+          )
+        : defaultItems;
+    const path = getCurrentPath();
+    const currentIndex = Math.max(
+        0,
+        navItems.findIndex(
+            (item) =>
+                item.route &&
+                (path === item.route || (item.route !== '/' && path.startsWith(item.route)))
+        )
+    );
+
+    const bar = Container({
+        bgColor: colors.card,
+        border: '1px solid ' + colors.border,
+        borderRadius: 24,
+        padding: 8,
+        child: Row({
+            justifyContent: 'space-around',
+            alignItems: 'center',
+            gap: 8,
+            children: navItems.map((item, index) => {
+                const active = index === currentIndex;
+                return Container({
+                    width: 48,
+                    height: 48,
+                    borderRadius: 16,
+                    bgColor: active ? colors.navActiveBg : 'transparent',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    'aria-label': item.label,
+                    onPress: () => {
+                        if (item.onPress) item.onPress();
+                        else if (item.route) goTo(item.route);
+                    },
+                    child: Icon({
+                        name: item.icon,
+                        size: 22,
+                        color: active ? colors.navActiveIcon : colors.navInactive
+                    })
+                });
+            })
+        })
     });
+
+    // The bar theme chosen in Settings (same preference shape as the framework).
+    const paintBarTheme = (theme) => {
+        const base = {
+            borderRadius: 24,
+            bgColor: colors.card,
+            border: '1px solid ' + colors.border,
+            boxShadow: 'none',
+            backdropFilter: 'none'
+        };
+        if (theme === 'glass') {
+            bar.update({ ...base, bgColor: colors.glass, border: '1px solid ' + colors.glassBorder, backdropFilter: 'blur(16px)' });
+        } else if (theme === 'neon') {
+            bar.update({
+                ...base,
+                border: '1px solid ' + colors.primary,
+                boxShadow: '0 0 18px color-mix(in srgb, ' + colors.primary + ' 35%, transparent)'
+            });
+        } else if (theme === 'floating') {
+            bar.update({ ...base, borderRadius: 999, bgColor: colors.glass, backdropFilter: 'blur(16px)', boxShadow: '0 12px 30px ' + colors.shadow });
+        } else if (theme === 'bounce') {
+            bar.update({ ...base, borderRadius: 32, boxShadow: '0 8px 20px ' + colors.shadow });
+        } else if (theme === 'spotlight') {
+            bar.update({ ...base, boxShadow: '0 0 0 1px ' + colors.border + ', 0 10px 30px ' + colors.shadow });
+        } else if (theme === 'neon-wave') {
+            bar.update({
+                ...base,
+                border: '1px solid ' + colors.secondary,
+                boxShadow: '0 0 22px color-mix(in srgb, ' + colors.secondary + ' 30%, transparent)'
+            });
+        } else {
+            bar.update(base);
+        }
+    };
+    paintBarTheme(uiAppearance.get().bartheme);
+
+    const wrapper = Container({
+        padding: '8px 16px 12px 16px',
+        bgColor: colors.background,
+        child: bar
+    });
+    const off = uiAppearance.subscribe((prefs) => paintBarTheme(prefs.bartheme));
+    wrapper.onUnmount(off);
+    return wrapper;
 };
 
 export default BottomNav;
 `;
 
-export const sidebarJs = () => `// components/layouts/Sidebar.js
-import { CollapsibleSideBar, Row, Text, Icon, Container, colors, goTo, getCurrentPath } from 'flet-box';
+export const sidebarJs = () => `// components/layouts/Sidebar.js - desktop navigation in the demo's dark style
+import { CollapsibleSideBar, Icon, Row, Text, colors, getCurrentPath, goTo } from 'flet-box';
 import { t } from '../../core/i18n.js';
-import { uiPrefs, sidebarPinnedNow, currentRailPosition } from '../../core/uiPrefs.js';
+import { uiPrefs, sidebarPinnedNow, currentRailPosition, uiAppearance } from '../../core/uiPrefs.js';
+import { APP_NAME } from '../../core/appInfo.js';
 
 export const SIDEBAR_EXPANDED = 240;
 export const SIDEBAR_COLLAPSED = 72;
@@ -4959,15 +5554,27 @@ export const sidebarWidth = () => (sidebarPinnedNow() ? SIDEBAR_EXPANDED : SIDEB
 // route itself instead of being rebuilt by the app.
 export const Sidebar = ({ items = [] } = {}) => {
     const defaultItems = [
-        { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'FletBox', route: '/home' },
+        { icon: 'home', label: t('home'), route: '/home' },
+        { icon: 'info', label: t('about'), route: '/about' },
+        { icon: 'person', label: t('profile'), route: '/profile' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
     const currentRoute = getCurrentPath();
     const entries = menuItems.map((item) => {
-        const icon = Icon({ name: item.icon, size: 22, color: colors.textSecondary });
-        const label = Text({ text: item.label, size: 14, weight: '500', color: colors.textSecondary, lineClamp: 1 });
+        const active = item.route === currentRoute;
+        const icon = Icon({
+            name: item.icon,
+            size: 22,
+            color: active ? colors.primary : colors.textSecondary
+        });
+        const label = Text({
+            text: item.label,
+            size: 14,
+            weight: active ? 700 : 500,
+            color: active ? colors.primary : colors.textSecondary,
+            lineClamp: 1
+        });
         const row = Row({
             width: '100%',
             height: 44,
@@ -4977,21 +5584,16 @@ export const Sidebar = ({ items = [] } = {}) => {
             borderRadius: 999,
             alignItems: 'center',
             cursor: 'pointer',
+            bgColor: active ? colors.surface2 : 'transparent',
             'aria-label': item.label,
             onPress: () => goTo(item.route),
             children: [icon, label]
         });
-        return { item, row, icon, label };
+        return { item, row, label };
     });
-    // A fresh mark per header: the rail swaps the whole header row in, and a
-    // shared Icon node would be moved out of the expanded one on the first swap.
-    const brandMark = () => Container({
-        width: 32,
-        height: 32,
-        alignItems: 'center',
-        justifyContent: 'center',
-        children: [Icon({ name: 'rocket_launch', size: 24, color: colors.primary, 'aria-label': 'FletBox' })]
-    });
+
+    const brandMark = () => Icon({ name: 'rocket_launch', size: 24, color: colors.primary, 'aria-label': APP_NAME });
+
     const sidebar = CollapsibleSideBar({
         id: 'app-sidebar',
         header: Row({
@@ -4999,9 +5601,17 @@ export const Sidebar = ({ items = [] } = {}) => {
             gap: 12,
             paddingLeft: 16,
             alignItems: 'center',
-            children: [brandMark(), Text({ text: 'FletBox', size: 16, weight: '700', color: colors.text, lineClamp: 1 })]
+            children: [
+                brandMark(),
+                Text({ text: APP_NAME, size: 16, weight: 700, color: colors.text, lineClamp: 1 })
+            ]
         }),
-        collapsedHeader: Row({ width: '100%', paddingLeft: 16, alignItems: 'center', children: [brandMark()] }),
+        collapsedHeader: Row({
+            width: '100%',
+            paddingLeft: 16,
+            alignItems: 'center',
+            children: [brandMark()]
+        }),
         widthExpanded: SIDEBAR_EXPANDED,
         widthCollapsed: SIDEBAR_COLLAPSED,
         railGroups: [{ items: entries.map((entry) => entry.row), position: 'center' }],
@@ -5009,8 +5619,6 @@ export const Sidebar = ({ items = [] } = {}) => {
         railPosition: currentRailPosition(),
         railBgColor: colors.surface2,
         onPinChange: (pinned) => uiPrefs.set({ sidebarPinned: pinned }),
-        // Rows and panel follow the real level, not a width measured
-        // mid-transition (that is how labels ended up beside the icons).
         onExpansionChange: () => sync()
     });
 
@@ -5026,85 +5634,119 @@ export const Sidebar = ({ items = [] } = {}) => {
             label.update({ visible: !narrow });
         });
     };
+
     const paintPanel = () => {
-        const expanded = (sidebar.getExpansion?. () || 'rail') !== 'rail';
-        sidebar.update({
-            bgColor: expanded ? colors.surface : 'transparent',
-            borderRight: expanded ? '1px solid ' + colors.border : 'none'
-        });
+        const expanded = (sidebar.getExpansion?.() || 'rail') !== 'rail';
+        const navTheme = uiAppearance.get().nav;
+        if (navTheme === 'glass') {
+            sidebar.update({
+                bgColor: expanded ? colors.glass : 'transparent',
+                borderRight: expanded ? '1px solid ' + colors.glassBorder : 'none',
+                backdropFilter: expanded ? 'blur(16px)' : 'none',
+                borderRadius: 0,
+                margin: 0
+            });
+        } else if (navTheme === 'rounded') {
+            sidebar.update({
+                bgColor: expanded ? colors.surface : 'transparent',
+                borderRight: 'none',
+                backdropFilter: 'none',
+                borderRadius: expanded ? 24 : 0,
+                margin: expanded ? 8 : 0
+            });
+        } else {
+            sidebar.update({
+                bgColor: expanded ? colors.surface : 'transparent',
+                borderRight: expanded ? '1px solid ' + colors.border : 'none',
+                backdropFilter: 'none',
+                borderRadius: 0,
+                margin: 0
+            });
+        }
     };
+
     const sync = () => {
-        layout((sidebar.getExpansion?. () || 'rail') === 'rail');
+        layout((sidebar.getExpansion?.() || 'rail') === 'rail');
         paintPanel();
     };
+
     const observer = new ResizeObserver(() => {
-        // The level is the only truth; re-apply it once the bar is rendered.
         if (sidebar.getBoundingClientRect().width > 0) sync();
     });
     observer.observe(sidebar);
 
-    entries.forEach(({ item, row, icon, label }) => {
-        const active = item.route === currentRoute;
-        row.update({ bgColor: active ? colors.surface2 : 'transparent' });
-        icon.update({ color: active ? colors.primary : colors.textSecondary });
-        label.update({ color: active ? colors.primary : colors.textSecondary, weight: active ? '700' : '500' });
-    });
-    // The sidebar follows the shell prefs (Settings → Pin sidebar /
-    // Rail position) without rebuilding: pin moves the level, the rail
-    // position moves the pill anchors.
+    sync();
+
     const offPrefs = uiPrefs.subscribe(() => {
-        if (sidebar.isPinned?. () !== sidebarPinnedNow()) {
+        if (sidebar.isPinned?.() !== sidebarPinnedNow()) {
             sidebar.setPinned(sidebarPinnedNow());
         }
         sidebar.setRailPosition(currentRailPosition());
         sync();
     });
+    const offAppearance = uiAppearance.subscribe(() => paintPanel());
     sidebar.onUnmount(() => {
         observer.disconnect();
         offPrefs();
+        offAppearance();
     });
+
     return sidebar;
 };
 
 export default Sidebar;
 `;
 
-// Modular drawer menu (accepts items) – keep original drawerMenuJs as is, this is new
 export const drawerMenuModularJs = () => `// components/layouts/DrawerMenu.js
 import { Drawer, DrawerItem, Container, Column, Text, Icon, colors, closeDrawer } from 'flet-box';
 import { t } from '../../core/i18n.js';
+import { APP_NAME, APP_VERSION } from '../../core/appInfo.js';
+
+const HERO_GRADIENT = 'linear-gradient(135deg, ' + colors.heroFrom + ' 0%, ' + colors.heroTo + ' 100%)';
 
 export const DrawerMenu = ({ items = [] } = {}) => {
     const defaultItems = [
-        { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'FletBox', route: '/home' },
+        { icon: 'home', label: t('home'), route: '/home' },
+        { icon: 'info', label: t('about'), route: '/about' },
+        { icon: 'person', label: t('profile'), route: '/profile' },
         { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
     const menuItems = items.length ? items : defaultItems;
     return Drawer({
         header: Container({
             padding: 24,
-            backgroundColor: colors.surface,
-            borderBottom: \`1px solid \${colors.border}\`,
+            bgColor: colors.surface,
+            borderBottom: '1px solid ' + colors.border,
             child: Column({
                 alignItems: 'center',
+                gap: 8,
                 children: [
-                    Icon({ name: 'rocket_launch', size: 40, color: colors.primary }),
-                    Text({ text: 'FletBox', size: 18, weight: 'bold', color: colors.text, marginTop: 12 }),
-                    Text({ text: 'Starter app', size: 12, color: colors.textSecondary })
+                    Container({
+                        width: 48,
+                        height: 48,
+                        borderRadius: 16,
+                        gradient: HERO_GRADIENT,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        child: Icon({ name: 'rocket_launch', size: 22, color: colors.onHero })
+                    }),
+                    Text({ text: APP_NAME, size: 18, weight: 700, color: colors.text }),
+                    Text({ text: 'Starter demo', size: 12, color: colors.textSecondary })
                 ]
             })
         }),
-        body: menuItems.map(item => DrawerItem({
-            icon: item.icon,
-            label: item.label,
-            route: item.route,
-            onPress: () => closeDrawer()
-        })),
+        body: menuItems.map((item) =>
+            DrawerItem({
+                icon: item.icon,
+                label: item.label,
+                route: item.route,
+                onPress: () => closeDrawer()
+            })
+        ),
         footer: Container({
             padding: 16,
-            borderTop: \`1px solid \${colors.border}\`,
-            child: Text({ text: 'Version 1.0.0', size: 12, color: colors.textSecondary, align: 'center' })
+            borderTop: '1px solid ' + colors.border,
+            child: Text({ text: 'Version ' + APP_VERSION, size: 12, color: colors.textSecondary, align: 'center' })
         })
     });
 };
@@ -5112,8 +5754,6 @@ export const DrawerMenu = ({ items = [] } = {}) => {
 export default DrawerMenu;
 `;
 
-// Shared modules every template ships: a language dictionary, the background
-// presets and the app-manager screen built on the framework's SettingsScreen.
 export const appInfoJs = (appName = "FletBox App", repo = null) => `// core/appInfo.js
 // One place to fill in when this project is yours: the error report and the
 // Settings screen read the same values. APP_REPO is the project's own GitHub
@@ -5130,7 +5770,8 @@ export const FRAMEWORK_REPO = 'kuko53348/flet-box';
 `;
 
 export const uiPrefsJs = () => `// core/uiPrefs.js
-// Shell preferences (sidebar pin, rail position): Ajustes edits them and the
+// Shell preferences (sidebar pin, rail position) and chrome appearance
+// (icons, bottom bar, adaptive bar, app bar). Settings edits them and the
 // navigation reads them. Chrome, not content.
 import { getData, saveData } from 'flet-box';
 
@@ -5176,6 +5817,44 @@ export const currentRailPosition = () => {
             return 'bottom';
         default:
             return 'center';
+    }
+};
+
+// ── Apariencia del chrome (misma forma que fletbox-ui del framework) ───────
+// Iconos, barra inferior, barra adaptable (lateral) y app bar. Se guardan en
+// localStorage y se reflejan en <body data-…> para que CSS/framework las lean.
+const APPEARANCE_KEY = 'fletbox-ui';
+const APPEARANCE_DEFAULTS = { icons: 'filled', bartheme: 'solid', nav: 'solid', appbar: 'solid' };
+const appearanceListeners = new Set();
+let appearance = { ...APPEARANCE_DEFAULTS };
+try {
+    const stored = getData(APPEARANCE_KEY) || {};
+    if (stored && typeof stored === 'object') Object.assign(appearance, stored);
+} catch {
+    // Sin almacenamiento: valores por defecto.
+}
+const applyAppearance = () => {
+    if (typeof document === 'undefined' || !document.body) return;
+    for (const key of Object.keys(APPEARANCE_DEFAULTS)) {
+        if (appearance[key]) document.body.dataset[key] = appearance[key];
+    }
+};
+applyAppearance();
+export const uiAppearance = {
+    get: () => ({ ...appearance }),
+    set(patch) {
+        appearance = { ...appearance, ...patch };
+        try {
+            saveData(APPEARANCE_KEY, appearance);
+        } catch {
+            // Sesión solamente.
+        }
+        applyAppearance();
+        for (const listener of [...appearanceListeners]) listener(appearance);
+    },
+    subscribe(listener) {
+        appearanceListeners.add(listener);
+        return () => appearanceListeners.delete (listener);
     }
 };
 `;
@@ -5308,45 +5987,504 @@ export const changeBackground = (id) => {
 };
 `;
 
-export const preferencesScreenJs = () => `// screens/PreferencesScreen.js
-// The app manager: the framework's Settings screen, wired to this app's
-// language, background, shell presets, community group and license. Each app
-// trims it with its own rows.
-import { SettingsScreen as FletBoxSettings } from 'flet-box';
-import { APP_NAME, APP_VERSION, APP_REPO, APP_COMMUNITY, APP_LICENSE, FRAMEWORK_REPO } from '../core/appInfo.js';
+export const preferencesScreenJs = () => `// screens/PreferencesScreen.js - Settings with the starter's modern dark look
+import {
+    BottomSheet,
+    Column,
+    Container,
+    Dropdown,
+    Icon,
+    Row,
+    Switch,
+    Text,
+    colors,
+    getTheme,
+    isSystemTheme,
+    setTheme,
+    useSystemTheme,
+    applySystemTheme,
+    useState
+} from 'flet-box';
+import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO, APP_COMMUNITY, APP_LICENSE } from '../core/appInfo.js';
 import { LANGUAGES, currentLanguage, changeLanguage } from '../core/i18n.js';
-import { uiPrefs, sidebarPinnedNow, currentRailPosition } from '../core/uiPrefs.js';
-import { BACKGROUNDS, currentBackground, changeBackground } from '../database/backgrounds.js';
+import { uiPrefs, sidebarPinnedNow, currentRailPosition, uiAppearance } from '../core/uiPrefs.js';
+import { BACKGROUNDS, currentBackground, changeBackground, backgroundGradient } from '../database/backgrounds.js';
 
-export const PreferencesScreen = () => FletBoxSettings({
-    appName: APP_NAME,
-    appVersion: APP_VERSION,
-    appRepo: APP_REPO,
-    frameworkRepo: FRAMEWORK_REPO,
-    // The community group row (above Appearance) and the license in About.
-    communityUrl: APP_COMMUNITY,
-    license: APP_LICENSE,
-    // Languages: the choice is stored and the app reads it through t().
-    languages: LANGUAGES,
-    language: currentLanguage().valueOf(),
-    // Labels read t() inside the app render, so the language repaints the
-    // shell in place - no reload, and deep routes keep working on any host.
-    onLanguage: (id) => changeLanguage(id),
-    // Theme is the framework's own; the background is this app's gradient.
-    backgrounds: BACKGROUNDS,
-    background: currentBackground().valueOf(),
-    onBackground: (id) => changeBackground(id),
-    // The shell's sidebar: the same prefs the navigation reads, applied live.
-    sidebarPinned: sidebarPinnedNow(),
-    onSidebarPinned: (pinned) => uiPrefs.set({ sidebarPinned: pinned }),
-    railPosition: currentRailPosition(),
-    onRailPosition: (position) => uiPrefs.set({ railPosition: position })
+const THEME_OPTIONS = [
+    { id: 'dark', label: 'Dark' },
+    { id: 'light', label: 'Light' },
+    { id: 'system', label: 'System' }
+];
+
+const RAIL_OPTIONS = [
+    { id: 'top', label: 'Top' },
+    { id: 'center', label: 'Center' },
+    { id: 'bottom', label: 'Bottom' }
+];
+
+// Dropdown reads { label, value }, not { id, label }.
+const LANGUAGE_OPTIONS = LANGUAGES.map((language) => ({ label: language.label, value: language.id }));
+
+const ICON_OPTIONS = [
+    { id: 'filled', label: 'Filled' },
+    { id: 'rounded', label: 'Rounded' },
+    { id: 'rounded-medium', label: 'Rounded medium' },
+    { id: 'outlined', label: 'Outlined' },
+    { id: 'sharp', label: 'Sharp' }
+];
+
+const BAR_OPTIONS = [
+    { id: 'solid', label: 'Solid' },
+    { id: 'glass', label: 'Glass' },
+    { id: 'neon', label: 'Neon' },
+    { id: 'floating', label: 'Floating pill' },
+    { id: 'bounce', label: 'Bounce' },
+    { id: 'spotlight', label: 'Spotlight' },
+    { id: 'neon-wave', label: 'Neon wave' }
+];
+
+const NAV_OPTIONS = [
+    { id: 'solid', label: 'Solid' },
+    { id: 'glass', label: 'Glass' },
+    { id: 'rounded', label: 'Rounded' }
+];
+
+const APPBAR_OPTIONS = [
+    { id: 'solid', label: 'Solid' },
+    { id: 'glass', label: 'Glass' },
+    { id: 'neon', label: 'Neon' },
+    { id: 'floating', label: 'Floating' }
+];
+
+const themeOption = () => (isSystemTheme() ? 'system' : getTheme() === 'dark' ? 'dark' : 'light');
+const labelOf = (options, id) => options.find((option) => option.id === id)?.label || id;
+
+const openExternal = (url) => {
+    if (url && typeof window !== 'undefined') window.open(url, '_blank', 'noopener');
+};
+
+// One reusable BottomSheet picker for every Settings selector.
+let pickerSheet = null;
+const openPicker = ({ title, options, current, onPick }) => {
+    const buildContent = () => Column({
+        width: '100%',
+        gap: 4,
+        children: options.map((option) => Row({
+            width: '100%',
+            gap: 12,
+            padding: 12,
+            borderRadius: 12,
+            alignItems: 'center',
+            cursor: 'pointer',
+            bgColor: option.id === current ? colors.chipBg : 'transparent',
+            onPress: () => {
+                pickerSheet?.close();
+                onPick(option.id);
+            },
+            children: [
+                Text({ text: option.label, size: 16, color: colors.text, flex: 1, align: 'left' }),
+                option.id === current ? Icon({ name: 'check', size: 20, color: colors.primary }) : null
+            ].filter(Boolean)
+        }))
+    });
+    if (!pickerSheet) {
+        pickerSheet = BottomSheet({
+            title,
+            content: buildContent(),
+            maxHeight: '75vh',
+            borderRadius: 24,
+            closeOnOverlayClick: true
+        });
+    } else {
+        pickerSheet.updateTitle?. (title);
+        pickerSheet.updateContent(buildContent());
+    }
+    pickerSheet.open();
+};
+
+const SettingRow = ({ icon, title, subtitle, trailing, onPress }) => Row({
+    width: '100%',
+    gap: 12,
+    alignItems: 'center',
+    cursor: onPress ? 'pointer' : 'default',
+    onPress,
+    children: [
+        Container({
+            width: 40,
+            height: 40,
+            borderRadius: 12,
+            bgColor: colors.chipBg,
+            alignItems: 'center',
+            justifyContent: 'center',
+            child: Icon({ name: icon, size: 20, color: colors.primary })
+        }),
+        Column({
+            flex: 1,
+            gap: 4,
+            children: [
+                Text({ text: title, size: 14, weight: 600, color: colors.text, align: 'left' }),
+                subtitle ? (typeof subtitle === 'string' ? Text({ text: subtitle, size: 12, color: colors.textSecondary, align: 'left' }) : subtitle) : null
+            ].filter(Boolean)
+        }),
+        trailing || null
+    ].filter(Boolean)
 });
+
+const SectionCard = ({ title, children }) => Column({
+    width: '100%',
+    gap: 8,
+    children: [
+        Text({ text: title, size: 14, weight: 600, color: colors.textSecondary, align: 'left' }),
+        Container({
+            width: '100%',
+            padding: 12,
+            borderRadius: 20,
+            bgColor: colors.card,
+            border: '1px solid ' + colors.border,
+            child: Column({ width: '100%', gap: 12, children })
+        })
+    ]
+});
+
+const Chevron = () => Icon({ name: 'chevron_right', size: 20, color: colors.textSecondary });
+
+// Subtitle texts are kept so a pick updates the row in place.
+const subtitleNodes = {};
+const subtitleText = (key, text) => {
+    const node = Text({ text, size: 12, color: colors.textSecondary, align: 'left' });
+    subtitleNodes[key] = node;
+    return node;
+};
+const setSubtitle = (key, text) => subtitleNodes[key]?.update({ text });
+
+export const PreferencesScreen = () => {
+    const [themeId, setThemeId] = useState('app-prefs-theme', themeOption());
+    const [backgroundId, setBackgroundId] = useState('app-prefs-bg', String(currentBackground()));
+    const [pinned, setPinned] = useState('app-prefs-pinned', sidebarPinnedNow());
+    const [railId, setRailId] = useState('app-prefs-rail', currentRailPosition());
+    const [languageId, setLanguageId] = useState(
+        'app-prefs-language',
+        String(currentLanguage()?.valueOf?. () ?? currentLanguage() ?? 'en')
+    );
+    const initialAppearance = uiAppearance.get();
+    const [iconId, setIconId] = useState('app-prefs-icons', initialAppearance.icons);
+    const [barId, setBarId] = useState('app-prefs-bartheme', initialAppearance.bartheme);
+    const [navId, setNavId] = useState('app-prefs-nav', initialAppearance.nav);
+    const [appBarId, setAppBarId] = useState('app-prefs-appbar', initialAppearance.appbar);
+
+    const pickTheme = (id) => {
+        if (id === 'system') {
+            useSystemTheme(true);
+            applySystemTheme();
+        } else {
+            useSystemTheme(false);
+            setTheme(id);
+        }
+        setThemeId(id);
+        setSubtitle('theme', labelOf(THEME_OPTIONS, id));
+    };
+
+    const pickBackground = (id) => {
+        changeBackground(id);
+        setBackgroundId(id);
+        setSubtitle('background', labelOf(BACKGROUNDS, id));
+    };
+
+    const pickRail = (id) => {
+        uiPrefs.set({ railPosition: id });
+        setRailId(id);
+        setSubtitle('rail', labelOf(RAIL_OPTIONS, id));
+    };
+
+    const pickLanguage = (id) => {
+        changeLanguage(id);
+        setLanguageId(id);
+        setSubtitle('language', labelOf(LANGUAGE_OPTIONS, id));
+    };
+
+    const pickAppearance = (key, id, setter, options) => {
+        uiAppearance.set({ [key]: id });
+        setter(id);
+        setSubtitle(key, labelOf(options, id));
+    };
+
+    const currentThemeId = String(themeId?.valueOf?. () ?? themeId);
+    const currentBackgroundId = String(backgroundId?.valueOf?. () ?? backgroundId);
+    const currentRail = String(railId?.valueOf?. () ?? railId);
+    const currentLanguageId = String(languageId?.valueOf?. () ?? languageId);
+    const isPinned = Boolean(pinned?.valueOf?. () ?? pinned);
+    const currentAppearance = uiAppearance.get();
+
+    return Container({
+        flex: 1,
+        bgColor: colors.background,
+        gradient: backgroundGradient(),
+        bgImage: colors.doodleBackground,
+        bgRepeat: 'repeat',
+        bgSize: '380px auto',
+        bgBlur: 3,
+        child: Column({
+            flex: 1,
+            minHeight: 0,
+            overflow: 'auto',
+            alignItems: 'center',
+            padding: 16,
+            children: [
+                Container({
+                    width: '100%',
+                    maxWidth: 640,
+                    paddingBottom: 24,
+                    child: Column({
+                        width: '100%',
+                        gap: 16,
+                        children: [
+                            // Header
+                            Row({
+                                justify: 'space-between',
+                                alignItems: 'center',
+                                children: [
+                                    Column({
+                                        gap: 4,
+                                        children: [
+                                            Text({ text: 'Settings', size: 24, weight: 700, color: colors.text, align: 'left' }),
+                                            Text({ text: 'Appearance and preferences', size: 12, color: colors.textSecondary, align: 'left' })
+                                        ]
+                                    }),
+                                    Container({
+                                        width: 48,
+                                        height: 48,
+                                        borderRadius: 999,
+                                        bgColor: colors.card,
+                                        border: '1px solid ' + colors.border,
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        child: Icon({ name: 'settings', size: 22, color: colors.text })
+                                    })
+                                ]
+                            }),
+
+                            // Appearance
+                            SectionCard({
+                                title: 'Appearance',
+                                children: [
+                                    SettingRow({
+                                        icon: 'contrast',
+                                        title: 'Theme',
+                                        subtitle: subtitleText('theme', labelOf(THEME_OPTIONS, currentThemeId)),
+                                        trailing: Chevron(),
+                                        onPress: () => openPicker({
+                                            title: 'Theme',
+                                            options: THEME_OPTIONS,
+                                            current: currentThemeId,
+                                            onPick: pickTheme
+                                        })
+                                    }),
+                                    SettingRow({
+                                        icon: 'interests',
+                                        title: 'Icons',
+                                        subtitle: subtitleText('icons', labelOf(ICON_OPTIONS, currentAppearance.icons)),
+                                        trailing: Chevron(),
+                                        onPress: () => openPicker({
+                                            title: 'Icons',
+                                            options: ICON_OPTIONS,
+                                            current: currentAppearance.icons,
+                                            onPick: (id) => pickAppearance('icons', id, setIconId, ICON_OPTIONS)
+                                        })
+                                    }),
+                                    SettingRow({
+                                        icon: 'wallpaper',
+                                        title: 'Background',
+                                        subtitle: subtitleText('background', labelOf(BACKGROUNDS, currentBackgroundId)),
+                                        trailing: Chevron(),
+                                        onPress: () => openPicker({
+                                            title: 'Background',
+                                            options: BACKGROUNDS,
+                                            current: currentBackgroundId,
+                                            onPick: pickBackground
+                                        })
+                                    })
+                                ]
+                            }),
+
+                            // Navigation
+                            SectionCard({
+                                title: 'Navigation',
+                                children: [
+                                    SettingRow({
+                                        icon: 'tune',
+                                        title: 'Bottom bar',
+                                        subtitle: subtitleText('bartheme', labelOf(BAR_OPTIONS, currentAppearance.bartheme)),
+                                        trailing: Chevron(),
+                                        onPress: () => openPicker({
+                                            title: 'Bottom bar',
+                                            options: BAR_OPTIONS,
+                                            current: currentAppearance.bartheme,
+                                            onPick: (id) => pickAppearance('bartheme', id, setBarId, BAR_OPTIONS)
+                                        })
+                                    }),
+                                    SettingRow({
+                                        icon: 'dock_to_right',
+                                        title: 'Adaptive bar',
+                                        subtitle: subtitleText('nav', labelOf(NAV_OPTIONS, currentAppearance.nav)),
+                                        trailing: Chevron(),
+                                        onPress: () => openPicker({
+                                            title: 'Adaptive bar',
+                                            options: NAV_OPTIONS,
+                                            current: currentAppearance.nav,
+                                            onPick: (id) => pickAppearance('nav', id, setNavId, NAV_OPTIONS)
+                                        })
+                                    }),
+                                    SettingRow({
+                                        icon: 'web_asset',
+                                        title: 'App bar',
+                                        subtitle: subtitleText('appbar', labelOf(APPBAR_OPTIONS, currentAppearance.appbar)),
+                                        trailing: Chevron(),
+                                        onPress: () => openPicker({
+                                            title: 'App bar',
+                                            options: APPBAR_OPTIONS,
+                                            current: currentAppearance.appbar,
+                                            onPick: (id) => pickAppearance('appbar', id, setAppBarId, APPBAR_OPTIONS)
+                                        })
+                                    }),
+                                    Row({
+                                        width: '100%',
+                                        gap: 12,
+                                        alignItems: 'center',
+                                        children: [
+                                            Container({
+                                                width: 40,
+                                                height: 40,
+                                                borderRadius: 12,
+                                                bgColor: colors.chipBg,
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                child: Icon({ name: 'push_pin', size: 20, color: colors.primary })
+                                            }),
+                                            Column({
+                                                flex: 1,
+                                                gap: 4,
+                                                children: [
+                                                    Switch({
+                                                        label: 'Pin sidebar',
+                                                        value: isPinned,
+                                                        activeColor: colors.primary,
+                                                        width: '100%',
+                                                        onToggle: (value) => {
+                                                            uiPrefs.set({ sidebarPinned: value });
+                                                            setPinned(value);
+                                                            setSubtitle('pinned', value ? 'Expanded panel' : 'Icons only');
+                                                        }
+                                                    }),
+                                                    subtitleText('pinned', isPinned ? 'Expanded panel' : 'Icons only')
+                                                ]
+                                            })
+                                        ]
+                                    }),
+                                    SettingRow({
+                                        icon: 'align_vertical_center',
+                                        title: 'Rail position',
+                                        subtitle: subtitleText('rail', labelOf(RAIL_OPTIONS, currentRail)),
+                                        trailing: Chevron(),
+                                        onPress: () => openPicker({
+                                            title: 'Rail position',
+                                            options: RAIL_OPTIONS,
+                                            current: currentRail,
+                                            onPick: pickRail
+                                        })
+                                    })
+                                ]
+                            }),
+
+                            // Language
+                            SectionCard({
+                                title: 'Language',
+                                children: [
+                                    Dropdown({
+                                        label: 'App language',
+                                        value: languageId,
+                                        options: LANGUAGE_OPTIONS,
+                                        variant: 'filled',
+                                        width: '100%',
+                                        onPress: pickLanguage
+                                    })
+                                ]
+                            }),
+
+                            // About
+                            SectionCard({
+                                title: 'About',
+                                children: [
+                                    Row({
+                                        width: '100%',
+                                        gap: 12,
+                                        alignItems: 'center',
+                                        children: [
+                                            Container({
+                                                width: 48,
+                                                height: 48,
+                                                borderRadius: 16,
+                                                gradient: 'linear-gradient(135deg, ' + colors.heroFrom + ' 0%, ' + colors.heroTo + ' 100%)',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                child: Icon({ name: 'swap_horiz', size: 24, color: colors.onHero })
+                                            }),
+                                            Column({
+                                                flex: 1,
+                                                gap: 4,
+                                                children: [
+                                                    Text({ text: APP_NAME, size: 16, weight: 700, color: colors.text, align: 'left' }),
+                                                    Text({ text: 'Version ' + APP_VERSION, size: 12, color: colors.textSecondary, align: 'left' })
+                                                ]
+                                            })
+                                        ]
+                                    }),
+                                    Container({ height: 1, bgColor: colors.divider }),
+                                    SettingRow({
+                                        icon: 'code',
+                                        title: 'App repository',
+                                        subtitle: APP_REPO,
+                                        trailing: Icon({ name: 'open_in_new', size: 18, color: colors.textSecondary }),
+                                        onPress: () => openExternal('https://github.com/' + APP_REPO)
+                                    }),
+                                    SettingRow({
+                                        icon: 'widgets',
+                                        title: 'Framework FletBox',
+                                        subtitle: FRAMEWORK_REPO,
+                                        trailing: Icon({ name: 'open_in_new', size: 18, color: colors.textSecondary }),
+                                        onPress: () => openExternal('https://github.com/' + FRAMEWORK_REPO)
+                                    }),
+                                    SettingRow({
+                                        icon: 'forum',
+                                        title: 'Community',
+                                        subtitle: 'WhatsApp group',
+                                        trailing: Icon({ name: 'open_in_new', size: 18, color: colors.textSecondary }),
+                                        onPress: () => openExternal(APP_COMMUNITY)
+                                    }),
+                                    SettingRow({
+                                        icon: 'verified',
+                                        title: 'License',
+                                        subtitle: APP_LICENSE
+                                    })
+                                ]
+                            }),
+
+                            Text({
+                                text: 'FletBox starter · adaptive shell, in-place theming and one call per widget.',
+                                size: 12,
+                                color: colors.textSecondary,
+                                align: 'center'
+                            })
+                        ]
+                    })
+                })
+            ]
+        })
+    });
+};
+
+export default PreferencesScreen;
 `;
-// App templates (blank, basic, full, sidebar, adaptive)
-// The blank template keeps the same three starter routes as every other
-// template — a welcome, a Home that describes the framework, and the configured
-// Settings screen — with minimal copy and no navigation chrome.
+
 export const blankRootScreenJs = () => `// screens/RootScreen.js - blank template
 import { Container, Column, Text, Button, goTo, colors } from 'flet-box';
 
@@ -5597,9 +6735,8 @@ const MyApp = () => Scaffold({
 runApp(MyApp, 'root');
 `;
 
-export const adaptiveAppJs =
-  () => `// app.js - Adaptive template (mobile + desktop)
-import { runApp, Scaffold, colors, useState, atLeast, onBreakpointChange, ensureErrorReporter } from 'flet-box';
+export const adaptiveAppJs = () => `// app.js - Adaptive starter demo (modern dark dashboard + adaptive scaffold)
+import { runApp, Scaffold, colors, ensureErrorReporter, useState, atLeast, onBreakpointChange } from 'flet-box';
 // Registers this app's design tokens. Without it every screen paints
 // with the framework's own palette, and the file that looks like the design
 // system is decoration.
@@ -5607,12 +6744,10 @@ import './database/themes.js';
 import { APP_NAME, APP_VERSION, APP_REPO, FRAMEWORK_REPO } from './core/appInfo.js';
 import { backgroundGradient } from './database/backgrounds.js';
 import { t } from './core/i18n.js';
-import { AppBarComponent } from './components/layouts/AppBarComponent.js';
 import { DrawerMenu } from './components/layouts/DrawerMenu.js';
 import { BottomNav } from './components/layouts/BottomNav.js';
 import { Sidebar, sidebarWidth } from './components/layouts/Sidebar.js';
 
-// make sure to export all screens in screens/index.js for easier imports
 import { RootScreen } from './screens/RootScreen.js';
 import { HomeScreen } from './screens/HomeScreen.js';
 import { AboutScreen } from './screens/AboutScreen.js';
@@ -5628,7 +6763,8 @@ ensureErrorReporter({
 });
 
 const routes = {
-    '/': RootScreen,
+    // The welcome is a stage: no bars, just the way in.
+    '/': { body: RootScreen, bottomBar: false, leftNavBar: false },
     '/home': HomeScreen,
     '/about': AboutScreen,
     '/profile': ProfileScreen,
@@ -5636,454 +6772,39 @@ const routes = {
 };
 
 // State is key-based, so the layout answer survives re-renders. The breakpoint
-// subscription is registered once at module scope; doing it inside the component
-// would add another listener on every render. lg (1024), not md: a phone in
-// landscape is ~844-932 wide and must keep its bottom bar when rotated.
+// subscription is registered once at module scope; lg (1024), not md: a phone
+// in landscape is ~844-932 wide and must keep its bottom bar when rotated.
 const [isWide, setIsWide] = useState('isWide', atLeast('lg'));
 onBreakpointChange(() => setIsWide(atLeast('lg')));
 
 const MyApp = () => {
-    // One menu, three surfaces: the drawer and the bottom bar on a phone, the
-    // sidebar on a desktop. The labels stay short because the bottom bar has to
-    // fit all four across a 360px screen. Built inside the render pass so the
-    // t() reads are structural: changing the language repaints the shell.
+    // Built inside the render pass so the t() reads are structural: changing
+    // the language repaints the shell in place.
     const menu = [
-        { icon: 'home', label: t('home'), route: '/' },
-        { icon: 'palette', label: 'FletBox', route: '/home' },
-        { icon: 'tune', label: t('settings'), route: '/ajustes' },
-        { icon: 'person', label: t('profile'), route: '/profile' }
+        { icon: 'home', label: t('home'), route: '/home' },
+        { icon: 'info', label: t('about'), route: '/about' },
+        { icon: 'person', label: t('profile'), route: '/profile' },
+        { icon: 'tune', label: t('settings'), route: '/ajustes' }
     ];
-    // Structural read of the keyed layout state, so crossing the breakpoint
-    // re-renders the shell (drawer + bottom bar <-> sidebar).
+    const bottomMenu = [
+        ...menu.slice(0, 3),
+        { icon: 'menu', label: 'Menu', action: 'drawer' }
+    ];
     const isMobile = !isWide.valueOf();
-    // Functions, not elements: Scaffold re-runs them on each route change,
-    // which is what keeps the active item lit.
-    let drawer = null;
-    let bottomBar = null;
-    let leftNavBar = null;
-    if (isMobile) {
-        drawer = DrawerMenu({ items: menu });
-        bottomBar = () => BottomNav({ items: menu });
-    } else {
-        leftNavBar = () => Sidebar({ items: menu });
-    }
     return Scaffold({
         routes,
         gradient: backgroundGradient(),
-        appBar: AppBarComponent({ title: 'FletBox', isMobile }),
-        drawer,
-        bottomBar,
-        leftNavBar,
-        // The sidebar's own width for its current pin: the shell follows it
-        // when Ajustes pins or unpins the rail.
-        leftNavBarWidth: sidebarWidth(),
-        backgroundColor: colors.background
+        backgroundColor: colors.background,
+        closeDrawerOnNavigate: true,
+        drawer: isMobile ? DrawerMenu({ items: menu }) : null,
+        bottomBar: isMobile ? () => BottomNav({ items: bottomMenu }) : null,
+        leftNavBar: !isMobile ? () => Sidebar({ items: menu }) : null,
+        leftNavBarWidth: isMobile ? 0 : sidebarWidth()
     });
 };
 
 runApp(MyApp, 'root');
 `;
-
-// ---------------------------------------------------------------------------
-// AI agent contract
-// ---------------------------------------------------------------------------
-// Every generated app ships an in-project agent guide so an AI editing the app
-// uses real FletBox APIs instead of inventing them. These are built with
-// array.join() and single-quoted lines: the content is markdown full of fenced
-// code blocks and backticks, which would break an ordinary template literal.
-// ---------------------------------------------------------------------------
-
-export const agentsMd = (appName, template, version) =>
-  [
-    '# AGENTS.md',
-    '',
-    `**App:** \`${appName}\` · **Template:** \`${template}\` · **flet-box@${version}**`,
-    'FletBox is a vanilla-JS UI framework: ESM only, zero runtime dependencies,',
-    'fully offline. There is no build step to learn and no compiler to blame.',
-    '',
-    'This file is the contract. Read it before writing any code in this project.',
-    'You do **not** need to read the whole framework to work here — sections 1 to 3',
-    'tell you where the authoritative answers live, the design system in section 4',
-    'fixes every size and color you may use, and the checker in section 5',
-    'proves you right or wrong in seconds.',
-    '',
-    'If you are an agent **writing code** in this app rather than reading it,',
-    '[AGENTS_FOR_CODE_GEN.md](AGENTS_FOR_CODE_GEN.md) is the shorter contract:',
-    'the golden rule (a prop that is not in the cheatsheet does not exist), what',
-    'may never be written, the ten design rules that survive a review, what gets',
-    'rejected and why, and the verification protocol. Read that one first; this',
-    'file is its long form.',
-    '',
-    '## 0. Start here — the skills folder',
-    '',
-    'Everything this framework knows about building a professional screen is grouped',
-    'in four files under `skills/`, one per subject. They are copied byte-for-byte',
-    'into `.claude/skills/` and `.qoder/skills/` so those assistants load them',
-    'automatically, and into `.cursor/rules/` as pointer rules — `skills/` is the',
-    'text, the rest are mirrors of it. Open the file your task touches before',
-    'writing code, not after:',
-    '',
-    '| Skill | What it owns | Read it when |',
-    '| --- | --- | --- |',
-    '| [fletbox-rules](skills/fletbox-rules/SKILL.md) | FletBox syntax only: no widget or prop from React, Vue, Svelte or Flutter; look an API up before using it; the rem contract; aliases; cleanup; the two gates | always, first |',
-    '| [fletbox-design](skills/fletbox-design/SKILL.md) | the numbered design rules — tokens, the scale, hierarchy, the four states, measured contrast, the framework traps, the dated tells, density | any screen, form, list, dialog or hero |',
-    '| [fletbox-motion](skills/fletbox-motion/SKILL.md) | whether a thing may move at all, and through which of `AnimatedBox`, `AnimatedText`, `ParallaxBox` or `animate` | any transition, entrance, pulse or parallax |',
-    '| [fletbox-memory](skills/fletbox-memory/SKILL.md) | the journal that hands progress from one AI to the next | at the start and at the end of every session |',
-    '',
-    'Sections 1 to 7 below are the short version of those files, kept here because a',
-    'session that stops reading early still gets the rules that break the build. When',
-    'a summary here and a skill disagree, the skill is the longer argument and wins.',
-    '',
-    '## 1. The API is a fact, not a guess',
-    '',
-    'Never invent a widget, prop, hook or helper. Look it up:',
-    '',
-    '| I want to know… | Look here |',
-    '| --- | --- |',
-    '| Which widgets exist and which props each accepts | `.fletbox/api/cheatsheet.md` (generated, covers every widget) |',
-    '| Everything for one widget | `npm run check -- --props <Widget>` |',
-    '| Whether a prop actually reaches the DOM, or is typed but dead | `flet-box unpack <Widget>` |',
-    '| A call that is safe to paste | `flet-box unpack <Widget> --example` |',
-    '| Prose, types and a worked example | `node_modules/flet-box/docs/widget/<Widget>.md` |',
-    '| Every public export of the package | `npm run check -- --list` |',
-    '| The whole surface as data, to build calls from | `.fletbox/api/api.json` |',
-    '',
-    '**If a name is not in those files, it does not exist.** A prop that silently',
-    'does nothing is worse than a compile error: it renders as a broken layout and',
-    'nobody finds it for weeks.',
-    '',
-    '- Do not edit `node_modules/flet-box`. It is a dependency, not source.',
-    '- The cheatsheet is generated output. Regenerate it with',
-    '  `flet-box check-api --emit-api` after upgrading the package; never hand-edit it.',
-    '- `.fletbox/api/api.json` and `api.md` are generated the same way:',
-    '  `npm run api`. They carry one entry per prop with its engine target, default,',
-    '  aliases and a `sample` value, so a call can be written from data instead of',
-    '  memory.',
-    '',
-    '## 2. FletBox syntax only — no other framework',
-    '',
-    'A widget is a **function call that returns an HTMLElement**. That is the whole',
-    'model. Do not mix in syntax from another ecosystem:',
-    '',
-    '```js',
-    '// Correct',
-    "Text({ text: 'Hello', size: 18, color: colors.primary })",
-    "Button({ text: 'Save', onPress: save, bgColor: colors.primary })",
-    'Container({ child: Text({ text: count }), padding: 12 })',
-    '```',
-    '',
-    '```js',
-    '// Wrong — never write any of these',
-    '<Text>Hello</Text>                      // JSX',
-    "h('div', ...)                            // hyperscript",
-    'Text("Hello")                            // positional args',
-    "Text('Hello', size: 18)                  // Dart / Flutter named args",
-    'new Text(...)                            // classes',
-    "t('div')                                 // Vue template",
-    '```',
-    '',
-    '- No `react`, `vue`, `svelte`, `@angular/core`, `solid-js`, `lit`, `jquery`,',
-    '  `tailwindcss` or `bootstrap` imports. This app is offline: nothing installs',
-    '  at runtime and nothing fetches a CDN.',
-    '- No `.jsx`, `.tsx`, `.vue` or `.svelte` files. Plain `.js`, ESM imports with a',
-    '  explicit `.js` extension.',
-    '- Styling is props (`bgColor`, `borderRadius`, `padding`), not class strings or',
-    '  `styled-components`.',
-    '- `child` takes one widget; `children` takes an array or string. Swapping them',
-    '  is the most common silent bug.',
-    '- Prop aliases (`bgColor` ≡ `backgroundColor`, `onPress` ≡ `onClick`) are',
-    '  intentional. Pick one per file and stay consistent; do not "dedupe" them.',
-    '',
-    '## 3. Architecture the framework expects',
-    '',
-    '```',
-    'app.js                      -> runApp(App, \'root\')',
-    'screens/                    -> one exported widget per route',
-    'components/                 -> reusable, stateless unless they own state',
-    'components/layouts/         -> appBar, drawer, sidebar, bottomBar',
-    '```',
-    '',
-    'The app root is `Scaffold`, which owns navigation and chrome. Use it:',
-    '',
-    '```js',
-    'Scaffold({',
-    '  routes,',
-    "  appBar: AppBarComponent({ title: 'FletBox', isMobile }),",
-    '  drawer: isMobile ? DrawerMenu() : null,',
-    '  // Functions, not elements: Scaffold re-runs a bar on every route change,',
-    '  // which is how the active item learns where the reader is.',
-    '  bottomBar: isMobile ? () => BottomNav() : null,',
-    '  leftNavBar: !isMobile ? () => Sidebar() : null,   // NOT `sidebar:`',
-    '  leftNavBarWidth: 240,',
-    "  fab: isMobile ? ActionButton({ icon: 'add', onPress: open }) : null,",
-    '  body: isMobile ? null : HomeScreen(),',
-    '})',
-    '```',
-    '',
-    'Real `Scaffold` props: `appBar body bottomBar fab drawer leftNavBar',
-    'leftNavBarWidth rightNavBar rightNavBarWidth routes basePath backgroundColor',
-    'closeDrawerOnNavigate`. (`--props Scaffold` is authoritative.)',
-    'For a responsive app, branch in JS on the breakpoint table, not on CSS alone:',
-    '`useState` seeded from `atLeast("md")` plus one `onBreakpointChange()` at',
-    'module scope — it fires when the viewport crosses a step, not on every pixel',
-    'of a resize. `md` is 768, the same line `Scaffold` crosses, so a',
-    'screen and its shell cannot disagree. A number that really wants to be',
-    'different at 400px and 1400px comes from `pick({ xs: 16, md: 24 })`.',
-    'Any prop also takes a breakpoint map (`padding: { xs: 16, md: 24 }`), which',
-    'the engine resolves and re-resolves on a crossing; `adaptive: false` keeps',
-    'the values fixed. See `src/app.js` in this project.',
-    '',
-    '**Law of the adaptive shell.** Navigation never disappears. One surface at a',
-    'time, re-chosen on every breakpoint crossing, never once at boot: the sidebar',
-    'from `lg` (1024) up, the bottom bar below it. `md` (768) is not that line — a',
-    'phone in landscape is ~844-932 wide and would lose its tabs when rotated.',
-    'Mount both navigations as elements and let one paint function show exactly',
-    'one of them (and set the sidebar slot width), so portrait, landscape and a',
-    'desktop each get an answer. On wide screens the bottom keeps only the mini',
-    'player. A custom bottom bar carries its own `env(safe-area-inset-bottom)`;',
-    '`Scaffold` only pads when it has no bar of its own. The sidebar pin and rail',
-    'position are reader settings: pass `sidebarPinned` / `railPosition` to',
-    '`SettingsScreen` and persist them.',
-    '',
-    'Custom widgets follow the same shape every framework widget uses',
-    '(`QRCode.js` is the reference):',
-    '',
-    '```js',
-    'export const MyWidget = (props = {}) => {',
-    '  const widget = WidgetFactory("div", { ...props, widgetName: "MyWidget" });',
-    '  // children, then composeUpdate(widget, ...), then return',
-    '};',
-    '```',
-    '',
-    '- Use `composeUpdate()`; never overwrite `container.update`.',
-    '- Register resources (listeners, timers, RAF, observers) and release them in an',
-    '  idempotent `onUnmount` disposer. Never monkey-patch `_cleanup`.',
-    '- State is key-based: `useState("key", 0)` plus subscribers. There is no',
-    '  component re-render tree to reason about.',
-    '- The package exports 183 helpers next to the widgets and they are the short',
-    '  form of the code you would otherwise write: `mapList` (an array, a number or',
-    "  an object), `createList`, `range`, `repeat`, `sort`, `unique`, `chunk`,",
-    '  `shadow`, `gradient`, `rgba`, `transform`, `transition`, `filter` (a CSS',
-    '  filter, not a list filter), `color(hex).darken(12).hex()`, `random.*`,',
-    '  `shortId`, `uuid`, `formatDate`, `formatTimeAmPm`, `relativeTime`, `timeAgo`,',
-    '  `addDays`, `subtractDays`, `dateDiff`, `dayOfWeek`, `isWeekend`, `today`,',
-    '  `seconds`, `days`, `parseDate`, `timer`, `every`, `everySecond`, `waitUntil`,',
-    '  `split`, `join`, `trim`, `startsWith`, `endsWith`, `includes`,',
-    '  `delay`, `withMinDelay`,',
-    '  `retry`, `memo`, `dict`, `print`, `ref`, `atLeast`, `pick`,',
-    '  `onBreakpointChange`, `loadFont`, `clipboard`. Hand-write the long version',
-    '  only when it is genuinely shorter or clearer. `npm run check -- --list`',
-    '  prints the set for the version actually installed.',
-    '  The trap: a routed prop already IS the short form. `padding: 16` reaches the',
-    '  rem contract; `padding(16)` returns a pixel string. Use the helpers for a',
-    '  CSS value a prop cannot express, never instead of a number.',
-    '  Second trap: `months(1)` is 30 days and `years(1)` is 365, and `addDays`',
-    '  counts calendar days while `addHours` counts real elapsed ones.',
-    '',
-    'One rendering engine exists: `src/widget-factory/`. Never add a second one, and',
-    'never style by reaching around the factory. **If you believe the engine is',
-    'broken, prove it with a minimal repro and record the finding in memory** — do',
-    'not work around it silently.',
-    '',
-    '## 4. Design system — one scale, three colors',
-    '',
-    'A screen is designed, not decorated. Every size and every color on this app',
-    'comes from the two lists below. A value outside them is a bug you have to',
-    'justify, and `padding: 13` or `#4f46e5` written by hand is the usual sign a',
-    'screen drifted away from the rest.',
-    '',
-    '**Color: three roles, no more.**',
-    '',
-    '| Role | Token | Where it may appear |',
-    '| --- | --- | --- |',
-    '| Brand | `colors.primary` | the one action the screen asks for: primary button, active tab, focus ring, links |',
-    '| Emphasis | `colors.secondary` | a deliberate second voice: gradients, badges, a highlighted stat |',
-    '| Feedback | `colors.success` / `colors.warning` / `colors.danger` / `colors.dangerStrong` | status only — never as decoration; the last one is the red you may write words in |',
-    '',
-    'Everything else is neutral: `colors.background`, `colors.surface`,',
-    '`colors.card`, `colors.text`, `colors.textSecondary`, `colors.textDisabled`,',
-    '`colors.border`, `colors.divider`, plus the `gray50`…`gray900` ramp. Rules:',
-    '',
-    '- A screen uses **one** brand color. Two accent colors competing on one view',
-    '  means one of them is wrong.',
-    '- The brand is an **accent**, not a value on the screen: this app opens with',
-    '  no accent applied (the palette\'s own brand) and the reader can move it',
-    '  on the Preferences screen, where \`ThemePicker\` lives. To ship a hue, call',
-    '  \`applyAccentPreference("<id>")\` at boot or register a family with',
-    '  \`registerAccent\` — never write the hex into a screen.',
-    '- Never type a hex or `rgb()` literal. If a token is missing, add it to a',
-    '  `theme.js` in this app that re-exports `colors` — do not scatter the value.',
-    '- A frosted surface is `colors.glass` with `colors.glassBorder` plus a',
-    '  `backdropFilter`. It reads through to whatever is behind it, so there',
-    '  should be imagery or a gradient there, never body copy.',
-    '- Text on a dark or brand fill is white, and it stays white: hierarchy comes',
-    '  from size and weight, not from fading the ink to `rgba(255,255,255,.72)` —',
-    '  faded white on `colors.primary` measures 3.16:1 and stops being body text.',
-    '- `error` ≡ `danger`, and `*Bg` variants exist for alert fills. As **words**,',
-    '  `colors.danger` is 3.76:1 on white and fails AA: write `colors.dangerStrong`',
-    '  for the label of a delete or an inline error (6.47:1 on white, 5.42:1 inside',
-    '  `colors.errorBg`), and keep `colors.danger` for the dot, the border, the icon.',
-    '  Same reason `colors.warning` and `colors.success` are plates, never sentences.',
-    '  Measure any pair before arguing about it: `npm run ui -- --tokens`.',
-    '',
-    '**Space and type: an 8-based scale.** Use these numbers and nothing between',
-    'them. They are plain props (`padding`, `gap`, `margin`, `width`, `height`,',
-    '`size`, `borderRadius`) — the factory takes the number, no unit and no `px` string.',
-    '',
-    '```',
-    'spacing   4  ·  hairline, icon inset',
-    '          8  ·  tight gaps, chip padding',
-    '         12  ·  control padding (input/button height − text)',
-    '         16  ·  default card padding, section gap, screen gutter',
-    '         18  ·  card-to-card rhythm on a dense grid',
-    '         24  ·  between sections, page gutter',
-    '         32  ·  between page blocks',
-    '         40  ·  the smallest tap target, a roomy control',
-    '         48  ·  hero spacing',
-    '         64 / 96  ·  a full-bleed section, a landing hero',
-    'radius     4 / 8 / 12 / 16 / 20 / 24 / 999 (pill)',
-    'type      12 caption · 14 body-small · 16 body · 18 subtitle · 24 title',
-    '          32 headline · 40 / 48 display (a hero, a big number)',
-    'weight    400 body · 500 label · 600 title · 700 headline',
-    'line-height  1.5 body · 1.2 heading',
-    '```',
-    '',
-    '- Padding inside a card is `16`; the gap between cards is `16` or `24`. Never',
-    '  mix the two on the same list.',
-    '- One text size per element, one weight per role. If a label and its value are',
-    '  the same size, the hierarchy is carried by color, not by a fourth size.',
-    '- Tap targets are at least `40` on a side; get there with `height`, not padding.',
-    '- `useState` bindings, `flex` and `gap` do the layout. Reach for an absolute',
-    '  offset only for overlays, and use `stackPosition` rather than raw coordinates.',
-    '',
-    '**The phone range is the test device — strict.** Every phone is `xs` in the',
-    'breakpoint table, so nothing in the shell changes between 320 and 430; the',
-    'layout has to. Compose at `360×640` and prove the screen at `320×568` (the',
-    'floor), `375×667`, `390×844`, `393×852`, `412×915` and `430×932` (the',
-    'ceiling), in portrait. At 320 nothing overflows or clips: no horizontal',
-    'scroll, no label cut because its row ran out of room. A heading whose text',
-    'the app does not control — a lesson name, a chapter, a user title — is `24`',
-    'on a phone and `32` only from `atLeast("md")`: at 360 a long name at `32` is',
-    'four lines and pushes the controls under it off the first screen. Fixed',
-    'chrome is inside the 320 budget: an app bar title plus its actions, a tab',
-    'strip, a labeled bottom bar. If one needs more than 320, shorten what it',
-    'says — never let it scroll sideways.',
-    '',
-    '## 5. Verification loop (required)',
-    '',
-    'After every edit, before you say a task is done:',
-    '',
-    '```bash',
-    'npm run verify        # parses first, then every gate, then your test scripts',
-    '                       # — one report, one exit code; this is the command to',
-    '                       # run after every edit',
-    'npm run verify -- --fix   # the same, after the mechanical repair: it rewrites',
-    '                       # a mistyped prop or a wrong relative path first, so a',
-    '                       # typo never reaches you as work to do',
-    'npm run check          # static gate: invented widgets/props, positional args,',
-    '                       # foreign imports, and broken imports between your own',
-    '                       # modules (a name a file never exports)',
-    'npm run ui             # clean-UI gate: the tokens and the scale above, 40px',
-    '                       # targets, labels, contrast — every finding cites the',
-    '                       # rule number it broke',
-    'npm run metrics        # the north metric: how much code passed the gate with',
-    '                       # no correction, and which failures keep coming back',
-    'flet-box report        # lost? every file of this project, its verdict, and',
-    '                       # the one next step — read-only, writes no metrics row',
-    'flet-box tools         # the map: which command answers which question',
-    'npm run dev            # serve on :8000 — check the UI actually renders',
-    '```',
-    '',
-    '`npm run verify` parses every module first (`node --check`, the parser the',
-    'runtime uses: a missing `)` comes back as `file:line:column` with a caret',
-    'under the character and a hint), then runs those two gates, the type gate',
-    '(your own `jsconfig.json` through TypeScript, the same service the editor',
-    'uses: a widget declared as a bare `HTMLElement` makes `widget.update()` an',
-    'error here and there), the structural gate (a cycle between two of your own',
-    'modules, a module outside the project folders, markup written by hand) and',
-    'the prop contract in parallel, and',
-    'prints one report: the gate that failed, the file at `line:column`, and what',
-    'to do about it. A project that declares its own test scripts gets those run',
-    'too; a created app declares none.',
-    'All of them read the installed package, so they are always in sync with what',
-    'runs. They exit non-zero on a real error: fix the code, not the checker. A',
-    'warning is allowed to stay only when you can justify it in one sentence.',
-    '',
-    'Fix what the report names, and nothing else. Every finding carries a file and',
-    'a line: change that line. Do not rewrite the file to make it pass, and do not',
-    'reformat or rename a line the report did not name. If the same error survives',
-    'two attempts, the diagnosis was wrong: revert and hand the report back.',
-    '',
-    '`npm run ui` proves what is *written*; the rules it cites are the numbered ones',
-    'in [skills/fletbox-design/SKILL.md](skills/fletbox-design/SKILL.md),',
-    'and that file is the part a checker cannot do — hierarchy, copy, whether the',
-    'screen solves the problem. Read it before writing a screen, not after.',
-    '',
-    'Every `npm run verify` also appends a row to',
-    '`.fletbox/metrics/generations.md` — green or not — and `npm run metrics`',
-    'reads those rows: the share of code that passed the gate with no correction',
-    'at all, plus the failures that recur most often. When the same code comes',
-    'back a third time with no rule behind it, the command fails: that is the',
-    'signal to write the rule, not to fix the same line again.',
-    '',
-    'When the error is a mistyped name, `npm run fix` rewrites it for you — a',
-    'relative path that does not resolve, a name the target module never exports,',
-    'an identifier used without its `import`, and a prop key the API does not know',
-    '(`chilldren` → `children`, `bgColr` → `bgColor`). It only rewrites when exactly',
-    'one real name is close enough; anything ambiguous is printed untouched for you',
-    'to decide. Run `npm run check` again after it, and read the diff.',
-    '',
-    'When you are lost, do not guess which gate to run: `flet-box report` names',
-    'every file of this project (clean ones included), its verdict, its widgets,',
-    'and a ranked next step; `flet-box tools` is the catalogue that maps a',
-    'question to the command. Both are read-only — no repair, no metrics row —',
-    'and the only file they can write is the report page, when `--html` asks for',
-    'it, into `.fletbox/reports/` (generated output, not committed).',
-    '',
-    '## 6. Memory — do not relearn the same thing',
-    '',
-    'The full format lives in [skills/fletbox-memory/SKILL.md](skills/fletbox-memory/SKILL.md).',
-    'The short version: at the start of every session read',
-    '`.fletbox/memory/MEMORY.md` and the entries it points at, including',
-    '`notes/current-status.md`. That is how this agent remembers the app between',
-    'chats — and between models — instead of rediscovering it each time.',
-    '',
-    '- When you learn something non-obvious about this app or the framework, write',
-    '  `.fletbox/memory/notes/<kebab-case-topic>.md` with: what (fact or rule), **Why:**',
-    '  (the incident or constraint behind it), **How to apply:** (when it kicks in),',
-    '  and an absolute date for anything time-bound.',
-    '- Add a one-line pointer to it in `MEMORY.md`. Keep the index short.',
-    '- One entry per topic, under 10 lines. Update or delete an entry that turns out',
-    '  to be wrong rather than appending a correction beside it.',
-    '- Commit memory files with the code change they describe.',
-    '',
-    '## 7. Commands',
-    '',
-    '| Command | What it does |',
-    '| --- | --- |',
-    '| `npm run dev` | static dev server on port 8000 |',
-    '| `npm run verify` | parses every module, then every gate, then your test scripts: one report, one exit code |',
-    '| `npm run check` | anti-hallucination gate over `src/` |',
-    '| `npm run fix` | rewrite mistyped imports and prop names it can prove |',
-    '| `npm run metrics` | the north metric: how much code passed the gate with no correction |',
-    '| `flet-box report` | every file with its verdict, the widget ledger, and a ranked next step (read-only) |',
-    '| `flet-box report --html` | the same report as one self-contained page in `.fletbox/reports/` |',
-    '| `flet-box tools` | the catalogue: which command answers which question (`--emit` writes `.fletbox/api/tools.json`) |',
-    '| `flet-box mcp` | the same read-only tools over MCP stdio, for an assistant with no shell |',
-    '| `npm run check -- --props Button` | print the real props of a widget |',
-    '| `flet-box unpack Button` | everything Button accepts **and that actually works** |',
-    '| `flet-box unpack Button --example` | a paste-ready call using only live props |',
-    '| `flet-box unpack Button --diff` | doc vs code gaps: dead, invented, undocumented |',
-    '| `npm run api` | rebuild `.fletbox/api/api.json` + `api.md` for the whole surface |',
-    '| `npm run build` | `flet-box createBundle www` — the static bundle into `www/` |',
-    '| `flet-box build android` / `ios` | Capacitor native build |',
-    '| `flet-box build android --release --sign` | signed release APK into `apk_signed/` (env-only credentials) |',
-    '| `flet-box run-native android` | compile and launch on device/emulator |',
-    '',
-    'Generated by `flet-box create`. To refresh the guide and cheatsheet after a',
-    'framework upgrade: `flet-box check-api --emit-api`.',
-    '',
-  ].join('\n');
 
 export const claudeMd = () =>
   [

@@ -2,6 +2,7 @@
 import { WidgetFactory } from "../widget-factory/index.js";
 import { keptScreen, keepScreen, keptScreens } from "../core/keepAlive.js";
 import { applyEffects } from "../widget-factory/effects.js";
+import { runComponentBuild } from "../widget-factory/reactiveValue.js";
 import { Icon } from "../widgets/Icon.js";
 import { Spinner } from "../widgets/Spinner.js";
 import { FloatingActionButton } from "../widgets/FloatingActionButton.js";
@@ -647,13 +648,15 @@ const baseScaffold = (props = {}) => {
 
   /**
    * The entrance options a route asked for: a `slide*`/`fade` shorthand, a
-   * `slideIn` options object, or none (`false` / `"none"`).
+   * `slideIn` options object, or none. Motion is opt-in per route: the default
+   * body is swapped in place, because a default fade starts every screen from
+   * `opacity: 0` and reads as a reload flicker on each navigation.
    *
    * @param {*} value - `routeConfig.transition`.
    * @returns {Object|null}
    */
   const transitionOptions = (value) => {
-    if (value === false || value === "none") return null;
+    if (value === undefined || value === null || value === false || value === "none") return null;
     if (value && typeof value === "object") return { ...BODY_ENTRANCE, ...value };
     if (typeof value === "string") {
       const match = /^slide(up|down|left|right)?$/i.exec(value);
@@ -775,7 +778,9 @@ const baseScaffold = (props = {}) => {
       let bodyWidget = routeIdentity ? keptScreen(routeIdentity) : null;
       const fresh = !bodyWidget;
       if (!bodyWidget) {
-        bodyWidget = makeFullSize(lazyPending ? lazyLoadingScreen() : toElement(route));
+        bodyWidget = runComponentBuild(() =>
+          makeFullSize(lazyPending ? lazyLoadingScreen() : toElement(route)),
+        );
       }
       if (routeIdentity) keepScreen(routeIdentity, bodyWidget);
       // Everything kept stays; the incoming screen joins them.
@@ -784,7 +789,10 @@ const baseScaffold = (props = {}) => {
       clearContainer(mainContentContainer, kept);
       if (bodyWidget && bodyWidget.parentNode !== mainContentContainer) mainContentContainer.appendChild(bodyWidget);
       for (const el of keptScreens()) el.style.display = el === bodyWidget ? "" : "none";
-      if (fresh) animateBodyEntrance(bodyWidget, routeConfig?.transition);
+      // A rebuild of the same route (theme repaint, lazy resolve) is not an
+      // entrance: replaying the animation there is another visible flicker.
+      const routeChanged = renderedPath === null || renderedPath !== nextPath;
+      if (fresh) animateBodyEntrance(bodyWidget, routeChanged ? routeConfig?.transition : false);
       // A new screen starts at its top: the scroller belongs to Scaffold and
       // survives the body swap, so the previous screen's offset would stay.
       if (renderedPath !== null && renderedPath !== nextPath) {

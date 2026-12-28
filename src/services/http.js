@@ -396,8 +396,9 @@ async function httpRequest(method, url, options = {}) {
     method: method.toUpperCase(),
     headers: {
       // A FormData needs the browser's own multipart boundary, and a Blob its
-      // type: claiming JSON there corrupted the request.
-      ...(binary ? {} : { "Content-Type": "application/json" }),
+      // type: claiming JSON there corrupted the request. GET/HEAD should not
+      // carry a Content-Type: it forces a preflight and many APIs reject it.
+      ...(binary ? {} : (method === 'GET' || method === 'HEAD') ? {} : { 'Content-Type': 'application/json' }),
       ...headers,
     },
     signal: linkSignals(signal, AbortSignal.timeout(timeout)),
